@@ -446,7 +446,7 @@ public class SnapshotBuilder
 				{
 					continue;
 				}
-				levels.put(displayName(skill), level);
+				levels.put(XpTracker.displayName(skill), level);
 				total += level;
 			}
 			catch (RuntimeException e)
@@ -537,11 +537,5 @@ public class SnapshotBuilder
 		{
 			return null;
 		}
-	}
-
-	private static String displayName(Skill skill)
-	{
-		String name = skill.name().toLowerCase();
-		return Character.toUpperCase(name.charAt(0)) + name.substring(1);
 	}
 }
