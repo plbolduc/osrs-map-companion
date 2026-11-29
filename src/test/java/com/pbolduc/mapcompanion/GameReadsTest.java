@@ -106,6 +106,30 @@ public class GameReadsTest
 		assertEquals(0, GameSprites.farmTravelItemId(null));
 	}
 
+	/**
+	 * The patterns the readers match the game's words with are rows too, found by key, bars and all.
+	 * The readers' own tests hold each to the lines they read; this holds the table to its two
+	 * shapes that a Java literal spelled differently: a bar inside an expression, and a coordinate
+	 * read in any case, which the inline flag says rather than a compile option.
+	 */
+	@Test
+	public void thePatternsAreRowsReadWholeByTheirKey()
+	{
+		assertTrue(GameReads.pattern("home dialog").matcher("Go see Jess in East Ardougne. You can get another job "
+			+ "once you have furnished her home.").matches());
+		assertTrue(GameReads.pattern("coordinate").matcher("00 DEGREES 05 MINUTES NORTH, 01 DEGREES 13 MINUTES EAST").find());
+		assertTrue(GameReads.pattern("pickpocket").matcher("You pick the guard's pocket.").matches());
+		try
+		{
+			GameReads.pattern("nothing");
+			assertNotNull("a key the table lacks cannot read at all", null);
+		}
+		catch (IllegalStateException expected)
+		{
+			// A reader with no pattern fails where it loads rather than matching nothing.
+		}
+	}
+
 	private static int constant(String kind, String name) throws Exception
 	{
 		for (Class<?> type : CLASSES.get(kind))

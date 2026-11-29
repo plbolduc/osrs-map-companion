@@ -1,4 +1,5 @@
-# The game variables the progress readers read, one row a line: kind|key|NAME=id,...|extra.
+# The game variables the progress readers read, one row a line: kind|key|NAME=id,...|extra, and at
+# the end the patterns they match the game's words with.
 # Every NAME is the RuneLite gameval constant the number was copied from, and GameReadsTest holds
 # each number to it, so a renumbered variable fails the build by name rather than reading another.
 #
@@ -112,3 +113,13 @@ item|crowbar|SAILING_CHARTING_CROWBAR=31807
 item|current duck|SAILING_CHARTING_CURRENT_DUCK=31805
 item|fishbowl helmet|HUNDRED_PIRATE_DIVING_HELMET=7534
 item|portable weather station|SAILING_CHARTING_WEATHER_STATION_EMPTY=31809
+#
+# pattern|key|a regular expression, bars and all, for what the game says or shows that a reader
+# matches: the Mahogany Homes lines, a coordinate clue's text, and the pickpocket line RuneLite's
+# loot tracker matches, transcribed from LootTrackerPlugin. The readers' tests hold each to a real line.
+pattern|home assigned|(\w+) Contract: Go see (\w+)[ ,][\w\s,-]*\.
+pattern|home dialog|(?:Please could you g|G)o see (\w+)[ ,][\w\s,-]*[?.] You can get another job once you have furnished \w* home\.
+pattern|home reminder|You're currently on an? (\w+) Contract\. Go see (\w+)[ ,][\w\s,-]*\. You can get another job once you have furnished \w* home\.
+pattern|home finished|You have completed [\d,]+ contracts with a total of [\d,]+ points?\.
+pattern|coordinate|(?i)(\d{1,2})[\s,.]*degrees?[\s,.]*(\d{1,2})[\s,.]*minutes?[\s,.]*(north|south)[^0-9]{0,20}(\d{1,2})[\s,.]*degrees?[\s,.]*(\d{1,2})[\s,.]*minutes?[\s,.]*(east|west)
+pattern|pickpocket|You pick (the )?(?<target>.+)'s? pocket.*

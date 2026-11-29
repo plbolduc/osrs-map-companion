@@ -136,8 +136,7 @@ class CompanionLoop
 	 * <p>Chat is <em>read</em> here and never sent; there is no field on the wire for it and this
 	 * matches one sentence to decide whether to count a kill.
 	 */
-	static final Pattern PICKPOCKET_MESSAGE =
-		Pattern.compile("You pick (the )?(?<target>.+)'s? pocket.*");
+	static final Pattern PICKPOCKET_MESSAGE = GameReads.pattern("pickpocket");
 
 	@Inject
 	Client client;

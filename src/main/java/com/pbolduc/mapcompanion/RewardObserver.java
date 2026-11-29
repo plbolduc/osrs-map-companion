@@ -80,7 +80,7 @@ public final class RewardObserver
 		String text = clean(message);
 		return text != null && PET_MESSAGES.contains(text);
 	}
-	private static final Pattern PICKPOCKET_MESSAGE = Pattern.compile("You pick (the )?.+'s? pocket.*");
+	private static final Pattern PICKPOCKET_MESSAGE = GameReads.pattern("pickpocket");
 	/**
 	 * Exact core LootTrackerPlugin event labels, listed in reward-activities.txt with the source they
 	 * are transcribed from. Core publishes them as EVENT records at the inventory-change boundary,
