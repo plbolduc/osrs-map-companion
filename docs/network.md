@@ -148,7 +148,10 @@ settings for the character; none of them is sent. The world you are on is read t
 that needs no hop, and is neither kept nor sent.
 
 A place that arrives from the map is said once in the chat box, by this client alone: a game
-message nobody else sees, which sends nothing.
+message nobody else sees, which sends nothing. The map keeps destinations only in memory, so after
+it restarts, a new `relayEpoch` with none, a place it had sent stays in this client as a pin of its
+own, as a pressed star is held: the sender can no longer clear it and it does not expire, and
+**Dismiss** takes it, as does any place sent after. A late answer from the retired process is ignored.
 A destination can carry the map's way there, step by step; reading it sends nothing, and the
 sidebar moves its steps on from your position in the game without telling the map. A voyage's
 steps also carry its moorings, a simplified line of the sail and the docking mooring's gates; its

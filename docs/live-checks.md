@@ -833,6 +833,9 @@ client or against the production map.
       *Start a new group*. Press it: one connect request, a new group in use, and Switch ▾ still
       lists every other group with its way back. Removed by an owner, the same; with an invite
       in the field, the press joins it instead.
+- [ ] **A place through a deploy.** Send a place to the game from the map and follow it, then
+      restart the local map: the card, the pin and the steps stay, and Reroute plans to it again.
+      Dismiss takes it. Clear on the map before a restart still takes it from the game.
 
 ## Farming procedure
 

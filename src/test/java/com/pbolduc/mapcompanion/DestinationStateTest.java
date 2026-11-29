@@ -154,6 +154,41 @@ public class DestinationStateTest
 			NowCards.arrivalLine(bank, 302, Keybind.NOT_SET, true));
 	}
 
+	/**
+	 * A deploy restarts the map, which keeps destinations only in memory, so the new process's
+	 * first answer carries none under a new epoch. A place the map sent used to vanish there, card,
+	 * pin and steps, mid-walk; it stays now, as the player's own pin. The sender's Clear, the same
+	 * process answering with none, still takes it; so does Dismiss; and a late answer from the old
+	 * process changes nothing.
+	 */
+	@Test
+	public void aPlaceTheMapSentOutlivesARestartButNotTheSendersClear()
+	{
+		String before = "relay-epoch-before-deploy", after = "relay-epoch-after-deploy";
+		state.accept(from(before, place("Lumbridge", 3222, 3218, 302)));
+		state.accept(from(after, null));
+		assertNotNull("kept through the restart", state.getDestination());
+		assertEquals("Lumbridge", state.getDestination().name);
+		assertTrue("as a pin of the player's own", state.hasLocalDestination());
+		state.accept(from(after, null));
+		state.accept(from(before, place("Varrock", 3213, 3428, 444)));
+		assertEquals("the old process's late answer changes nothing", "Lumbridge", state.getDestination().name);
+		state.dismiss();
+		state.accept(from(after, null));
+		assertNull("Dismiss takes it", state.getDestination());
+
+		state.accept(from(after, place("Varrock", 3213, 3428, 444)));
+		state.accept(from(after, null));
+		assertNull("the sender's Clear takes a place the same process sent", state.getDestination());
+	}
+
+	private static RelayResponse.Directive from(String epoch, RelayResponse.Destination destination)
+	{
+		RelayResponse.Directive d = directive(destination);
+		d.relayEpoch = epoch;
+		return d;
+	}
+
 	private static RelayResponse.Directive directive(RelayResponse.Destination destination)
 	{
 		RelayResponse.Directive d = new RelayResponse.Directive();
