@@ -23,7 +23,9 @@ carrying this RuneLite's random installation key and nothing else. The map makes
 *Our group* whose maker is this installation, and answers with a connection code, which the plugin
 keeps exactly as a pasted one. **Join** with a pasted invite makes the same request with the group
 code and the invite's token, and so does **Connect** while the field holds an invite: it joins what
-was pasted rather than making a group beside it. Neither request carries character data, a member
+was pasted rather than making a group beside it. Under a group the map says was closed, removed this
+member or is gone, the button reads **Start a new group**: a press forgets that group's code, name and
+secret, keeps every other group, and makes the same request as Connect with no group. Neither request carries character data, a member
 id or a secret, and neither is retried: a refusal to make a group is printed on the status card until
 the next press, and a refusal to join under the field.
 

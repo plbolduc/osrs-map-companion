@@ -31,8 +31,12 @@ import java.awt.Component;
 import java.awt.Container;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.SwingUtilities;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.ui.ColorScheme;
 import okhttp3.MediaType;
@@ -68,9 +72,17 @@ public class RefusedGroupTest
 	private final Pairing pairing = new Pairing(store, new Gson());
 	private final MemberIdentity identity = new MemberIdentity(store);
 	private final RelayClient relay = new RelayClient(new OkHttpClient(), new Gson());
+	/** What Connect asks the map, answered here with a new group: nothing leaves the test. */
+	private final CompletableFuture<Request> connect = new CompletableFuture<>();
+	private final OkHttpClient map = new OkHttpClient.Builder().addInterceptor(chain ->
+	{
+		connect.complete(chain.request());
+		return new Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(201).message("")
+			.body(ResponseBody.create(JSON, "{\"code\":\"MNP567\",\"name\":\"Our group\"}")).build();
+	}).build();
 	private final ConnectCard card = new ConnectCard(new JPanel(), config, store, new MapCompanionPlugin(), identity, pairing,
 		relay, new DirectiveStream(new OkHttpClient(), new Gson(), (action, delay) -> null),
-		new ConnectClient(new OkHttpClient(), new Gson()), new RecommendedSharing(config, store, () -> { }),
+		new ConnectClient(map, new Gson()), new RecommendedSharing(config, store, () -> { }),
 		() -> { }, open -> { }, () -> MapCompanionConfig.DEFAULT_MAP_URL);
 	private GroupPanel groupPanel;
 
@@ -88,8 +100,9 @@ public class RefusedGroupTest
 		assertEquals(PINK, label("Removed from this group").getForeground());
 		assertTrue("the group's name is the second line", words.contains("ABC 234"));
 		assertTrue(words.toString(), words.contains("Have an invite?"));
+		/* The way out is the orange button now, which starts a new group; Leave group cost every other group. */
 		assertTrue(words.toString(), words.contains(
-			"Paste another group's invite here, or use Leave group in Settings to start over."));
+			"Paste another group's invite here, or press Start a new group."));
 		assertTrue("the field itself", shown(named(card, "join.field")));
 
 		relay.handle(reply(200, "{\"pollIntervalMs\":2000}"), null);
@@ -157,6 +170,39 @@ public class RefusedGroupTest
 		card.refreshStatus(Health.LIVE, pairing.code(), true, true);
 		card.refreshButtons(true, true, true, pairing.knownCodes(), System.currentTimeMillis() + 11_000L);
 		assertFalse("a map that reads this version again has nothing to update", shownWords(card).contains(step));
+	}
+
+	/**
+	 * A group that closed has nothing to open or reconnect, so the orange button says Start a new
+	 * group, where it said Open the map and the way out was Leave group, which forgets every group
+	 * that issued a secret. One press forgets that group alone and asks the map for a new one; the
+	 * member and the other groups, with their secrets, stay.
+	 */
+	@Test
+	public void aClosedGroupsOrangeButtonStartsANewGroupAndKeepsTheOthers() throws Exception
+	{
+		String server = pairing.serverUrl();
+		String member = identity.id();
+		joined("KQX482");
+		joined("ABC234");
+		relay.handle(reply(410, "{\"reason\":\"closed\"}"), null);
+		draw(Health.LIVE);
+		JButton orange = (JButton) named(card, "companion.orange");
+		assertEquals("Start a new group", orange.getText());
+
+		SwingUtilities.invokeAndWait(orange::doClick);
+		assertEquals("/api/companion/connect", connect.get(5, TimeUnit.SECONDS).url().encodedPath());
+		assertFalse("the closed group is forgotten", pairing.knownCodes().contains("ABC234"));
+		assertNull(pairing.secret(server, "ABC234", member));
+		assertTrue("the other group stays", pairing.knownCodes().contains("KQX482"));
+		assertEquals("with its secret", SECRET, pairing.secret(server, "KQX482", member));
+		assertEquals("and the member", member, identity.id());
+		/* The answer is handed to Swing from OkHttp's thread; wait for it there, five seconds at most. */
+		for (long until = System.nanoTime() + 5_000_000_000L; !"MNP567".equals(pairing.code()) && System.nanoTime() < until;)
+		{
+			SwingUtilities.invokeAndWait(() -> { });
+		}
+		assertEquals("the new group is the one in use", "MNP567", pairing.code());
 	}
 
 	/** The card's words for each refusal, and what the field under it is for. */

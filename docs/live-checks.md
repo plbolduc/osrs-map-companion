@@ -828,6 +828,11 @@ client or against the production map.
       rumour with the quetzal whistle and take a Mahogany Homes job, then hop: once the new world
       settles the map's log shows the snapshot with the same hold, rumour and job, and the Port
       tasks card still shows the hold. Log out and in: all three are gone until seen again.
+- [ ] **Start a new group.** Close a group from the map's Companion panel while connected to it
+      from RuneLite: the status card says *This group was closed* and the orange button reads
+      *Start a new group*. Press it: one connect request, a new group in use, and Switch ▾ still
+      lists every other group with its way back. Removed by an owner, the same; with an invite
+      in the field, the press joins it instead.
 
 ## Farming procedure
 

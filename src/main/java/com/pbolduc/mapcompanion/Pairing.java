@@ -722,19 +722,27 @@ public class Pairing
 	 */
 	public synchronized void leave()
 	{
-		String leaving = code();
 		List<String> keptMembers = codesHoldingSecrets();
-		store.set(MapCompanionConfig.KEY_PAIRING_CODE, "");
-		clearSuffix();
+		drop();
 		forgetSecrets();
-		forget(leaving);
 		for (String code : keptMembers)
 		{
-			if (!code.equalsIgnoreCase(leaving))
-			{
-				forget(code);
-			}
+			forget(code);
 		}
+	}
+
+	/**
+	 * Start over from the group in use, which closed, let this member go or is gone from the map:
+	 * its code, suffix, name and secret go, and nothing else. Unlike {@link #leave} the member id
+	 * stays, so every other remembered group keeps its secret and its way back.
+	 */
+	public synchronized void drop()
+	{
+		String code = code();
+		store.set(MapCompanionConfig.KEY_PAIRING_CODE, "");
+		clearSuffix();
+		forget(code);
+		store.set(KEY_MEMBER_SECRETS, gson.toJson(bounded(secrets()), SECRETS_TYPE));
 	}
 
 	/**

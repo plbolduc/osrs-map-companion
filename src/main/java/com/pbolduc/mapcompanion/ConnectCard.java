@@ -389,6 +389,14 @@ final class ConnectCard extends JPanel
 	 */
 	private void pressOrange()
 	{
+		/*
+		 * A closed, lost or gone group has nothing to open or reconnect: it goes, alone, and the press
+		 * makes the player a new group, or joins the invite in the field, as Connect with no group does.
+		 */
+		if (refused != null && refused.over())
+		{
+			pairing.drop();
+		}
 		switch (orangePress(pairingCode(), pairing.hasServerConsent(), joinField.getText()))
 		{
 			case OPEN_MAP:
@@ -1216,7 +1224,7 @@ final class ConnectCard extends JPanel
 	 * name for it.
 	 *
 	 * <p>A group that keeps members takes an invite; one that has gone, or let this member go, takes
-	 * somebody else's, or Leave group to start a new one of the player's own.
+	 * somebody else's, or the orange button's Start a new group for one of the player's own.
 	 */
 	@Nullable
 	static String refusedNextStep(@Nullable RelayClient.Refused refusal, String group)
@@ -1352,13 +1360,13 @@ final class ConnectCard extends JPanel
 		}
 		placeField(ready && joinOpen && step == null);
 		joinButton.setEnabled(!asking);
-		openMapButton.setText(asking ? (ready ? "Opening…" : "Connecting…") : ready ? OPEN_MAP : CONNECT);
+		boolean over = refused != null && refused.over();
+		openMapButton.setText(asking ? (ready ? "Opening…" : "Connecting…") : over ? "Start a new group" : ready ? OPEN_MAP : CONNECT);
 		openMapButton.setEnabled(!asking);
 		JoinCode pasted = joinsInstead(joinField.getText());
-		openMapButton.setToolTipText(ready
-			? "Open " + pairing.serverLabel() + Words.of("connect.openTip")
+		openMapButton.setToolTipText(ready && !over ? "Open " + pairing.serverLabel() + Words.of("connect.openTip")
 			: pasted != null ? "Join the group this " + (pasted.invite != null ? "invite" : "code") + " is for"
-			: paired ? "Connect to this group again"
+			: paired && !over ? "Connect to this group again"
 			: "Make a group for you on " + pairing.serverLabel() + Words.of("connect.playAlone"));
 		/* While the step after Connect is up, its press has the orange and this waits, plain, by name. */
 		RecommendedSharing.orange(openMapButton, !recommendedSharing.isVisible());

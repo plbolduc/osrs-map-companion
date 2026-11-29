@@ -116,7 +116,8 @@ All paths use **Map address** (`https://osrs-map.com` by default); clipboard con
 Only `RelayClient`, `DirectiveStream`, `StarsClient`, `RoutePress`, `SearchClient`,
 `MeetupClient`, `FarmRunClient` and `ConnectClient` construct HTTP requests:
 
-- **POST /api/companion/connect** — one **Connect** press with no group, or one **Join** press with a
+- **POST /api/companion/connect** — one **Connect** press with no group, or one **Start a new group**
+  press under a group the map says closed, removed this member or is gone, or one **Join** press with a
   pasted invite (or **Connect** with one in the field). Header: `X-Companion-Installation`. JSON is
   empty, or the group code and the invite's token from the pasted link. No character data, member id
   or secret. The answer is a

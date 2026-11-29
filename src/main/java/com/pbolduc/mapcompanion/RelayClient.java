@@ -198,7 +198,7 @@ public class RelayClient
 		NEEDS_INVITE,
 		/** 410 removed: an owner removed this member. */
 		REMOVED,
-		/** 410 closed: the group's owner ended it. */
+		/** 410 closed: its owner ended it, or the map closed it after months without a post. */
 		CLOSED,
 		/** 410 with any other word, or none. */
 		GONE,
@@ -207,7 +207,13 @@ public class RelayClient
 		/** 400: the code is not the shape of one. */
 		BAD_CODE,
 		/** 422: the map cannot read what this version sends. */
-		OUT_OF_DATE
+		OUT_OF_DATE;
+
+		/** Removed, closed or gone: the code has no way back, so the orange button starts a new group. */
+		boolean over()
+		{
+			return this == REMOVED || this == CLOSED || this == GONE;
+		}
 	}
 
 	@Getter
