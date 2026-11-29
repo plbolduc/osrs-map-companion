@@ -272,17 +272,6 @@ final class RecommendedSharing extends JPanel
 		setVisible(false);
 	}
 
-	/** The keys a press would turn on now: the name, and every field of what is ticked, in the step's order. */
-	Set<String> ticked()
-	{
-		Set<String> ticked = new LinkedHashSet<>();
-		for (Field field : tickedFields())
-		{
-			ticked.add(field.key);
-		}
-		return ticked;
-	}
-
 	private List<Field> tickedFields()
 	{
 		/* The name goes with the press, as the words over the rows say: a dot the group sees is somebody's. */

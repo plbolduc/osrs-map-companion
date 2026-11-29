@@ -157,7 +157,10 @@ public class RecommendedSharingTest
 			{
 				box(fixture.step, "recommended.group." + row).doClick();
 			}
-			assertEquals(new LinkedHashSet<>(Arrays.asList("shareName")), fixture.step.ticked());
+			for (String row : new String[]{"where", "account", "loot", "group"})
+			{
+				assertFalse(row, box(fixture.step, "recommended.group." + row).isSelected());
+			}
 			click(fixture.step, "recommended.share");
 			assertEquals(new LinkedHashSet<>(Arrays.asList("shareName")), fixture.written);
 

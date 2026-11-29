@@ -74,9 +74,4 @@ final class SidebarPages extends JPanel
 		revalidate();
 		repaint();
 	}
-
-	boolean settingsOpen()
-	{
-		return settings.isVisible();
-	}
 }
