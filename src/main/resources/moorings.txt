@@ -46,6 +46,7 @@ Wyrmscraig Cavern|2582|8606
 Wintumber Island|2057|2605
 The Crown Jewel|1765|2658
 Etceteria|2613|3840
+The Graveyard|2760|3973
 Port Tyras|2144|3120
 Lledrith Island|2097|3187
 Deepfin Point|1923|2758
