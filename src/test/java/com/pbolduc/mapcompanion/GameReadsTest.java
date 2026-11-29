@@ -27,6 +27,7 @@ package com.pbolduc.mapcompanion;
 
 import java.util.HashMap;
 import java.util.Map;
+import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.VarPlayerID;
 import net.runelite.api.gameval.VarbitID;
 import static org.junit.Assert.assertEquals;
@@ -49,6 +50,7 @@ public class GameReadsTest
 		CLASSES.put("boat", new Class<?>[] {VarbitID.class});
 		CLASSES.put("port", new Class<?>[] {VarbitID.class});
 		CLASSES.put("barrows", new Class<?>[] {VarbitID.class});
+		CLASSES.put("item", new Class<?>[] {ItemID.class});
 	}
 
 	@Test
@@ -87,6 +89,21 @@ public class GameReadsTest
 		{
 			assertFalse(row[0], row[0].equals("miscellania-kingdom"));
 		}
+	}
+
+	/**
+	 * The run items the price index cannot picture are found by the map's name for them, in any
+	 * case, and a name the table lacks, or none, pictures nothing; SeaChartRunTest holds the tools.
+	 */
+	@Test
+	public void theDiaryRingsAndTheTabletArePicturedByTheMapsName()
+	{
+		assertEquals(ItemID.LUMBRIDGE_RING_MEDIUM, GameSprites.farmTravelItemId("Explorer's ring 2"));
+		assertEquals(ItemID.LUMBRIDGE_RING_HARD, GameSprites.farmTravelItemId("Explorer's ring 3"));
+		assertEquals(ItemID.LUMBRIDGE_RING_ELITE, GameSprites.farmTravelItemId("Explorer's ring 4"));
+		assertEquals(ItemID.LUNAR_TABLET_CATHERBY_TELEPORT, GameSprites.farmTravelItemId("Catherby tablet"));
+		assertEquals(0, GameSprites.farmTravelItemId("Explorer's ring 1"));
+		assertEquals(0, GameSprites.farmTravelItemId(null));
 	}
 
 	private static int constant(String kind, String name) throws Exception

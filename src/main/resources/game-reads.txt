@@ -97,3 +97,18 @@ port|bounty left|BOUNTY_TASK_ITEM_COUNTER_1=14662,BOUNTY_TASK_ITEM_COUNTER_2=146
 #
 # barrows|killed|the six brothers' killed flags, which drop luck reads to price a chest opened with all six dead
 barrows|killed|BARROWS_KILLED_AHRIM=457,BARROWS_KILLED_DHAROK=458,BARROWS_KILLED_GUTHAN=459,BARROWS_KILLED_KARIL=460,BARROWS_KILLED_TORAG=461,BARROWS_KILLED_VERAC=462
+#
+# item|a farm or charting run's travel item, as the map names it, lower case|the item it pictures.
+# Diary rings are not in the tradeable price index the sidebar otherwise looks a name up in, the map
+# calls lunar tablets "tablet", and the six sea charting tools, by the names the map's task table
+# gives them, are none of them tradeable.
+item|explorer's ring 2|LUMBRIDGE_RING_MEDIUM=13126
+item|explorer's ring 3|LUMBRIDGE_RING_HARD=13127
+item|explorer's ring 4|LUMBRIDGE_RING_ELITE=13128
+item|catherby tablet|LUNAR_TABLET_CATHERBY_TELEPORT=24961
+item|captain's log|SAILING_LOG=31986
+item|spyglass|SAILING_CHARTING_SPYGLASS=31803
+item|crowbar|SAILING_CHARTING_CROWBAR=31807
+item|current duck|SAILING_CHARTING_CURRENT_DUCK=31805
+item|fishbowl helmet|HUNDRED_PIRATE_DIVING_HELMET=7534
+item|portable weather station|SAILING_CHARTING_WEATHER_STATION_EMPTY=31809
