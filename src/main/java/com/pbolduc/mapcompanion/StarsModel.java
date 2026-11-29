@@ -103,8 +103,8 @@ final class StarsModel
 		int x, y, plane;
 		Boolean members;
 		int requiredTotal;
-		boolean wilderness, pvp, deadman, league;
-		/** "main", "hardcore", "league" or "none"; absent from a map older than the field. */
+		boolean wilderness, pvp, deadman;
+		/** "main", "hardcore", "league" or "none". */
 		String game;
 
 		int tier(long elapsed)
@@ -202,12 +202,12 @@ final class StarsModel
 	}
 
 	/**
-	 * A star's game. A map from before the field said only whether a world was a league one, and
-	 * that is read rather than taking every star for the main game's.
+	 * A star's game. The map has named it on every star since this plugin first read the field;
+	 * its older league flag is not read, so a star the map does not name is the main game's.
 	 */
 	static String gameOf(Star star)
 	{
-		return star.game != null ? star.game : star.league ? LEAGUE : MAIN;
+		return star.game != null ? star.game : MAIN;
 	}
 
 	/**
