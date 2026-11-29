@@ -836,6 +836,12 @@ client or against the production map.
 - [ ] **A place through a deploy.** Send a place to the game from the map and follow it, then
       restart the local map: the card, the pin and the steps stay, and Reroute plans to it again.
       Dismiss takes it. Clear on the map before a restart still takes it from the game.
+- [ ] **Open the map before the first login.** On a fresh profile at the login screen, press
+      Connect, then Open the map: the browser opens the plain map, and the status card says *Log in
+      once while connected, then Open the map opens your group.* in pink. Log in, wait a few
+      seconds and press it again: the browser opens the group, already joined as you. A busy or
+      unreachable map still opens the plain map without saying why; that half of the review's item
+      was not built.
 
 ## Farming procedure
 

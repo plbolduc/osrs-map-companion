@@ -141,8 +141,12 @@ final class ConnectCard extends JPanel
 	private List<JButton> shownGroupActions = new ArrayList<>();
 	/** What Copy invite and the menu's Rename group… said, under the row they are pressed in. */
 	private final Said groupMessage = new Said("group.message", CARD_TEXT_WIDTH + 16);
-	/** What the status card's own Rename group… said, in the card. */
+	/** What the status card's own Rename group… and Open the map said, in the card. */
 	private final Said cardMessage = new Said("companion.cardMessage", CARD_TEXT_WIDTH);
+	/** Whether a character was logged in at the last refresh. */
+	private boolean loggedIn;
+	/** Where Open the map sends its link: the browser, or a test's list. */
+	Consumer<String> browse = LinkBrowser::browse;
 	/** The group the two lines above were said about: a line about one group is not news in the next. */
 	private String saidFor = "";
 	/**
@@ -596,7 +600,12 @@ final class ConnectCard extends JPanel
 		Pairing.Signed as = asPlayer();
 		if (asking || as == null)
 		{
-			LinkBrowser.browse(mapUrl.get() + "/map?task=companion");
+			/* No secret before the first login after Connect: the plain map opens, and this says why. */
+			if (as == null && !loggedIn)
+			{
+				under(cardMessage, Words.of("connect.openLogIn") + " " + OPEN_MAP + " opens your group.", true, false);
+			}
+			browse.accept(mapUrl.get() + "/map?task=companion");
 			return;
 		}
 		asking = true;
@@ -604,7 +613,7 @@ final class ConnectCard extends JPanel
 		connectClient.link(as.server, as.code, as.member, as.secret, url -> invokeLater(() ->
 		{
 			asking = false;
-			LinkBrowser.browse(url != null ? url : mapUrl.get() + "/map?task=companion");
+			browse.accept(url != null ? url : mapUrl.get() + "/map?task=companion");
 			refresh.run();
 		}));
 	}
@@ -1320,6 +1329,7 @@ final class ConnectCard extends JPanel
 	 */
 	void refreshButtons(boolean paired, boolean ready, boolean loggedIn, List<String> known, long now)
 	{
+		this.loggedIn = loggedIn;
 		copyInviteButton.setEnabled(paired && loggedIn && pairing.hasServerConsent() && !copyingInvite);
 		/* Only for want of a character: it is greyed before the map is approved too, and the orange button answers that. */
 		copyInviteButton.setToolTipText(loggedIn ? null : Words.of("connect.inviteLogIn"));

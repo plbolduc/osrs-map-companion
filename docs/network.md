@@ -46,7 +46,8 @@ the group code, member id and member secret, and opens the link the map answers 
 page, with a one-time token in the URL fragment, which the browser does not send to the map. The
 token is good for ten minutes and once. The map adds that browser to the group as this member, and
 as the group's owner when this RuneLite made the group. A link on another site or in another shape
-is not opened, and with no answer the plain map opens instead, which needs no request. On the login
+is not opened, and with no answer the plain map opens instead, which needs no request; before
+the first login after Connect there is no secret to ask with, and the sidebar says to log in once. On the login
 screen, where no character names a member, it, **Rename group…** and **Remove from group…** use a character of this RuneLite
 that the group has already issued a secret to.
 

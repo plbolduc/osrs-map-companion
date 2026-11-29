@@ -63,6 +63,7 @@ connect.switchTip=Post to this group instead. One group at a time, like a party.
 connect.anotherTip=Paste another group's connection code or invite
 connect.renameLogIn=Log in once while connected, then rename the group.
 connect.removeLogIn=Log in once while connected, then remove them.
+connect.openLogIn=Log in once while connected, then
 connect.removeFollows=Their dot leaves everyone's map.\nOnly a new invite lets them back.
 connect.makeRoom= to make room, or paste another group's invite here.
 connect.startOver=Paste another group's invite here, or press Start a new group.
