@@ -44,7 +44,8 @@ import static com.pbolduc.mapcompanion.CompanionSnapshot.Assignment;
  * is not an assignment. Mahogany Homes uses the accepted-job and reminder sentences. Their
  * reviewed source pins and licences travel with the generated name lists in resources.
  *
- * <p>These observations expire on logout, hopping and withdrawal of consent. Farming contracts
+ * <p>These observations expire after two hours, on logout, another character and withdrawal of
+ * consent, and are kept through a hop. Farming contracts
  * are read from the same variables and Produce catalogue as RuneLite Time Tracking, after the
  * login settling window; no regional patch state is used to infer the current assignment.
  */
@@ -82,6 +83,23 @@ public class AssignmentReader extends SettlingReader
 		rumour = null;
 		home = null;
 		lastHomeDialog = null;
+	}
+
+	/**
+	 * A hop keeps the rumour and the job: both were read from chat, not from varbits, and stay the
+	 * same character's on the other world until they age out. Only the settling clock ends.
+	 */
+	@Override
+	void onSessionEnded(SessionEnd end)
+	{
+		if (end == SessionEnd.HOP)
+		{
+			super.onSessionEnded();
+		}
+		else
+		{
+			onSessionEnded();
+		}
 	}
 
 	void onSharingChanged()

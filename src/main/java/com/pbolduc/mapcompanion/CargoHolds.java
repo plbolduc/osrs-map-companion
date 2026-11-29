@@ -43,7 +43,7 @@ import javax.annotation.Nullable;
  *
  * <p>Objects are kept per world view, because a boat is a world view of its own and every boat in
  * the scene spawns a hold. Only the one the local player stands in is believed: that is the boat
- * being sailed, and it is remembered as the last boat aboard until the session ends. A boat with no
+ * being sailed, and it is remembered as the last boat aboard through a hop until the session ends. A boat with no
  * hold, or one never stood on this session, has no capacity rather than zero; the map then plans as
  * if nothing more than one task's crates fit.
  *
@@ -135,12 +135,18 @@ public class CargoHolds
 		return aboard == null ? null : CAPACITY[aboard[0]][ultimate ? ULTIMATE : aboard[1]];
 	}
 
-	/** A new session or character: no boat has been seen yet. */
-	void reset()
+	/**
+	 * A session ended. The scene's holds go, since their view ids change with it; the boat last
+	 * stood on goes too unless it was a hop, which is the same character with the same boat.
+	 */
+	void reset(boolean hop)
 	{
 		tierByView.clear();
 		sizeByView.clear();
-		aboard = null;
+		if (!hop)
+		{
+			aboard = null;
+		}
 	}
 
 	private static Map<Integer, Integer> index(int[][] rows)

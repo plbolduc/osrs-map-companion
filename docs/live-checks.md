@@ -824,6 +824,10 @@ client or against the production map.
       it, with no port tasks and no Slayer task. Log out and in: that first stretch carries none of
       them. Note how many seconds after the hop the game's varps read true, which is what decides
       whether fifteen seconds is longer than needed.
+- [ ] **A hold, a rumour and a job through a hop.** Stand on your boat, step ashore, check your
+      rumour with the quetzal whistle and take a Mahogany Homes job, then hop: once the new world
+      settles the map's log shows the snapshot with the same hold, rumour and job, and the Port
+      tasks card still shows the hold. Log out and in: all three are gone until seen again.
 
 ## Farming procedure
 

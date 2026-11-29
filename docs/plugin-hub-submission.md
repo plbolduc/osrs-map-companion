@@ -146,7 +146,8 @@ Only `RelayClient`, `DirectiveStream`, `StarsClient`, `RoutePress`, `SearchClien
   this adds no poll or stream. With Port tasks enabled it carries the five Sailing task
   slots (`portTasks`): each slot's state, the task id and the game's own counters, read from
   varbits and the client's `PortTask` table by value, and the crates the hold of the boat last
-  stood on carries, from its spawned hold and hull objects. Cargo is never read. With Dailies
+  stood on carries, from its spawned hold and hull objects, kept through a world hop as the hunter
+  rumour and Mahogany Homes job are, and forgotten at logout or another character. Cargo is never read. With Dailies
   collected enabled it carries `dailies`: for eight dailies, by the map's id, whether each was
   collected today, from the claim varbits RuneLite's Daily Task Indicators reads. With Sea charts
   charted enabled it carries `seaCharts`, the charted tasks' ids, from the twelve charting varps.

@@ -336,8 +336,8 @@ chat box.
   rewards need RuneLite's **Loot Tracker** plugin. **Forget kill log** clears the current character's counts.
 - Birdhouses need RuneLite's **Time Tracking** plugin. Farm timers are estimates; disease and later
   visits can change them.
-- After logging in or hopping, check your hunter rumour with the quetzal whistle again; ask an
-  estate agent to see your Mahogany Homes job again.
+- After logging in, check your hunter rumour with the quetzal whistle again; ask an estate agent
+  to see your Mahogany Homes job again. A world hop keeps both.
 - **Open website** beside a death, or beside a star whose spot is approximate, opens it on
   osrs-map.com in your browser. **World map** beside a friend draws them on the game's own map.
 

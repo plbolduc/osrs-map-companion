@@ -108,6 +108,31 @@ public class AssignmentReaderTest
 		assertNull(reader.rumour(501));
 	}
 
+	/**
+	 * A rumour and a job are read from chat and stay the character's on the other world, so a hop
+	 * keeps both where it used to forget them and send the player back to the whistle and the
+	 * estate agent. Every other ending still forgets them, and the two hours still end them.
+	 */
+	@Test
+	public void aHopKeepsTheRumourAndTheJobAndOtherEndingsForgetThem()
+	{
+		enabled.put("rumour", true);
+		enabled.put("home", true);
+		message(ChatMessageType.GAMEMESSAGE, "Your current rumour target is a red salamander, assigned by Wolf.", 100);
+		reader.readHomeDialog("Go see Jess, north of Ardougne church. You can get another job once you have furnished her home.", 200);
+		reader.onSessionEnded(SessionEnd.HOP);
+		assertEquals("Wolf", reader.rumour(300).detail);
+		assertEquals("Jess", reader.home(300).name);
+		assertNull("the two hours still end it", reader.rumour(7_200_101));
+		for (SessionEnd end : new SessionEnd[] {SessionEnd.LOGOUT, SessionEnd.SWITCH, SessionEnd.OFF})
+		{
+			message(ChatMessageType.GAMEMESSAGE, "Your current rumour target is a red salamander, assigned by Wolf.", 400);
+			reader.onSessionEnded(end);
+			assertNull(end.name(), reader.rumour(401));
+			assertNull(end.name(), reader.home(401));
+		}
+	}
+
 	@Test
 	public void acceptedHomeAndReminderAreBoundedAndCompletionClearsThem()
 	{

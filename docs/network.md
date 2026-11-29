@@ -79,8 +79,8 @@ crate counts are read from the client's tables for the sidebar and are not sent;
 same table. Cargo itself, and anything else in the hold, is never read. With the slots goes `hold`,
 how many crates the cargo hold of the boat you last stood on carries, from the hold and hull objects
 that boat spawns and RuneLite's account type for an Ultimate Ironman's limit. It is absent until you
-stand on a boat with a hold, and forgotten at logout, a hop or a character change, so the map plans
-as if only one task's crates fit until it has been seen.
+stand on a boat with a hold, so the map plans as if only one task's crates fit until it has been
+seen, and forgotten at logout or a character change; a hop keeps it, since the boat is the same.
 
 **Slayer task** also carries `mortimerOffer` while Mortimer's choice is open and the player holds
 no task: each offered task's id in the client's `SlayerTask` table, its name from that table, its
@@ -372,4 +372,5 @@ Leaving stops new sharing; retained announcements expire under the server's
 Drop luck pauses on F2P and special worlds. Pet and collection announcements have separate
 switches; collection notices also require the game's chat or popup notification. See
 [reward coverage](rewards-and-dryness.md). Task observations such as rumours and Mahogany Homes
-expire after two hours or a session change.
+expire after two hours, at a logout or a change of character; a world hop keeps them, since both
+were read from chat and are the same character's on the other world.

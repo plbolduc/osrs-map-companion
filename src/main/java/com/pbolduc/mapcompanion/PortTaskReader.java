@@ -192,7 +192,7 @@ public class PortTaskReader extends SettlingReader
 	@Override
 	public void onSessionEnded()
 	{
-		end();
+		end(false);
 		kept = null;
 		keptHold = null;
 	}
@@ -213,7 +213,9 @@ public class PortTaskReader extends SettlingReader
 
 	/**
 	 * A world hop: the reading is withheld as at a logout, since every varbit is about to read zero,
-	 * and the sidebar keeps the last settled one until the new session settles. Client thread.
+	 * and the sidebar keeps the last settled one until the new session settles. The hold of the boat
+	 * last stood on is kept for the wire too: it was read from the boat, not from varbits, and the
+	 * boat is the same after the hop. Client thread.
 	 */
 	public void onHop()
 	{
@@ -223,14 +225,14 @@ public class PortTaskReader extends SettlingReader
 			kept = held;
 			keptHold = latestHold;
 		}
-		end();
+		end(true);
 	}
 
-	private void end()
+	private void end(boolean hop)
 	{
 		settle.ended();
 		tasks.clear();
-		holds.reset();
+		holds.reset(hop);
 		latest = null;
 		latestHold = null;
 	}
