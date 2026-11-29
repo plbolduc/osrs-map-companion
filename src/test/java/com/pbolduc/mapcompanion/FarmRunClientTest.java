@@ -267,12 +267,14 @@ public class FarmRunClientTest
 	 * "Nothing the client has seen needs a visit yet" is Ready now's commonest answer, and it held
 	 * every Route, Reroute and Start for half a minute, as if the map had failed. A refusal the map
 	 * words is an answer: it holds the five seconds between presses that Route keeps after a 404.
+	 * The run planner words its refusals as 422s, Stand on your boat among them, which held Start
+	 * run and Route for the half minute too.
 	 */
 	@Test
 	public void aRefusalTheMapWordsHoldsOnlyTheWaitBetweenPresses() throws Exception
 	{
 		connect();
-		for (int code : new int[] {409, 404, 400})
+		for (int code : new int[] {409, 404, 400, 422})
 		{
 			DestinationRoute held = new DestinationRoute();
 			status.set(code);

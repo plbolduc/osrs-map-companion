@@ -326,15 +326,15 @@ final class FarmRunClient
 			boolean worded = words != null;
 			why = worded ? words : why;
 			/*
-			 * A refusal the map words (409, 404, 400) is an answer, not a failure: the map is up, read
-			 * the press and said why it will not plan it — nothing is due yet, no patch seen, no such
-			 * run. Backing off spares a map that is struggling, and this one is not; the next press is
+			 * A refusal the map words (409, 404, 400, and the 422 its planner answers with) is an
+			 * answer, not a failure: the map is up, read the press and said why it will not plan it —
+			 * nothing is due yet, no patch seen, no such run, stand on your boat. Backing off spares a map that is struggling, and this one is not; the next press is
 			 * the player's own, after they change something. So it keeps the five seconds between
 			 * presses, or the wait the map named, as Route does after a 404. No answer, a 5xx or a
 			 * reply that cannot be read keeps the half minute, and a busy map the wait it asks for,
 			 * as Route keeps them: the two share one gate, so they read the map's wait the same way.
 			 */
-			boolean answered = worded && (code == 409 || code == 404 || code == 400);
+			boolean answered = worded && (code == 409 || code == 404 || code == 400 || code == 422);
 			refuse(ticket, why, answered ? next : now + MapWait.after(reply, RoutePress.FAILURE_GAP_MS));
 			return;
 		}
