@@ -1,0 +1,35 @@
+# What the one press at Connect shares, read as RecommendedSharing.KEYS: the three switches' fields,
+# the character name, and the client's drawing, by setting key, one a line. Written out rather than
+# read from the groups, so a field added to a group joins the press only when somebody adds it here,
+# in the same commit as its line in the README, docs/network.md and the reviewer notes.
+# RecommendedSharingTest fails on a group field this does not name; a list that cannot be read is
+# empty, and the press then shares nothing.
+sharePosition
+shareActivity
+shareAccountType
+shareDeath
+shareSkills
+shareQuests
+shareQuestLog
+shareDiaries
+sharePermanentTravel
+shareCapabilities
+shareStash
+shareBoats
+shareSeaCharts
+shareSlayer
+shareClue
+shareFarming
+shareBirdhouses
+shareHunterRumours
+shareMahoganyHomes
+shareFarmingContracts
+sharePortTasks
+shareDailies
+shareLoot
+shareMilestones
+sharePets
+shareCollectionLog
+shareName
+showDestination
+showGroupOnWorldMap
