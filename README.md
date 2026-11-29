@@ -93,7 +93,7 @@ order your hold allows, then each bounty out to its creature and back. Each stop
 sail is, and a bar how much of the run is done.
 
 <p>
-  <img src="docs/mockups/sidebar-chart-run.png" width="225" alt="A sea charting run in the sidebar, the card headed Charting run: Charting: Kharidian Sea, a bar one eighth full, 1 of 8 charted and 270 tiles left, Chartin' Charles's spyglass in the cave cut to one struck line as Charted, the spyglass view from the cave entrance next with its 20-tile walk, then each task with its tool's picture, a captain's log, a current duck, a fishbowl helmet or a crowbar, and the length of its sail in a column at the right">
+  <img src="docs/mockups/sidebar-chart-run.png" width="225" alt="A sea charting run in the sidebar, the card headed Charting run: Charting: Kharidian Sea, a bar one eighth full, 1 of 8 charted and 270 tiles left, Chartin' Charles's spyglass in the cave cut to one struck line as Charted, the spyglass view from the cave entrance next with its 20-tile walk and Skip this stop under it, then each task with its tool's picture, a captain's log, a current duck, a fishbowl helmet or a crowbar, and the length of its sail in a column at the right">
 </p>
 
 **Sea charting run**, started from the Farm run card, sails your boat through the nearest seas
