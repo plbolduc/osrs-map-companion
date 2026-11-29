@@ -27,6 +27,7 @@ package com.pbolduc.mapcompanion;
 
 import com.google.inject.*;
 import java.util.*;
+import java.util.stream.*;
 import javax.annotation.Nullable;
 import net.runelite.api.Client;
 import net.runelite.api.gameval.*;
@@ -78,26 +79,12 @@ public class BoatReader extends SettlingReader
 	static final int CAPSIZED = 254;
 	static final int BOTTLED = 255;
 
-	static final int[] PORT = {
-		VarbitID.SAILING_BOAT_1_PORT, VarbitID.SAILING_BOAT_2_PORT, VarbitID.SAILING_BOAT_3_PORT,
-		VarbitID.SAILING_BOAT_4_PORT, VarbitID.SAILING_BOAT_5_PORT,
-	};
-	static final int[] FOCUS = {
-		VarbitID.SAILING_BOAT_1_TELEPORT_FOCUS, VarbitID.SAILING_BOAT_2_TELEPORT_FOCUS,
-		VarbitID.SAILING_BOAT_3_TELEPORT_FOCUS, VarbitID.SAILING_BOAT_4_TELEPORT_FOCUS,
-		VarbitID.SAILING_BOAT_5_TELEPORT_FOCUS,
-	};
-	static final int[] OWNED = {
-		VarbitID.SAILING_BOAT_1_OWNED, VarbitID.SAILING_BOAT_2_OWNED, VarbitID.SAILING_BOAT_3_OWNED,
-		VarbitID.SAILING_BOAT_4_OWNED, VarbitID.SAILING_BOAT_5_OWNED,
-	};
-	static final int[][] NAME = {
-		{VarbitID.SAILING_BOAT_1_NAME_1, VarbitID.SAILING_BOAT_1_NAME_2, VarbitID.SAILING_BOAT_1_NAME_3},
-		{VarbitID.SAILING_BOAT_2_NAME_1, VarbitID.SAILING_BOAT_2_NAME_2, VarbitID.SAILING_BOAT_2_NAME_3},
-		{VarbitID.SAILING_BOAT_3_NAME_1, VarbitID.SAILING_BOAT_3_NAME_2, VarbitID.SAILING_BOAT_3_NAME_3},
-		{VarbitID.SAILING_BOAT_4_NAME_1, VarbitID.SAILING_BOAT_4_NAME_2, VarbitID.SAILING_BOAT_4_NAME_3},
-		{VarbitID.SAILING_BOAT_5_NAME_1, VarbitID.SAILING_BOAT_5_NAME_2, VarbitID.SAILING_BOAT_5_NAME_3},
-	};
+	/** Each slot's varbits, slot 1 first, from game-reads.txt; a name is three parts a slot. */
+	static final int[] PORT = GameReads.ids("boat", "port");
+	static final int[] FOCUS = GameReads.ids("boat", "focus");
+	static final int[] OWNED = GameReads.ids("boat", "owned");
+	static final int[][] NAME = IntStream.rangeClosed(1, SLOTS).mapToObj(n -> GameReads.ids("boat", "name " + n))
+		.toArray(int[][]::new);
 	/** The map's cap on a port's name; a longer one is no port it knows. */
 	private static final int MAX_PORT = 48;
 

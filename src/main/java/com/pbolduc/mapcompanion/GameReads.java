@@ -57,6 +57,19 @@ final class GameReads
 		return rows;
 	}
 
+	/** The numbers of the row of {@code kind} keyed {@code key}; a jar without it cannot read at all. */
+	static int[] ids(String kind, String key)
+	{
+		for (String[] row : rows(kind))
+		{
+			if (row[0].equals(key))
+			{
+				return ids(row[1]);
+			}
+		}
+		throw new IllegalStateException(kind + "|" + key);
+	}
+
 	/** The numbers of a NAME=id,NAME=id cell, in order. */
 	static int[] ids(String cell)
 	{

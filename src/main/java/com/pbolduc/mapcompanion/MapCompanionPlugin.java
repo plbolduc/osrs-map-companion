@@ -100,6 +100,8 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 	 */
 	private static final Set<String> CONNECTION_KEYS = Collections.unmodifiableSet(new HashSet<>(
 			Arrays.asList(MapCompanionConfig.KEY_PAIRING_CODE, MapCompanionConfig.KEY_RELAY_URL)));
+	/** The Barrows brothers' killed flags, from game-reads.txt. */
+	private static final int[] BARROWS = GameReads.ids("barrows", "killed");
 
 	/**
 	 * Everything a game tick owns: the readers, the relay, what is waiting to be posted. The plugin
@@ -585,9 +587,7 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 		}
 		List<LootLog.Notable> drops = loop.lootLog.recordEvent(event.getName(), event.getItems(),
 			event.getMetadata() instanceof Integer ? (Integer) event.getMetadata() : null,
-			barrows && IntStream.of(VarbitID.BARROWS_KILLED_AHRIM, VarbitID.BARROWS_KILLED_DHAROK, VarbitID.BARROWS_KILLED_GUTHAN,
-				VarbitID.BARROWS_KILLED_KARIL, VarbitID.BARROWS_KILLED_TORAG, VarbitID.BARROWS_KILLED_VERAC)
-				.allMatch(v -> client.getVarbitValue(v) > 0));
+			barrows && IntStream.of(BARROWS).allMatch(v -> client.getVarbitValue(v) > 0));
 		if (config.dropLuckChat())
 		{
 			drops.forEach(this::announceDropLuck);

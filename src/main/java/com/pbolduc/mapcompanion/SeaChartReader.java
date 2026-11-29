@@ -43,7 +43,7 @@ import net.runelite.api.Client;
 @Singleton
 public class SeaChartReader extends SettlingReader
 {
-	private static final int[] VARPS = GameReads.ids(GameReads.rows("charting").get(0)[1]);
+	private static final int[] VARPS = GameReads.ids("charting", "completion");
 
 	private final Client client;
 
