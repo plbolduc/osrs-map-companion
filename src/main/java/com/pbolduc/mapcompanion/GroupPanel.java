@@ -728,7 +728,7 @@ final class GroupPanel extends JPanel
 		boolean pressed = !group.inside(row.id) && said != null && said.message != null;
 		String message = group.inside(row.id) ? row.name + Words.of("group.inside")
 			: pressed ? said.message
-			: group.lost(row.id) ? row.name + " is not sharing a position just now." : null;
+			: group.lost(row.id) ? row.name + Words.of("group.notSharing") : null;
 		if (message != null)
 		{
 			/* Each says why a Route did not happen. */

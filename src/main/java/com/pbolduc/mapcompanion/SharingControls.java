@@ -123,7 +123,7 @@ final class SharingControls extends JPanel
 			}
 		});
 		nameBox.add(nickname);
-		nicknameHint.setText("Leave it empty to show as Member.");
+		nicknameHint.setText(Words.of("sharing.emptyHint"));
 		nameBox.add(nicknameHint);
 		nameLink.setName("sharing.nameLink");
 		/* In the orange and with the chevron every other pressable line here has: grey, it read as the status above it. */

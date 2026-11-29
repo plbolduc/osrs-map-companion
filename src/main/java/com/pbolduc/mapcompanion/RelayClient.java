@@ -248,11 +248,11 @@ public class RelayClient
 	 * one line beside the dot, 141px, so "retrying" is never left on a line of its own.
 	 */
 	/** A post that cannot reach the map. */
-	static final String UNREACHABLE = "Can't reach the map · retrying";
+	static final String UNREACHABLE = Words.of("relay.unreachable");
 	/** An answer that cannot be read. */
 	static final String UNREADABLE = "Unreadable reply · retrying";
 	/** A failure that is not a refusal: a 5xx, or a 4xx a proxy sent. */
-	static final String HAVING_TROUBLE = "Map having trouble · retrying";
+	static final String HAVING_TROUBLE = Words.of("relay.trouble");
 
 	/**
 	 * Package-private rather than private, so a test can drive {@link #handle} with responses it

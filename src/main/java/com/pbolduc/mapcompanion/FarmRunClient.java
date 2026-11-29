@@ -359,7 +359,7 @@ final class FarmRunClient
 											 CompanionHttp.readBounded(reply.body()), RelayResponse.Directive.class);
 		if (answer == null || answer.run == null || answer.runRevision <= 0 || answer.relayEpoch == null)
 		{
-			refuse(ticket, "The map returned no readable run.", next);
+			refuse(ticket, Words.of("farm.unreadable"), next);
 			return;
 		}
 		finish(ticket, answer.run, answer.runRevision, answer.relayEpoch, null, next);

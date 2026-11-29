@@ -473,7 +473,7 @@ final class StarsPanel extends JPanel
 			/* Wrapped, because the game's sentence is longer than the column the other two fit in. */
 			JLabel none = label("");
 			setWrapped(none, empty ? "No stars reported right now."
-				: model.noneInGame() ? noneInGame(model.playerGame) : "No stars match these filters.", TEXT);
+				: model.noneInGame() ? noneInGame(model.playerGame) : Words.of("stars.noMatch"), TEXT);
 			rows.add(none);
 		}
 		if (pinned != null)

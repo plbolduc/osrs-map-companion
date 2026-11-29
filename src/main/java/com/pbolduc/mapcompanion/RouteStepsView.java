@@ -260,7 +260,7 @@ final class RouteStepsView extends JPanel
 	 */
 	private void sayMessage(View view)
 	{
-		String status = view.rerouting ? "Planning from where you stand…"
+		String status = view.rerouting ? Words.of("steps.planning")
 			: MapWait.words(view.message, view.nextRerouteMs - System.currentTimeMillis());
 		showLine(message, status, WIDTH);
 		tone(message, !view.rerouting && view.refused);
@@ -553,7 +553,7 @@ final class RouteStepsView extends JPanel
 
 	static String boatAwayLine(String port)
 	{
-		return "Your boat is no longer at " + port + ". Reroute plans from where it is.";
+		return "Your boat is no longer at " + port + Words.of("steps.boatMoved");
 	}
 
 	/**

@@ -274,7 +274,7 @@ final class StarsClient
 			long delay = MapWait.retryDelay(reply.header("Retry-After"));
 			if (!reply.isSuccessful())
 			{
-				finish(epoch, null, "Stars unavailable. Retrying shortly.", delay);
+				finish(epoch, null, Words.of("stars.unavailable"), delay);
 			}
 			else
 			{

@@ -140,7 +140,7 @@ final class SlayerPanel extends JPanel
 		String message = reading.task == null ? reading.settled ? GET_ONE : Words.of("slayer.settling")
 						 : finished ? NEXT_TASK
 						 : waiting ? rankingAgain(view.previous, view.order, view.hideWilderness)
-						 : view.options == null ? "Waiting for places from the map…" : view.stale ? Words.of("slayer.stale") : reading.area;
+						 : view.options == null ? Words.of("slayer.waiting") : view.stale ? Words.of("slayer.stale") : reading.area;
 		showLine(status, message, WIDTH);
 		if (!Objects.equals(shownTask, reading.task))
 		{
@@ -525,7 +525,7 @@ final class SlayerPanel extends JPanel
 		{
 			return hide ? Words.of("slayer.rankingSafe") : Words.of("slayer.rankingAll");
 		}
-		return "Waiting for places from the map…";
+		return Words.of("slayer.waiting");
 	}
 
 	static String wikiUrl(String page)

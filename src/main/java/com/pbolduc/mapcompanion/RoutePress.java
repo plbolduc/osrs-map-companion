@@ -105,7 +105,7 @@ final class RoutePress
 	static final String UNREACHABLE = "The map could not be reached.";
 	static final String FAILED = Words.of("route.failed");
 	static final String REDIRECTS = Words.of("map.redirects");
-	static final String UNREADABLE = "The map returned unreadable data.";
+	static final String UNREADABLE = Words.of("route.unreadable");
 	static final String ONE_AT_A_TIME = Words.of("route.oneAtATime");
 	private static final int MAX_NAME = 120;
 	/** The longest refusal the map's words may make, as a farm run's are cut. */

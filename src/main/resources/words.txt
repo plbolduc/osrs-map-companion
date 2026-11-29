@@ -17,6 +17,7 @@ route.notFound=The map has no way to plan to this place.
 route.failed=The map could not plan a route just now.
 map.redirects=This map address redirects. Check Map address in RuneLite's settings for this plugin.
 route.oneAtATime=The map is still planning the last route.
+route.unreadable=The map returned unreadable data.
 
 # RelayClient: why the map refused a snapshot, and a map address it cannot use.
 relay.redirects=This map address redirects. Enter the address it points to as Map address, in RuneLite's settings for this plugin.
@@ -28,6 +29,8 @@ relay.gone=That group is gone from the map.
 relay.badCode=That pairing code isn't the right shape — check it on the map's Companion panel.
 relay.tooLarge=This plugin sent more than the map accepts. Please report this.
 relay.unrecognised=The map didn't recognise this plugin's data. Restart RuneLite to get the update from the Plugin Hub.
+relay.unreachable=Can't reach the map · retrying
+relay.trouble=Map having trouble · retrying
 
 # MeetupClient: making a meetup and answering one.
 meetup.needsTile=You can't make a meetup inside an instance. Step outside, then press Make meetup.
@@ -42,6 +45,7 @@ meetup.made=Meetup made. Its link is copied.
 farm.endedNotConnected=Run ended here. Not connected to the group yet, so the map still has it.
 farm.endedLogIn=Run ended here. Log in to end it on the map too.
 farm.notPrepared=The map could not prepare that run.
+farm.unreadable=The map returned no readable run.
 
 # ConnectCard: Connect, Join, the group's menu, Rename and Copy invite. What Copy invite puts on a
 # clipboard stays in the Java, where the map's contract test reads it.
@@ -105,6 +109,7 @@ settings.shareSub=Sent to the map and shown to your group.
 client.sub=Only what you see on your own screen. Nothing here shares anything about you.
 settings.keysElsewhere=Keys for Reroute and Follow, and the reminder's minutes, are in RuneLite's own settings for this plugin.
 settings.nicknameTip=What your group sees beside your dot. Saves on Enter or when you leave the field.
+sharing.emptyHint=Leave it empty to show as Member.
 
 # NowCards: the cards under Now on Home, their Route buttons, the death card and the chat box's line
 # when a place arrives from the map, and Quest Helper's step; meetup.routeTip is the Group tab's
@@ -146,8 +151,9 @@ group.allOnMapTip=Your whole group is on the world map already
 group.drawOneTip='s dot on the game's world map, without the rest of the group
 group.inside= is inside an instance. Route works once they're out.
 group.openMeetupTip=Open this meetup: who is coming, Route and your answer
+group.notSharing= is not sharing a position just now.
 
-# StarsPanel: the Stars tab.
+# StarsPanel and StarsClient: the Stars tab.
 stars.routeTip=Plan the way to this star from where you stand. The world is in the steps.
 stars.pressTip=: press to pin it and plan the way there
 stars.safeTip=Hide Wilderness, PvP, high-risk and Deadman
@@ -156,6 +162,8 @@ stars.openTip=Show the possible spots on osrs-map.com in your browser
 stars.approximate=This spot is approximate. Open website shows where it might be.
 stars.noLevels=Levels not read yet: every tier and world shows
 stars.speedrunning=Stars are not listed for Speedrunning worlds.
+stars.unavailable=Stars unavailable. Retrying shortly.
+stars.noMatch=No stars match these filters.
 
 # SlayerPanel: the Slayer card and its places.
 slayer.getOne=Get one from a Slayer master and it shows here.
@@ -171,6 +179,7 @@ slayer.routeTip=Plan the way to this spot from where you stand
 slayer.rankingSingle=Ranking again for one target…
 slayer.rankingSafe=Ranking again without Wilderness places…
 slayer.rankingAll=Ranking again with Wilderness places…
+slayer.waiting=Waiting for places from the map…
 
 # DropLuckPanel, DropLuckView and DropOdds: Drop luck.
 luck.noDrops=No notable drops yet. Kills are counted; a drop gets odds where its rate is on file.
@@ -207,6 +216,8 @@ search.held=The map plans one route at a time, a few seconds apart. Pick again i
 search.failed=The map could not search just now.
 search.nothing=Nothing on the map by that name.
 search.boxTip=Search the map: a place, a character, a monster or an item. A pick plans the way there.
+steps.boatMoved=. Reroute plans from where it is.
+steps.planning=Planning from where you stand…
 
 # UpdateNotice: the one chat line an update says, on the first login after it. Every release writes
 # it again for what that release changed, and moves CompanionVersion.LINE_VERSION with it.
