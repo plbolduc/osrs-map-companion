@@ -41,11 +41,12 @@ meetup.logIn=Log in to answer or make a meetup.
 meetup.oneAtATime=The last answer is still on its way.
 meetup.made=Meetup made. Its link is copied.
 
-# FarmRunClient: a run the map could not make, and End pressed when the map cannot be told.
+# FarmRunClient: a run the map could not make or forgot, and End pressed when the map cannot be told.
 farm.endedNotConnected=Run ended here. Not connected to the group yet, so the map still has it.
 farm.endedLogIn=Run ended here. Log in to end it on the map too.
 farm.notPrepared=The map could not prepare that run.
 farm.unreadable=The map returned no readable run.
+farm.restarted=The map restarted; start or send the run again.
 
 # ConnectCard: Connect, Join, the group's menu, Rename and Copy invite. What Copy invite puts on a
 # clipboard stays in the Java, where the map's contract test reads it.

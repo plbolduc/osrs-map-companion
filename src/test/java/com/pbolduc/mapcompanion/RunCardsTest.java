@@ -225,6 +225,50 @@ public class RunCardsTest
 	}
 
 	/**
+	 * Runs live in the map's memory, so a map restart forgets the one held: the stops, the ticks and
+	 * Follow go, and the card falls back to its picker. It used to do that without a word, and a
+	 * player mid-run read it as the plugin losing the run. The card that held it now says what
+	 * happened and what to press, in the refusal pink, and the other card says nothing. A new map
+	 * with no run held to lose says nothing either.
+	 */
+	@Test
+	public void aMapRestartSaysTheRunWentOnTheCardThatHeldIt() throws Exception
+	{
+		String restarted = "The map restarted; start or send the run again.";
+		state.acceptFor(identity.id(), EPOCH, null, 0, System.currentTimeMillis());
+		refresh();
+		assertFalse("nothing held, nothing lost", shown(farm).contains(restarted));
+
+		state.acceptFor(identity.id(), EPOCH, run("/contract/farm-run.json"), 1, System.currentTimeMillis());
+		refresh();
+		state.acceptFor(identity.id(), "restarted-relay-epoch", null, 0, System.currentTimeMillis());
+		refresh();
+		List<String> farmCard = shown(farm);
+		assertTrue(farmCard.toString(), farmCard.contains(restarted));
+		assertTrue("under the picker that starts another: " + farmCard, farmCard.contains("Start run"));
+		assertEquals(MapCompanionPanel.REFUSED, label(farm, restarted).getForeground());
+		assertFalse(shown(ports).toString(), shown(ports).contains(restarted));
+
+		state.acceptFor(identity.id(), "restarted-relay-epoch", portRun(), 1, System.currentTimeMillis());
+		refresh();
+		state.acceptFor(identity.id(), "third-relay-epoch", null, 0, System.currentTimeMillis());
+		refresh();
+		assertTrue(shown(ports).toString(), shown(ports).contains(restarted));
+		assertFalse(shown(farm).toString(), shown(farm).contains(restarted));
+
+		/* A run sent again from the map takes the line with it, as a press would. */
+		state.acceptFor(identity.id(), "third-relay-epoch", portRun(), 1, System.currentTimeMillis());
+		refresh();
+		assertFalse(shown(ports).toString(), shown(ports).contains(restarted));
+
+		/* A restart first heard in the reply that brings a new run has lost nothing to say. */
+		state.acceptFor(identity.id(), "fourth-relay-epoch", run("/contract/farm-run.json"), 1, System.currentTimeMillis());
+		refresh();
+		assertFalse(shown(farm).toString(), shown(farm).contains(restarted));
+		assertFalse(shown(ports).toString(), shown(ports).contains(restarted));
+	}
+
+	/**
 	 * End run on a port-task run leaves "Run ended." under the card, and that sentence is not a run.
 	 * The card used to take any sentence for one, so the task lines and Start run stayed away for the
 	 * rest of the session: the next run could not be started from the card that offers it.

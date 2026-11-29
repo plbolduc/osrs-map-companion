@@ -458,7 +458,9 @@ public class FarmRunClientTest
 	/**
 	 * A run that lands is answered by its stops. "Run ready." used to be said too, and stayed under
 	 * them for the run's whole life, still there at the first stop; the answer is still the run's, so
-	 * an acknowledged server restart retires it with the run.
+	 * an acknowledged server restart retires it with the run. The restart is said in its place: this
+	 * asserted that nothing was said then, until the card was given a line for a run the map forgot,
+	 * on the farm card, since this run is not a port-task run.
 	 */
 	@Test
 	public void aRunThatLandsIsAnsweredByItsStopsAndRetiresWithThem() throws Exception
@@ -473,7 +475,11 @@ public class FarmRunClientTest
 		assertFalse(client.said().shown(System.currentTimeMillis()));
 		state.acceptFor(identity.id(), "second-server-epoch", null, 0, System.currentTimeMillis());
 		assertNull(state.view());
-		assertNull(client.said());
+		FarmRunClient.Said restarted = client.said();
+		assertEquals("The map restarted; start or send the run again.", restarted.message);
+		assertFalse(restarted.port);
+		assertTrue(restarted.refused());
+		assertSame("said once, then kept until a press", restarted, client.said());
 	}
 
 	/** "Run ended." is news for a moment and then gives its row back; a refusal stays until the next press. */

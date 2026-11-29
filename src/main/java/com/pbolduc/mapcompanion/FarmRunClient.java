@@ -188,6 +188,12 @@ final class FarmRunClient
 	@Nullable
 	Said said()
 	{
+		/* A run the map forgot when it restarted is said on the card that held it, until a press or a run. */
+		Boolean lost = state.takeLost();
+		if (lost != null)
+		{
+			said = new Said(false, Words.of("farm.restarted"), destinations.generation(), state.generation(), lost, false);
+		}
 		Said current = said;
 		return current != null && current.lifetime == destinations.generation()
 			   && (current.runGeneration < 0 || state.current(current.runGeneration)) ? current : null;

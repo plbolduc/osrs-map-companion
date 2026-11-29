@@ -68,6 +68,8 @@ final class FarmRunState
 	private long changedAt;
 	private boolean following;
 	private String dismissedId;
+	/** Whether a map restart took a held run, true for a port-task run, until {@link #takeLost}. */
+	private Boolean lost;
 	private final DirectiveEpoch epoch = new DirectiveEpoch();
 	/** End may be pressed before an initial plan's id has reached either channel. */
 	private boolean endingUnknown;
@@ -256,6 +258,10 @@ final class FarmRunState
 		}
 		if (seen == DirectiveEpoch.Seen.NEW)
 		{
+			if (run != null)
+			{
+				lost = FarmRunWire.PORT_TASKS.equals(run.kind);
+			}
 			forgetRun();
 			revision = 0;
 			dismissedId = null;
@@ -304,6 +310,7 @@ final class FarmRunState
 		if (!same)
 		{
 			forgetRun();
+			lost = null;
 			acceptedAt = now; // The local clock prices local receipts; never compare it with the server's.
 			following = true;
 		}
@@ -544,6 +551,14 @@ final class FarmRunState
 		epoch.clear();
 		endingUnknown = false;
 		member = null;
+		lost = null;
+	}
+
+	synchronized Boolean takeLost()
+	{
+		Boolean was = lost;
+		lost = null;
+		return was;
 	}
 
 	private void forgetRun()
