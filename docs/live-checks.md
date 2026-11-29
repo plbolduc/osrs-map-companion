@@ -847,6 +847,11 @@ client or against the production map.
       the sidebar's steps say *Every way here needs something you don't have yet.* in pink, once,
       and not *You can't take this way yet.* beside it. The map marks no way best on such a card,
       and the map's card says the same line; note which way the sidebar follows then.
+- [ ] **A quest finished on its scroll.** With **Your account** shared, finish a quest that
+      gates a teleport as a whole (Lunar Diplomacy is the useful kind; the fairy rings' gate is
+      partial and already offered): the map's log shows a snapshot within a tick or two of the completion scroll, and it
+      already carries the quest as finished. If it still says in progress, the game set the
+      quest's state after the scroll loaded, and the next thirty-second read is what carries it.
 
 ## Farming procedure
 

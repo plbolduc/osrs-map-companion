@@ -998,6 +998,11 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 		/** Read on the client thread, because the widget tree is game state. */
 		clientThread.invokeLater(() ->
 		{
+			if (event.getGroupId() == InterfaceID.QUESTSCROLL)
+			{
+				loop.questReader.onQuestScroll();
+				loop.dirty = true;
+			}
 			if (event.getGroupId() == InterfaceID.TRAIL_CLUETEXT)
 			{
 				loop.clueReader.onClueWidget(client.getWidget(InterfaceID.TrailCluetext.TEXT));

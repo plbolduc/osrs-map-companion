@@ -37,7 +37,9 @@ import net.runelite.api.*;
  *
  * <p>The full log settles after each login and is cached for thirty seconds: Quest.getState runs
  * a client script per quest, and rereading the entire log for each position update would put
- * unnecessary work on the game thread. Session changes discard the cached account state.
+ * unnecessary work on the game thread. Session changes discard the cached account state, and so
+ * does the quest completion scroll, so a quest just finished gates a route at the next snapshot
+ * rather than half a minute later.
  */
 @Singleton
 public class QuestReader extends SettlingReader
@@ -158,6 +160,13 @@ public class QuestReader extends SettlingReader
 	void clearLog()
 	{
 		log = null;
+	}
+
+	/** The completion scroll: a quest just finished, so the next read asks the game. */
+	void onQuestScroll()
+	{
+		clearLog();
+		travel = null;
 	}
 
 	/** Independent of the travel whitelist and called only under the full-log consent. */
