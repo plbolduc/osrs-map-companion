@@ -852,6 +852,12 @@ client or against the production map.
       partial and already offered): the map's log shows a snapshot within a tick or two of the completion scroll, and it
       already carries the quest as finished. If it still says in progress, the game set the
       quest's state after the scroll loaded, and the next thirty-second read is what carries it.
+- [ ] **A sent place's age.** From the map, send a star to the whole group while a friend's
+      RuneLite is logged out. Twenty minutes later log the friend in: their card reads *W302 · T7 ·
+      ~16m left · sent 20m ago* and keeps counting each minute without a new frame. Against a map
+      that does not send the age yet (the deployed one before its change), the card reads as before
+      with no *sent*. The chat box still announces the place on arrival; saying its age there was
+      not built.
 - [ ] **Leave group tells the group.** With two characters of one RuneLite in a friend's group and
       a second remembered group, press Leave group and confirm: the sidebar has left at once, the
       map's log shows one leave request per character per group, and the friend's Group tab drops

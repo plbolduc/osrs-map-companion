@@ -402,6 +402,38 @@ public class DestinationCardTest
 			line.getText().contains("<font color='#34d399'>W302</font> · &lt;b&gt;W302&lt;/b&gt; &amp; co<"));
 	}
 
+	/**
+	 * A place the map sent says how long ago it was sent, aged from when this client read it, on this
+	 * client's own clock: the map sends an age rather than a time this clock would have to agree with.
+	 * The reply fixture's place was sent twenty minutes before the reply. A map older than the field,
+	 * and a pin of the player's own, say no age at all rather than a guessed one.
+	 */
+	@Test
+	public void aSentPlaceSaysHowLongAgoItWasSentAgedOnThisClientsClock() throws Exception
+	{
+		received();
+		refresh();
+		JLabel line = named(cards, "now.destination.detail");
+		assertTrue(line.getText(), line.getText().contains(">W302 · T7 · ~16m left · sent 20m ago<"));
+
+		/* Read five minutes ago, and nothing heard since: the card has aged it by this clock alone. */
+		destinations.getDestination().readAtMs -= 5 * 60_000L;
+		refresh();
+		assertTrue(line.getText(), line.getText().contains(">W302 · T7 · ~16m left · sent 25m ago<"));
+
+		RelayResponse.Directive older = gson.fromJson(new String(Files.readAllBytes(
+			Paths.get("src", "test", "resources", "contract", "reply.json")), StandardCharsets.UTF_8), RelayResponse.class).directive;
+		older.destination.sentMsAgo = null;
+		older.destination.note = "T7 · ~11m left";
+		destinations.accept(older);
+		refresh();
+		assertTrue(line.getText(), line.getText().contains(">W302 · T7 · ~11m left<"));
+
+		destinations.selectLocal(mine());
+		refresh();
+		assertFalse(line.getText(), line.getText().contains("sent"));
+	}
+
 	/** A search pick draws its row's own picture: here a bank's world-map icon. */
 	@Test
 	public void aSearchPickShowsItsRowsPicture() throws Exception

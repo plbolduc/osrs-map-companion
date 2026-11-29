@@ -163,6 +163,7 @@ public class DestinationState
 		}
 		dismissedFingerprint = null;
 		destination = directive.destination;
+		destination.readAtMs = System.currentTimeMillis();
 		if (!incoming.equals(announced))
 		{
 			announced = incoming;
