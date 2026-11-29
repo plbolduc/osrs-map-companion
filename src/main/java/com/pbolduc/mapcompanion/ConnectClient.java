@@ -59,15 +59,17 @@ import okhttp3.*;
  *   <li><b>Remove from group</b> — {@code DELETE /api/companion/member} with the member id of the
  *       friend to remove, under the same headers, for the same member Rename is offered to. The map
  *       refuses anybody who runs the group, who is removed on the website.
+ *   <li><b>Leave group</b> — {@code POST /api/companion/leave} under each forgotten secret's own
+ *       headers, once each, so the group stops listing a member that no longer exists anywhere.
  * </ul>
  *
  * <p><b>What it sends.</b> The installation key the snapshot already carries, so the map knows which
  * RuneLite made or joined a group, and on Join the code and token the player pasted. Open the map
  * sends the code, member id and secret every member request sends, and Rename group sends them with
- * the new name, Remove from group with the friend's member id. No character data: a group is made before anything is shared, and the sharing
+ * the new name, Remove from group with the friend's member id, and Leave group only the headers. No character data: a group is made before anything is shared, and the sharing
  * choices are offered after.
  *
- * <p><b>When.</b> Only on a press, and one at a time. On the map the plugin was installed for, the
+ * <p><b>When.</b> Only on a press, and one at a time, but for Leave group's, which wait for nothing. On the map the plugin was installed for, the
  * install warning was the notice; a different map address is asked about by name first. Nothing is
  * retried: a refusal is a sentence for the player, and a link that cannot be had opens the plain map.
  *
@@ -81,6 +83,7 @@ final class ConnectClient
 	static final String LINK = "/api/companion/link";
 	static final String GROUP = "/api/companion/group";
 	static final String MEMBER = "/api/companion/member";
+	static final String LEAVE = "/api/companion/leave";
 	private static final String INSTALLATION_HEADER = "X-Companion-Installation";
 
 	static final String UNREACHABLE = Words.of("connect.unreachable");
@@ -318,6 +321,25 @@ final class ConnectClient
 	Outcome readRemove(Response response)
 	{
 		return reply(response, text -> Outcome.removed());
+	}
+
+	/**
+	 * Leave group's word to the map, once for every secret {@link Pairing#leave} forgot, under that
+	 * secret's own headers: the map then drops this installation's characters from that group, and a
+	 * returning player is listed once rather than beside their own grey ghost.
+	 *
+	 * <p>Best-effort and never waited for. The local leave has already happened when this is called,
+	 * so an answer has nothing left to change: it is closed unread, a failure is dropped, nothing is
+	 * retried, and the one-at-a-time guard is not taken, since a map that is slow or down must not
+	 * hold the next Connect. A map whose door this build predates refuses it, which costs the ghost.
+	 */
+	void leave(Iterable<Pairing.Signed> held)
+	{
+		for (Pairing.Signed as : held)
+		{
+			CompanionHttp.enqueue(http.newCall(CompanionHttp.member(as.server + LEAVE, as.code, as.member, as.secret)
+				.post(CompanionHttp.json(gson, new JsonObject())).build()), (call, error) -> {}, (call, response) -> response.close());
+		}
 	}
 
 	/**

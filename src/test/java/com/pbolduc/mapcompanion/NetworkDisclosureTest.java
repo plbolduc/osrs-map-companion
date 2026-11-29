@@ -79,6 +79,10 @@ public class NetworkDisclosureTest
 	 */
 	private static final Map<String, String> PLUMBING = new LinkedHashMap<>();
 
+	/** What Leave group sends, in the README's words: nothing about the character, and to whom. */
+	private static final String LEAVE_DISCLOSED = "**Leave group** first tells each group that gave this RuneLite a "
+		+ "credential that you left, once each";
+
 	static
 	{
 		DISCLOSED.put("member.characterName",
@@ -190,6 +194,47 @@ public class NetworkDisclosureTest
 		assertTrue("detailsTruncated is disclosed as something the plugin sends; if it has moved, "
 				   + "this test's exception for it has to move too",
 				   read("SnapshotTrimmer.java").contains("snapshot.detailsTruncated = true;"));
+	}
+
+	/**
+	 * Every address this plugin sends a request to has its own line in the reviewer notes' list of
+	 * requests, and the one press that tells a map about the player without sharing anything, Leave
+	 * group, says so in the README.
+	 *
+	 * <p>The tests above hold what a snapshot carries. A new request carries no snapshot field at all,
+	 * so a door added to a client went past every one of them: the paths are read out of the source's
+	 * strings, as the fields are out of the builder, and each must be named as the notes name a
+	 * request, its method and path in bold.
+	 */
+	@Test
+	public void everyRequestThePluginMakesIsListedForTheReviewer() throws IOException
+	{
+		Set<String> paths = new TreeSet<>();
+		try (java.util.stream.Stream<java.nio.file.Path> sources = Files.list(Paths.get("src/main/java/com/pbolduc/mapcompanion")))
+		{
+			for (java.nio.file.Path source : (Iterable<java.nio.file.Path>) sources::iterator)
+			{
+				Matcher matcher = Pattern.compile("\"/?(api/companion/[a-z/]+)\"")
+					.matcher(new String(Files.readAllBytes(source), StandardCharsets.UTF_8));
+				while (matcher.find())
+				{
+					paths.add(matcher.group(1));
+				}
+			}
+		}
+		assertTrue("the leave door is among them", paths.contains("api/companion/leave"));
+		String notes = read("docs/plugin-hub-submission.md");
+		List<String> unlisted = new ArrayList<>();
+		for (String path : paths)
+		{
+			if (!Pattern.compile("\\*\\*(GET|POST|PUT|PATCH|DELETE) /" + Pattern.quote(path) + "(\\*\\*|\\?)").matcher(notes).find())
+			{
+				unlisted.add(path);
+			}
+		}
+		assertEquals("the plugin sends to these, and the reviewer notes do not list them", new ArrayList<String>(), unlisted);
+		assertTrue("the README says what Leave group tells the map",
+			flattened(read("README.md")).contains(LEAVE_DISCLOSED));
 	}
 
 	/**

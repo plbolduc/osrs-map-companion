@@ -719,9 +719,24 @@ public class Pairing
 	 * members issues one, and such a group admits the new id the panel makes only by invite: a pick
 	 * from the menu would land on "This group needs an invite", for the same reason the group left
 	 * would. A group that never issued one still admits by its code, so it stays.
+	 *
+	 * <p>Returns every secret it forgot that a map the player approved issued, so the caller can tell
+	 * each of those groups once that this member left ({@link ConnectClient#leave}). Read before
+	 * anything is forgotten, and handed out rather than sent from here, because this is the local
+	 * leave and it happens whether or not any map answers.
 	 */
-	public synchronized void leave()
+	public synchronized List<Signed> leave()
 	{
+		List<Signed> held = new ArrayList<>();
+		for (Map.Entry<String, String> secret : secrets().entrySet())
+		{
+			/* Filed as server|code#member, see secretKey; a key of any other shape is nobody's to tell. */
+			String[] key = secret.getKey().split("[|#]");
+			if (key.length == 3 && approvedMap(key[0]) && JoinCode.isWellFormedSecret(secret.getValue()))
+			{
+				held.add(new Signed(key[0], key[1], key[2], secret.getValue()));
+			}
+		}
 		List<String> keptMembers = codesHoldingSecrets();
 		drop();
 		forgetSecrets();
@@ -729,6 +744,7 @@ public class Pairing
 		{
 			forget(code);
 		}
+		return held;
 	}
 
 	/**

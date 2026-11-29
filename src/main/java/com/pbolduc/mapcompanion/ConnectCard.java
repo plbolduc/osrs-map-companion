@@ -741,6 +741,12 @@ final class ConnectCard extends JPanel
 			() -> recommendedSharing.offer(pairing.serverLabel()));
 	}
 
+	/** Tells each map a forgotten secret came from that this member left; see {@link ConnectClient#leave}. */
+	void leaving(Iterable<Pairing.Signed> held)
+	{
+		connectClient.leave(held);
+	}
+
 	/** One line under the join field, hidden when there is nothing to say: here, a step on the way. */
 	void say(String message)
 	{

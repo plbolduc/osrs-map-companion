@@ -131,6 +131,10 @@ Only `RelayClient`, `DirectiveStream`, `StarsClient`, `RoutePress`, `SearchClien
 - **DELETE /api/companion/member** — one **Remove from group…** press, from a friend's right-click,
   confirmed first and offered only where Rename is. The same three headers; JSON is the friend's
   member id from the roster. No retry.
+- **POST /api/companion/leave** — one **Leave group** press, confirmed first: one request for each
+  member secret it forgets that an approved map issued, to that map, under that secret's three
+  headers. JSON is empty; no character data. Sent after the local leave, never waited for and never
+  retried. The map drops this installation's characters from that group and keeps its feed entries.
 
 - **POST /api/companion/snapshot** — logged-in state changes, at least two seconds apart, plus
   twenty-second idle heartbeats (six seconds only with map destinations on or a Slayer task
@@ -227,7 +231,7 @@ The README's [What you share](../README.md#what-you-share) names every transmitt
 
 Member ids, installation keys and member secrets are random, never account-derived. Secrets are
 scoped by server, group and character, stored in the plugin's RuneLite config, and never displayed
-or logged. Leave group deletes them and resets installation identity. The member id and the
+or logged. Leave group tells each issuing map once that its member left, then deletes them and resets installation identity. The member id and the
 installation key are per installation, not per server or group, and [Network and storage](network.md) says so. Clipboard
 reads (Paste) and writes (Copy invite, Copy connection code) happen only on a button press; an
 invite link is copied only if it is on the approved map. Meetup notifications use RuneLite's

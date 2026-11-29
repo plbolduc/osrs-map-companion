@@ -296,7 +296,9 @@ members can see what you share.
 osrs-map.com keeps live positions and progress in memory only, with no movement history. Groups,
 the names last shared in them, invites, meetups and group pins are kept. A new group keeps two
 weeks of its members' notable drops, levels, quests and diaries, up to 200 entries; its owner can
-turn this off. See the [privacy policy](https://osrs-map.com/privacy). **Leave group** stops
+turn this off. See the [privacy policy](https://osrs-map.com/privacy). **Leave group** first tells
+each group that gave this RuneLite a credential that you left, once each and with nothing about
+your character, so its members stop seeing you; what its feed already kept stays. It then stops
 sharing, deletes the plugin's saved credentials and forgets any other group you would need a new
 invite to rejoin; your kill log stays on your computer.
 

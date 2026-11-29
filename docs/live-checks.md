@@ -852,6 +852,12 @@ client or against the production map.
       partial and already offered): the map's log shows a snapshot within a tick or two of the completion scroll, and it
       already carries the quest as finished. If it still says in progress, the game set the
       quest's state after the scroll loaded, and the next thirty-second read is what carries it.
+- [ ] **Leave group tells the group.** With two characters of one RuneLite in a friend's group and
+      a second remembered group, press Leave group and confirm: the sidebar has left at once, the
+      map's log shows one leave request per character per group, and the friend's Group tab drops
+      both characters on its next frame rather than keeping them grey. Rejoin with a new invite:
+      listed once. Stop the local map first and leave again: the sidebar leaves just as fast, and
+      nothing is retried when the map comes back. The group's feed keeps what it already had.
 
 ## Farming procedure
 

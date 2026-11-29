@@ -41,6 +41,10 @@ member id of the friend the roster row names. It never names a browser. The map 
 refuses somebody who runs the group with a sentence the sidebar prints. Nothing is retried, and the
 friend leaves the roster when the stream next says who is in the group.
 
+**Leave group.** After its confirmation, Leave group makes one `POST /api/companion/leave` for each
+member secret it forgets, as the credentials below describe, so the groups that issued them stop
+listing a member who no longer exists anywhere.
+
 **Open the map.** While connected, **Open the map** makes one `POST /api/companion/link` with
 the group code, member id and member secret, and opens the link the map answers with: the map's own
 page, with a one-time token in the URL fragment, which the browser does not send to the map. The
@@ -350,9 +354,15 @@ secret the group issued it, and switching profile mints nothing.
 `X-Companion-Member-Secret` is a random credential for one server, group and character, used on
 snapshots, invites, the receive stream and **Open the map**. It is never displayed
 or logged. **Leave group** deletes every one of these member secrets and replaces the installation
-identity; your local kill log remains. A remembered group that issued one keeps its members and
-admits the new identity only by invite, so it leaves **Switch ▾** with the group left; a group that
-never issued one still admits by its code, and stays.
+identity; your local kill log remains. It tells each group first: for every secret a map you
+approved issued, one `POST /api/companion/leave` to that map with that secret's group code, member
+id and secret and an empty JSON body, and nothing about the character. The map drops this
+installation's characters from that group, with the meetup answers they gave from the game, and
+keeps the group's feed entries. The requests go after the local leave and are never waited for or
+retried, so a map that is slow, down or older than that door changes nothing here; it only keeps
+listing the member who left. A remembered group that issued one admits the new identity only by
+invite, so it leaves **Switch ▾** with the group left; a group that never issued one still admits
+by its code, and stays.
 
 Local game messages provide bounded reward and assignment facts only. **Settings → Show what's
 sent** previews the current snapshot; credentials are named without displaying standing secrets.
