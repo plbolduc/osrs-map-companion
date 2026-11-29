@@ -4,16 +4,19 @@
 [runelite/plugin-hub#19494](https://github.com/runelite/plugin-hub/pull/19494), and updated to 1.3.0
 (`fbf96fa`) in [runelite/plugin-hub#19712](https://github.com/runelite/plugin-hub/pull/19712) on
 30 October, to 1.4.0 (`6df00cf`) in
-[runelite/plugin-hub#19965](https://github.com/runelite/plugin-hub/pull/19965) on 2 November, and
+[runelite/plugin-hub#19965](https://github.com/runelite/plugin-hub/pull/19965) on 2 November,
 to 1.5.0 (`eaa882b`) in [runelite/plugin-hub#20137](https://github.com/runelite/plugin-hub/pull/20137)
 on 4 November, to 1.6.0 (`f2d681f`) in
 [runelite/plugin-hub#20209](https://github.com/runelite/plugin-hub/pull/20209) on 6 November,
 to 1.7.0 (`21e336e`) in [runelite/plugin-hub#20370](https://github.com/runelite/plugin-hub/pull/20370)
 on 9 November, to 1.8.0 (`e70b06a`) in
-[runelite/plugin-hub#20477](https://github.com/runelite/plugin-hub/pull/20477) on 11 November, and to
+[runelite/plugin-hub#20477](https://github.com/runelite/plugin-hub/pull/20477) on 11 November, to
 1.9.0 (`cdc324a`) in [runelite/plugin-hub#20581](https://github.com/runelite/plugin-hub/pull/20581)
-on 12 November;
-RuneLite's review bot approved and merged each update itself. The steps below are
+on 12 November, and to 1.10.0 (`bc1338d`) in
+[runelite/plugin-hub#20645](https://github.com/runelite/plugin-hub/pull/20645) on 15 November.
+RuneLite's review bot approved and merged each update to 1.9.0 itself. 1.10.0 was first measured at
+202k tokens and sent to a person; `bc1338d` is the commit under the 200k limit that the Hub serves,
+and `SourceSizeTest` keeps the room that release lacked. The steps below are
 how it was submitted; a release after that is a merged plugin
 commit, then `commit=` updated in the Hub's `plugins/osrs-map-companion`. Completed and outstanding game checks
 are recorded in [Live checks](live-checks.md). A successful build does not establish live-event
@@ -283,74 +286,9 @@ screenshot tools are outside `src/main`. Bundled third-party notices accompany t
 ## Changes since the approved submission
 
 What the next Hub update brings. Its description names each in a few words; the detail here is for
-answering a reviewer. Since 1.9.0, for 1.10.0, in review in
-[runelite/plugin-hub#20645](https://github.com/runelite/plugin-hub/pull/20645):
-
-- **Drop rates for thirteen more bosses:** the bundled `unique-rates.json` grows from 341 rates to
-  374, with Commander Zilyana, the Corporeal Beast, Phantom Muspah, the Dagannoth Kings, Spindel,
-  Calvar'ion, the Kalphite Queen, the Chaos Elemental, the Abyssal Sire, the Alchemical Hydra and
-  Amoxliatl. Each is transcribed from the wiki page's own drop line. The counts stay on the
-  computer; a player who shares *Loot and milestones* sends the same fields as before, now for
-  these drops too.
-- **Pets, sets, team bosses and awakened bosses:** the table now holds 534 rates across 174
-  monsters: the God Wars generals' whole unique tables, each awakened boss's, and the task rates of
-  the Gryphon and the Aquanite, while champion's scrolls, which stop dropping once their champion is
-  beaten, and the moon key's tooth half where it drops in one place only, leave it. A pet is
-  counted from the game's own pet line in chat, against the kill beside it; a set that drops a
-  piece at a time counts as one drop. Callisto, Venenatis, Vet'ion, the Hueycoatl,
-  Nex, Yama and the Royal Titans' crowns count a kill other players hit as the player's share of
-  it: their own damage over everyone's, from `HitsplatApplied` on NPCs (`isMine()`, `isOthers()`
-  and the amount, with no player's name, kept per fight until a minute passes with no hit; Nex's
-  minions and both titans pool into one fight), with Nex's MVP read from the game's "You were the
-  MVP for this fight". Their pets, but for Nexling and Huberte, count only kills nobody else hit,
-  as the Nightmare, Scurrius and Zalcano do for every drop. A Yama kill after an item named
-  "Contract of …" left the inventory is not counted; only the inventory's item names and counts are
-  read, on the client, for that. The Barrows chest and the Doom of Mokhaiotl's claimed run are read
-  from RuneLite's own `LootReceived` events, the chest only with the six `BARROWS_KILLED_*` varbits
-  set and the run at the delve the event carries. The lizardman shaman counts none
-  in an instance; Araxxor counts no destroyed corpse; and the Desert Treasure II bosses are told
-  from their awakened fights by the loot NPC's combat level. `HitsplatApplied` is the one new
-  subscription; the rest is read from events the plugin already receives or from the loot itself.
-  Each drop's report gains four fields — how many of its kills were shared, and the summed share,
-  since its last drop and since watching began — disclosed under *Loot and milestones*, and sent
-  only where there were any.
-- **A fairer Dry in All monsters:** a monster's chip and its place under *Driest* weigh its driest
-  wait against how many of its drops could be that dry, and the drop the chip is about is outlined.
-  Arithmetic on local counts; nothing is sent.
-- **"Recorded kills":** the chat line for the first drop the log has seen says its wait counts
-  only the kills the plugin recorded. The existing *Drop luck in chat* setting governs it.
-- **Description and tags:** the manifest and the `@PluginDescriptor` name Drop luck, with the tags
-  `loot`, `drops`, `luck` and `dry`.
-- **The ways as chips:** a route's ways are a strip of chips over its steps, each with its first
-  teleport's picture and the name the map gives it. The route reply gains one optional string per
-  way, `face`, bounded as the label is and read only; a reply without it shows the label. Picking a
-  chip, and keeping it through a Reroute before the player sets off, happen in the client and send
-  nothing. A walk, a boarding, a sail, a dock, a way in and a way down are drawn with the client's own
-  sprites by id; nothing is downloaded.
-- **One press on a star:** a press on a star in the Stars tab pins it and then asks the way, where it
-  opened Route and Pin to choose between. The request is Route's own, listed under Network requests,
-  with the tile the player stands on as Route sends it: sent once, 0.7 seconds after the press if
-  the star is still pinned (pressed during a hop or a loading screen, once the player is on a
-  world), through the gate every route shares, and not repeated after a refusal.
-  The star list's own request and its once-a-minute schedule are unchanged.
-- **A farm run keeps Route's wait on a busy map:** after a 429 or 503 a run waits the `Retry-After`
-  it names, held between five seconds and five minutes, as Route does, where it waited at least
-  half a minute; the two share one gate. Asking again is still the player's press.
-- **A redirecting map address** keeps search and meetups quiet for five minutes, as Route already
-  did, and changing *Map address* ends that wait for all three. Turning the plugin off cancels a
-  search still waiting to be sent and forgets where the character died.
-- **Less work each tick and frame:** the sidebar, the star list and the Port tasks card are drawn
-  again only when what they show has changed, and the tick's own checks run once where they ran
-  several times. Nothing about what is read or sent changes.
-- **Words and layout:** a friend's row leads with their world, distances sit in a column at the
-  right, the step box says how far through the route it is, and a few controls gained tooltips.
-  Nothing is sent for any of it.
-- **One reply handler and one way to end a session:** internal; every request, header and wait is
-  the one it was.
-
-No setting or warning is added. One new field, `face`, arrives in a reply; four optional fields join
-each drop's report under *Loot and milestones*; and the one new request is the route request a
-star press makes, which is Route's own.
+answering a reviewer. Since 1.10.0 (`bc1338d`), the release on the Hub: nothing is listed yet. The
+next update's notes are written here when it is prepared, from `git log bc1338d..`, in place of the
+last release's, which its commit and its Hub pull request keep.
 
 ## Before submission
 
