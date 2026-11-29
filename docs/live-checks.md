@@ -901,11 +901,15 @@ continuously witnessed empty-to-newly-planted transition mints a stable completi
 - [ ] Start the Sea charting run with Sea charts charted on and your boat moored, no website
       open. From Port Sarim its first stop is the task board on the pier, walked to; the next
       walks back to your boat, boards it and sails out, and every later leg at sea is a sail with
-      its line on the world map. Sail past a stop's task without charting it: the stop stays. Chart
-      one, then chart a later stop's out of order: each says Charted within a snapshot and the run
-      moves on. Note how close the boat had to be for each kind of task, above all one on an islet,
-      a wreck or the shore, which the map waits for at the nearest water. With Sea charts charted
-      off, the picker says to turn on Your account and Start waits.
+      its line on the world map. Sail past a stop's task without charting it: the stop stays the
+      next stop, with **Skip this stop** under it. Press Skip: the run moves on to the next task at
+      once, the map's log shows a Reroute with that stop's number in done, and the stop comes back
+      last, unticked and never Charted. Chart one, then chart a later stop's out of order: each says
+      Charted within a snapshot, and a Reroute then puts the uncharted stop below it last as well.
+      Start another charting run within three hours: a task passed over is left out of it. With
+      one stop left Skip is not offered. Note how close the boat had to be for each kind of task,
+      above all one on an islet, a wreck or the shore, which the map waits for at the nearest water.
+      With Sea charts charted off, the picker says to turn on Your account and Start waits.
 - [ ] On any route, a walk step has the minimap's walking boot beside it, and on a voyage Board
       and Dock have a small boat and Sail a ship at sea. This is the first time a client draws
       those three sprites here, so say if any comes up empty or as something else. A stop's own

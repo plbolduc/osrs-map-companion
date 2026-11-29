@@ -119,6 +119,12 @@ final class FarmRunState
 			this.carried = carried == null ? null : Collections.unmodifiableList(new ArrayList<>(carried));
 		}
 
+		/** A sea charting run: its stops are ticked by the game's charts alone, or passed over by Skip. */
+		boolean charting()
+		{
+			return FarmRunWire.SEA_CHARTS.equals(run.kind);
+		}
+
 		@Nullable
 		FarmStop next()
 		{
@@ -409,6 +415,19 @@ final class FarmRunState
 					}
 				}
 			}
+		}
+	}
+
+	/**
+	 * Skip on a charting stop, by its number: done here, which no reading of a charting run ever says,
+	 * so the Reroute pressed with it tells the map the stop was passed over, never that it was charted,
+	 * and the map puts it last. Any other kind of run ticks its own stops, and takes none.
+	 */
+	synchronized void skip(int n)
+	{
+		if (run != null && FarmRunWire.SEA_CHARTS.equals(run.kind))
+		{
+			done.add(n);
 		}
 	}
 

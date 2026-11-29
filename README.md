@@ -99,7 +99,8 @@ sail is, and a bar how much of the run is done.
 **Sea charting run**, started from the Farm run card, sails your boat through the nearest seas
 you have not charted, docking where a task is done on foot, and ticks each task as the game charts
 it; it needs **Sea charts charted** on. Each task shows the tool it takes and how far its sail or
-walk is, with a bar for how much is charted.
+walk is, with a bar for how much is charted. A task you cannot do yet, **Skip this stop** under it
+passes over: it goes to the end and the run plans on from where you are.
 
 ## Shooting stars
 

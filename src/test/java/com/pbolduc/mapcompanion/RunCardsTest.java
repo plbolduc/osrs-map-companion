@@ -859,6 +859,81 @@ public class RunCardsTest
 	}
 
 	/**
+	 * A charting stop the player cannot do held the run: only the game's charts tick one, so it stayed
+	 * the next stop, and This leg pointed at it, however many after it were charted. Skip, under the
+	 * next stop, passes it over at once and presses Reroute with it in done, which the map reads for
+	 * this kind as passed over and never as charted, and answers with the stop moved last.
+	 */
+	@Test
+	public void skipPassesAChartingStopOverAndReroutesWithItLast() throws Exception
+	{
+		state.acceptFor(identity.id(), EPOCH, run("/contract/sea-chart-run.json"), 1, System.currentTimeMillis());
+		refresh();
+		assertEquals(2, state.view().next().n);
+		assertTrue(shown(farm).toString(), shown(farm).contains("Skip this stop"));
+
+		/* The map's answer: the stop passed over goes last, and the two after it take its number and the next. */
+		RelayResponse.FarmRun rerouted = run("/contract/sea-chart-run.json");
+		RelayResponse.FarmStop passed = rerouted.stops.remove(1);
+		rerouted.stops.get(1).n = 2;
+		rerouted.stops.get(2).n = 3;
+		passed.n = 4;
+		rerouted.stops.add(passed);
+		RelayResponse.Directive reply = new RelayResponse.Directive();
+		reply.relayEpoch = EPOCH;
+		reply.run = rerouted;
+		reply.runRevision = 2;
+		body = gson.toJson(reply);
+		press(farm, "Skip this stop");
+
+		JsonObject reroute = gson.fromJson(sent, JsonObject.class).getAsJsonObject("reroute");
+		assertEquals("the stop passed over, as done", "[2]", reroute.get("done").toString());
+		assertEquals("and the map's own tick, as before", "[1]", reroute.get("visited").toString());
+		refresh();
+		FarmRunState.View view = state.view();
+		assertEquals("the run moves on to the task after it", rerouted.stops.get(1).name, view.next().name);
+		assertFalse("and the one passed over is still to do, last", view.done.contains(4));
+		assertFalse("nothing is struck for it", shown(farm).stream().anyMatch(line -> line.endsWith("Skipped")));
+	}
+
+	/**
+	 * A map that refuses the Reroute still leaves the stop passed over here, struck and saying so, since
+	 * the player said to; with one stop left there is nothing to pass it over for, and a farm run's
+	 * stops are ticked by its own evidence, so neither offers Skip.
+	 */
+	@Test
+	public void aSkippedStopSaysSoAndSkipNeedsAnotherChartingStopLeft() throws Exception
+	{
+		state.acceptFor(identity.id(), EPOCH, run("/contract/sea-chart-run.json"), 1, System.currentTimeMillis());
+		refresh();
+		status = 409;
+		body = "{\"reason\":\"no_sea_charts\",\"error\":\"Turn on Sea charts charted.\"}";
+		press(farm, "Skip this stop");
+		refresh();
+		assertEquals(3, state.view().next().n);
+		assertTrue(shown(farm).toString(), shown(farm).stream().anyMatch(line -> line.endsWith(" · Skipped")));
+		assertTrue("stops 3 and 4 are left, so it is offered for 3", shown(farm).contains("Skip this stop"));
+
+		/* Stop 3 charted: only 4 is left, and the skipped stop stays passed over through the map's frame. */
+		RelayResponse.FarmRun charted = run("/contract/sea-chart-run.json");
+		charted.stops.get(2).visited = true;
+		state.acceptFor(identity.id(), EPOCH, charted, 2, System.currentTimeMillis());
+		refresh();
+		assertEquals(4, state.view().next().n);
+		assertFalse(shown(farm).toString(), shown(farm).contains("Skip this stop"));
+		RelayResponse.FarmRun all = run("/contract/sea-chart-run.json");
+		all.stops.get(2).visited = true;
+		all.stops.get(3).visited = true;
+		state.acceptFor(identity.id(), EPOCH, all, 3, System.currentTimeMillis());
+		assertEquals("what the run came to keeps the two apart", "Run finished · 1 skipped, 3 charted",
+			RunView.progressLine(state.view()));
+
+		state.acceptFor(identity.id(), EPOCH, run("/contract/farm-run.json"), 4, System.currentTimeMillis());
+		refresh();
+		assertFalse("a farm run never offers it", shown(farm).contains("Skip this stop"));
+	}
+
+	/**
 	 * A sea charting run was eight sentences at one weight, each with "Sail 71 tiles" in grey under
 	 * it, and a charted task stayed three struck lines. A stop the map gives a tool and a leg in
 	 * numbers is one row to scan: the tool's picture, the task, and the leg's length at the right

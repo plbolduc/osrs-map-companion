@@ -41,7 +41,8 @@ import static net.runelite.client.ui.ColorScheme.LIGHT_GRAY_COLOR;
 
 /**
  * One received run as the sidebar follows it: its stops, the current leg's steps, and Follow,
- * Reroute and End. Shared by the two cards that start a run, each showing only its own kind.
+ * Reroute and End, with Skip under a charting run's next stop. Shared by the two cards that start a
+ * run, each showing only its own kind.
  *
  * <p>The farm run card shows every kind but {@code port-tasks}; the Port tasks card shows that one.
  * There is one run at a time — the map keeps one a member — so a Start on either card replaces the
@@ -93,6 +94,14 @@ final class RunView extends JPanel
 	private final JButton follow = smallButton("Follow");
 	private final JButton reroute = smallButton("Reroute");
 	private final JButton end = smallButton("End run");
+	/*
+	 * A link under the next stop of a charting run, the stop it passes over: a task the player cannot
+	 * do, icy seas with no brazier or a wreck out of reach, held the run however many after it they
+	 * charted, since only the game's charts tick one. Offered while another stop is left to go to.
+	 */
+	private final JButton skip = linkButton("Skip this stop");
+	/** The stop Skip names, as of the last refresh, so a chart ticked since cannot move the press on. */
+	private int skipping;
 	private final JPanel actions = new JPanel(new GridLayout(1, 0, 4, 0));
 	private List<JButton> shownActions = Collections.emptyList();
 	/** A run shown, or one being planned or ended: the card's own Start would replace it. EDT. */
@@ -167,6 +176,12 @@ final class RunView extends JPanel
 		add(message);
 
 		reroute.addActionListener(e -> client.reroute());
+		skip.setToolTipText(Words.of("run.skipTip"));
+		skip.addActionListener(e ->
+		{
+			state.skip(skipping);
+			client.reroute();
+		});
 		end.addActionListener(e -> client.end());
 		follow.addActionListener(e ->
 		{
@@ -257,6 +272,10 @@ final class RunView extends JPanel
 		reroute.setEnabled(ready && left);
 		/* Greyed by the wait every Route shares, it says how long that wait has left; for want of a character, that. */
 		MapWait.tip(reroute, loggedIn ? null : RoutePress.LOG_IN, routes.pressWait(now));
+		/* Only Skip ticks a charting stop done and only the map visited, so the two never share a stop. */
+		skip.setVisible(left && view.charting() && view.done.size() + view.visited.size() + 1 < view.run.stops.size());
+		skip.setEnabled(reroute.isEnabled());
+		skipping = left ? view.next().n : 0;
 		end.setEnabled(!client.endingRequest() && (active || planning || (ending && ready)));
 		/* While a new run is planned there is no run to end yet: the same press calls the plan off. */
 		end.setText(!active && planning && !client.endingRequest() ? "Cancel" : "End run");
@@ -270,7 +289,7 @@ final class RunView extends JPanel
 		shownActions = syncRow(actions, wanted, shownActions);
 		// The Port tasks card's own heading already names its one kind of run.
 		title.setVisible(active && !port);
-		heading.setText(active && FarmRunWire.SEA_CHARTS.equals(view.run.kind) ? Words.of("run.charting") : "Farm run");
+		heading.setText(active && view.charting() ? Words.of("run.charting") : "Farm run");
 		progress.setVisible(active);
 		/* With the count it sits over, and never on a card that holds no run: a bar is visible until told otherwise. */
 		bar.setVisible(active);
@@ -359,7 +378,7 @@ final class RunView extends JPanel
 			List<String> came = new ArrayList<>();
 			if (done > 0)
 			{
-				came.add(done + " done");
+				came.add(done + (view.charting() ? " skipped" : " done"));
 			}
 			if (visited > 0)
 			{
@@ -413,7 +432,7 @@ final class RunView extends JPanel
 	/** What a stop ticked without a replant came to: charted on a sea charting run, else visited. */
 	static String reached(View view)
 	{
-		return FarmRunWire.SEA_CHARTS.equals(view.run.kind) ? "charted" : "visited";
+		return view.charting() ? "charted" : "visited";
 	}
 
 	/**
@@ -439,10 +458,11 @@ final class RunView extends JPanel
 	{
 		if (view.done.contains(stop.n))
 		{
-			// A birdhouse is ticked by weaker evidence than a replant, so it says which.
-			return stop.birdhouseId == null ? "Done" : "Done · seen by Time Tracking";
+			// A birdhouse is ticked by weaker evidence than a replant, so it says which; a charting stop only by Skip.
+			return view.charting() ? "Skipped"
+				: stop.birdhouseId == null ? "Done" : "Done · seen by Time Tracking";
 		}
-		return view.visited.contains(stop.n) ? (FarmRunWire.SEA_CHARTS.equals(view.run.kind) ? "Charted" : "Visited")
+		return view.visited.contains(stop.n) ? (view.charting() ? "Charted" : "Visited")
 			: view.here.contains(stop.n) ? "You're here" : "";
 	}
 
@@ -622,6 +642,7 @@ final class RunView extends JPanel
 				 * stops are finished instead of sinking under them. Single components, re-parented here
 				 * at every rebuild; with no stop left they belong to no row and show nowhere.
 				 */
+				stops.add(skip);
 				stops.add(paused);
 				stops.add(legHead);
 				stops.add(steps);

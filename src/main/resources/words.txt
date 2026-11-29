@@ -206,6 +206,7 @@ run.charting=Charting run
 run.changed=Your port tasks have changed since this run was planned. Reroute plans from what you hold now.
 run.birdhousePending=Ticks when Time Tracking sees it seeded
 run.unfollowTip=Keep this run and stop following it until you press Follow
+run.skipTip=Move this task to the end of the run and plan the rest from where you are
 
 # RouteStepsView, ShortestPath, SearchPanel and SearchClient: a route's steps, Shortest Path and Search.
 steps.noOrigin=Planned without your position. Reroute plans from where you stand.
