@@ -238,7 +238,6 @@ public class WireContractTest
 		skills.put("Agility", 61);
 		skills.put("Total", 1650);
 		s.skills = skills;
-		s.questsCompleted = Arrays.asList("Lost City");
 		Map<String, String> quests = new LinkedHashMap<>();
 		quests.put("Lost City", "finished");
 		quests.put("Fairytale II - Cure a Queen", "in_progress");

@@ -92,9 +92,8 @@ public class NetworkDisclosureTest
 		DISCLOSED.put("instanceLayout", "whether that instance is one place or rooms put together");
 		DISCLOSED.put("pos", "your position");
 		DISCLOSED.put("skills", "skill levels");
-		DISCLOSED.put("questsCompleted", "the 49 quests that unlock travel");
 		DISCLOSED.put("questLog", "the full quest and miniquest log");
-		DISCLOSED.put("questStates", "started, finished, or neither");
+		DISCLOSED.put("questStates", "started, finished, or neither for the 49 quests that unlock travel");
 		DISCLOSED.put("travelUnlocks", "verified permanent transport unlocks");
 		DISCLOSED.put("house", "your house town");
 		DISCLOSED.put("diaries", "which achievement diary tier you have finished");
@@ -220,7 +219,7 @@ public class NetworkDisclosureTest
 		expected.put("Clue", "coordTile, itemId, mapTile, text, tier");
 		expected.put("CompanionSnapshot", "accountType, activeSkill, birdhouses, boats, capabilities, clue, dailies, death, "
 					 + "detailsTruncated, diaries, diaryRewards, farming, farmingContract, house, hunterRumour, idleMs, instanceLayout, instanced, loot, mahoganyHome, member, "
-					 + "milestones, mortimerOffer, portTasks, pos, questLog, questStates, questsCompleted, runReceiverVersion, seaCharts, sentAtMs, skills, slayer, slayerPreferences, stashUnits, travelUnlocks, v, world, worldFlags");
+					 + "milestones, mortimerOffer, portTasks, pos, questLog, questStates, runReceiverVersion, seaCharts, sentAtMs, skills, slayer, slayerPreferences, stashUnits, travelUnlocks, v, world, worldFlags");
 		expected.put("Death", "msAgo, tile");
 		expected.put("Drop", "boostedSinceLast, boostedWatched, item, killsAtLast, obtained, shareSinceLast, shareWatched, "
 					 + "sharedSinceLast, sharedWatched, trackedSinceKill");

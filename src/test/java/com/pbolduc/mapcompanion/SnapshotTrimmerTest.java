@@ -301,18 +301,21 @@ public class SnapshotTrimmerTest
 	 * The sea charts go whole after STASH, the largest catalogue at up to 384 ids, and only when
 	 * dropping STASH was not enough. Dailies and Mortimer's offer are never dropped; the worst case
 	 * fits with both, and this says by keeping them.
+	 *
+	 * <p>The worst case itself keeps its sea charts, since the travel quests go once, as states.
+	 * So the path where more than STASH has to go is proven on a snapshot heavier than the plugin
+	 * builds today, by travel unlocks the trimmer cannot touch, standing in for the next field.
 	 */
 	@Test
 	public void dropsTheSeaChartsAfterStashAndNeverTheDailiesOrMortimersOffer()
 	{
-		CompanionSnapshot lighter = worstCase();
-		lighter.boats = null;
-		lighter.portTasks = null;
-		trimmer.fit(lighter);
-		assertNull(lighter.stashUnits);
-		assertNotNull("dropping STASH was enough", lighter.seaCharts);
+		CompanionSnapshot worst = worstCase();
+		trimmer.fit(worst);
+		assertNull(worst.stashUnits);
+		assertNotNull("dropping STASH was enough", worst.seaCharts);
 
 		CompanionSnapshot snapshot = worstCase();
+		for (int i = 25; i < 85; i++) snapshot.travelUnlocks.put(pad("unlock-" + i, 32), false);
 		trimmer.fit(snapshot);
 		assertNull(snapshot.stashUnits);
 		assertNull("more than STASH had to go", snapshot.seaCharts);
@@ -618,12 +621,10 @@ public class SnapshotTrimmerTest
 			snapshot.skills.put("Skillnamenumber" + i, 99);
 		}
 
-		snapshot.questsCompleted = new ArrayList<>();
 		snapshot.questStates = new LinkedHashMap<>();
 		for (int i = 0; i < 49; i++)
 		{
 			String quest = pad("Quest number " + i, 38);
-			snapshot.questsCompleted.add(quest);
 			snapshot.questStates.put(quest, "not_started");
 		}
 

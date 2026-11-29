@@ -122,17 +122,18 @@ public class SnapshotFingerprintTest
 	}
 
 	@Test
-	public void nullQuestsAndAnEmptyListAreDifferentThings()
+	public void nullQuestsAndAnEmptyMapAreDifferentThings()
 	{
 		/**
-		 * The map's router treats [] as "none finished" and null as "not shared". Collapsing
-		 * them in the fingerprint would make turning the quests toggle off look like no
-		 * change, and the map would keep routing on a list the player just refused to send.
+		 * The map reads null as "not shared" and a map of states, even an empty one, as an
+		 * answer. Collapsing them in the fingerprint would make turning the quests toggle off look
+		 * like no change, and the map would keep routing on states the player just refused to
+		 * send. Asked of the states, the only quest field the plugin sends.
 		 */
 		CompanionSnapshot absent = base();
-		absent.questsCompleted = null;
+		absent.questStates = null;
 		CompanionSnapshot empty = base();
-		empty.questsCompleted = Collections.emptyList();
+		empty.questStates = Collections.emptyMap();
 		assertNotEquals(fingerprint.of(absent), fingerprint.of(empty));
 	}
 

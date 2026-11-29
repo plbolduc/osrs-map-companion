@@ -95,31 +95,9 @@ public class QuestReader extends SettlingReader
 	}
 
 	/**
-	 * The finished ones. Must run on the client thread.
-	 *
-	 * <p>Only {@code FINISHED} counts. A quest in progress stays absent rather than being reported
-	 * as some partial state, because the map's router abstains on anything it was not told about —
-	 * and "half done" is not something it can act on. The one inference it does make is the safe
-	 * direction: a finished quest satisfies a requirement written as "X (partial)", which the map
-	 * expands on its own side.
-	 */
-	public List<String> readFinished(long now)
-	{
-		List<String> finished = new ArrayList<>();
-		for (Map.Entry<String, String> entry : readStates(now).entrySet())
-		{
-			if ("finished".equals(entry.getValue()))
-			{
-				finished.add(entry.getKey());
-			}
-		}
-		return finished;
-	}
-
-	/**
 	 * Every whitelisted quest and where this account stands on it. Must run on the client thread.
 	 *
-	 * <p><b>Why this exists alongside {@link #readFinished}.</b> A list of finished quests cannot
+	 * <p><b>Why states and not a list of the finished ones.</b> A list of finished quests cannot
 	 * express the difference between a quest that is not done and a quest that could not be read,
 	 * and the map's router needs that difference: the first marks a route unusable and the second
 	 * has to leave the reader's own manually entered answer standing. Naming every requested quest and

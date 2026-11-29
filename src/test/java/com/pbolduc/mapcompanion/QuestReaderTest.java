@@ -73,7 +73,7 @@ public class QuestReaderTest
 		int once = calls.get();
 		assertTrue(once >= QuestReader.GATED_QUESTS.size());
 		assertEquals(first, reader.readStates(110_000));
-		assertEquals(first.size(), reader.readFinished(120_000).size());
+		assertEquals(first, reader.readStates(120_000));
 		assertEquals("within the window nothing is read again", once, calls.get());
 		reader.readStates(130_000);
 		assertEquals(2 * once, calls.get());

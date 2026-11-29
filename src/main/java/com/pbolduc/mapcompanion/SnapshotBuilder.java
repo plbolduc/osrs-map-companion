@@ -157,12 +157,10 @@ public class SnapshotBuilder
 		}
 		if (settings.on("shareQuests") && questReader.settled(nowMs))
 		{
-			snapshot.questsCompleted = questReader.readFinished(nowMs);
 			/*
-			 * Sent alongside the list rather than instead of it. An older map reads the list and
-			 * ignores the map of states; a current one prefers the states, because only they can
-			 * say that a quest was asked about and is not done — which reads differently from a
-			 * quest nobody asked about, all the way through to whether a route is offered.
+			 * States rather than a list of the finished ones, because only states can say that a
+			 * quest was asked about and is not done — which reads differently from a quest nobody
+			 * asked about, all the way through to whether a route is offered.
 			 */
 			snapshot.questStates = questReader.readStates(nowMs);
 		}
