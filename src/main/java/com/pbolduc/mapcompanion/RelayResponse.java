@@ -119,7 +119,7 @@ public class RelayResponse
 		public List<RosterRow> roster;
 		/**
 		 * Every meetup within the week, soonest first, each with its roll-up. Null from a map that
-		 * sends none, which leaves {@link #event} — still sent beside it — as the only meetup shown.
+		 * sends none, which shows no meetup.
 		 */
 		@JsonAdapter(SocialWire.LenientMeetups.class)
 		public List<Meetup> events;

@@ -165,14 +165,6 @@
         ]
       }
     },
-    "event": {
-      "title": "Star hunt",
-      "x": 3222,
-      "y": 3218,
-      "plane": 0,
-      "world": 302,
-      "startsAtMs": 1800000000000
-    },
     "roster": [
       {
         "id": "cara",
