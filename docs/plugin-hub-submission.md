@@ -134,7 +134,10 @@ Only `RelayClient`, `DirectiveStream`, `StarsClient`, `RoutePress`, `SearchClien
 - **POST /api/companion/snapshot** — logged-in state changes, at least two seconds apart, plus
   twenty-second idle heartbeats (six seconds only with map destinations on or a Slayer task
   shared, and no stream connected to deliver them). JSON comes from `SnapshotBuilder`;
-  each character field is gated independently. With *Slayer task* shared it also sends
+  each character field is gated independently. For the fifteen seconds after a world hop that the
+  readers wait out, the account's fields (account type, quests, diaries, unlocks, STASH, sea charts
+  and boats) go as last read before the hop, each under its own setting; a login, another character
+  or turning the plugin off forgets them. With *Slayer task* shared it also sends
   the list's ranking order, Wilderness filter and delivery receipt (`slayerPreferences`).
   With *Notable drops and levels* and the matching quest or diary field on, `milestones` can carry a
   quest's name or a diary's region and tier, only for a completion the plugin watched change

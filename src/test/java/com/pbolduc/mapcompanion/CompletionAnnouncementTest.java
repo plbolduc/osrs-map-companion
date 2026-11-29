@@ -26,6 +26,8 @@
 package com.pbolduc.mapcompanion;
 
 import com.google.gson.Gson;
+import com.google.inject.AbstractModule;
+import com.google.inject.Guice;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.util.Arrays;
@@ -108,6 +110,23 @@ public class CompletionAnnouncementTest
 		set("lootLog", new LootLog(game.client(), store, new Gson()));
 		set("directiveStream", new DirectiveStream(new okhttp3.OkHttpClient(), new Gson(), (action, delay) -> null));
 		set("groupState", new GroupState(plugin.loop.destinationState));
+		/* The loop tells its builder of every ending, as it tells the readers. */
+		set("snapshotBuilder", Guice.createInjector(new AbstractModule()
+		{
+			@Override
+			protected void configure()
+			{
+				bind(Client.class).toInstance(game.client());
+				bind(MapCompanionConfig.class).toInstance(config);
+				bind(ConfigStore.class).toInstance(store);
+				bind(MemberIdentity.class).toInstance(new MemberIdentity(store));
+				bind(QuestReader.class).toInstance(quests);
+				bind(DiaryReader.class).toInstance(diaries);
+				bind(LootLog.class).toInstance(new LootLog(game.client(), store, new Gson()));
+				bind(FarmingObserver.class).toInstance(new FarmingObserver(game.client(), store, new Gson()));
+				bind(BirdhouseReader.class).toInstance(new BirdhouseReader(key -> null));
+			}
+		}).getInstance(SnapshotBuilder.class));
 	}
 
 	@Test

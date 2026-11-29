@@ -429,6 +429,8 @@ class CompanionLoop
 				reader.onSessionEnded(end);
 			}
 		}
+		/* What the account's readers last settled on is sent through a hop's wait; see the builder. */
+		snapshotBuilder.ended(end);
 		if (!off)
 		{
 			boatPinsStale = true;

@@ -54,6 +54,13 @@ an unchanged character sends a heartbeat every twenty seconds. It is every six o
 reply is the one way something can reach the game: **Show map destinations** on, or a Slayer task
 shared, with no receive stream connected. Automatic character sharing stops while logged out.
 
+For fifteen seconds after a login or a world hop every varbit reads zero, and a reader that cannot
+know yet sends nothing. A hop is the same character on another world, and what **Your account**
+says of it cannot change while it loads, so until the readers settle a snapshot after a hop carries
+the account type, quests, diaries, unlocks and house, STASH, sea charts and boats as they were last
+read before it, each still only under its own setting. A login, a change of character and turning
+the plugin off forget them; the task slots and the Slayer task wait after a hop as after a login.
+
 **Where you died** is the tile and age of the character's most recent death, held in memory for
 an hour. It is kept through a logout and a hop, since a relog is when the way back is wanted, and
 forgotten at a change of character and when the plugin is turned off: the next login may be
@@ -87,7 +94,7 @@ lowest first, the same ids the map's charting tasks carry. The game keeps one bi
 varps, `SAILING_CHARTING_COMPLETION_0` to `_11`, and task *n* is bit *n* mod 32 of varp *n* / 32: each
 of the 358 `SAILING_CHARTING_..._COMPLETE` varbits in the game cache is that bit, and its task has that
 id in the cache's `SailingChartingCore` table. An empty list is a character who has charted none.
-Nothing is sent for fifteen seconds after a login or hop.
+Nothing is sent for fifteen seconds after a login; after a hop, the charts last read before it are.
 
 **Dailies collected** sends, for eight of the dailies the map plans a run through, whether each has
 been collected today, keyed by the map's own daily id: Zaff's battlestaves, Wizard Cromperty's
@@ -109,9 +116,9 @@ is unchanged: it drops older observations first and flags omitted details.
 **Boats and moorings** sends, for each boat slot that shows a boat, its slot number, the game's
 dock id for where it is moored and that dock's name, and its teleport focus as none, teleport or
 greater. Lost, capsized and bottled boats are sent without a dock. Nothing is sent for 15 seconds
-after a login or hop, while the player stands on a deck, when a slot cannot be read, or when no slot
-shows a boat; the map treats that absence as unknown, not as owning no boat. Boat names, health,
-type and cargo are never sent. The same values are read locally, whatever the setting, to follow a
+after a login, while the player stands on a deck, when a slot cannot be read, or when no slot
+shows a boat; the map treats that absence as unknown, not as owning no boat. For 15 seconds after
+a hop the boats last read before it are sent. Boat names, health, type and cargo are never sent. The same values are read locally, whatever the setting, to follow a
 voyage's steps; that sends nothing.
 
 **The step after a first Connect.** Every sharing setting, **Destinations and meetups** and

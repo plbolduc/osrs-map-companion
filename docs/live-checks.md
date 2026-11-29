@@ -817,6 +817,13 @@ client or against the production map.
 - [ ] **The Group tab across a minute.** Hold the pointer on a friend's Route until its tooltip
       shows and wait past the minute: the tooltip stays, the news line's age moves on, and a
       meetup's countdown moves with it. A click on Route as the minute turns is taken.
+- [ ] **The account through a hop.** With **Your account** shared, hop worlds and press the next
+      star in Stars as the new world loads: the map's answer still uses your quest-gated and diary
+      teleports and boat as before the hop, and its log shows the snapshot posted during the hop's
+      first fifteen seconds carrying the same quests, diaries, unlocks and boats as the one before
+      it, with no port tasks and no Slayer task. Log out and in: that first stretch carries none of
+      them. Note how many seconds after the hop the game's varps read true, which is what decides
+      whether fifteen seconds is longer than needed.
 
 ## Farming procedure
 

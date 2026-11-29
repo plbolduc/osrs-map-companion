@@ -211,7 +211,8 @@ turns on, or off, everything it can send:
   as yes/no flags; verified permanent transport unlocks, your house town and which STASH units you
   have built; where each of your boats is moored and whether it carries a teleport focus, so the
   map's voyages start at your boat; and which Sailing sea charting tasks you have charted. STASH
-  contents are not read, and boat names are not sent.
+  contents are not read, and boat names are not sent. While a world hop loads, these go as they were
+  before it.
   Also your current slayer task and remaining count; with no task, the tasks Mortimer offers while you choose, each with its mortifier; your active clue step
   (tier, item id, observed clue text and resolved tile); your observed hunter rumour;
   your Mahogany Homes customer and tier; the crop requested by your farming contract and whether
