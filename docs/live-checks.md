@@ -842,6 +842,11 @@ client or against the production map.
       seconds and press it again: the browser opens the group, already joined as you. A busy or
       unreachable map still opens the plain map without saying why; that half of the review's item
       was not built.
+- [ ] **A card of blocked ways.** With your levels or quests shared, send yourself a place whose
+      every way needs something you lack (a quest-locked teleport city you have not unlocked):
+      the sidebar's steps say *Every way here needs something you don't have yet.* in pink, once,
+      and not *You can't take this way yet.* beside it. The map marks no way best on such a card,
+      and the map's card says the same line; note which way the sidebar follows then.
 
 ## Farming procedure
 

@@ -552,6 +552,43 @@ public class RouteStepsViewTest
 	}
 
 	/**
+	 * When no way on the card can be taken, one line says it is every one of them, in the map card's
+	 * own words, where the way's own line would say only that this one cannot be taken; the map then
+	 * marks none of them best. With one way the same, though it has no strip. A way that can be taken
+	 * among them leaves the line to the blocked way shown, as before.
+	 */
+	@Test
+	public void aCardOfBlockedWaysSaysEveryWayNeedsSomething() throws IOException
+	{
+		RelayResponse.Destination fixture = fixture();
+		for (RelayResponse.RouteOption option : fixture.route.options)
+		{
+			option.blocked = true;
+			option.best = false;
+		}
+		route.sync(fixture, null);
+		view.show(route.view());
+		assertTrue(shown(), shown().contains("Every way here needs something you don't have yet."));
+		assertFalse("said once, not once more for the way shown: " + shown(), shown().contains("You can't take this way yet."));
+		assertEquals(MapCompanionPanel.REFUSED, label("Every way here needs something you don't have yet.").getForeground());
+
+		RelayResponse.Destination one = fixture();
+		one.route.options.subList(1, one.route.options.size()).clear();
+		one.route.options.get(0).blocked = true;
+		route.sync(one, null);
+		view.show(route.view());
+		assertTrue("one way, no strip: " + shown(), shown().contains("Every way here needs something you don't have yet."));
+
+		RelayResponse.Destination some = fixture();
+		some.route.options.get(2).blocked = true;
+		route.sync(some, null);
+		view.show(route.view());
+		pick("Lumbridge tablet");
+		assertFalse(shown(), shown().contains("Every way here"));
+		assertTrue(shown(), shown().contains("You can't take this way yet."));
+	}
+
+	/**
 	 * The way's name goes from the line over the steps only where the first step says it. A voyage's
 	 * "Docking point" starts with a walk to the boat, so dropping it would leave the player not knowing
 	 * which of the ways they are on.

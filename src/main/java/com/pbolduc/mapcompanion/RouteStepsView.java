@@ -218,7 +218,9 @@ final class RouteStepsView extends JPanel
 		String line = many ? chosenWayLine(view.ways, current) : currentWayLine(current, view.steps());
 		way.setVisible(!there && !line.isEmpty());
 		setWrapped(way, line, WIDTH);
-		showLine(cannot, many && current.blocked ? Words.of("steps.blocked") : null, WIDTH);
+		/* Every way blocked is said once, in the map card's words, and none is best; else the shown way's. */
+		boolean stuck = !there && view.ways.stream().allMatch(w -> w.blocked);
+		showLine(cannot, stuck ? Words.of("steps.allBlocked") : many && current.blocked ? Words.of("steps.blocked") : null, WIDTH);
 
 		boolean nowhere = view.origin == null && !view.rerouted;
 		origin.setVisible(nowhere && !there);
