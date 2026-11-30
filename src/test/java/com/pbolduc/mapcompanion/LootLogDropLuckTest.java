@@ -28,8 +28,10 @@ package com.pbolduc.mapcompanion;
 import com.google.gson.Gson;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -65,6 +67,8 @@ public class LootLogDropLuckTest
 	private static final int PAGES = 90_010;
 	private static final int HILT = 90_011;
 	private static final int VESTIGE = 90_012;
+	private static final int CHESTPLATE = 90_013;
+	private static final int HELM = 90_014;
 
 	private final HarnessGame game = new HarnessGame();
 	private final HarnessStore store = new HarnessStore();
@@ -116,6 +120,8 @@ public class LootLogDropLuckTest
 		game.nameItem(CONTRACT, "Contract of Oathplate Acquisition");
 		game.nameItem(CLOTH, "Mokhaiotl cloth");
 		game.nameItem(PAGES, "Desiccated page");
+		game.nameItem(CHESTPLATE, "Bandos chestplate");
+		game.nameItem(HELM, "Dharok's helm");
 		log.clock(() -> now);
 	}
 
@@ -126,7 +132,7 @@ public class LootLogDropLuckTest
 		{
 			stacks[i] = new ItemStack(items[i], 1);
 		}
-		log.record(new ServerNpcLoot(game.npc(npc), Arrays.asList(stacks)));
+		log.record(new ServerNpcLoot(game.npc(npc), Arrays.asList(stacks)), null);
 	}
 
 	private LootLog.Monster monster(String npc)
@@ -236,7 +242,7 @@ public class LootLogDropLuckTest
 		kill("Gargoyle", COINS);
 		log.pin("Abyssal demon", "Abyssal whip");
 		now += 5_000L;
-		CompanionSnapshot.Loot loot = log.snapshot();
+		CompanionSnapshot.Loot loot = log.snapshot(true);
 		assertEquals("the pinned monster first, whatever its age", "Abyssal demon", loot.npcs.get(0).npc);
 		assertEquals("Gargoyle", loot.npcs.get(1).npc);
 		assertEquals(Long.valueOf(65_000L), loot.npcs.get(0).lastKillMsAgo);
@@ -253,7 +259,7 @@ public class LootLogDropLuckTest
 		log.onTick(1, 42, 150);
 		kill("Abyssal demon", COINS);
 		log.onTick(2, 42, 149);
-		assertEquals(Boolean.TRUE, log.snapshot().currentOnTask);
+		assertEquals(Boolean.TRUE, log.snapshot(true).currentOnTask);
 		assertEquals(Integer.valueOf(149), log.taskRemaining("Abyssal demon"));
 	}
 
@@ -266,7 +272,7 @@ public class LootLogDropLuckTest
 		}
 		now += 60_000L;
 		kill("Today", COINS);
-		assertEquals("Today", log.snapshot().npcs.get(0).npc);
+		assertEquals("Today", log.snapshot(true).npcs.get(0).npc);
 	}
 
 	@Test
@@ -336,7 +342,7 @@ public class LootLogDropLuckTest
 		assertEquals(Double.valueOf(512), tooth.boostOneIn);
 		assertEquals(LootLog.SLAYER_TASK, tooth.boostWhen);
 		CompanionSnapshot.Drop wire = null;
-		for (CompanionSnapshot.Drop drop : DropLuckViewTestSupport.npc(log.snapshot(), "Drake").drops)
+		for (CompanionSnapshot.Drop drop : DropLuckViewTestSupport.npc(log.snapshot(true), "Drake").drops)
 		{
 			if (drop.item.equals("Drake's tooth"))
 			{
@@ -392,7 +398,20 @@ public class LootLogDropLuckTest
 		assertEquals("two in 224 watched kills of a 1/512 drop is very lucky",
 			DropOdds.Luck.VERY_LUCKY, DropLuckView.rowLuck(monster("Abyssal demon"), whip));
 		assertEquals("over all 1,024 kills the same two would have read as ordinary",
-			DropOdds.Luck.NORMAL, DropOdds.luck(2, 1024, 512));
+			DropOdds.Luck.NORMAL, DropOddsTestSupport.luck(2, 1024, 512));
+	}
+
+	/** The chat line counts what the card counts: a Barrows piece is announced after chests, not kills. */
+	@Test
+	public void theChatLineCountsChestsAtBarrows()
+	{
+		for (int i = 0; i < 39; i++)
+		{
+			log.recordEvent("Barrows", Collections.emptyList(), null, true);
+		}
+		List<LootLog.Notable> drops = log.recordEvent("Barrows", Collections.singletonList(new ItemStack(HELM, 1)), null, true);
+		String line = DropLuckView.chatLine(drops.get(0));
+		assertTrue(line, line.startsWith("Dharok's helm after 40 recorded chests — "));
 	}
 
 	@Test
@@ -403,7 +422,7 @@ public class LootLogDropLuckTest
 			kill("Abyssal demon", COINS);
 		}
 		List<LootLog.Notable> drops = log.record(new ServerNpcLoot(game.npc("Abyssal demon"),
-			Collections.singletonList(new ItemStack(WHIP, 1))));
+			Collections.singletonList(new ItemStack(WHIP, 1))), null);
 		assertEquals(1, drops.size());
 		assertEquals(80, drops.get(0).wait);
 		/* The first one the log has seen: the kills before it were never counted, and the line says so. */
@@ -413,12 +432,12 @@ public class LootLogDropLuckTest
 			kill("Abyssal demon", COINS);
 		}
 		List<LootLog.Notable> second = log.record(new ServerNpcLoot(game.npc("Abyssal demon"),
-			Collections.singletonList(new ItemStack(WHIP, 1))));
+			Collections.singletonList(new ItemStack(WHIP, 1))), null);
 		assertEquals("a wait between two drops is a whole wait, and is said plainly",
 			"Abyssal whip after 780 kills — drier than 78% of players.", DropLuckView.chatLine(second.get(0)));
 
 		List<LootLog.Notable> visage = log.record(new ServerNpcLoot(game.npc("Sol Heredit"),
-			Collections.singletonList(new ItemStack(VISAGE, 1))));
+			Collections.singletonList(new ItemStack(VISAGE, 1))), null);
 		assertNull("the game prints its own line for a collection item", DropLuckView.chatLine(visage.get(0)));
 	}
 
@@ -467,6 +486,48 @@ public class LootLogDropLuckTest
 		assertEquals(2, monster("Araxxor").kills);
 		kill("Araxxor", 99_999);
 		assertEquals("an unreadable item is never taken for a destroy", 3, monster("Araxxor").kills);
+	}
+
+	/**
+	 * Every monster whose loot can be given up, by what still falls when it is, in any case: a kill
+	 * that dropped only those things counts nothing, and one that dropped anything else counts. Araxxor
+	 * keeps the elite clue, the venom and the Konar key; a Royal Titans sacrifice a hard or elite clue;
+	 * a titan whose loot went for pages those clues and the pages, which are still the fight's for Bran.
+	 */
+	@Test
+	public void lootGivenUpIsKnownByEveryThingThatStillFalls()
+	{
+		int key = 90_050;
+		int hard = 90_051;
+		game.nameItem(key, "BRIMSTONE KEY");
+		game.nameItem(hard, "Clue scroll (hard)");
+		kill("Araxxor", key);
+		kill("Araxxor", CLUE, VENOM, key);
+		assertNull("a destroyed corpse", DropLuckView.find(log.monsters(), "Araxxor"));
+		kill("Araxxor", hard);
+		kill("Araxxor", PAGES, VENOM);
+		assertEquals("a hard clue or a page is no destroyed corpse's", 2, monster("Araxxor").kills);
+		for (String titan : new String[] {"Branda the Fire Queen", "Eldric the Ice King"})
+		{
+			kill(titan, hard, CLUE, PAGES);
+			game.tick();
+			game.tick();
+			game.tick();
+			assertNull("pages taken at " + titan, DropLuckView.find(log.monsters(), titan));
+		}
+		assertEquals("pages taken are still the fight's", 2, monster("Royal Titans").kills);
+		kill("Branda the Fire Queen", hard);
+		game.tick();
+		game.tick();
+		game.tick();
+		kill("Eldric the Ice King", CLUE);
+		game.tick();
+		game.tick();
+		game.tick();
+		assertEquals("a sacrifice is nobody's", 2, monster("Royal Titans").kills);
+		kill("Eldric the Ice King", hard, VENOM);
+		assertEquals("anything else is a looted titan", 1, monster("Eldric the Ice King").kills);
+		assertEquals(3, monster("Royal Titans").kills);
 	}
 
 	private LootLog.Drop drop(String npc, String item)
@@ -684,7 +745,7 @@ public class LootLogDropLuckTest
 		assertEquals(0, hilt.sharedSinceLast);
 		assertEquals(0, hilt.shareSinceLast, 0);
 		assertEquals("the kill itself is credited", 0.5, hilt.shareWatched, 1e-9);
-		CompanionSnapshot.Drop wire = DropLuckViewTestSupport.npc(log.snapshot(), "Nex").drops.stream()
+		CompanionSnapshot.Drop wire = DropLuckViewTestSupport.npc(log.snapshot(true), "Nex").drops.stream()
 			.filter(d -> d.item.equals("Ancient hilt")).findFirst().orElse(null);
 		assertEquals(Integer.valueOf(0), wire.sharedSinceLast);
 		assertEquals(Double.valueOf(0), wire.shareSinceLast);
@@ -724,7 +785,7 @@ public class LootLogDropLuckTest
 		log.onHitsplat("Nex", false, true, 2, game.client().getTickCount());
 		kill("Nex", BONES);
 		kill("Abyssal demon", BONES);
-		CompanionSnapshot.Loot loot = log.snapshot();
+		CompanionSnapshot.Loot loot = log.snapshot(true);
 		CompanionSnapshot.Drop hilt = DropLuckViewTestSupport.npc(loot, "Nex").drops.stream()
 			.filter(d -> d.item.equals("Ancient hilt")).findFirst().orElse(null);
 		assertNotNull("never dropped, and sent for its shared kill", hilt);
@@ -765,9 +826,9 @@ public class LootLogDropLuckTest
 	@Test
 	public void aBossIsCountedUnderTheVersionItsLevelNames()
 	{
-		log.record(new ServerNpcLoot(RewardTestClient.npc("Vardorvis", 784), Arrays.asList(new ItemStack(BONES, 1))));
-		log.record(new ServerNpcLoot(RewardTestClient.npc("Vardorvis", 1136), Arrays.asList(new ItemStack(AXE_HEAD, 1))));
-		log.record(new ServerNpcLoot(RewardTestClient.npc("Vardorvis", 572), Arrays.asList(new ItemStack(AXE_HEAD, 1))));
+		log.record(new ServerNpcLoot(RewardTestClient.npc("Vardorvis", 784), Arrays.asList(new ItemStack(BONES, 1))), null);
+		log.record(new ServerNpcLoot(RewardTestClient.npc("Vardorvis", 1136), Arrays.asList(new ItemStack(AXE_HEAD, 1))), null);
+		log.record(new ServerNpcLoot(RewardTestClient.npc("Vardorvis", 572), Arrays.asList(new ItemStack(AXE_HEAD, 1))), null);
 		assertEquals(1, monster("Vardorvis").kills);
 		assertEquals(0, drop("Vardorvis", "Executioner's axe head").obtained);
 		assertEquals(1, monster("Vardorvis (awakened)").kills);
@@ -783,7 +844,7 @@ public class LootLogDropLuckTest
 	@Test
 	public void anAwakenedBossesPetCountsUnderTheAwakenedVersion()
 	{
-		log.record(new ServerNpcLoot(RewardTestClient.npc("Vardorvis", 1136), Arrays.asList(new ItemStack(BONES, 1))));
+		log.record(new ServerNpcLoot(RewardTestClient.npc("Vardorvis", 1136), Arrays.asList(new ItemStack(BONES, 1))), null);
 		log.onPetMessage(game.client().getTickCount());
 		LootLog.Drop butch = drop("Vardorvis (awakened)", "Butch");
 		assertEquals(1, butch.obtained);
@@ -798,8 +859,8 @@ public class LootLogDropLuckTest
 	@Test
 	public void aGoldRingIsAStepOfTheVestige()
 	{
-		log.record(new ServerNpcLoot(RewardTestClient.npc("Vardorvis", 784), Arrays.asList(new ItemStack(GOLD_RING, 1))));
-		log.record(new ServerNpcLoot(RewardTestClient.npc("Vardorvis", 784), Arrays.asList(new ItemStack(GOLD_RING, 2))));
+		log.record(new ServerNpcLoot(RewardTestClient.npc("Vardorvis", 784), Arrays.asList(new ItemStack(GOLD_RING, 1))), null);
+		log.record(new ServerNpcLoot(RewardTestClient.npc("Vardorvis", 784), Arrays.asList(new ItemStack(GOLD_RING, 2))), null);
 		LootLog.Drop progress = drop("Vardorvis", "Ultor vestige progress");
 		assertEquals(2, progress.obtained);
 		assertEquals(1088 / 3.0, progress.oneIn, 1e-9);
@@ -869,6 +930,23 @@ public class LootLogDropLuckTest
 	}
 
 	/**
+	 * A Doom run is counted once, where it is claimed, at every delve it went through. Should the
+	 * game also post NPC loot for the Doom at a delve, that is no run of its own: counted, a run of
+	 * three delves would be three whole runs beside the claim, and a cloth in one would be had twice.
+	 */
+	@Test
+	public void npcLootFromTheDoomIsNoRunOfItsOwn()
+	{
+		kill("Doom of Mokhaiotl", BONES);
+		kill("Doom of Mokhaiotl", CLOTH);
+		assertNull("no run before its claim", DropLuckView.find(log.monsters(), "Doom of Mokhaiotl"));
+		log.recordEvent("Doom of Mokhaiotl", Arrays.asList(new ItemStack(CLOTH, 1)), 3, false);
+		kill("Doom of Mokhaiotl", BONES);
+		assertEquals("the claim is the one run", 1, monster("Doom of Mokhaiotl").kills);
+		assertEquals(1, drop("Doom of Mokhaiotl", "Mokhaiotl cloth").obtained);
+	}
+
+	/**
 	 * A Royal Titan is counted only when looted: "Take pages" leaves nothing but pages and clues. In a
 	 * duo the crown counts the player's share of the damage to both titans, whichever is looted.
 	 */
@@ -931,6 +1009,64 @@ public class LootLogDropLuckTest
 		assertEquals(2, bran.watched);
 		assertEquals(3000.0, bran.oneIn, 0);
 		assertEquals("Eldric the Ice King", log.current());
+	}
+
+	/**
+	 * A fight and its looted titan share their last kill, and the fight has every kill, so after three
+	 * solo fights at Branda and a trip to the bank the card opened on Royal Titans and its one row,
+	 * Bran, with the crown behind All monsters. Past being killed now, as while it is, the card opens
+	 * on the titan. The map's lib/drop-luck.test.ts pins the same log.
+	 */
+	@Test
+	public void aFightsLastKillOpensTheTitanNotTheFight()
+	{
+		for (int i = 0; i < 3; i++)
+		{
+			kill("Branda the Fire Queen", BONES);
+			game.tick();
+		}
+		now += 11 * 60_000;
+		assertNull("nothing is being killed now", log.current());
+		LootLog.Monster shown = DropLuckView.defaultMonster(log.monsters(), log.current(), null);
+		assertEquals("Branda the Fire Queen", shown.npc);
+		assertEquals("Fire element staff crown", DropLuckView.selected(shown, null, null).item);
+	}
+
+	/**
+	 * Every monster in the bundled table with a pet, fifty kills each: not sharing pets sends no more
+	 * than sharing them. Withheld, every such monster went as not whole with its every untouched row
+	 * spelled out, about three times the bytes, in a snapshot whose budget gives up the kill log first.
+	 */
+	@Test
+	public void withholdingPetsCostsNoMoreBytesThanSharingThem() throws java.io.IOException
+	{
+		String table = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("src", "main", "resources",
+			"unique-rates.json")), java.nio.charset.StandardCharsets.UTF_8);
+		Set<String> pets = new HashSet<>();
+		for (com.google.gson.JsonElement row : new com.google.gson.JsonParser().parse(table).getAsJsonObject().getAsJsonArray("rates"))
+		{
+			com.google.gson.JsonObject rate = row.getAsJsonObject();
+			if (rate.has("pet") && rate.get("pet").getAsBoolean())
+			{
+				pets.add(rate.get("npc").getAsString());
+			}
+		}
+		assertTrue(pets.size() > 30);
+		for (String npc : pets)
+		{
+			for (int i = 0; i < 50; i++)
+			{
+				kill(npc, BONES);
+			}
+		}
+		Gson gson = new Gson();
+		int shared = gson.toJson(log.snapshot(true)).length();
+		int withheld = gson.toJson(log.snapshot(false)).length();
+		assertTrue(withheld + " bytes withheld against " + shared + " shared", withheld <= shared);
+		for (CompanionSnapshot.Npc npc : log.snapshot(false).npcs)
+		{
+			assertEquals(npc.npc, Boolean.TRUE, npc.dropsComplete);
+		}
 	}
 
 	/** The pet's line, after a fight looted at either titan, is Bran's. */
@@ -996,5 +1132,47 @@ public class LootLogDropLuckTest
 		kill("Lizardman shaman", BONES);
 		assertNotNull(drop("Lizardman shaman", "Dragon warhammer"));
 		assertEquals(1, monster("Lizardman shaman").kills);
+	}
+
+	/**
+	 * General Graardor as 1.9.0 left him and the table that gained his shards found him: the armour
+	 * watched from the first kill, the shards from kill 800. A chestplate before the update and one
+	 * after is a long-time grinder's usual log, and Any unique abstained on it for good, since the
+	 * window only grows. The chestplate's count when the shards' watching began is kept as they begin,
+	 * so the one inside the window is counted, through a reload and on the wire. The map's
+	 * lib/drop-luck.test.ts pins the same log.
+	 */
+	@Test
+	public void anyUniqueCountsAnOlderRowsDropsInsideTheWindowATableUpdateOpened()
+	{
+		store.set(LootLog.STORE_KEY, "{\"General Graardor\":{\"kills\":800,\"collectionSince\":0,"
+			+ "\"obtained\":{\"Bandos chestplate\":1,\"Bandos tassets\":0,\"Bandos boots\":0,\"Bandos hilt\":0},"
+			+ "\"killsAtLast\":{\"Bandos chestplate\":300},"
+			+ "\"trackedSince\":{\"Bandos chestplate\":0,\"Bandos tassets\":0,\"Bandos boots\":0,\"Bandos hilt\":0}}}");
+		log.onTick(1, 0, 0);
+		for (int kill = 801; kill <= 1000; kill++)
+		{
+			kill("General Graardor", kill == 900 ? CHESTPLATE : BONES);
+		}
+		LootLog.Drop any = DropLuckView.anyUnique(monster("General Graardor"));
+		assertNotNull("two chestplates, the last inside the window, no longer abstain", any);
+		assertEquals(Arrays.asList(1, 200, 100), Arrays.asList(any.obtained, any.watched, any.sinceLast));
+
+		log.flush();
+		log.reload();
+		log.onTick(2, 0, 0);
+		LootLog.Drop reloaded = DropLuckView.anyUnique(monster("General Graardor"));
+		assertNotNull("the count at the window is kept with the log", reloaded);
+		assertEquals(1, reloaded.obtained);
+
+		CompanionSnapshot.Npc wire = DropLuckViewTestSupport.npc(log.snapshot(true), "General Graardor");
+		Map<String, Integer> atWindow = new HashMap<>();
+		for (CompanionSnapshot.Drop drop : wire.drops)
+		{
+			atWindow.put(drop.item, drop.obtainedAtWindow);
+		}
+		assertEquals("the older row says how many it had when the window opened", Integer.valueOf(1),
+			atWindow.get("Bandos chestplate"));
+		assertNull("the newest rows, which open the window, say nothing", atWindow.get("Godsword shard 1"));
 	}
 }

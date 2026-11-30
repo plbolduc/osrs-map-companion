@@ -141,8 +141,12 @@ final class ConnectCard extends JPanel
 	private List<JButton> shownGroupActions = new ArrayList<>();
 	/** What Copy invite and the menu's Rename group… said, under the row they are pressed in. */
 	private final Said groupMessage = new Said("group.message", CARD_TEXT_WIDTH + 16);
-	/** What the status card's own Rename group… said, in the card. */
+	/** What the status card's own Rename group… and Open the map said, in the card. */
 	private final Said cardMessage = new Said("companion.cardMessage", CARD_TEXT_WIDTH);
+	/** Whether a character was logged in at the last refresh. */
+	private boolean loggedIn;
+	/** Where Open the map sends its link: the browser, or a test's list. */
+	Consumer<String> browse = LinkBrowser::browse;
 	/** The group the two lines above were said about: a line about one group is not news in the next. */
 	private String saidFor = "";
 	/**
@@ -389,6 +393,14 @@ final class ConnectCard extends JPanel
 	 */
 	private void pressOrange()
 	{
+		/*
+		 * A closed, lost or gone group has nothing to open or reconnect: it goes, alone, and the press
+		 * makes the player a new group, or joins the invite in the field, as Connect with no group does.
+		 */
+		if (refused != null && refused.over())
+		{
+			pairing.drop();
+		}
 		switch (orangePress(pairingCode(), pairing.hasServerConsent(), joinField.getText()))
 		{
 			case OPEN_MAP:
@@ -588,7 +600,12 @@ final class ConnectCard extends JPanel
 		Pairing.Signed as = asPlayer();
 		if (asking || as == null)
 		{
-			LinkBrowser.browse(mapUrl.get() + "/map?task=companion");
+			/* No secret before the first login after Connect: the plain map opens, and this says why. */
+			if (as == null && !loggedIn)
+			{
+				under(cardMessage, Words.of("connect.openLogIn") + " " + OPEN_MAP + " opens your group.", true, false);
+			}
+			browse.accept(mapUrl.get() + "/map?task=companion");
 			return;
 		}
 		asking = true;
@@ -596,7 +613,7 @@ final class ConnectCard extends JPanel
 		connectClient.link(as.server, as.code, as.member, as.secret, url -> invokeLater(() ->
 		{
 			asking = false;
-			LinkBrowser.browse(url != null ? url : mapUrl.get() + "/map?task=companion");
+			browse.accept(url != null ? url : mapUrl.get() + "/map?task=companion");
 			refresh.run();
 		}));
 	}
@@ -722,6 +739,12 @@ final class ConnectCard extends JPanel
 	{
 		return RecommendedSharing.connect(pairing, joined, this::confirmMap, config, settings,
 			() -> recommendedSharing.offer(pairing.serverLabel()));
+	}
+
+	/** Tells each map a forgotten secret came from that this member left; see {@link ConnectClient#leave}. */
+	void leaving(Iterable<Pairing.Signed> held)
+	{
+		connectClient.leave(held);
 	}
 
 	/** One line under the join field, hidden when there is nothing to say: here, a step on the way. */
@@ -1212,11 +1235,11 @@ final class ConnectCard extends JPanel
 
 	/**
 	 * What to do about a refusal, under the field it is done in, or null when the field cannot answer
-	 * it — a plugin the map cannot read, or no refusal at all. {@code group} is the status line's own
+	 * it — a plugin the map cannot read, whose step {@link #refreshStatus} says, or no refusal at all. {@code group} is the status line's own
 	 * name for it.
 	 *
 	 * <p>A group that keeps members takes an invite; one that has gone, or let this member go, takes
-	 * somebody else's, or Leave group to start a new one of the player's own.
+	 * somebody else's, or the orange button's Start a new group for one of the player's own.
 	 */
 	@Nullable
 	static String refusedNextStep(@Nullable RelayClient.Refused refusal, String group)
@@ -1258,6 +1281,15 @@ final class ConnectCard extends JPanel
 			connectFailed = null;
 		}
 		refused = paired ? relay.getRefused() : null;
+		if (refused == RelayClient.Refused.OUT_OF_DATE)
+		{
+			/*
+			 * The one refusal no field answers, so its step is here and not under the join field,
+			 * which it would open. Said again each refresh while the map holds to it, and let go as
+			 * a confirmation is once the map reads this version.
+			 */
+			under(cardMessage, Words.of("connect.update"), false, true);
+		}
 		Health shown = refused == null ? health : asking ? Health.WAITING : Health.ERROR;
 		dot.setForeground(dotHealth(paired, asking, shown).getColor());
 		/* The status a transient failure came with, which the first line leaves out, for a bug report. */
@@ -1303,7 +1335,10 @@ final class ConnectCard extends JPanel
 	 */
 	void refreshButtons(boolean paired, boolean ready, boolean loggedIn, List<String> known, long now)
 	{
+		this.loggedIn = loggedIn;
 		copyInviteButton.setEnabled(paired && loggedIn && pairing.hasServerConsent() && !copyingInvite);
+		/* Only for want of a character: it is greyed before the map is approved too, and the orange button answers that. */
+		copyInviteButton.setToolTipText(loggedIn ? null : Words.of("connect.inviteLogIn"));
 		knownGroupsRow.setVisible(!paired && !known.isEmpty());
 		List<JButton> groupRow = new ArrayList<>();
 		if (paired)
@@ -1341,13 +1376,13 @@ final class ConnectCard extends JPanel
 		}
 		placeField(ready && joinOpen && step == null);
 		joinButton.setEnabled(!asking);
-		openMapButton.setText(asking ? (ready ? "Opening…" : "Connecting…") : ready ? OPEN_MAP : CONNECT);
+		boolean over = refused != null && refused.over();
+		openMapButton.setText(asking ? (ready ? "Opening…" : "Connecting…") : over ? "Start a new group" : ready ? OPEN_MAP : CONNECT);
 		openMapButton.setEnabled(!asking);
 		JoinCode pasted = joinsInstead(joinField.getText());
-		openMapButton.setToolTipText(ready
-			? "Open " + pairing.serverLabel() + Words.of("connect.openTip")
+		openMapButton.setToolTipText(ready && !over ? "Open " + pairing.serverLabel() + Words.of("connect.openTip")
 			: pasted != null ? "Join the group this " + (pasted.invite != null ? "invite" : "code") + " is for"
-			: paired ? "Connect to this group again"
+			: paired && !over ? "Connect to this group again"
 			: "Make a group for you on " + pairing.serverLabel() + Words.of("connect.playAlone"));
 		/* While the step after Connect is up, its press has the orange and this waits, plain, by name. */
 		RecommendedSharing.orange(openMapButton, !recommendedSharing.isVisible());

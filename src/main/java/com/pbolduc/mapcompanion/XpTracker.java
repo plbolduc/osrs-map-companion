@@ -210,8 +210,8 @@ public class XpTracker
 	 * Hiscores spelling, which is the vocabulary the map's travel profile and skill filters speak.
 	 * A plugin sending "RUNECRAFT" and a profile storing "Runecraft" would silently never join.
 	 *
-	 * <p>Package-private because a level milestone has to be spelled the same way, and the map
-	 * rejects a milestone whose skill it cannot match against that same list.
+	 * <p>Package-private because the snapshot's skill levels and a level milestone have to be spelled
+	 * the same way, and the map rejects a milestone whose skill it cannot match against that list.
 	 */
 	static String displayName(Skill skill)
 	{

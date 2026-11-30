@@ -46,7 +46,8 @@ import static com.pbolduc.mapcompanion.LootLog.Monster;
  * <li>One the reader opened from the list — browsing is never pulled away from under them.</li>
  * <li>Otherwise the one being killed now.</li>
  * <li>Otherwise the pinned drop's monster: pinning means "this is my grind".</li>
- * <li>Otherwise the last one killed.</li>
+ * <li>Otherwise the last one killed: never a fight's name while a monster it is fought as is in the
+ * log, since the fight and the titan looted share their last kill, as {@link LootLog#current} says.</li>
  * </ol>
  */
 final class DropLuckView
@@ -83,10 +84,12 @@ final class DropLuckView
 		{
 			return pinned;
 		}
+		Set<String> fights = new HashSet<>();
+		monsters.forEach(monster -> fights.add(monster.whole));
 		Monster recent = null;
 		for (Monster monster : monsters)
 		{
-			if (recent == null || monster.lastKillMs > recent.lastKillMs)
+			if (!fights.contains(monster.npc) && (recent == null || monster.lastKillMs > recent.lastKillMs))
 			{
 				recent = monster;
 			}
@@ -123,17 +126,20 @@ final class DropLuckView
 	 * dry while each item alone is normal, and only this row can say so.
 	 *
 	 * <p>Its rate is the sum, its count the sum, its wait the shortest. It abstains where those would
-	 * not be one wait — a task or diary rate, a Doom run worth a different amount to each drop — and
-	 * with fewer than two drops it would repeat the one row. The map's {@code anyUnique}, rule for
-	 * rule.
+	 * not be one wait — rows whose kills split differently between two rates, a Doom run worth a
+	 * different amount to each drop — and with fewer than two drops it would repeat the one row. Rows
+	 * boosted under one condition, watched over the same kills and boosted kills, are one wait at two
+	 * rates: a drake's four uniques, counted from one counter of task kills and restarted together.
+	 * The map's {@code anyUnique}, rule for rule.
 	 *
 	 * <p>Rows watched over different kills are priced over the shortest window, the kills every row
 	 * was watched for. A table gains a row with each update, and the new row's watching starts at the
 	 * upgrade while the old ones keep theirs; refusing those for good took the row from every player
-	 * who killed the monster before. Inside the window a longer-watched row had none if it never
-	 * dropped or its last fell before, and one if it fell once, inside; more than once with the last
-	 * inside is a count nobody kept, and the row abstains. A shared kill before the window shows as a
-	 * longer row's larger shared count, which abstains as before.
+	 * who killed the monster before. Inside the window a longer-watched row had what it has now less
+	 * {@code obtainedAtWindow}, its count as the window opened. A log from before that was kept still
+	 * knows none if it never dropped or its last fell before, and one if it fell once, inside; more
+	 * than once with the last inside is a count it did not keep, and the row abstains. A shared kill
+	 * before the window shows as a longer row's larger shared count, which abstains as before.
 	 */
 	@Nullable
 	static Drop anyUnique(Monster monster)
@@ -158,13 +164,21 @@ final class DropLuckView
 		Drop latest = first;
 		int obtained = 0;
 		double p = 0;
+		double boosted = 0;
 		for (Drop drop : of)
 		{
-			if (drop.boostOneIn != null || drop.mvp != first.mvp || drop.sharedWatched != first.sharedWatched)
+			if ((drop.boostOneIn == null) != (first.boostOneIn == null) || !Objects.equals(drop.boostWhen, first.boostWhen)
+				|| drop.boostOneIn != null && (drop.watched != first.watched || drop.boostedWatched != first.boostedWatched)
+				|| drop.mvp != first.mvp || drop.sharedWatched != first.sharedWatched)
 			{
 				return null;
 			}
-			if (drop.watched != first.watched && drop.obtained > 0 && drop.sinceLast < first.watched)
+			boosted += drop.boostOneIn == null ? 0 : 1 / drop.boostOneIn;
+			if (drop.watched != first.watched && drop.obtainedAtWindow != null)
+			{
+				obtained += drop.obtained - drop.obtainedAtWindow;
+			}
+			else if (drop.watched != first.watched && drop.obtained > 0 && drop.sinceLast < first.watched)
 			{
 				if (drop.obtained > 1)
 				{
@@ -179,8 +193,9 @@ final class DropLuckView
 			p += 1 / drop.oneIn;
 			latest = drop.sinceLast < latest.sinceLast ? drop : latest;
 		}
-		return new Drop(ANY, -1, obtained, latest.sinceLast, first.watched, 0, 0, 1 / p, null, null,
-			latest.sharedSinceLast, latest.shareSinceLast, first.sharedWatched, first.shareWatched, first.mvp, false);
+		return new Drop(ANY, -1, obtained, latest.sinceLast, first.watched, latest.boostedSinceLast, first.boostedWatched, 1 / p,
+			boosted > 0 ? 1 / boosted : null, first.boostWhen,
+			latest.sharedSinceLast, latest.shareSinceLast, first.sharedWatched, first.shareWatched, first.mvp, false, null);
 	}
 
 	/** Whether "Any unique" adds this drop up: a rated unique. */
@@ -322,15 +337,9 @@ final class DropLuckView
 	 * {@link #worthPerKill}. Priced as whole solo kills, a team Nex player at a quarter of the damage
 	 * would read 93% where their own kills make it 57%, and a Doom run claimed at delve 9, worth
 	 * several delve-9 kills, would count as one. A task's kills are whole, at the task's own rate.
-	 */
-	static Detail detail(Monster monster, Drop drop, @Nullable Integer taskLeft)
-	{
-		return detail(monster, drop, taskLeft, false);
-	}
-
-	/**
-	 * The same, knowing whether the drop's better rate applies to the next kill — on the task, with
-	 * the diary — which is the rate the forward line is priced at.
+	 *
+	 * @param boostedNow whether the drop's better rate applies to the next kill — on the task, with
+	 *     the diary — which is the rate the forward line is priced at
 	 */
 	static Detail detail(Monster monster, Drop drop, @Nullable Integer taskLeft, boolean boostedNow)
 	{
@@ -419,6 +428,11 @@ final class DropLuckView
 	 * <p>A drop counts towards {@code m} only where the kills it was watched for could have carried
 	 * it that far. An abyssal dagger at 1 in 32,000 cannot be dry after a thousand kills, so it
 	 * does not dilute the whip's wait; four crystals at one rate dilute each other.
+	 *
+	 * <p>Any unique, where there is one, is judged on its own wait, as a pinned drop is: it too is a
+	 * row chosen by rule before the wait is read, and the card and Home lead with it. The drier of it
+	 * and the pieces speaks, and it is not one more piece in their {@code m}: Barrows' 24 pieces at one
+	 * rate can never earn the chip alone, and a Nex log dry on its vambraces would lose its chip.
 	 */
 	@Nullable
 	static Standing standing(Monster monster, @Nullable String[] pin)
@@ -454,7 +468,23 @@ final class DropLuckView
 				could++;
 			}
 		}
-		return new Standing(worst, Math.pow(q, Math.max(1, could)));
+		double pieces = Math.pow(q, Math.max(1, could));
+		Drop any = anyUnique(monster);
+		double wait = any == null ? -1 : DropOdds.within(any.rate(), any.sinceKills());
+		return wait > pieces ? new Standing(any, wait) : new Standing(worst, pieces);
+	}
+
+	/** The drop whose picture stands for a row: itself, or for Any unique the commonest it adds up. */
+	static Drop pictured(Monster monster, Drop drop)
+	{
+		for (Drop piece : monster.drops)
+		{
+			if (ANY.equals(drop.item) && adds(piece))
+			{
+				return piece;
+			}
+		}
+		return drop;
 	}
 
 	/** {@link #standing} as a number to sort by; 0 with no rated drop. */
@@ -541,7 +571,8 @@ final class DropLuckView
 	}
 
 	/**
-	 * The chat line for a rated drop: "Abyssal whip after 780 kills — drier than 78% of players."
+	 * The chat line for a rated drop: "Abyssal whip after 780 kills — drier than 78% of players", or
+	 * chests and runs where those are what the monster counts, as the card says.
 	 *
 	 * <p>Null for a drop with no rate: the game prints its own collection-log line for those, and a
 	 * second line with no number in it would only repeat it.
@@ -557,7 +588,7 @@ final class DropLuckView
 		{
 			return null;
 		}
-		return drop.item + " after " + count(drop.wait) + (drop.first ? " recorded" : "") + (drop.wait == 1 ? " kill" : " kills")
+		return drop.item + " after " + count(drop.wait) + (drop.first ? " recorded " : " ") + drop.unit + (drop.wait == 1 ? "" : "s")
 			+ " — " + DropOdds.waitComparison(drop.waitKills(), drop.rate()) + ".";
 	}
 }

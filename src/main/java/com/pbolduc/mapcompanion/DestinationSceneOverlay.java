@@ -41,9 +41,8 @@ import static com.pbolduc.mapcompanion.RelayResponse.Destination;
  * The destination, drawn where the player is actually looking.
  *
  * <p>The world-map point is only visible with the world map open. When the target is in the
- * loaded scene this paints the tile, and {@link DestinationMinimapOverlay} a minimap dot, so you
- * can walk to it without opening the map. They draw. That is all they do — no menu entry, no
- * click handling.
+ * loaded scene this paints the tile, and {@link Minimap} a minimap dot, so you can walk to it
+ * without opening the map. They draw. That is all they do — no menu entry, no click handling.
  *
  * <p>Off the minimap, nothing. An arrow computed from a few pixels of projection is wrong by
  * a few degrees, which is worse than none, and RuneLite's own clue plugin makes the same
@@ -53,7 +52,8 @@ public class DestinationSceneOverlay extends Overlay
 {
 	static final Color MARKER = new Color(245, 158, 11);
 
-	private final Client client;
+	/** Package-private for {@link Minimap}, which draws from the same client. */
+	final Client client;
 	private final MapCompanionConfig config;
 	private final DestinationState state;
 
@@ -78,19 +78,9 @@ public class DestinationSceneOverlay extends Overlay
 		}
 		try
 		{
-			String label = label(destination) + elsewhere(destination, client.getWorld());
 			for (LocalPoint local : localPoints(client, destination))
 			{
-				Polygon poly = Perspective.getCanvasTilePoly(client, local);
-				if (poly != null)
-				{
-					OverlayUtil.renderPolygon(graphics, poly, MARKER);
-				}
-				Point text = Perspective.getCanvasTextLocation(client, graphics, local, label, 0);
-				if (text != null)
-				{
-					OverlayUtil.renderTextLocation(graphics, text, label, Color.WHITE);
-				}
+				draw(graphics, destination, local);
 			}
 		}
 		catch (RuntimeException | LinkageError e)
@@ -99,6 +89,49 @@ public class DestinationSceneOverlay extends Overlay
 			return null;
 		}
 		return null;
+	}
+
+	/** The destination at one of the tiles it is drawn on: here its tile, and its name over it. */
+	void draw(Graphics2D graphics, Destination destination, LocalPoint local)
+	{
+		String label = label(destination) + elsewhere(destination, client.getWorld());
+		Polygon poly = Perspective.getCanvasTilePoly(client, local);
+		if (poly != null)
+		{
+			OverlayUtil.renderPolygon(graphics, poly, MARKER);
+		}
+		Point text = Perspective.getCanvasTextLocation(client, graphics, local, label, 0);
+		if (text != null)
+		{
+			OverlayUtil.renderTextLocation(graphics, text, label, Color.WHITE);
+		}
+	}
+
+	/**
+	 * The destination's dot on the minimap, from the same destination and the same tiles.
+	 *
+	 * <p>Its own overlay because the minimap is a widget: drawn on the scene layer with the tile, the
+	 * dot was painted over by the minimap itself and never seen. Above widgets is where RuneLite's
+	 * Ground Markers draws its minimap squares for the same reason.
+	 */
+	static final class Minimap extends DestinationSceneOverlay
+	{
+		@Inject
+		private Minimap(Client client, MapCompanionConfig config, DestinationState state)
+		{
+			super(client, config, state);
+			setLayer(OverlayLayer.ABOVE_WIDGETS);
+		}
+
+		@Override
+		void draw(Graphics2D graphics, Destination destination, LocalPoint local)
+		{
+			Point mini = Perspective.localToMinimap(client, local);
+			if (mini != null)
+			{
+				OverlayUtil.renderMinimapLocation(graphics, mini, MARKER);
+			}
+		}
 	}
 
 	/** The destination to draw, or null when there is none or it is not to be shown. */

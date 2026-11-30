@@ -17,6 +17,7 @@ route.notFound=The map has no way to plan to this place.
 route.failed=The map could not plan a route just now.
 map.redirects=This map address redirects. Check Map address in RuneLite's settings for this plugin.
 route.oneAtATime=The map is still planning the last route.
+route.unreadable=The map returned unreadable data.
 
 # RelayClient: why the map refused a snapshot, and a map address it cannot use.
 relay.redirects=This map address redirects. Enter the address it points to as Map address, in RuneLite's settings for this plugin.
@@ -27,7 +28,9 @@ relay.removed=You were removed from this group.
 relay.gone=That group is gone from the map.
 relay.badCode=That pairing code isn't the right shape — check it on the map's Companion panel.
 relay.tooLarge=This plugin sent more than the map accepts. Please report this.
-relay.unrecognised=The map didn't recognise this plugin's data. Update the plugin.
+relay.unrecognised=The map didn't recognise this plugin's data. Restart RuneLite to get the update from the Plugin Hub.
+relay.unreachable=Can't reach the map · retrying
+relay.trouble=Map having trouble · retrying
 
 # MeetupClient: making a meetup and answering one.
 meetup.needsTile=You can't make a meetup inside an instance. Step outside, then press Make meetup.
@@ -38,10 +41,12 @@ meetup.logIn=Log in to answer or make a meetup.
 meetup.oneAtATime=The last answer is still on its way.
 meetup.made=Meetup made. Its link is copied.
 
-# FarmRunClient: a run the map could not make, and End pressed when the map cannot be told.
+# FarmRunClient: a run the map could not make or forgot, and End pressed when the map cannot be told.
 farm.endedNotConnected=Run ended here. Not connected to the group yet, so the map still has it.
 farm.endedLogIn=Run ended here. Log in to end it on the map too.
 farm.notPrepared=The map could not prepare that run.
+farm.unreadable=The map returned no readable run.
+farm.restarted=The map restarted; start or send the run again.
 
 # ConnectCard: Connect, Join, the group's menu, Rename and Copy invite. What Copy invite puts on a
 # clipboard stays in the Java, where the map's contract test reads it.
@@ -59,11 +64,13 @@ connect.switchTip=Post to this group instead. One group at a time, like a party.
 connect.anotherTip=Paste another group's connection code or invite
 connect.renameLogIn=Log in once while connected, then rename the group.
 connect.removeLogIn=Log in once while connected, then remove them.
+connect.openLogIn=Log in once while connected, then
 connect.removeFollows=Their dot leaves everyone's map.\nOnly a new invite lets them back.
 connect.makeRoom= to make room, or paste another group's invite here.
-connect.startOver=Paste another group's invite here, or use Leave group in Settings to start over.
+connect.startOver=Paste another group's invite here, or press Start a new group.
 connect.openTip= in your browser, already in your group as you
 connect.inviteLogIn=Log in to a character to copy an invite.
+connect.update=Restart RuneLite to get the update from the Plugin Hub.
 connect.inviteFailed=Couldn't make an invite, so nothing was copied. Try again in a minute.
 connect.inviteByCode= — then install the "OSRS Map Companion" RuneLite plugin and enter code
 connect.clipboardFailed=Couldn't put the invite on the clipboard.
@@ -104,6 +111,7 @@ settings.shareSub=Sent to the map and shown to your group.
 client.sub=Only what you see on your own screen. Nothing here shares anything about you.
 settings.keysElsewhere=Keys for Reroute and Follow, and the reminder's minutes, are in RuneLite's own settings for this plugin.
 settings.nicknameTip=What your group sees beside your dot. Saves on Enter or when you leave the field.
+sharing.emptyHint=Leave it empty to show as Member.
 
 # NowCards: the cards under Now on Home, their Route buttons, the death card and the chat box's line
 # when a place arrives from the map, and Quest Helper's step; meetup.routeTip is the Group tab's
@@ -145,8 +153,9 @@ group.allOnMapTip=Your whole group is on the world map already
 group.drawOneTip='s dot on the game's world map, without the rest of the group
 group.inside= is inside an instance. Route works once they're out.
 group.openMeetupTip=Open this meetup: who is coming, Route and your answer
+group.notSharing= is not sharing a position just now.
 
-# StarsPanel: the Stars tab.
+# StarsPanel and StarsClient: the Stars tab.
 stars.routeTip=Plan the way to this star from where you stand. The world is in the steps.
 stars.pressTip=: press to pin it and plan the way there
 stars.safeTip=Hide Wilderness, PvP, high-risk and Deadman
@@ -155,6 +164,8 @@ stars.openTip=Show the possible spots on osrs-map.com in your browser
 stars.approximate=This spot is approximate. Open website shows where it might be.
 stars.noLevels=Levels not read yet: every tier and world shows
 stars.speedrunning=Stars are not listed for Speedrunning worlds.
+stars.unavailable=Stars unavailable. Retrying shortly.
+stars.noMatch=No stars match these filters.
 
 # SlayerPanel: the Slayer card and its places.
 slayer.getOne=Get one from a Slayer master and it shows here.
@@ -170,6 +181,7 @@ slayer.routeTip=Plan the way to this spot from where you stand
 slayer.rankingSingle=Ranking again for one target…
 slayer.rankingSafe=Ranking again without Wilderness places…
 slayer.rankingAll=Ranking again with Wilderness places…
+slayer.waiting=Waiting for places from the map…
 
 # DropLuckPanel, DropLuckView and DropOdds: Drop luck.
 luck.noDrops=No notable drops yet. Kills are counted; a drop gets odds where its rate is on file.
@@ -180,7 +192,7 @@ luck.stillWaiting=% of players would still be waiting too
 luck.paused=Not counted on this world: drop luck counts normal members worlds only.
 
 # FarmRunPanel, PortTasksPanel and RunView: farm and port-task runs.
-farm.afterPortRun=Start a farm run after the port run ends.
+farm.afterPortRun=Start a run after the port run ends.
 farm.needsPatches=Ready now reads your patches. Turn on Your account in Settings.
 farm.needsContract=Turn on Your account in Settings to plan your contract.
 farm.needsSeaCharts=A charting run plans what you have not charted. Turn on Your account in Settings.
@@ -188,22 +200,28 @@ farm.kindTip=Choose a run the map can build from your character's shared reading
 farm.startTip=Ask the map for the run chosen above, starting from where you stand
 port.needsBoats=Turn on Your account in Settings, which shares your boats, to plan these as one run.
 port.boardOnce=Board your boat once so the run knows its hold.
+port.afterRun=Start run after the current run ends.
 port.startTip=Ask the map for one run over every task you hold, starting from your boat
+run.charting=Charting run
 run.changed=Your port tasks have changed since this run was planned. Reroute plans from what you hold now.
 run.birdhousePending=Ticks when Time Tracking sees it seeded
 run.unfollowTip=Keep this run and stop following it until you press Follow
+run.skipTip=Move this task to the end of the run and plan the rest from where you are
 
 # RouteStepsView, ShortestPath, SearchPanel and SearchClient: a route's steps, Shortest Path and Search.
 steps.noOrigin=Planned without your position. Reroute plans from where you stand.
 steps.drawing=Shortest Path is drawing the walk for step
 steps.drawsEach=Shortest Path draws each walk when you reach it.
 steps.blocked=You can't take this way yet.
+steps.allBlocked=Every way here needs something you don't have yet.
 steps.blockedTip=You can't take this way yet. Press to see its steps.
 path.takenOver=Shortest Path was given another path, so this route stopped drawing there. Follow draws it again.
 search.held=The map plans one route at a time, a few seconds apart. Pick again in a moment.
 search.failed=The map could not search just now.
 search.nothing=Nothing on the map by that name.
 search.boxTip=Search the map: a place, a character, a monster or an item. A pick plans the way there.
+steps.boatMoved=. Reroute plans from where it is.
+steps.planning=Planning from where you stand…
 
 # UpdateNotice: the one chat line an update says, on the first login after it. Every release writes
 # it again for what that release changed, and moves CompanionVersion.LINE_VERSION with it.

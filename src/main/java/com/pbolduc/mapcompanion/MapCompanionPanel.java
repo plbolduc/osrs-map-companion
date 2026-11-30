@@ -316,11 +316,13 @@ public class MapCompanionPanel extends PluginPanel
 	 * The plugin shutting down. The timer stops here in case the sidebar was never opened or closed.
 	 * The search is forgotten because it keeps a timer of its own, for the pause after typing or the
 	 * wait the map asked for, and that one would still fire and ask the map as this member with the
-	 * plugin off. EDT, which is where the search's state lives.
+	 * plugin off. The star list's call is cancelled for the same reason: closing the sidebar leaves it
+	 * to land, and this is not that. EDT, which is where the search's and the list's state live.
 	 */
 	void stopRefreshing()
 	{
 		onDeactivate();
+		starsPanel.service.stop();
 		searchPanel.search.clear();
 	}
 
@@ -450,6 +452,25 @@ public class MapCompanionPanel extends PluginPanel
 		return left(capped(holder));
 	}
 
+	/**
+	 * A holder at the column's width and its content's height as laid out, not as built. A maximum
+	 * fixed when it was built falls short once anything in it grows, a picture that lands late or a
+	 * line that wraps, and BoxLayout cuts a child to its maximum and squeezes the column under it.
+	 */
+	static final class Fitted extends JPanel
+	{
+		Fitted()
+		{
+			super(new BorderLayout());
+		}
+
+		@Override
+		public Dimension getMaximumSize()
+		{
+			return new Dimension(Integer.MAX_VALUE, getPreferredSize().height);
+		}
+	}
+
 	/** One component at its own width, on the left. */
 	static JPanel hug(JComponent component, Color background)
 	{
@@ -499,15 +520,15 @@ public class MapCompanionPanel extends PluginPanel
 	 *
 	 * <p>The heading folds the card: pressed, or its arrow, everything in that column hides until it is
 	 * pressed again, so a player on a Slayer task can put the farm run and the port tasks away. The
-	 * choice is kept under the card's name, for the next time the sidebar opens.
+	 * choice is kept under the card's name, for the next time the sidebar opens. The heading is the
+	 * card's own label, since the farm run card's words follow the run it holds.
 	 */
-	static JPanel taskCard(JPanel card, String name, String title, GameSprites sprites, String skill, ConfigStore settings)
+	static JPanel taskCard(JPanel card, String name, JLabel heading, GameSprites sprites, String skill, ConfigStore settings)
 	{
 		column(card, ColorScheme.DARKER_GRAY_COLOR);
 		/* Each card's inset; the gap between cards is the Tasks column's to draw. */
 		card.setBorder(new EmptyBorder(8, 8, 8, 8));
 		card.setName(name);
-		JLabel heading = new JLabel(title);
 		heading.setForeground(Color.WHITE);
 		refont(heading, Font.BOLD, 13f);
 		heading.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
@@ -798,7 +819,8 @@ public class MapCompanionPanel extends PluginPanel
 	 * A press from the game, a key's or the box's menu's, taken as the card it acts on would take a
 	 * click: a run's own buttons while a run is shown and no other route is followed, otherwise the
 	 * destination's. It presses that very button, so it obeys every rule the button does — Reroute
-	 * inside its wait is disabled, and Follow is offered only where the card offers it. EDT.
+	 * inside its wait is disabled, and says so in the chat box while the sidebar is not showing, and
+	 * Follow is offered only where the card offers it. EDT.
 	 */
 	void act(Act act)
 	{
@@ -818,7 +840,17 @@ public class MapCompanionPanel extends PluginPanel
 		{
 			button = nowCards.actButton(act);
 		}
-		press(button);
+		long wait = routePress.waitMs(System.currentTimeMillis());
+		if (!press(button) && act == Act.REROUTE && button != null && wait > 0L && !isShowing())
+		{
+			/*
+			 * Greyed by the wait every Route shares, and the countdown is on a button in a sidebar
+			 * that is shut: the press is answered where it was made, as Route here's is, with the
+			 * seconds left as it is said. Nothing is said while a reroute plans, which holds no
+			 * wait, or with nothing to reroute.
+			 */
+			plugin.say("Reroute: ", MapWait.tryAgain(MapWait.ASKED, wait));
+		}
 	}
 
 	/**
@@ -912,12 +944,6 @@ public class MapCompanionPanel extends PluginPanel
 	 * way, which is what makes the difference easy to miss — the text is not obviously broken, just
 	 * quietly missing its right-hand edge.
 	 */
-	static void setWrapped(JLabel label, String text)
-	{
-		setWrapped(label, text, TEXT_WIDTH);
-	}
-
-	/** The same, for a label narrower than the column — inside a card, beside the dot. */
 	static void setWrapped(JLabel label, String text, int width)
 	{
 		String html = html(text, width);

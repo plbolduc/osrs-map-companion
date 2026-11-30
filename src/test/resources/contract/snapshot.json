@@ -29,9 +29,6 @@
     "Agility": 61,
     "Total": 1650
   },
-  "questsCompleted": [
-    "Lost City"
-  ],
   "questStates": {
     "Lost City": "finished",
     "Fairytale II - Cure a Queen": "in_progress"
@@ -272,7 +269,8 @@
             "item": "Barrows piece 1",
             "obtained": 1,
             "killsAtLast": 20,
-            "trackedSinceKill": 0
+            "trackedSinceKill": 0,
+            "obtainedAtWindow": 1
           },
           {
             "item": "Barrows piece 2",

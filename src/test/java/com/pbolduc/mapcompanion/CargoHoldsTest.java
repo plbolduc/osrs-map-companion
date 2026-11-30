@@ -100,10 +100,28 @@ public class CargoHoldsTest
 		holds.spawned(5, CargoHolds.HULLS[1][3]);
 		holds.standingIn(5, false);
 		assertEquals(Integer.valueOf(90), holds.capacity(false));
-		holds.reset();
+		holds.reset(false);
 		assertNull(holds.capacity(false));
 		holds.unloaded(5);
 		holds.standingIn(5, false);
 		assertNull(holds.capacity(false));
+	}
+
+	/**
+	 * A hop is the same character with the same boat: the boat stood on is kept, read from its
+	 * objects rather than from varbits, while the scene's holds go, since their view ids change.
+	 */
+	@Test
+	public void aHopKeepsTheBoatAndForgetsTheScene()
+	{
+		holds.spawned(5, CargoHolds.HOLDS[3][4]);
+		holds.spawned(5, CargoHolds.HULLS[1][3]);
+		holds.spawned(6, CargoHolds.HOLDS[0][0]);
+		holds.spawned(6, CargoHolds.HULLS[0][0]);
+		holds.standingIn(5, false);
+		holds.reset(true);
+		assertEquals("the boat last stood on", Integer.valueOf(90), holds.capacity(false));
+		holds.standingIn(6, false);
+		assertEquals("a boat of the last scene is not believed", Integer.valueOf(90), holds.capacity(false));
 	}
 }

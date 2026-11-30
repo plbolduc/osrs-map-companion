@@ -185,8 +185,9 @@ final class GroupPanel extends JPanel
 	private final Set<String> openMeetups = new TreeSet<>();
 	/**
 	 * What redraws itself on every refresh between two rebuilds of the rows: a Route's tooltip while
-	 * the map's wait greys it, and a line counting a wait down. A rebuild each second would eat a
-	 * press under the pointer, so the rows hand these over when they are built and they are run.
+	 * the map's wait greys it, a line counting a wait down, and whatever says a time, the age of a
+	 * friend's news and a meetup's day and countdown. A rebuild each second, or each minute, would
+	 * eat a press under the pointer, so the rows hand these over when they are built and they are run.
 	 */
 	private final List<LongConsumer> ticking = new ArrayList<>();
 
@@ -209,7 +210,6 @@ final class GroupPanel extends JPanel
 		meetHere.setName("group.meetHere");
 		meetHere.setForeground(ColorScheme.BRAND_ORANGE);
 		meetHere.setHorizontalAlignment(SwingConstants.RIGHT);
-		meetHere.setToolTipText(Words.of("group.meetHereTip"));
 		meetHere.addActionListener(e -> openForm(!formOpen));
 		JPanel head = bar(0, DARK_GRAY_COLOR, meetupsHead, null, meetHere);
 		head.setName("group.meetupsHead");
@@ -425,8 +425,11 @@ final class GroupPanel extends JPanel
 		}
 		make.setEnabled(asks && meetups.ready() && (meet == null || !meet.sending));
 		/* A wait the map asked for counts down on the greyed button, as Route's does; the spot is the one the form names. */
-		MapWait.tip(make, spot == null ? Words.of("group.makeTip") : Words.of("group.makeSpotTip"), meetups.waitMs(now));
+		MapWait.tip(make, !loggedIn ? MeetupClient.LOG_IN : spot == null ? Words.of("group.makeTip") : Words.of("group.makeSpotTip"),
+			meetups.waitMs(now));
 		meetHere.setEnabled(asks);
+		/* Greyed for want of a character, each press says so on hover, as a Route does. */
+		meetHere.setToolTipText(loggedIn ? Words.of("group.meetHereTip") : MeetupClient.LOG_IN);
 		meetupsOff.setVisible(events == null && !config.showDestination());
 		if (events != null)
 		{
@@ -468,7 +471,7 @@ final class GroupPanel extends JPanel
 				boolean open = i == 0 || openMeetups.contains(meetup.id);
 				if (i > 0)
 				{
-					meetupCards.add(fold(meetup, open, now));
+					meetupCards.add(fold(meetup, open));
 				}
 				if (open)
 				{
@@ -491,12 +494,15 @@ final class GroupPanel extends JPanel
 		}
 	}
 
-	/** Everything a row says, so they are rebuilt only when that changes. */
+	/**
+	 * Everything a row says, so they are rebuilt only when that changes. Not the time: an age or a
+	 * countdown is drawn again in place, through {@link #ticking}, so no minute rebuilds a card.
+	 */
 	private String signature(@Nullable List<RosterRow> roster, @Nullable List<Meetup> events,
 		@Nullable String destinationKey, long now)
 	{
 		StringBuilder sb = new StringBuilder().append(ready).append(loggedIn).append(press.ready()).append(meetups.ready())
-			.append(config.showGroupOnWorldMap()).append('|').append(destinationKey).append('|').append(now / 60_000L);
+			.append(config.showGroupOnWorldMap()).append('|').append(destinationKey);
 		/* No roster draws nothing and an empty one draws the card of a group of one, so they sign apart. */
 		sb.append('|').append(roster == null ? "none" : Integer.toString(roster.size()));
 		if (roster != null)
@@ -657,13 +663,19 @@ final class GroupPanel extends JPanel
 		JButton[] buttons = present(route, map);
 		int room = WIDTH - Arrays.stream(buttons).mapToInt(button -> button.getPreferredSize().width + 4).max().orElse(0);
 		JLabel name = label(12f, Color.WHITE);
-		name.setIcon(new Disc(colour(row.colour), MapPin.initials(row.name), presenceColour(row.presence)));
+		/*
+		 * With nobody logged in the roster is the last frame the map sent, kept so the tab is not
+		 * emptied, and nothing is refreshing it. The friend, their world and where they were stay;
+		 * online and near you are claims about now, and nobody is making them.
+		 */
+		String presence = loggedIn ? row.presence : null;
+		name.setIcon(new Disc(colour(row.colour), MapPin.initials(row.name), presenceColour(presence)));
 		name.setIconTextGap(6);
 		setWrapped(name, row.name, room - name.getIcon().getIconWidth() - name.getIconTextGap());
-		name.setToolTipText(presenceWord(row.presence));
+		name.setToolTipText(loggedIn ? presenceWord(presence) : null);
 		JPanel top = column(DARKER_GRAY_COLOR);
 		top.add(left(name));
-		String where = whereLine(row);
+		String where = whereLine(row, loggedIn);
 		if (where != null)
 		{
 			/* The world leads, so it is read in one place down the rows, and is green on the player's own. */
@@ -683,8 +695,8 @@ final class GroupPanel extends JPanel
 			 */
 			int progress = progressSprite(row.news.kind);
 			boolean pictured = row.news.itemId != null || row.news.skill != null || progress > 0;
-			setWrapped(news, row.news.title + " · " + ago(now - row.news.atMs),
-				pictured ? WIDTH - NEWS_PICTURE - 5 : WIDTH);
+			ticking.add(at -> setWrapped(news, row.news.title + " · " + ago(at - row.news.atMs),
+				pictured ? WIDTH - NEWS_PICTURE - 5 : WIDTH));
 			news.setIconTextGap(5);
 			/*
 			 * The picture arrives later, and the card is measured now: a blank of its size keeps the
@@ -716,7 +728,7 @@ final class GroupPanel extends JPanel
 		boolean pressed = !group.inside(row.id) && said != null && said.message != null;
 		String message = group.inside(row.id) ? row.name + Words.of("group.inside")
 			: pressed ? said.message
-			: group.lost(row.id) ? row.name + " is not sharing a position just now." : null;
+			: group.lost(row.id) ? row.name + Words.of("group.notSharing") : null;
 		if (message != null)
 		{
 			/* Each says why a Route did not happen. */
@@ -803,8 +815,8 @@ final class GroupPanel extends JPanel
 		setWrapped(name, meetup.title, WIDTH - route.getPreferredSize().width - 4);
 		card.add(left(beside(name, route)));
 		JLabel when = label(11f, LIGHT_GRAY_COLOR);
-		setWhen(when, when(meetup.startsAtMs, now, ZoneId.systemDefault(),
-			Locale.getDefault(Locale.Category.FORMAT)), meetup.startsAtMs, now, WIDTH);
+		ticking.add(at -> setWhen(when, when(meetup.startsAtMs, at, ZoneId.systemDefault(),
+			Locale.getDefault(Locale.Category.FORMAT)), meetup.startsAtMs, at, WIDTH));
 		card.add(when);
 		String where = meetupWhere(meetup);
 		if (!where.isEmpty())
@@ -844,6 +856,7 @@ final class GroupPanel extends JPanel
 				button.setForeground(Color.WHITE);
 			}
 			button.setEnabled(pressable || chosen);
+			button.setToolTipText(loggedIn ? null : MeetupClient.LOG_IN);
 			button.addActionListener(e ->
 			{
 				if (pressable)
@@ -880,20 +893,21 @@ final class GroupPanel extends JPanel
 	 * A meetup after the next, as one line: its title, day, clock and world, which opens to its card in
 	 * place and reads ▾ while open. Its answers are in the card, not on the line, as on the website.
 	 */
-	private JButton fold(Meetup meetup, boolean open, long now)
+	private JButton fold(Meetup meetup, boolean open)
 	{
-		/* The world held to its dot, so a wrap never leaves it alone on a line or the dot at an end. */
-		String words = meetup.title + " · " + dayAndClock(meetup.startsAtMs, now, ZoneId.systemDefault(),
-			Locale.getDefault(Locale.Category.FORMAT)) + (meetup.world == null ? "" : "\u00a0·\u00a0W" + meetup.world);
 		JButton line = linkButton("");
 		line.setName("group.meetupFold." + meetup.id);
 		/*
+		 * The world held to its dot, so a wrap never leaves it alone on a line or the dot at an end.
 		 * Wrapped as a label is, since the title is whatever the group typed and a button's own text would
 		 * widen the tab; the triangle in a cell of its own, so a wrapped line starts under the title.
+		 * Its day is today's or tomorrow's by the clock, so it is drawn with the ages.
 		 */
-		line.setText(markup(words, onWorld(meetup.world) ? "W" + meetup.world : null, HERE, WIDTH + 4).replace("<body width",
+		ticking.add(at -> line.setText(markup(meetup.title + " · " + dayAndClock(meetup.startsAtMs, at, ZoneId.systemDefault(),
+			Locale.getDefault(Locale.Category.FORMAT)) + (meetup.world == null ? "" : "\u00a0·\u00a0W" + meetup.world),
+			onWorld(meetup.world) ? "W" + meetup.world : null, HERE, WIDTH + 4).replace("<body width",
 			"<body><table cellpadding=0 cellspacing=0><tr><td valign=top>" + (open ? "▾" : "▸") + "\u00a0</td><td width")
-			.replace("</body>", "</td></tr></table></body>"));
+			.replace("</body>", "</td></tr></table></body>")));
 		line.setToolTipText(open ? "Fold this meetup to its line" : Words.of("group.openMeetupTip"));
 		line.addActionListener(e ->
 		{
@@ -920,13 +934,13 @@ final class GroupPanel extends JPanel
 	/**
 	 * "W302 · near Lumbridge Castle · Near you": the world first, where every row has it in one place,
 	 * then where in words. The world alone for a friend who shares one and no place, and null for a
-	 * friend who shares neither.
+	 * friend who shares neither. <i>Near you</i> only while {@code live}: see {@link #friendCard}.
 	 */
 	@Nullable
-	static String whereLine(RosterRow row)
+	static String whereLine(RosterRow row, boolean live)
 	{
 		String where = dotted(row.world == null ? null : "W" + row.world, row.near,
-			Boolean.TRUE.equals(row.nearYou) ? "Near you" : null);
+			live && Boolean.TRUE.equals(row.nearYou) ? "Near you" : null);
 		return where.isEmpty() ? null : where;
 	}
 
@@ -1147,32 +1161,14 @@ final class GroupPanel extends JPanel
 		return card;
 	}
 
+	/** A card's place in the column: the column's width, and the card's height as it is when laid out. */
 	private static JPanel slot(JPanel card)
 	{
-		JPanel slot = new Slot();
+		JPanel slot = new Fitted();
 		slot.setBackground(DARK_GRAY_COLOR);
 		slot.setBorder(new EmptyBorder(0, 0, 3, 0));
 		slot.add(card);
 		return left(slot);
-	}
-
-	/**
-	 * A card's place in the column: the column's width, and the card's height as it is when laid
-	 * out. A height fixed when the card was built falls short once anything in it grows, and
-	 * BoxLayout cuts a row to its maximum and squeezes the column under it.
-	 */
-	private static final class Slot extends JPanel
-	{
-		Slot()
-		{
-			super(new BorderLayout());
-		}
-
-		@Override
-		public Dimension getMaximumSize()
-		{
-			return new Dimension(Integer.MAX_VALUE, getPreferredSize().height);
-		}
 	}
 
 	private static JPanel actions(JComponent... items)

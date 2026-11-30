@@ -79,10 +79,7 @@ public class ClueReader
 	 * Four numbers and two bearings in order. Spaces and punctuation may separate them because the
 	 * interface uses both; all values and both bearings still have to be present in sequence.
 	 */
-	private static final Pattern COORDINATE = Pattern.compile(
-			"(\\d{1,2})[\\s,.]*degrees?[\\s,.]*(\\d{1,2})[\\s,.]*minutes?[\\s,.]*(north|south)[^0-9]{0,20}"
-			+ "(\\d{1,2})[\\s,.]*degrees?[\\s,.]*(\\d{1,2})[\\s,.]*minutes?[\\s,.]*(east|west)",
-			Pattern.CASE_INSENSITIVE);
+	private static final Pattern COORDINATE = GameReads.pattern("coordinate");
 
 	private final Client client;
 

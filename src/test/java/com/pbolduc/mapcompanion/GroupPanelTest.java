@@ -36,6 +36,7 @@ import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -110,7 +111,7 @@ public class GroupPanelTest
 	private GroupPanel panel(OkHttpClient meetupHttp)
 	{
 		assertTrue(pairing.connect(JoinCode.parse("ABC234"), () -> true));
-		pairing.rememberSecret(pairing.code(), identity.id(), SECRET);
+		pairing.rememberSecret(pairing.serverUrl(), pairing.code(), identity.id(), SECRET);
 		RoutePress press = new RoutePress(http(RoutePressTest.ANSWER), new Gson(), MeetupClientTest.game(false), now(),
 			pairing, identity, route, destinations, new DestinationMarker(null, null, null, null, null, null)
 			{
@@ -896,11 +897,21 @@ public class GroupPanelTest
 			assertEquals(RoutePress.LOG_IN, route.getToolTipText());
 			assertFalse(named(panel.get(), "group.answer.star-hunt.going").isEnabled());
 			assertFalse(named(panel.get(), "group.meetHere").isEnabled());
+			/* The greyed answers and Meet here say why on hover, as Route does; the answers had no tip at all. */
+			assertEquals(MeetupClient.LOG_IN, named(panel.get(), "group.answer.star-hunt.going").getToolTipText());
+			assertEquals(MeetupClient.LOG_IN, named(panel.get(), "group.meetHere").getToolTipText());
+			assertEquals(MeetupClient.LOG_IN, named(panel.get(), "group.meetMake").getToolTipText());
 			assertTrue("World map draws here", named(panel.get(), "group.show.cara").isEnabled());
 
 			panel.get().routeToFriend("cara");
 			assertFalse("no position is waited for", group.finding("cara", now));
 			assertNotNull(words(panel.get()), saying(panel.get(), RoutePress.LOG_IN));
+
+			panel.get().refresh(true, true, now);
+			assertNull("logged in, an answer is its own word and needs no tip",
+				named(panel.get(), "group.answer.star-hunt.going").getToolTipText());
+			assertEquals(Words.of("group.meetHereTip"), named(panel.get(), "group.meetHere").getToolTipText());
+			assertEquals(Words.of("group.makeTip"), named(panel.get(), "group.meetMake").getToolTipText());
 		});
 	}
 
@@ -936,6 +947,127 @@ public class GroupPanelTest
 				namedComponent(panel.get(), "group.logIn").isVisible());
 			assertNotNull(namedComponent(panel.get(), "group.friend.cara"));
 		});
+	}
+
+	/**
+	 * A card is rebuilt only when what it says changes, since a rebuild under the pointer eats the
+	 * click and drops the tooltip. The minute was part of what a card says, so every friend's and
+	 * meetup's card was a new set of components once a minute. The ages are drawn again in place:
+	 * the same buttons across the minute, with the news a minute older and the meetup a minute nearer.
+	 */
+	@Test
+	public void aMinutePassingRedrawsTheAgesAndKeepsTheCards() throws Exception
+	{
+		AtomicReference<GroupPanel> panel = new AtomicReference<>();
+		SwingUtilities.invokeAndWait(() -> panel.set(panel()));
+		/* Five minutes after Cara's news in the contract's roster, with its meetup an hour off and a second folded. */
+		long now = 1_799_999_700_000L + 5 * 60_000L;
+		twoMeetups();
+		SwingUtilities.invokeAndWait(() ->
+		{
+			destinations.getEvents().get(0).startsAtMs = now + 3_600_000L;
+			destinations.getEvents().get(1).startsAtMs = now + 26 * 3_600_000L;
+			panel.get().refresh(true, true, now);
+			AbstractButton route = named(panel.get(), "group.route.cara");
+			AbstractButton meetupRoute = named(panel.get(), "group.meetupRoute.star-hunt");
+			AbstractButton fold = named(panel.get(), "group.meetupFold.raids");
+			String before = text(panel.get());
+			assertTrue(before, before.contains("Woodcutting 80 · 5m ago"));
+			assertTrue(before, before.contains("in 1h"));
+
+			panel.get().refresh(true, true, now + 61_000L);
+			assertSame("the same Route button across the minute", route, named(panel.get(), "group.route.cara"));
+			assertSame(meetupRoute, named(panel.get(), "group.meetupRoute.star-hunt"));
+			assertSame(fold, named(panel.get(), "group.meetupFold.raids"));
+			String after = text(panel.get());
+			assertTrue(after, after.contains("Woodcutting 80 · 6m ago"));
+			assertTrue(after, after.contains("in 59m"));
+
+			/* A day on, the folded meetup's line names its day again: it is no longer tomorrow's. */
+			String folded = fold.getText();
+			panel.get().refresh(true, true, now + 24 * 3_600_000L);
+			assertSame(fold, named(panel.get(), "group.meetupFold.raids"));
+			assertNotEquals("the folded line's day is redrawn in place", folded, fold.getText());
+		});
+	}
+
+	/**
+	 * The roster is kept through a logout so the tab is not emptied, and nothing refreshes it there.
+	 * Its rows went on saying what the last frame said: a green dot, <i>Online</i>, <i>Near you</i>,
+	 * hours later at the login screen. With nobody logged in a row keeps the friend, their world and
+	 * where they were, and claims no presence: a grey dot, no word for it, and nobody is near a
+	 * player who is nowhere.
+	 */
+	@Test
+	public void aRosterHeldThroughALogoutCallsNobodyOnlineOrNear() throws Exception
+	{
+		AtomicReference<GroupPanel> panel = new AtomicReference<>();
+		SwingUtilities.invokeAndWait(() -> panel.set(panel()));
+		social();
+		long now = System.currentTimeMillis();
+		SwingUtilities.invokeAndWait(() ->
+		{
+			panel.get().refresh(true, true, now);
+			javax.swing.JLabel name = friendName(panel.get(), "cara");
+			assertEquals("Online", name.getToolTipText());
+			assertEquals(GroupPanel.presenceColour("online").getRGB(), presenceDot(name));
+			assertTrue(text(namedComponent(panel.get(), "group.friend.cara")).contains("W302 · near Lumbridge Castle · Near you"));
+
+			panel.get().refresh(true, false, now);
+			name = friendName(panel.get(), "cara");
+			assertNull("no word for a presence nobody is reporting", name.getToolTipText());
+			assertEquals("and the dot is the grey of not known", GroupPanel.presenceColour(null).getRGB(), presenceDot(name));
+			String card = text(namedComponent(panel.get(), "group.friend.cara"));
+			assertTrue("the friend's last world and place stay: " + card, card.contains("W302 · near Lumbridge Castle"));
+			assertFalse("nobody is near a player who is not in the game: " + card, card.contains("Near you"));
+
+			panel.get().refresh(true, true, now);
+			assertEquals("logged in again, the row says what the roster says", "Online",
+				friendName(panel.get(), "cara").getToolTipText());
+		});
+	}
+
+	/** A friend card's name label, the one that carries their disc. */
+	private static javax.swing.JLabel friendName(GroupPanel panel, String id)
+	{
+		List<javax.swing.JLabel> found = new ArrayList<>();
+		labels((Container) namedComponent(panel, "group.friend." + id), found);
+		return found.stream().filter(label -> label.getIcon() instanceof GroupPanel.Disc).findFirst().get();
+	}
+
+	private static void labels(Container parent, List<javax.swing.JLabel> into)
+	{
+		for (Component child : parent.getComponents())
+		{
+			if (child instanceof javax.swing.JLabel)
+			{
+				into.add((javax.swing.JLabel) child);
+			}
+			if (child instanceof Container)
+			{
+				labels((Container) child, into);
+			}
+		}
+	}
+
+	/** Every label's words in a card, tags out and entities read. */
+	private static String text(Component card)
+	{
+		List<javax.swing.JLabel> found = new ArrayList<>();
+		labels((Container) card, found);
+		StringBuilder words = new StringBuilder();
+		for (javax.swing.JLabel label : found)
+		{
+			words.append(String.valueOf(label.getText()).replaceAll("<[^>]+>", "").replace("&middot;", "·")).append('\n');
+		}
+		return words.toString();
+	}
+
+	/** The colour at the middle of a disc's presence dot. */
+	private static int presenceDot(javax.swing.JLabel name)
+	{
+		int middle = GroupPanel.Disc.DOT_AT + GroupPanel.Disc.DOT / 2;
+		return painted((GroupPanel.Disc) name.getIcon()).getRGB(middle, middle);
 	}
 
 	/**
@@ -1266,16 +1398,16 @@ public class GroupPanelTest
 		});
 
 		RelayResponse.RosterRow row = new RelayResponse.RosterRow();
-		assertNull("neither a world nor a place", GroupPanel.whereLine(row));
+		assertNull("neither a world nor a place", GroupPanel.whereLine(row, true));
 		row.world = 302;
-		assertEquals("a world and no place", "W302", GroupPanel.whereLine(row));
+		assertEquals("a world and no place", "W302", GroupPanel.whereLine(row, true));
 		row.near = "near W302 Lounge";
 		assertEquals("the world that leads the line is the one coloured, not the same letters in a place's name",
 			"<html><body width='100'><font color='#34d399'>W302</font> · near W302 Lounge</body></html>",
-			GroupPanel.markup(GroupPanel.whereLine(row), "W302", "#34d399", 100));
+			GroupPanel.markup(GroupPanel.whereLine(row, true), "W302", "#34d399", 100));
 		row.world = null;
 		row.nearYou = true;
-		assertEquals("as before for a friend with no world", "near W302 Lounge · Near you", GroupPanel.whereLine(row));
+		assertEquals("as before for a friend with no world", "near W302 Lounge · Near you", GroupPanel.whereLine(row, true));
 	}
 
 	/** Every label's text on one friend's card, markup and all. */

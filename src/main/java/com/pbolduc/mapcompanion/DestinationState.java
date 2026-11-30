@@ -90,6 +90,8 @@ public class DestinationState
 	 * when the run moves on is still the player's last choice.
 	 */
 	private volatile long pins;
+	/** The relay process directives come from: a new one has lost every destination; see {@link #accept}. */
+	private final DirectiveEpoch epoch = new DirectiveEpoch();
 
 	public synchronized void selectLocal(Destination selected)
 	{
@@ -125,8 +127,23 @@ public class DestinationState
 
 	public synchronized void accept(@Nullable RelayResponse.Directive directive)
 	{
+		DirectiveEpoch.Seen seen = directive == null ? null : epoch.accept(directive.relayEpoch);
+		/* A well-formed epoch the map has moved on from: the old process's late answer changes nothing. */
+		if (seen == DirectiveEpoch.Seen.INVALID && directive.relayEpoch != null)
+		{
+			return;
+		}
 		if (directive == null || directive.destination == null)
 		{
+			/*
+			 * The map restarted, and it keeps destinations only in memory, so its new process sends
+			 * none: that is a deploy, not the sender's Clear. A place the map sent stays, as a pin of
+			 * the player's own as a pressed star is, until Dismiss or another place replaces it.
+			 */
+			if (seen == DirectiveEpoch.Seen.NEW && localDestination == null)
+			{
+				localDestination = destination;
+			}
 			destination = localDestination;
 			lastRemoteFingerprint = null;
 			return;
@@ -146,6 +163,7 @@ public class DestinationState
 		}
 		dismissedFingerprint = null;
 		destination = directive.destination;
+		destination.readAtMs = System.currentTimeMillis();
 		if (!incoming.equals(announced))
 		{
 			announced = incoming;

@@ -26,9 +26,11 @@
 package com.pbolduc.mapcompanion;
 
 import java.util.*;
+import java.util.regex.Pattern;
 
 /**
- * The rows of game-reads.txt, the table of game variables the progress readers read.
+ * The rows of game-reads.txt, the table of game variables the progress readers read, and of the
+ * patterns they match what the game says against.
  *
  * <p>A table rather than constants in each reader because the Plugin Hub counts the source and not
  * its resources; the file names every id's gameval constant beside its number, and its test holds
@@ -55,6 +57,35 @@ final class GameReads
 			}
 		}
 		return rows;
+	}
+
+	/** The numbers of the row of {@code kind} keyed {@code key}; a jar without it cannot read at all. */
+	static int[] ids(String kind, String key)
+	{
+		for (String[] row : rows(kind))
+		{
+			if (row[0].equals(key))
+			{
+				return ids(row[1]);
+			}
+		}
+		throw new IllegalStateException(kind + "|" + key);
+	}
+
+	/**
+	 * The pattern|key row's expression, bars and all, which is why it is not read by {@link #rows}. A
+	 * jar without it cannot read what it matches at all, so it fails as a missing id does.
+	 */
+	static Pattern pattern(String key)
+	{
+		for (String line : Resources.lines("/game-reads.txt"))
+		{
+			if (line.startsWith("pattern|" + key + "|"))
+			{
+				return Pattern.compile(line.substring(key.length() + 9));
+			}
+		}
+		throw new IllegalStateException("pattern|" + key);
 	}
 
 	/** The numbers of a NAME=id,NAME=id cell, in order. */

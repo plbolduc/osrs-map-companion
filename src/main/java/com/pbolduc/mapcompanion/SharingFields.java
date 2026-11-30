@@ -197,10 +197,6 @@ final class SharingFields
 	static final Field DROP_LUCK_CHAT = field("dropLuckChat", MapCompanionConfig::dropLuckChat);
 	static final Field BANK_MARKS = field("markFarmRunInBank", MapCompanionConfig::markFarmRunInBank);
 
-	static final List<Field> CLIENT = Collections.unmodifiableList(Arrays.asList(
-		DESTINATIONS, GROUP_ON_WORLD_MAP, BOATS_ON_WORLD_MAP, HINT_ARROW, STEP_ON_SCREEN, STEP_TELEPORT, SHORTEST_PATH, ROUTE_HERE, NOTIFY_MEETUPS,
-		DROP_LUCK_CHAT, BANK_MARKS));
-
 	/**
 	 * This client's settings as the sidebar's rows: one box over each, or over a few that answer one
 	 * question. Eleven boxes in a row were eleven decisions; these are seven. A box is on while every

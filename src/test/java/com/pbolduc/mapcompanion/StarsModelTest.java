@@ -88,12 +88,16 @@ public class StarsModelTest
 		model.playerGame = StarsModel.LEAGUE;
 		assertTrue("stars up, but none in this game", model.noneInGame());
 	}
-	/** A map from before the field still says which stars are League ones, and that is honoured. */
-	@Test public void aMapOlderThanTheGameFieldFallsBackOnItsLeagueFlag()
+	/**
+	 * The star's game is its {@code game} field alone. The map's older {@code league} flag was the
+	 * fallback for maps from before that field, and those have gone: it is no longer read, so the
+	 * map can stop sending it.
+	 */
+	@Test public void aStarsGameIsTheFieldThatNamesItAndNotTheLeagueFlag()
 	{
-		StarsModel.Star star = new StarsModel.Star();
-		assertEquals(StarsModel.MAIN, StarsModel.gameOf(star));
-		star.league = true;
+		StarsModel.Star star = new Gson().fromJson("{\"league\":true}", StarsModel.Star.class);
+		assertEquals("a star the map does not name is the main game's", StarsModel.MAIN, StarsModel.gameOf(star));
+		star.game = StarsModel.LEAGUE;
 		assertEquals(StarsModel.LEAGUE, StarsModel.gameOf(star));
 		star.game = StarsModel.NONE;
 		assertEquals(StarsModel.NONE, StarsModel.gameOf(star));

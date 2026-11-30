@@ -202,11 +202,11 @@ public class SidebarPolishShot
 		boolean fresh = state.startsWith("fresh");
 		if (!fresh)
 		{
-			pairing.join(JoinCode.parse("KQX482"));
+			pairing.join(JoinCode.parse("KQX482"), pairing.serverUrl());
 			pairing.approveServer();
 			pairing.rememberName("KQX482", "Sunday raids");
 			MemberIdentity identity = injector.getInstance(MemberIdentity.class);
-			pairing.rememberSecret("KQX482", identity.id(), "K7PQ2M3XABCDEFGHJKMNPQRSTVWXYZ23");
+			pairing.rememberSecret(pairing.serverUrl(), "KQX482", identity.id(), "K7PQ2M3XABCDEFGHJKMNPQRSTVWXYZ23");
 		}
 		if (fresh)
 		{
@@ -498,7 +498,7 @@ public class SidebarPolishShot
 				{
 					items.add(new ItemStack(uniques.get(kill), 1));
 				}
-				log.record(new ServerNpcLoot(game.npc("Nex"), items));
+				log.record(new ServerNpcLoot(game.npc("Nex"), items), null);
 			}
 		}
 
@@ -523,7 +523,7 @@ public class SidebarPolishShot
 			{
 				List<ItemStack> items = new ArrayList<>();
 				items.add(new ItemStack(526, 1));
-				log.record(new ServerNpcLoot(game.npc("Aberrant spectre"), items));
+				log.record(new ServerNpcLoot(game.npc("Aberrant spectre"), items), null);
 			}
 		}
 	}

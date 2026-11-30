@@ -30,6 +30,8 @@ import com.google.inject.AbstractModule;
 import com.google.inject.ConfigurationException;
 import com.google.inject.Guice;
 import com.google.inject.Injector;
+import com.google.inject.Provides;
+import com.google.inject.Singleton;
 import java.io.IOException;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
@@ -42,6 +44,7 @@ import javax.swing.SwingUtilities;
 import net.runelite.api.Client;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.game.ItemManager;
+import okhttp3.Interceptor;
 import okhttp3.OkHttpClient;
 import static org.junit.Assert.assertTrue;
 
@@ -59,7 +62,8 @@ import static org.junit.Assert.assertTrue;
  * only a running RuneLite can make, its toolbar, overlay manager and keys, is left out, and
  * {@code removeInterface}, which is all that touches them, does nothing here.
  *
- * <p>Nothing leaves the machine: every request the cards could make fails before it is sent. The
+ * <p>Nothing leaves the machine: every request the cards could make fails before it is sent, or is
+ * answered by the test's own {@link #map}. The
  * search's debounce is a list here, as in {@code SearchClientTest}, so a test can see what is
  * still waiting to be asked.
  */
@@ -73,16 +77,26 @@ final class TestSidebar
 	final HarnessConfig config = new HarnessConfig(store, MapCompanionConfig.DEFAULT_MAP_URL);
 	final Pairing pairing = new Pairing(store, gson);
 	final MemberIdentity identity = new MemberIdentity(store);
-	/** Every request a card tried to make. None is answered. */
+	/** Every request a card tried to make. None is answered unless {@link #map} answers it. */
 	final List<String> asked = new ArrayList<>();
+	/** A map for the one test that needs an answer on its way; null, as everywhere else, fails every request. */
+	volatile Interceptor map;
 	/** The search's waiting actions; cancelling one takes it out. */
 	final List<Runnable> waiting = new ArrayList<>();
 	final Injector injector;
+	/** Every line the plugin said in the chat box, head and words together: there is no chat box here. */
+	final List<String> said = new ArrayList<>();
 	final MapCompanionPlugin plugin = new MapCompanionPlugin()
 	{
 		@Override
 		void removeInterface()
 		{
+		}
+
+		@Override
+		void say(String head, String line)
+		{
+			said.add(head + line);
 		}
 	};
 	final MapCompanionPanel panel;
@@ -91,12 +105,17 @@ final class TestSidebar
 	{
 		game.login("Example", 444, 3222, 3218, 0);
 		assertTrue(pairing.connect(JoinCode.parse("ABC234"), () -> true));
-		pairing.rememberSecret(pairing.code(), identity.id(), SECRET);
+		pairing.rememberSecret(pairing.serverUrl(), pairing.code(), identity.id(), SECRET);
 		OkHttpClient http = new OkHttpClient.Builder().addInterceptor(chain ->
 		{
 			synchronized (asked)
 			{
 				asked.add(chain.request().url().encodedPath());
+			}
+			Interceptor answers = map;
+			if (answers != null)
+			{
+				return answers.intercept(chain);
 			}
 			throw new IOException("a test's sidebar asks the map nothing");
 		}).build();
@@ -114,7 +133,7 @@ final class TestSidebar
 				action.run();
 			}
 		};
-		SearchClient search = new SearchClient(http, gson, () -> pairing.signed(identity.id()), (action, delayMs) ->
+		SearchClient search = new SearchClient(http, gson, () -> pairing.signed(identity.id()), () -> true, (action, delayMs) ->
 		{
 			waiting.add(action);
 			return () -> waiting.remove(action);
@@ -134,7 +153,7 @@ final class TestSidebar
 				bind(ConfigStore.class).toInstance(store);
 				bind(MemberIdentity.class).toInstance(identity);
 				bind(Pairing.class).toInstance(pairing);
-				bind(LootLog.class).toInstance(new LootLog(game.client(), store, gson));
+				bind(LootLog.class).toInstance(new LootLog(game.client(), store, gson, LootLog.NotableItems.NONE));
 				bind(FarmingObserver.class).toInstance(new FarmingObserver(game.client(), store, gson));
 				bind(BirdhouseReader.class).toInstance(new BirdhouseReader(key -> null));
 				/* The four whose injected constructors want a running RuneLite, by their test constructors. */
@@ -144,6 +163,14 @@ final class TestSidebar
 				bind(SearchClient.class).toInstance(search);
 				/* The loop draws through the plugin, as the plugin's own provider says. Not toInstance, which would have Guice fill the plugin's fields. */
 				bind(CompanionLoop.Surface.class).toProvider(() -> plugin);
+			}
+
+			/* Every collection item counts here: what the plugin's own provider narrows that to is RewardObserverTest's to say. */
+			@Provides
+			@Singleton
+			RewardObserver rewardObserver(CollectionItemCatalog catalog)
+			{
+				return new RewardObserver(game.client(), catalog, catalog::contains);
 			}
 		});
 		for (Field field : MapCompanionPlugin.class.getDeclaredFields())

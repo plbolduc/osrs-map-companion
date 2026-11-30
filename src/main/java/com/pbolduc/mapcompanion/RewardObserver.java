@@ -29,6 +29,7 @@ import java.util.*;
 import java.util.function.*;
 import java.util.regex.Pattern;
 import javax.inject.*;
+import lombok.*;
 import net.runelite.api.*;
 import net.runelite.api.events.*;
 import net.runelite.api.gameval.*;
@@ -60,6 +61,7 @@ import static com.pbolduc.mapcompanion.CollectionItemCatalog.clean;
  * Swing. The public methods share this monitor, which the plugin also holds through outbox enqueue
  * so a reset cannot finish between taking an observation and assigning its delivery identity.
  */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 @Singleton
 public final class RewardObserver
 {
@@ -80,7 +82,7 @@ public final class RewardObserver
 		String text = clean(message);
 		return text != null && PET_MESSAGES.contains(text);
 	}
-	private static final Pattern PICKPOCKET_MESSAGE = Pattern.compile("You pick (the )?.+'s? pocket.*");
+	private static final Pattern PICKPOCKET_MESSAGE = GameReads.pattern("pickpocket");
 	/**
 	 * Exact core LootTrackerPlugin event labels, listed in reward-activities.txt with the source they
 	 * are transcribed from. Core publishes them as EVENT records at the inventory-change boundary,
@@ -95,24 +97,10 @@ public final class RewardObserver
 	private boolean popupStarted;
 	private int pickpocketTick = Integer.MIN_VALUE;
 
-	@Inject
-	public RewardObserver(Client client, CollectionItemCatalog catalog)
-	{
-		this(client, catalog, catalog::contains);
-	}
-
 	/** The caller may narrow supplies or add a separately maintained non-collection exception. */
 	public RewardObserver(Client client, CollectionItemCatalog catalog, Predicate<Integer> includedItem)
 	{
 		this(client, catalog, includedItem, System::currentTimeMillis);
-	}
-
-	RewardObserver(Client client, CollectionItemCatalog catalog, Predicate<Integer> includedItem, LongSupplier clock)
-	{
-		this.client = client;
-		this.catalog = catalog;
-		this.includedItem = includedItem;
-		this.clock = clock;
 	}
 
 	public synchronized void onNpcLoot(ServerNpcLoot event)

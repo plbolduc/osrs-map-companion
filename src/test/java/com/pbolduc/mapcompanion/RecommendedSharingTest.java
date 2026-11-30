@@ -157,7 +157,10 @@ public class RecommendedSharingTest
 			{
 				box(fixture.step, "recommended.group." + row).doClick();
 			}
-			assertEquals(new LinkedHashSet<>(Arrays.asList("shareName")), fixture.step.ticked());
+			for (String row : new String[]{"where", "account", "loot", "group"})
+			{
+				assertFalse(row, box(fixture.step, "recommended.group." + row).isSelected());
+			}
 			click(fixture.step, "recommended.share");
 			assertEquals(new LinkedHashSet<>(Arrays.asList("shareName")), fixture.written);
 
@@ -239,7 +242,7 @@ public class RecommendedSharingTest
 			fixture.written.clear();
 
 			/* The update: the sidebar is built again and the player connects as usual. */
-			new SharingControls(fixture.config, fixture.store);
+			new SharingControls(fixture.config, fixture.store, () -> true);
 			new RecommendedSharing(fixture.config, fixture.store, () -> { });
 			AtomicInteger offers = new AtomicInteger();
 			AtomicInteger notices = new AtomicInteger();

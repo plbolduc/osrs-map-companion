@@ -54,7 +54,7 @@ public class DropLuckPanelTest
 	private final HarnessGame game = new HarnessGame();
 	private final HarnessStore store = new HarnessStore();
 	private long now = System.currentTimeMillis();
-	private final LootLog log = new LootLog(game.client(), store, new Gson());
+	private final LootLog log = new LootLog(game.client(), store, new Gson(), LootLog.NotableItems.NONE);
 	private final DropLuckPanel panel = new DropLuckPanel(log, null, store);
 	/* Made up: only its name matters here. */
 	private static final int CLAW = 90_001;
@@ -69,7 +69,7 @@ public class DropLuckPanelTest
 
 	private void kill(String npc, int item)
 	{
-		log.record(new ServerNpcLoot(game.npc(npc), Arrays.asList(new ItemStack(item, 1))));
+		log.record(new ServerNpcLoot(game.npc(npc), Arrays.asList(new ItemStack(item, 1))), null);
 	}
 
 	private String words()
@@ -291,6 +291,72 @@ public class DropLuckPanelTest
 		Container row = chip.getParent();
 		assertTrue("the chip at " + chip.getBounds() + " in a row of " + row.getSize(),
 			chip.getX() + chip.getWidth() <= row.getWidth() && chip.getY() + chip.getHeight() <= row.getHeight());
+	}
+
+	/**
+	 * Barrows' 24 pieces and Any unique put the verdict two screens under the row it is about. Past ten
+	 * rows the card shows the first eight, the selected and the pinned, then a Show all row held open
+	 * for that monster, as the map's card does, so the verdict and the forward line come before the
+	 * ninth piece.
+	 */
+	@Test
+	public void aLongTableFoldsSoTheVerdictComesBeforeTheNinthPiece()
+	{
+		for (int i = 0; i < 120; i++)
+		{
+			log.recordEvent("Barrows", new ArrayList<>(), null, true);
+		}
+		panel.refresh();
+		String words = words();
+		assertTrue(words, words.contains("Next 100 chests"));
+		assertFalse("the ninth row, the eighth piece, waits behind Show all: " + words, words.contains("Dharok's platelegs"));
+		assertTrue(words, words.indexOf("Show all 24 · 17 more drops") < words.indexOf("Next 100 chests"));
+		assertTrue(words, SidebarWords.press(panel, "Show all 24 · 17 more drops"));
+		assertTrue(words(), words().contains("Verac's plateskirt"));
+		assertTrue(words(), SidebarWords.press(panel, "Show fewer"));
+		assertFalse(words(), words().contains("Verac's plateskirt"));
+		assertTrue("the pinned piece stays drawn wherever it sits", SidebarWords.press(panel, "Show all 24 · 17 more drops")
+			&& SidebarWords.press(panel, "Verac's plateskirt") && SidebarWords.press(panel, "Pin")
+			&& SidebarWords.press(panel, "Show fewer"));
+		assertTrue(words(), words().contains("Verac's plateskirt") && words().contains("16 more drops"));
+	}
+
+	/**
+	 * Three thousand gorillas with nothing: the chip speaks for Any unique, which has no sprite of its
+	 * own, so the commonest piece it adds up, the zenyte shard, wears the outline, as on the map.
+	 */
+	@Test
+	public void aChipForAnyUniqueOutlinesItsCommonestPiece() throws Exception
+	{
+		for (int i = 0; i < 3000; i++)
+		{
+			kill("Demonic gorilla", 995);
+		}
+		panel.refresh();
+		assertTrue(words(), SidebarWords.press(panel, "All monsters ›"));
+		List<String> outlined = new ArrayList<>();
+		outlined(panel, outlined);
+		assertEquals(Arrays.asList("Zenyte shard: 0"), outlined);
+	}
+
+	private static void outlined(Container parent, List<String> found) throws ReflectiveOperationException
+	{
+		for (Component child : parent.getComponents())
+		{
+			if (child.getClass().getSimpleName().equals("Picture"))
+			{
+				java.lang.reflect.Field outline = child.getClass().getDeclaredField("outline");
+				outline.setAccessible(true);
+				if (outline.get(child) != null)
+				{
+					found.add(((javax.swing.JComponent) child).getToolTipText());
+				}
+			}
+			if (child instanceof Container)
+			{
+				outlined((Container) child, found);
+			}
+		}
 	}
 
 	/**

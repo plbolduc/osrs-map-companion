@@ -125,12 +125,6 @@ final class RouteStepsView extends JPanel
 	@Nullable
 	private View shown;
 
-	/** @param choose shows another of the ways, by its place in the map's list */
-	RouteStepsView(IntConsumer choose)
-	{
-		this(choose, null);
-	}
-
 	/**
 	 * @param choose shows another of the ways, by its place in the map's list
 	 * @param sprites the client's pictures for a step's item or spell, or null to draw words alone
@@ -152,12 +146,6 @@ final class RouteStepsView extends JPanel
 		add(message);
 		setBorder(new EmptyBorder(5, 0, 0, 0));
 		setVisible(false);
-	}
-
-	/** Say this route, or nothing. */
-	void show(@Nullable View view)
-	{
-		show(view, null);
 	}
 
 	/**
@@ -188,7 +176,11 @@ final class RouteStepsView extends JPanel
 		return current == null ? null : current.tiles;
 	}
 
-	/** @param shortestPath what Shortest Path is drawing for it, in words, or null */
+	/**
+	 * Say this route, or nothing.
+	 *
+	 * @param shortestPath what Shortest Path is drawing for it, in words, or null
+	 */
 	void show(@Nullable View view, @Nullable String shortestPath)
 	{
 		String words = view == null ? null : words(view) + "|" + shortestPath;
@@ -218,7 +210,9 @@ final class RouteStepsView extends JPanel
 		String line = many ? chosenWayLine(view.ways, current) : currentWayLine(current, view.steps());
 		way.setVisible(!there && !line.isEmpty());
 		setWrapped(way, line, WIDTH);
-		showLine(cannot, many && current.blocked ? Words.of("steps.blocked") : null, WIDTH);
+		/* Every way blocked is said once, in the map card's words, and none is best; else the shown way's. */
+		boolean stuck = !there && view.ways.stream().allMatch(w -> w.blocked);
+		showLine(cannot, stuck ? Words.of("steps.allBlocked") : many && current.blocked ? Words.of("steps.blocked") : null, WIDTH);
 
 		boolean nowhere = view.origin == null && !view.rerouted;
 		origin.setVisible(nowhere && !there);
@@ -260,7 +254,7 @@ final class RouteStepsView extends JPanel
 	 */
 	private void sayMessage(View view)
 	{
-		String status = view.rerouting ? "Planning from where you stand…"
+		String status = view.rerouting ? Words.of("steps.planning")
 			: MapWait.words(view.message, view.nextRerouteMs - System.currentTimeMillis());
 		showLine(message, status, WIDTH);
 		tone(message, !view.rerouting && view.refused);
@@ -553,7 +547,7 @@ final class RouteStepsView extends JPanel
 
 	static String boatAwayLine(String port)
 	{
-		return "Your boat is no longer at " + port + ". Reroute plans from where it is.";
+		return "Your boat is no longer at " + port + Words.of("steps.boatMoved");
 	}
 
 	/**

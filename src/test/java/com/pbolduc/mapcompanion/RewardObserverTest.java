@@ -407,7 +407,7 @@ public class RewardObserverTest
 	public void preservesExplicitCollectionEvidenceWhenDefinitionsAreUnavailable()
 	{
 		CollectionItemCatalog missing = new CollectionItemCatalog(fixture.client);
-		RewardObserver cold = new RewardObserver(fixture.client, missing);
+		RewardObserver cold = new RewardObserver(fixture.client, missing, missing::contains);
 		cold.onChatMessage(chat("New item added to your collection log: Unresolved reward"));
 		fixture.tick = RewardObserver.SETTLE_TICKS;
 		RewardObservation reward = cold.onGameTick(5_000L, fixture.tick).get(0);

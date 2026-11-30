@@ -29,6 +29,7 @@ import com.google.inject.*;
 import java.util.*;
 import java.util.regex.*;
 import javax.annotation.Nullable;
+import lombok.*;
 import net.runelite.api.*;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.events.ChatMessage;
@@ -44,10 +45,12 @@ import static com.pbolduc.mapcompanion.CompanionSnapshot.Assignment;
  * is not an assignment. Mahogany Homes uses the accepted-job and reminder sentences. Their
  * reviewed source pins and licences travel with the generated name lists in resources.
  *
- * <p>These observations expire on logout, hopping and withdrawal of consent. Farming contracts
+ * <p>These observations expire after two hours, on logout, another character and withdrawal of
+ * consent, and are kept through a hop. Farming contracts
  * are read from the same variables and Produce catalogue as RuneLite Time Tracking, after the
  * login settling window; no regional patch state is used to infer the current assignment.
  */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE, onConstructor_ = @Inject)
 @Singleton
 public class AssignmentReader extends SettlingReader
 {
@@ -56,10 +59,10 @@ public class AssignmentReader extends SettlingReader
 	private static final List<String> HOMES = names("assignment-homes.txt");
 	private static final String[] HUNTERS = {"Wolf", "Teco", "Aco", "Cervus", "Ornus", "Gilman"};
 	static final int[] HUNTER_IDS = {13126, 13125, 13124, 13123, 13122, 13121};
-	private static final Pattern HOME_ASSIGNED = Pattern.compile("(\\w+) Contract: Go see (\\w+)[ ,][\\w\\s,-]*\\.");
-	private static final Pattern HOME_DIALOG = Pattern.compile("(?:Please could you g|G)o see (\\w+)[ ,][\\w\\s,-]*[?.] You can get another job once you have furnished \\w* home\\.");
-	private static final Pattern HOME_REMINDER = Pattern.compile("You're currently on an? (\\w+) Contract\\. Go see (\\w+)[ ,][\\w\\s,-]*\\. You can get another job once you have furnished \\w* home\\.");
-	private static final Pattern HOME_FINISHED = Pattern.compile("You have completed [\\d,]+ contracts with a total of [\\d,]+ points?\\.");
+	private static final Pattern HOME_ASSIGNED = GameReads.pattern("home assigned");
+	private static final Pattern HOME_DIALOG = GameReads.pattern("home dialog");
+	private static final Pattern HOME_REMINDER = GameReads.pattern("home reminder");
+	private static final Pattern HOME_FINISHED = GameReads.pattern("home finished");
 	private final Client client;
 	private final ConfigStore settings;
 	private Assignment rumour;
@@ -68,13 +71,6 @@ public class AssignmentReader extends SettlingReader
 	private long homeAt;
 	private String lastHomeDialog;
 
-	@Inject
-	AssignmentReader(Client client, ConfigStore settings)
-	{
-		this.client = client;
-		this.settings = settings;
-	}
-
 	@Override
 	public void onSessionEnded()
 	{
@@ -82,6 +78,23 @@ public class AssignmentReader extends SettlingReader
 		rumour = null;
 		home = null;
 		lastHomeDialog = null;
+	}
+
+	/**
+	 * A hop keeps the rumour and the job: both were read from chat, not from varbits, and stay the
+	 * same character's on the other world until they age out. Only the settling clock ends.
+	 */
+	@Override
+	void onSessionEnded(SessionEnd end)
+	{
+		if (end == SessionEnd.HOP)
+		{
+			super.onSessionEnded();
+		}
+		else
+		{
+			onSessionEnded();
+		}
 	}
 
 	void onSharingChanged()

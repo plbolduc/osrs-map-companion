@@ -198,7 +198,7 @@ public class RelayClient
 		NEEDS_INVITE,
 		/** 410 removed: an owner removed this member. */
 		REMOVED,
-		/** 410 closed: the group's owner ended it. */
+		/** 410 closed: its owner ended it, or the map closed it after months without a post. */
 		CLOSED,
 		/** 410 with any other word, or none. */
 		GONE,
@@ -207,7 +207,13 @@ public class RelayClient
 		/** 400: the code is not the shape of one. */
 		BAD_CODE,
 		/** 422: the map cannot read what this version sends. */
-		OUT_OF_DATE
+		OUT_OF_DATE;
+
+		/** Removed, closed or gone: the code has no way back, so the orange button starts a new group. */
+		boolean over()
+		{
+			return this == REMOVED || this == CLOSED || this == GONE;
+		}
 	}
 
 	@Getter
@@ -248,11 +254,11 @@ public class RelayClient
 	 * one line beside the dot, 141px, so "retrying" is never left on a line of its own.
 	 */
 	/** A post that cannot reach the map. */
-	static final String UNREACHABLE = "Can't reach the map · retrying";
+	static final String UNREACHABLE = Words.of("relay.unreachable");
 	/** An answer that cannot be read. */
 	static final String UNREADABLE = "Unreadable reply · retrying";
 	/** A failure that is not a refusal: a 5xx, or a 4xx a proxy sent. */
-	static final String HAVING_TROUBLE = "Map having trouble · retrying";
+	static final String HAVING_TROUBLE = Words.of("relay.trouble");
 
 	/**
 	 * Package-private rather than private, so a test can drive {@link #handle} with responses it
@@ -368,6 +374,8 @@ public class RelayClient
 	 *     so that a plugin older than the feature keeps a group's dots alive. It is the reply to
 	 *     one of these posts that carries the secret in the first place, so a post that refused to
 	 *     go without one could never get one.
+	 * @param onDirective handed the map's reply when the post lands, and null when the map answers
+	 *     that it is busy; not called for any other outcome.
 	 * @return true if the request was handed to OkHttp. False if this returned before touching
 	 *     the network — no pairing code, a latched fatal, or another post already in flight —
 	 *     so the caller must not record the snapshot as sent.
@@ -547,6 +555,11 @@ public class RelayClient
 		{
 			/* Read as every press reads it, with its ceiling: a proxy's huge value must not stop posting until a rejoin. */
 			nextAllowedPostMs = now + Math.max(MapWait.retryDelay(response.header("Retry-After")), DEFAULT_INTERVAL_MS);
+			if (onDirective != null)
+			{
+				/* Null is "busy": the caller's post was not heard, and it alone knows what that post held. */
+				onDirective.accept(null);
+			}
 			return;
 		}
 

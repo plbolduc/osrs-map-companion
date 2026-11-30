@@ -26,6 +26,9 @@
 package com.pbolduc.mapcompanion;
 
 import com.google.gson.Gson;
+import com.google.gson.JsonObject;
+import java.io.ByteArrayOutputStream;
+import java.io.PrintStream;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
@@ -207,5 +210,61 @@ public class SlayerStateTest
 		assertEquals("receipt", reply.acknowledgedMilestones.get(0));
 		assertNull(reply.directive.slayerOptions);
 		assertEquals(0, reply.directive.slayerRevision);
+	}
+
+	/**
+	 * The card's count follows the kills each tick, as Drop luck's line does, and not only when a
+	 * snapshot is built: a build waits out a failing post's backoff and never comes under a latched
+	 * refusal, and the count it left behind stepped every half minute or stood still. The real tick
+	 * and the real build, unpaired, so nothing is posted and the one build is the test's.
+	 */
+	@Test
+	public void theCardsCountFollowsEveryTickBetweenSnapshots() throws Exception
+	{
+		HarnessMain harness = new HarnessMain("http://127.0.0.1:9", 0L, new PrintStream(new ByteArrayOutputStream()));
+		Gson gson = new Gson();
+		for (String command : new String[]{"{\"cmd\":\"login\",\"name\":\"Example\"}",
+			"{\"cmd\":\"config\",\"key\":\"shareSlayer\",\"value\":true}", "{\"cmd\":\"slayer\",\"remaining\":100}"})
+		{
+			harness.handle(gson.fromJson(command, JsonObject.class));
+		}
+		/* Settled since long ago, as fifteen seconds after a login is. */
+		harness.loop.questReader.onSessionResumed(0L);
+		harness.handle(gson.fromJson("{\"cmd\":\"tick\"}", JsonObject.class));
+		harness.loop.snapshotBuilder.build(System.currentTimeMillis());
+		SlayerState state = harness.loop.slayerState;
+		assertEquals(Integer.valueOf(100), state.view(0).shown.remaining);
+
+		harness.handle(gson.fromJson("{\"cmd\":\"varp\",\"id\":" + VarPlayerIds.SLAYER_COUNT + ",\"value\":99}", JsonObject.class));
+		harness.handle(gson.fromJson("{\"cmd\":\"tick\"}", JsonObject.class));
+		assertEquals("a kill on a tick with no build", Integer.valueOf(99), state.view(0).shown.remaining);
+		assertEquals("Dust Devils", state.view(0).shown.task);
+	}
+
+	/**
+	 * Only a fall of the count the reading was taken under, in a settled session. A rise is a new
+	 * assignment and another task id a different task, whose name only the next build can read; a
+	 * count read in the moment after a login or hop can be the zero every varp holds then.
+	 */
+	@Test
+	public void theTicksCountMovesOnlyAFallOfTheSameTask()
+	{
+		SlayerState state = new SlayerState();
+		state.count(7, 100, true);
+		state.local("me", task("Dust Devils", 100), "best", true);
+		state.count(7, 0, false);
+		assertEquals("unsettled", Integer.valueOf(100), state.view(0).remaining);
+		state.count(7, 140, true);
+		assertEquals("a rise waits for the build", Integer.valueOf(100), state.view(0).remaining);
+		state.count(8, 50, true);
+		assertEquals("another task's count", Integer.valueOf(100), state.view(0).remaining);
+		state.count(7, 98, true);
+		assertEquals(Integer.valueOf(98), state.view(0).remaining);
+		state.hop();
+		state.count(7, 97, true);
+		assertEquals("a reading kept through a hop is the one the card shows", Integer.valueOf(98), state.view(0).shown.remaining);
+		state.unread("me", "best", true);
+		state.count(7, 96, true);
+		assertNull("no reading, no count", state.view(0).remaining);
 	}
 }

@@ -30,6 +30,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import net.runelite.api.Quest;
+import net.runelite.api.events.WidgetLoaded;
+import net.runelite.api.gameval.InterfaceID;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -73,7 +75,7 @@ public class QuestReaderTest
 		int once = calls.get();
 		assertTrue(once >= QuestReader.GATED_QUESTS.size());
 		assertEquals(first, reader.readStates(110_000));
-		assertEquals(first.size(), reader.readFinished(120_000).size());
+		assertEquals(first, reader.readStates(120_000));
 		assertEquals("within the window nothing is read again", once, calls.get());
 		reader.readStates(130_000);
 		assertEquals(2 * once, calls.get());
@@ -125,6 +127,56 @@ public class QuestReaderTest
 		reader.onSessionResumed(200_000);
 		org.junit.Assert.assertNull(reader.readLog(214_999));
 		assertFalse(reader.readLog(215_000).isEmpty());
+	}
+
+	/**
+	 * The game shows its completion scroll when a quest is finished, and the caches above would hold
+	 * the quest's old state for up to thirty seconds more, which matters to a route a whole quest
+	 * gates. The scroll drops both, so the snapshot after it asks the game again, and the plugin
+	 * marks that snapshot due. Whether the quest's state has changed by the time the scroll loads is
+	 * the live check's to say.
+	 */
+	@Test
+	public void theCompletionScrollDropsBothCaches()
+	{
+		java.util.concurrent.atomic.AtomicInteger calls = new java.util.concurrent.atomic.AtomicInteger();
+		net.runelite.api.Client client = (net.runelite.api.Client) java.lang.reflect.Proxy.newProxyInstance(
+			net.runelite.api.Client.class.getClassLoader(), new Class<?>[] {net.runelite.api.Client.class}, (proxy, method, args) ->
+			{
+				if (method.getName().equals("runScript")) { calls.incrementAndGet(); return null; }
+				if (method.getName().equals("getIntStack")) return new int[] {2};
+				throw new UnsupportedOperationException(method.getName());
+			});
+		QuestReader reader = new QuestReader(client);
+		reader.onSessionResumed(100_000);
+		reader.readStates(115_000);
+		reader.readLog(115_000);
+		int once = calls.get();
+
+		MapCompanionPlugin plugin = TestLoop.in(new MapCompanionPlugin());
+		HarnessGame game = new HarnessGame();
+		TestLoop.set(plugin, "client", game.client());
+		TestLoop.set(plugin, "settings", new HarnessStore());
+		TestLoop.set(plugin, "clueReader", new ClueReader(game.client()));
+		TestLoop.set(plugin, "questReader", reader);
+		plugin.loop.dirty = false;
+		WidgetLoaded other = new WidgetLoaded();
+		other.setGroupId(InterfaceID.QUESTJOURNAL);
+		plugin.onWidgetLoaded(other);
+		reader.readStates(116_000);
+		reader.readLog(116_000);
+		assertEquals("another interface keeps them", once, calls.get());
+		assertFalse("and asks for no snapshot", plugin.loop.dirty);
+
+		WidgetLoaded scroll = new WidgetLoaded();
+		scroll.setGroupId(InterfaceID.QUESTSCROLL);
+		plugin.onWidgetLoaded(scroll);
+		assertTrue("the next snapshot is due", plugin.loop.dirty);
+		reader.readStates(117_000);
+		assertTrue("the travel quests are asked again", calls.get() > once);
+		int travel = calls.get();
+		reader.readLog(117_000);
+		assertTrue("and the full log", calls.get() > travel);
 	}
 
 	@Test

@@ -142,16 +142,16 @@ public class CompanionViewsTest
 				if ("true".equals(value) || "false".equals(value)) config.set(key, Boolean.parseBoolean(value));
 			});
 			JPanel daily = sized(30);
-			SharingControls sharing = new SharingControls(config, store);
+			SharingControls sharing = new SharingControls(config, store, () -> true);
 			SidebarPages pages = new SidebarPages(daily, sharing);
 			int quiet = pages.getPreferredSize().height;
 			assertTrue(daily.isVisible());
-			assertFalse(pages.settingsOpen());
+			assertFalse(named(pages, "companionSettings").isVisible());
 			assertTrue("the closed Settings page reserves no height", quiet < 100);
 
 			pages.open(true);
 			assertFalse(daily.isVisible());
-			assertTrue(pages.settingsOpen());
+			assertTrue(named(pages, "companionSettings").isVisible());
 			assertTrue(pages.getPreferredSize().height > quiet);
 			/* A switch and an open fold, which were a field's box and its group's Customise before sharing went by group. */
 			((JCheckBox) named(sharing, "share.where")).doClick();
@@ -161,7 +161,7 @@ public class CompanionViewsTest
 			assertTrue(daily.isVisible());
 			assertEquals(quiet, pages.getPreferredSize().height);
 			sharing.refresh();
-			assertFalse("refresh cannot open the page", pages.settingsOpen());
+			assertFalse("refresh cannot open the page", named(pages, "companionSettings").isVisible());
 
 			pages.open(true);
 			assertTrue(config.sharePosition());

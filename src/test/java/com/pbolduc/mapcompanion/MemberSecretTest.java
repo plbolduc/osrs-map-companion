@@ -283,12 +283,12 @@ public class MemberSecretTest
 		MapCompanionPlugin plugin = pluginJoinedTo("ABC234");
 		plugin.loop.noteIssuedSecret(plugin.loop.pairing.serverUrl(), "ABC234", MEMBER, SECRET);
 
-		plugin.loop.pairing.join(JoinCode.parse("DEF567"));
+		plugin.loop.pairing.join(JoinCode.parse("DEF567"), plugin.loop.pairing.serverUrl());
 		plugin.onGroupChanged();
 		plugin.loop.storeIssuedSecret();
 
 		assertNull("nothing of ABC234's is presented to DEF567", plugin.loop.pairing.secret(MEMBER));
-		plugin.loop.pairing.join(JoinCode.parse("ABC234"));
+		plugin.loop.pairing.join(JoinCode.parse("ABC234"), plugin.loop.pairing.serverUrl());
 		assertEquals("and it is still there for the group that issued it", SECRET, plugin.loop.pairing.secret(MEMBER));
 	}
 
@@ -300,14 +300,14 @@ public class MemberSecretTest
 		MapCompanionPlugin plugin = pluginJoinedTo("ABC234");
 		plugin.loop.noteIssuedSecret(plugin.loop.pairing.serverUrl(), "ABC234", MEMBER, SECRET);
 		plugin.loop.storeIssuedSecret();
-		plugin.loop.pairing.join(JoinCode.parse("DEF567"));
+		plugin.loop.pairing.join(JoinCode.parse("DEF567"), plugin.loop.pairing.serverUrl());
 		plugin.loop.noteIssuedSecret(plugin.loop.pairing.serverUrl(), "DEF567", MEMBER, SECRET);
 		plugin.loop.storeIssuedSecret();
 
 		plugin.loop.pairing.leave();
 
 		assertNull(plugin.loop.pairing.secret(MEMBER));
-		plugin.loop.pairing.join(JoinCode.parse("ABC234"));
+		plugin.loop.pairing.join(JoinCode.parse("ABC234"), plugin.loop.pairing.serverUrl());
 		assertNull("Leave is not a switch: it forgets what every group issued", plugin.loop.pairing.secret(MEMBER));
 	}
 
@@ -392,9 +392,10 @@ public class MemberSecretTest
 		plugin.groupMarkers = new GroupMarkers(null, null);
 		plugin.boatPins = new BoatPins(null, null);
 		HarnessGame game = new HarnessGame();
-		plugin.loop.rewardObserver = new RewardObserver(game.client(), new CollectionItemCatalog(game.client()));
+		CollectionItemCatalog catalog = new CollectionItemCatalog(game.client());
+		plugin.loop.rewardObserver = new RewardObserver(game.client(), catalog, catalog::contains);
 		TestFarmRuns.attach(plugin);
-		plugin.loop.pairing.join(JoinCode.parse(pasted));
+		plugin.loop.pairing.join(JoinCode.parse(pasted), plugin.loop.pairing.serverUrl());
 		return plugin;
 	}
 

@@ -109,7 +109,7 @@ public class RoutePressTest
 	private void connect()
 	{
 		assertTrue(pairing.connect(JoinCode.parse("ABC234"), () -> true));
-		pairing.rememberSecret(pairing.code(), identity.id(), SECRET);
+		pairing.rememberSecret(pairing.serverUrl(), pairing.code(), identity.id(), SECRET);
 	}
 
 	private static void settle(RoutePress press, String source) throws InterruptedException

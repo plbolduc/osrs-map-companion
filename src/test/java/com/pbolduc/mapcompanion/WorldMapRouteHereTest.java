@@ -103,7 +103,7 @@ public class WorldMapRouteHereTest
 		Pairing pairing = new Pairing(store, new Gson());
 		MemberIdentity identity = new MemberIdentity(store);
 		assertTrue(pairing.connect(JoinCode.parse("ABC234"), () -> true));
-		pairing.rememberSecret(pairing.code(), identity.id(), SECRET);
+		pairing.rememberSecret(pairing.serverUrl(), pairing.code(), identity.id(), SECRET);
 		OkHttpClient http = new OkHttpClient.Builder().addInterceptor(chain ->
 		{
 			assertTrue(Uninterruptibles.awaitUninterruptibly(answer, 5, TimeUnit.SECONDS));

@@ -287,6 +287,6 @@ public class PortTaskRunTest
 		 * 108, 90 and 128, so the line adds what is left of them, as a charting run's does.
 		 */
 		assertEquals("0 of 4 stops done · 839 tiles left", RunView.progressLine(new FarmRunState.View(FarmRunWire.normalize(ports),
-			Collections.emptySet(), Collections.emptySet(), Collections.emptySet(), true, 0, 1, null)));
+			Collections.emptySet(), Collections.emptySet(), Collections.emptySet(), true, 0, 1, null, false)));
 	}
 }

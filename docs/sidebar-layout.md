@@ -857,10 +857,14 @@ can be picked while *Start run* counts down.
 At the login screen the status card's *Logged out* is said once, and the presses that ask the map
 as a member wait for a character, greyed, since a member is a character: Reroute, Route back, the
 clue's Route, a friend's and a meetup's Route, the answers, Meet here, Copy invite, the run picker
-and Start run, a run's Reroute, Port tasks' Start run and Slayer's Route. A Route's tooltip says
-*Log in to plan a route.* The search box goes, as it does before a group is joined, Stars says
+and Start run, a run's Reroute, Port tasks' Start run and Slayer's Route. Each greyed press says
+why on hover: a Route, Start run and a run's Reroute *Log in to plan a route.*, the answers, Meet
+here and Make meetup *Log in to answer or make a meetup.*, and Copy invite *Log in to a character
+to copy an invite.* The search box goes, as it does before a group is joined, Stars says
 *Log in to see stars.*, and Group, while it holds no friends to list, says *Log in to see your
-group.* over the Meetups heading; friends kept through a logout stay listed.
+group.* over the Meetups heading; friends kept through a logout stay listed, each with a grey
+dot, no word for its presence and no *Near you*, since that roster is the last frame the map sent
+and nothing is refreshing it. Their world and place stay, as where they were.
 Each press had stayed pressable and answered with a fix for a connection nothing
 was wrong with, *Connect to your map to plan a route.*, on a page with no Connect button, and a
 friend's Route waited half a minute for a position the logout had stopped, then said the friend
@@ -908,13 +912,20 @@ and it stopped there: the field it named opened only from Switch ▾. Where an i
 answers the refusal, *Have an invite?* and the field now show under the orange button, the field
 Join another group… opens, with the next step under Paste and Join: *Ask someone in Sunday raids
 for an invite and paste it here.*, or, for a group that has let the player go, *Paste another
-group's invite here, or use Leave group in Settings → Advanced to start over.* The relay keeps which
+group's invite here, or press Start a new group.* *Plugin out of date*
+is the one refusal no field answers, so its step is in the status card under the group's name and
+opens no field: *Restart RuneLite to get the update from the Plugin Hub.*, since RuneLite updates
+Hub plugins when it starts and has no button for one. The relay keeps which
 refusal it was until a post lands or the code changes, not for the five minutes its sentence keeps
 for one retry, so the field and the words do not go, and the group's name does not come back
 green, between two refusals. The dot, the first line and the gear keep to the first line. Every
 other refusal, a redirect among them, is its sentence in the same pink without the field. The rest
-of the page stays as it was: drawing the page a player without a group sees, with Connect starting
-a new one, would reverse Connect's rule that it reconnects a saved code, and waits for the owner.
+of the page stays as it was. Under a group that closed, removed the player or is gone, the orange
+button reads *Start a new group*: there is no saved code to reconnect, so Connect's rule that it
+reconnects one does not apply, and the owner chose the one press. It forgets that group alone, its
+code, name and secret, keeps the member and every other remembered group, and makes a new group as
+Connect does with no group, or joins the invite in the field. Leave group was the way out, and it
+forgets every group that issued a secret.
 
 ### Stars
 
@@ -1039,8 +1050,14 @@ the order: no second Start beside it". The farm card follows it now: the picker 
 shown, planned or ended, and comes back when the card has no run. The rule holds across the two cards
 too, since the map keeps one run a member and either card's Start replaces it: while one card's run
 is walked, planned or ended, the other offers no Start, and one muted line stands where it was,
-*Start a farm run after the port run ends.* or *Start run after the farm run ends.* A finished run
-holds nothing back.
+*Start a run after the port run ends.* or *Start run after the current run ends.*, since the run
+either waits for need not be a farm run. A finished run holds nothing back.
+
+The farm run card starts every run but a port-task one, and is headed *Farm run*. While it holds a
+sea charting run it is headed *Charting run*, over the run's own name, *Charting: Kharidian Sea*:
+a charting run farms nothing. The watering can stays beside it; the Sailing icon the heading wants
+is not drawn yet. A dailies run arrives as an ordinary run named *Dailies run*, which the card
+shows under *Farm run* as before. The card's name and its fold's key stay `farmRun`.
 
 ### Outside the sidebar
 

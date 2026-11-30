@@ -170,7 +170,7 @@ public class SlayerCardTest
 				bind(MapCompanionConfig.class).toInstance(config);
 				bind(ConfigStore.class).toInstance(store);
 				bind(MemberIdentity.class).toInstance(identity);
-				bind(LootLog.class).toInstance(new LootLog(game.client(), store, gson));
+				bind(LootLog.class).toInstance(new LootLog(game.client(), store, gson, LootLog.NotableItems.NONE));
 				bind(FarmingObserver.class).toInstance(new FarmingObserver(game.client(), store, gson));
 				bind(BirdhouseReader.class).toInstance(new BirdhouseReader(key -> null));
 				bind(QuestReader.class).toInstance(quests);

@@ -62,29 +62,18 @@ import com.pbolduc.mapcompanion.CompanionSnapshot.*;
  * ({@link CargoHolds}) — nothing else. The names, ports and crate counts in {@link Slot} are read
  * from the client's tables for the sidebar and stay here; the map has the same table.
  */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE, onConstructor_ = @Inject)
 @Singleton
 public class PortTaskReader extends SettlingReader
 {
-	/** The slot varbits, slot 0 first. Each holds a task-id column value. */
-	static final int[] SLOT_IDS = {
-		VarbitID.PORT_TASK_SLOT_0_ID, VarbitID.PORT_TASK_SLOT_1_ID, VarbitID.PORT_TASK_SLOT_2_ID,
-		VarbitID.PORT_TASK_SLOT_3_ID, VarbitID.PORT_TASK_SLOT_4_ID};
+	/** The slot varbits, slot 0 first, from game-reads.txt. Each holds a task-id column value. */
+	static final int[] SLOT_IDS = GameReads.ids("port", "task");
 	/** Crates collected for a courier task, per slot. */
-	static final int[] CARGO_TAKEN = {
-		VarbitID.PORT_TASK_SLOT_0_CARGO_TAKEN, VarbitID.PORT_TASK_SLOT_1_CARGO_TAKEN, VarbitID.PORT_TASK_SLOT_2_CARGO_TAKEN,
-		VarbitID.PORT_TASK_SLOT_3_CARGO_TAKEN, VarbitID.PORT_TASK_SLOT_4_CARGO_TAKEN};
+	static final int[] CARGO_TAKEN = GameReads.ids("port", "taken");
 	/** Crates delivered for a courier task, per slot. */
-	static final int[] CARGO_DELIVERED = {
-		VarbitID.PORT_TASK_SLOT_0_CARGO_DELIVERED, VarbitID.PORT_TASK_SLOT_1_CARGO_DELIVERED,
-		VarbitID.PORT_TASK_SLOT_2_CARGO_DELIVERED, VarbitID.PORT_TASK_SLOT_3_CARGO_DELIVERED,
-		VarbitID.PORT_TASK_SLOT_4_CARGO_DELIVERED};
-	/**
-	 * Parts still owed for a bounty task, per slot. The client numbers them one to five and the
-	 * slots zero to four; nucleon's mapping pairs counter 1 with slot 0, and so on.
-	 */
-	static final int[] BOUNTY_REMAINING = {
-		VarbitID.BOUNTY_TASK_ITEM_COUNTER_1, VarbitID.BOUNTY_TASK_ITEM_COUNTER_2, VarbitID.BOUNTY_TASK_ITEM_COUNTER_3,
-		VarbitID.BOUNTY_TASK_ITEM_COUNTER_4, VarbitID.BOUNTY_TASK_ITEM_COUNTER_5};
+	static final int[] CARGO_DELIVERED = GameReads.ids("port", "delivered");
+	/** Parts still owed for a bounty task, per slot; game-reads.txt says how the counters pair. */
+	static final int[] BOUNTY_REMAINING = GameReads.ids("port", "bounty left");
 
 	/**
 	 * The task-type column's two kinds. Not named by the client: LlemonDuck's {@code TaskType} is
@@ -181,18 +170,11 @@ public class PortTaskReader extends SettlingReader
 	private volatile List<Slot> kept;
 	private volatile Integer keptHold;
 
-	@Inject
-	PortTaskReader(Client client, CargoHolds holds)
-	{
-		this.client = client;
-		this.holds = holds;
-	}
-
 	/** Logged out, another character, or the plugin stopping: forget the reading, the sidebar's copy too. */
 	@Override
 	public void onSessionEnded()
 	{
-		end();
+		end(false);
 		kept = null;
 		keptHold = null;
 	}
@@ -213,7 +195,9 @@ public class PortTaskReader extends SettlingReader
 
 	/**
 	 * A world hop: the reading is withheld as at a logout, since every varbit is about to read zero,
-	 * and the sidebar keeps the last settled one until the new session settles. Client thread.
+	 * and the sidebar keeps the last settled one until the new session settles. The hold of the boat
+	 * last stood on is kept for the wire too: it was read from the boat, not from varbits, and the
+	 * boat is the same after the hop. Client thread.
 	 */
 	public void onHop()
 	{
@@ -223,14 +207,14 @@ public class PortTaskReader extends SettlingReader
 			kept = held;
 			keptHold = latestHold;
 		}
-		end();
+		end(true);
 	}
 
-	private void end()
+	private void end(boolean hop)
 	{
 		settle.ended();
 		tasks.clear();
-		holds.reset();
+		holds.reset(hop);
 		latest = null;
 		latestHold = null;
 	}

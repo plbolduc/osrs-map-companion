@@ -99,29 +99,28 @@ class CompanionLoop
 	 */
 	private static final long MIN_POST_INTERVAL_MS = 2_000L;
 	/**
-	 * Sent even when nothing has changed, so a pairing does not look dead while somebody idles —
-	 * and so a destination sent from the map is picked up reasonably soon.
+	 * The heartbeat of a client the reply may bring something to, with no stream delivering it.
 	 *
-	 * <p>That second reason is what sets the number, and it is a plain trade rather than a clever
-	 * one. Directives ride home on the reply to a post, so the map cannot hand one over between
-	 * posts however much it would like to: this server only ever speaks when spoken to. The
-	 * heartbeat is therefore the whole of the latency for somebody standing still, and six seconds
-	 * of it costs an idle client ten requests a minute instead of four — comfortably inside the
-	 * relay's own per-member budget, and worth it so "send this to my client" does not sit for a
-	 * quarter of a minute looking broken.
+	 * <p>A plain trade rather than a clever one. Directives ride home on the reply to a post, so the
+	 * map cannot hand one over between posts however much it would like to: this server only ever
+	 * speaks when spoken to. The heartbeat is therefore the whole of the latency for somebody
+	 * standing still, and six seconds of it costs an idle client ten requests a minute instead of
+	 * three — comfortably inside the relay's own per-member budget, and worth it so "send this to
+	 * my client" does not sit for a quarter of a minute looking broken.
 	 */
 	private static final long HEARTBEAT_MS = 6_000L;
 
 	/**
-	 * The heartbeat once a stream is delivering.
+	 * The heartbeat when nothing waits on the reply: a stream is delivering, or there is nothing to
+	 * deliver. Sent even when nothing has changed, so a pairing does not look dead while somebody idles.
 	 *
 	 * <p>Six seconds was never about liveness — the map does not call anybody stale until thirty —
-	 * it was about being the only moment a destination could arrive. A stream takes that job, so
-	 * the heartbeat goes back to the one it actually has and an idle client posts three times
-	 * a minute instead of ten. Fewer requests and lower latency at once, which is unusual enough
-	 * to be worth writing down. Twenty seconds rather than twenty-five: the map calls a member
-	 * stale at thirty, and five seconds of slack is one tick of jitter plus a missed retry too
-	 * few; twenty leaves ten.
+	 * it was about being the only moment a destination could arrive. A stream takes that job, and
+	 * a client with destinations off and no Slayer task shared has no such job to do, so the
+	 * heartbeat goes back to the one it actually has and an idle client posts three times a minute
+	 * instead of ten. Twenty seconds rather than twenty-five: the map calls a member stale at
+	 * thirty, and five seconds of slack is one tick of jitter plus a missed retry too few; twenty
+	 * leaves ten.
 	 */
 	private static final long STREAMED_HEARTBEAT_MS = 20_000L;
 
@@ -137,8 +136,7 @@ class CompanionLoop
 	 * <p>Chat is <em>read</em> here and never sent; there is no field on the wire for it and this
 	 * matches one sentence to decide whether to count a kill.
 	 */
-	static final Pattern PICKPOCKET_MESSAGE =
-		Pattern.compile("You pick (the )?(?<target>.+)'s? pocket.*");
+	static final Pattern PICKPOCKET_MESSAGE = GameReads.pattern("pickpocket");
 
 	@Inject
 	Client client;
@@ -263,11 +261,11 @@ class CompanionLoop
 	/**
 	 * Whether the boats' pins should be read again: a boat's varbit moved, a session began, the
 	 * setting came on, or the player stepped off a deck. Each read looks every port up in the game's
-	 * database, so it is not done every tick for a reading that has not moved. Volatile because a
-	 * character switch is announced off the client thread that reads it. The pins are the plugin's to
-	 * draw; whether they are due is a session's, and so is ended with it.
+	 * database, so it is not done every tick for a reading that has not moved. Client thread only,
+	 * a character switch included. The pins are the plugin's to draw; whether they are due is a
+	 * session's, and so is ended with it.
 	 */
-	volatile boolean boatPinsStale = true;
+	boolean boatPinsStale = true;
 
 	/** Set when anything worth reporting has happened since the last post. */
 	volatile boolean dirty = true;
@@ -276,11 +274,12 @@ class CompanionLoop
 	private long lastBuildAtMs = 0L;
 	private WorldPoint lastPosition = null;
 	/**
-	 * Gson of the last snapshot that was actually handed to OkHttp, clocks zeroed.
-	 * Null until the first successful enqueue; a fingerprint match with no heartbeat due
-	 * is what stops varbit churn posting every two seconds.
+	 * Gson of the last snapshot the map answered, clocks zeroed: what it has heard, not what was
+	 * handed to OkHttp, so a post it refused as busy is still news. Null until the first lands; a
+	 * fingerprint match with no heartbeat due is what stops varbit churn posting every two seconds.
+	 * Volatile because the reply that sets it arrives on an OkHttp thread.
 	 */
-	String lastSentFingerprint = null;
+	volatile String lastSentFingerprint = null;
 
 	/** The meetups already announced, so one notification is one notification. Game tick only. */
 	final MeetupReminder meetupReminder = new MeetupReminder();
@@ -346,7 +345,7 @@ class CompanionLoop
 	 * destination down. A logout closes the stream too, which {@link #gameState} does last, beside
 	 * the words it leaves on the status card.
 	 *
-	 * <p>The client thread, and whichever thread announces a character switch.
+	 * <p>The client thread: a character switch announced on another is handed to it first.
 	 */
 	void end(SessionEnd end)
 	{
@@ -429,6 +428,8 @@ class CompanionLoop
 				reader.onSessionEnded(end);
 			}
 		}
+		/* What the account's readers last settled on is sent through a hop's wait; see the builder. */
+		snapshotBuilder.ended(end);
 		if (!off)
 		{
 			boatPinsStale = true;
@@ -637,8 +638,10 @@ class CompanionLoop
 		 * The task counter, so a kill can be matched to the counter it moved — see TaskKills — and the
 		 * collection vocabulary's retry, which drop luck needs whether or not rewards are shared.
 		 */
-		int tickCount = client.getTickCount();
-		lootLog.onTick(tickCount, client.getVarpValue(VarPlayerIds.SLAYER_TARGET), client.getVarpValue(VarPlayerIds.SLAYER_COUNT));
+		int tickCount = client.getTickCount(), task = client.getVarpValue(VarPlayerIds.SLAYER_TARGET), kills = client.getVarpValue(VarPlayerIds.SLAYER_COUNT);
+		lootLog.onTick(tickCount, task, kills);
+		/* And the Slayer card's count, which would otherwise move only when a snapshot is built. */
+		slayerState.count(task, kills, questReader.settled(now));
 		collectionItems.onGameTick(tickCount);
 
 		if (suffixClaimed)
@@ -763,7 +766,13 @@ class CompanionLoop
 	 */
 	void postIfDue(long now, String server, String code)
 	{
-		long heartbeat = directiveStream.isConnected() ? STREAMED_HEARTBEAT_MS : HEARTBEAT_MS;
+		/*
+		 * What a reply can bring that the player waits for: a place, a run and the meetups with
+		 * destinations on, and the spots for a shared Slayer task. The roster comes too, and
+		 * twenty seconds is soon enough for a list of who is in the group.
+		 */
+		long heartbeat = directiveStream.isConnected() || !config.showDestination() && !settings.on("shareSlayer")
+			? STREAMED_HEARTBEAT_MS : HEARTBEAT_MS;
 		boolean heartbeatDue = now - lastPostAtMs >= heartbeat;
 		if (!dirty && !heartbeatDue)
 		{
@@ -808,6 +817,13 @@ class CompanionLoop
 		if (!relay.post(server, code, pairing.suffix(server, code), pairing.secret(server, code, postedAs),
 			identity.installationKey(), snapshot, response ->
 	{
+		if (response == null)
+		{
+			/* Busy. The tick after the wait the map asked for builds again, and posts only what the map has not heard. */
+			dirty = true;
+			return;
+		}
+		lastSentFingerprint = fingerprint;
 		/*
 		 * Before the directive, and outside the toggle that guards it. A reader who has turned
 		 * destinations off still needs the events they sent to stop being resent, and an
@@ -829,7 +845,6 @@ class CompanionLoop
 			return;
 		}
 
-		lastSentFingerprint = fingerprint;
 		lastPostAtMs = now;
 	}
 

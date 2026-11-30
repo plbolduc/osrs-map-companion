@@ -277,7 +277,11 @@ public class PortTaskReaderTest
 		assertEquals("an Ultimate Ironman's teak hold", Integer.valueOf(6), reader.wire(22_000).hold);
 		reader.onHop();
 		reader.onSessionResumed(30_000);
-		assertNull("a hop forgets the boat until it is stood on again", reader.wire(50_000).hold);
+		assertEquals("a hop keeps the boat, read from its objects, not from varbits",
+			Integer.valueOf(6), reader.wire(50_000).hold);
+		reader.onSessionEnded();
+		reader.onSessionResumed(60_000);
+		assertNull("a logout forgets it until it is stood on again", reader.wire(80_000).hold);
 	}
 
 	@Test

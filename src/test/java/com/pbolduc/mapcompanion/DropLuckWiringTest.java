@@ -57,7 +57,7 @@ public class DropLuckWiringTest
 	private final HarnessGame game = new HarnessGame();
 	private final HarnessStore store = new HarnessStore();
 	private final HarnessConfig config = new HarnessConfig(store, "http://localhost");
-	private final LootLog log = new LootLog(game.client(), store, new Gson());
+	private final LootLog log = new LootLog(game.client(), store, new Gson(), LootLog.NotableItems.NONE);
 	private final MapCompanionPlugin plugin = TestLoop.in(new MapCompanionPlugin());
 
 	public DropLuckWiringTest()
@@ -66,7 +66,8 @@ public class DropLuckWiringTest
 		game.nameItem(BONES, "Bones");
 		/* Unpaired, so no reward is observed; the chat line it would print needs a chat manager. */
 		config.set("dropLuckChat", false);
-		plugin.loop.rewardObserver = new RewardObserver(game.client(), new RewardTestClient().catalog());
+		CollectionItemCatalog catalog = new RewardTestClient().catalog();
+		plugin.loop.rewardObserver = new RewardObserver(game.client(), catalog, catalog::contains);
 		TestLoop.set(plugin, "client", game.client());
 		TestLoop.set(plugin, "config", config);
 		TestLoop.set(plugin, "settings", store);

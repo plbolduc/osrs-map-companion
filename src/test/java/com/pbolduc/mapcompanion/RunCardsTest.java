@@ -135,7 +135,7 @@ public class RunCardsTest
 		config.set("sharePortTasks", true);
 		config.set("shareBoats", true);
 		assertTrue(pairing.connect(JoinCode.parse("ABC234"), () -> true));
-		pairing.rememberSecret(pairing.code(), identity.id(), SECRET);
+		pairing.rememberSecret(pairing.serverUrl(), pairing.code(), identity.id(), SECRET);
 		state.bind(identity.id());
 		SwingUtilities.invokeAndWait(() ->
 		{
@@ -168,6 +168,38 @@ public class RunCardsTest
 	}
 
 	/**
+	 * The card that starts every run but a port-task one is headed "Farm run", and kept that heading
+	 * over a sea charting run, which farms nothing: <i>Farm run</i> over <i>Charting: Kharidian
+	 * Sea</i>. While it holds a charting run it is headed for that, and the Port tasks card's line
+	 * about waiting says "the current run", since the run it waits for may not be a farm run.
+	 */
+	@Test
+	public void aChartingRunIsNotHeadedFarmRun() throws Exception
+	{
+		refresh();
+		assertTrue(shown(farm).toString(), shown(farm).contains("Farm run"));
+
+		state.acceptFor(identity.id(), EPOCH, run("/contract/sea-chart-run.json"), 1, System.currentTimeMillis());
+		refresh();
+		List<String> charting = shown(farm);
+		assertTrue(charting.toString(), charting.contains("Charting run"));
+		assertFalse(charting.toString(), charting.contains("Farm run"));
+		assertTrue("the run's own name stays under it", charting.contains("Charting: Kharidian Sea"));
+		assertEquals("Start run after the current run ends.", PortTasksPanel.AFTER_FARM_RUN);
+		assertTrue(shown(ports).toString(), shown(ports).contains(PortTasksPanel.AFTER_FARM_RUN));
+		assertEquals("the card's name is what its fold is saved under, and stays", "farmRun", farm.getName());
+
+		status = 204;
+		press(farm, "End run");
+		refresh();
+		assertTrue(shown(farm).toString(), shown(farm).contains("Farm run"));
+
+		state.acceptFor(identity.id(), EPOCH, run("/contract/farm-run.json"), 1, System.currentTimeMillis());
+		refresh();
+		assertTrue("a farm run is a farm run", shown(farm).contains("Farm run"));
+	}
+
+	/**
 	 * And a port-task run being walked holds back the farm card's kind of run and Start run, with one
 	 * line in their place. A finished run has nothing left to lose, so the picker comes back with it.
 	 */
@@ -190,6 +222,50 @@ public class RunCardsTest
 		List<String> free = shown(farm);
 		assertTrue(free.toString(), free.contains("Start run"));
 		assertFalse(free.toString(), free.contains(FarmRunPanel.AFTER_PORT_RUN));
+	}
+
+	/**
+	 * Runs live in the map's memory, so a map restart forgets the one held: the stops, the ticks and
+	 * Follow go, and the card falls back to its picker. It used to do that without a word, and a
+	 * player mid-run read it as the plugin losing the run. The card that held it now says what
+	 * happened and what to press, in the refusal pink, and the other card says nothing. A new map
+	 * with no run held to lose says nothing either.
+	 */
+	@Test
+	public void aMapRestartSaysTheRunWentOnTheCardThatHeldIt() throws Exception
+	{
+		String restarted = "The map restarted; start or send the run again.";
+		state.acceptFor(identity.id(), EPOCH, null, 0, System.currentTimeMillis());
+		refresh();
+		assertFalse("nothing held, nothing lost", shown(farm).contains(restarted));
+
+		state.acceptFor(identity.id(), EPOCH, run("/contract/farm-run.json"), 1, System.currentTimeMillis());
+		refresh();
+		state.acceptFor(identity.id(), "restarted-relay-epoch", null, 0, System.currentTimeMillis());
+		refresh();
+		List<String> farmCard = shown(farm);
+		assertTrue(farmCard.toString(), farmCard.contains(restarted));
+		assertTrue("under the picker that starts another: " + farmCard, farmCard.contains("Start run"));
+		assertEquals(MapCompanionPanel.REFUSED, label(farm, restarted).getForeground());
+		assertFalse(shown(ports).toString(), shown(ports).contains(restarted));
+
+		state.acceptFor(identity.id(), "restarted-relay-epoch", portRun(), 1, System.currentTimeMillis());
+		refresh();
+		state.acceptFor(identity.id(), "third-relay-epoch", null, 0, System.currentTimeMillis());
+		refresh();
+		assertTrue(shown(ports).toString(), shown(ports).contains(restarted));
+		assertFalse(shown(farm).toString(), shown(farm).contains(restarted));
+
+		/* A run sent again from the map takes the line with it, as a press would. */
+		state.acceptFor(identity.id(), "third-relay-epoch", portRun(), 1, System.currentTimeMillis());
+		refresh();
+		assertFalse(shown(ports).toString(), shown(ports).contains(restarted));
+
+		/* A restart first heard in the reply that brings a new run has lost nothing to say. */
+		state.acceptFor(identity.id(), "fourth-relay-epoch", run("/contract/farm-run.json"), 1, System.currentTimeMillis());
+		refresh();
+		assertFalse(shown(farm).toString(), shown(farm).contains(restarted));
+		assertFalse(shown(ports).toString(), shown(ports).contains(restarted));
 	}
 
 	/**
@@ -254,9 +330,9 @@ public class RunCardsTest
 		long now = System.currentTimeMillis();
 		long opens = now + route.pressWait(now);
 		RunView card = runView(farm);
-		SwingUtilities.invokeAndWait(() -> card.refresh(true, opens - 25_000L));
+		SwingUtilities.invokeAndWait(() -> card.refresh(true, true, opens - 25_000L));
 		assertTrue(shown(farm).toString(), shown(farm).contains("The map is busy. Try again in 25s."));
-		SwingUtilities.invokeAndWait(() -> card.refresh(true, opens));
+		SwingUtilities.invokeAndWait(() -> card.refresh(true, true, opens));
 		assertTrue(shown(farm).toString(), shown(farm).contains("The map was busy."));
 	}
 
@@ -267,14 +343,29 @@ public class RunCardsTest
 	@Test
 	public void atTheLoginScreenARunWaitsButEndRunStays() throws Exception
 	{
-		SwingUtilities.invokeAndWait(() -> farm.refresh(true, false));
+		SwingUtilities.invokeAndWait(() ->
+		{
+			farm.refresh(true, false);
+			ports.refresh(true, false);
+		});
 		assertTrue(button(farm, "Start run") != null && !enabled(farm, "Start run"));
 		assertFalse(combo(farm).isEnabled());
+		/* Each greyed press says why on hover, as a Route does, where it kept the tip of a press that could be made. */
+		assertEquals(RoutePress.LOG_IN, button(farm, "Start run").getToolTipText());
+		assertTrue(button(ports, "Start run") != null && !enabled(ports, "Start run"));
+		assertEquals(RoutePress.LOG_IN, button(ports, "Start run").getToolTipText());
 
 		state.acceptFor(identity.id(), EPOCH, run("/contract/farm-run.json"), 1, System.currentTimeMillis());
 		SwingUtilities.invokeAndWait(() -> farm.refresh(true, false));
 		assertTrue(button(farm, "Reroute") != null && !enabled(farm, "Reroute"));
+		assertEquals(RoutePress.LOG_IN, button(farm, "Reroute").getToolTipText());
 		assertTrue(enabled(farm, "End run"));
+
+		state.end();
+		refresh();
+		assertEquals("logged in, Start run says what it asks again", Words.of("farm.startTip"),
+			button(farm, "Start run").getToolTipText());
+		assertEquals(Words.of("port.startTip"), button(ports, "Start run").getToolTipText());
 	}
 
 	/** A refused Start is no run either: the tasks stay, and so does the button that can try again. */
@@ -448,7 +539,7 @@ public class RunCardsTest
 		refresh();
 		assertTrue(shown(farm).toString(), shown(farm).contains("Run ended."));
 		RunView card = runView(farm);
-		SwingUtilities.invokeAndWait(() -> card.refresh(true, System.currentTimeMillis() + FarmRunClient.Said.CONFIRMATION_MS));
+		SwingUtilities.invokeAndWait(() -> card.refresh(true, true, System.currentTimeMillis() + FarmRunClient.Said.CONFIRMATION_MS));
 		assertFalse(shown(farm).toString(), shown(farm).contains("Run ended."));
 	}
 
@@ -765,6 +856,81 @@ public class RunCardsTest
 			}
 		}
 		return true;
+	}
+
+	/**
+	 * A charting stop the player cannot do held the run: only the game's charts tick one, so it stayed
+	 * the next stop, and This leg pointed at it, however many after it were charted. Skip, under the
+	 * next stop, passes it over at once and presses Reroute with it in done, which the map reads for
+	 * this kind as passed over and never as charted, and answers with the stop moved last.
+	 */
+	@Test
+	public void skipPassesAChartingStopOverAndReroutesWithItLast() throws Exception
+	{
+		state.acceptFor(identity.id(), EPOCH, run("/contract/sea-chart-run.json"), 1, System.currentTimeMillis());
+		refresh();
+		assertEquals(2, state.view().next().n);
+		assertTrue(shown(farm).toString(), shown(farm).contains("Skip this stop"));
+
+		/* The map's answer: the stop passed over goes last, and the two after it take its number and the next. */
+		RelayResponse.FarmRun rerouted = run("/contract/sea-chart-run.json");
+		RelayResponse.FarmStop passed = rerouted.stops.remove(1);
+		rerouted.stops.get(1).n = 2;
+		rerouted.stops.get(2).n = 3;
+		passed.n = 4;
+		rerouted.stops.add(passed);
+		RelayResponse.Directive reply = new RelayResponse.Directive();
+		reply.relayEpoch = EPOCH;
+		reply.run = rerouted;
+		reply.runRevision = 2;
+		body = gson.toJson(reply);
+		press(farm, "Skip this stop");
+
+		JsonObject reroute = gson.fromJson(sent, JsonObject.class).getAsJsonObject("reroute");
+		assertEquals("the stop passed over, as done", "[2]", reroute.get("done").toString());
+		assertEquals("and the map's own tick, as before", "[1]", reroute.get("visited").toString());
+		refresh();
+		FarmRunState.View view = state.view();
+		assertEquals("the run moves on to the task after it", rerouted.stops.get(1).name, view.next().name);
+		assertFalse("and the one passed over is still to do, last", view.done.contains(4));
+		assertFalse("nothing is struck for it", shown(farm).stream().anyMatch(line -> line.endsWith("Skipped")));
+	}
+
+	/**
+	 * A map that refuses the Reroute still leaves the stop passed over here, struck and saying so, since
+	 * the player said to; with one stop left there is nothing to pass it over for, and a farm run's
+	 * stops are ticked by its own evidence, so neither offers Skip.
+	 */
+	@Test
+	public void aSkippedStopSaysSoAndSkipNeedsAnotherChartingStopLeft() throws Exception
+	{
+		state.acceptFor(identity.id(), EPOCH, run("/contract/sea-chart-run.json"), 1, System.currentTimeMillis());
+		refresh();
+		status = 409;
+		body = "{\"reason\":\"no_sea_charts\",\"error\":\"Turn on Sea charts charted.\"}";
+		press(farm, "Skip this stop");
+		refresh();
+		assertEquals(3, state.view().next().n);
+		assertTrue(shown(farm).toString(), shown(farm).stream().anyMatch(line -> line.endsWith(" · Skipped")));
+		assertTrue("stops 3 and 4 are left, so it is offered for 3", shown(farm).contains("Skip this stop"));
+
+		/* Stop 3 charted: only 4 is left, and the skipped stop stays passed over through the map's frame. */
+		RelayResponse.FarmRun charted = run("/contract/sea-chart-run.json");
+		charted.stops.get(2).visited = true;
+		state.acceptFor(identity.id(), EPOCH, charted, 2, System.currentTimeMillis());
+		refresh();
+		assertEquals(4, state.view().next().n);
+		assertFalse(shown(farm).toString(), shown(farm).contains("Skip this stop"));
+		RelayResponse.FarmRun all = run("/contract/sea-chart-run.json");
+		all.stops.get(2).visited = true;
+		all.stops.get(3).visited = true;
+		state.acceptFor(identity.id(), EPOCH, all, 3, System.currentTimeMillis());
+		assertEquals("what the run came to keeps the two apart", "Run finished · 1 skipped, 3 charted",
+			RunView.progressLine(state.view()));
+
+		state.acceptFor(identity.id(), EPOCH, run("/contract/farm-run.json"), 4, System.currentTimeMillis());
+		refresh();
+		assertFalse("a farm run never offers it", shown(farm).contains("Skip this stop"));
 	}
 
 	/**
@@ -1197,7 +1363,7 @@ public class RunCardsTest
 		RelayResponse.FarmRun herbs = run("/contract/farm-run.json");
 		RelayResponse.FarmStop birdhouse = herbs.stops.get(2);
 		assertEquals("Done · seen by Time Tracking", RunView.status(new FarmRunState.View(herbs, Collections.singleton(3),
-			Collections.emptySet(), Collections.emptySet(), true, 0, 1, null), birdhouse));
+			Collections.emptySet(), Collections.emptySet(), true, 0, 1, null, false), birdhouse));
 
 		birdhouse.done = false;
 		herbs.bring.get(0).uses = 2;

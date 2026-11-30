@@ -76,16 +76,14 @@ public class CompanionSnapshot
 	 */
 	public String instanceLayout;
 	public Map<String, Integer> skills;
-	/** Null means "not shared", which is not the same as "none finished" and must stay distinct. */
-	public List<String> questsCompleted;
 	/**
-	 * The same quests, with the state of each rather than only the finished ones.
+	 * The 49 quests that gate travel, with the state of each.
 	 *
 	 * <p>Quest name to {@code finished}, {@code in_progress}, {@code not_started} or
 	 * {@code unknown}. A list of the finished ones cannot say the difference between a quest that
 	 * is not done and one this client could not read, and the map's router treats those two
 	 * oppositely — so naming every quest asked about is how coverage travels alongside the answer.
-	 * {@code questsCompleted} stays as it is for older maps.
+	 * Null means "not shared", which is not the same as "none finished" and must stay distinct.
 	 */
 	public Map<String, String> questStates;
 	/** Separate full-log consent, with unknown states kept explicit. */
@@ -430,6 +428,12 @@ public class CompanionSnapshot
 		public Double shareSinceLast;
 		public Integer sharedWatched;
 		public Double shareWatched;
+		/**
+		 * On a unique row watched for longer than its monster's newest unique row, how many of
+		 * {@link #obtained} had fallen when that newest row's watching began. Any unique is priced over
+		 * the kills since, and this counts an older row's drops inside them. Absent where nobody kept it.
+		 */
+		public Integer obtainedAtWindow;
 	}
 
 	/**

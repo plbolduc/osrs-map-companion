@@ -188,6 +188,12 @@ final class FarmRunClient
 	@Nullable
 	Said said()
 	{
+		/* A run the map forgot when it restarted is said on the card that held it, until a press or a run. */
+		Boolean lost = state.takeLost();
+		if (lost != null)
+		{
+			said = new Said(false, Words.of("farm.restarted"), destinations.generation(), state.generation(), lost, false);
+		}
 		Said current = said;
 		return current != null && current.lifetime == destinations.generation()
 			   && (current.runGeneration < 0 || state.current(current.runGeneration)) ? current : null;
@@ -326,15 +332,15 @@ final class FarmRunClient
 			boolean worded = words != null;
 			why = worded ? words : why;
 			/*
-			 * A refusal the map words (409, 404, 400) is an answer, not a failure: the map is up, read
-			 * the press and said why it will not plan it — nothing is due yet, no patch seen, no such
-			 * run. Backing off spares a map that is struggling, and this one is not; the next press is
+			 * A refusal the map words (409, 404, 400, and the 422 its planner answers with) is an
+			 * answer, not a failure: the map is up, read the press and said why it will not plan it —
+			 * nothing is due yet, no patch seen, no such run, stand on your boat. Backing off spares a map that is struggling, and this one is not; the next press is
 			 * the player's own, after they change something. So it keeps the five seconds between
 			 * presses, or the wait the map named, as Route does after a 404. No answer, a 5xx or a
 			 * reply that cannot be read keeps the half minute, and a busy map the wait it asks for,
 			 * as Route keeps them: the two share one gate, so they read the map's wait the same way.
 			 */
-			boolean answered = worded && (code == 409 || code == 404 || code == 400);
+			boolean answered = worded && (code == 409 || code == 404 || code == 400 || code == 422);
 			refuse(ticket, why, answered ? next : now + MapWait.after(reply, RoutePress.FAILURE_GAP_MS));
 			return;
 		}
@@ -359,7 +365,7 @@ final class FarmRunClient
 											 CompanionHttp.readBounded(reply.body()), RelayResponse.Directive.class);
 		if (answer == null || answer.run == null || answer.runRevision <= 0 || answer.relayEpoch == null)
 		{
-			refuse(ticket, "The map returned no readable run.", next);
+			refuse(ticket, Words.of("farm.unreadable"), next);
 			return;
 		}
 		finish(ticket, answer.run, answer.runRevision, answer.relayEpoch, null, next);

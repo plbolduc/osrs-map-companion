@@ -103,7 +103,8 @@ final class StarsPanel extends JPanel
 	private static final int TEXT = COLUMN - 10;
 	/** A line the width of a site card's inside. */
 	private static final int CARD_WIDE = COLUMN - 14;
-	private final StarsClient service;
+	/** Package-private for the plugin turning off, which stops it; everything else about it is this tab's. */
+	final StarsClient service;
 	private final DestinationState destinations;
 	private final ClientThread clientThread;
 	private final DestinationMarker marker;
@@ -472,7 +473,7 @@ final class StarsPanel extends JPanel
 			/* Wrapped, because the game's sentence is longer than the column the other two fit in. */
 			JLabel none = label("");
 			setWrapped(none, empty ? "No stars reported right now."
-				: model.noneInGame() ? noneInGame(model.playerGame) : "No stars match these filters.", TEXT);
+				: model.noneInGame() ? noneInGame(model.playerGame) : Words.of("stars.noMatch"), TEXT);
 			rows.add(none);
 		}
 		if (pinned != null)
@@ -1016,33 +1017,19 @@ final class StarsPanel extends JPanel
 		return ms < 60_000 ? "just now" : ms / 60_000 + "m ago";
 	}
 
-	/** One component the full width of the column, at its own height. */
+	/**
+	 * One component the full width of the column, at its own height as laid out: the P2P and F2P
+	 * stars land after the filter row is built and make it taller, and a height fixed before that
+	 * would squeeze the rest of the tab, Data from Star Miners off the bottom first.
+	 */
 	private static JComponent fill(JComponent component)
 	{
-		JPanel holder = new Row();
+		JPanel holder = new Fitted();
 		holder.setOpaque(false);
 		holder.add(component, BorderLayout.CENTER);
 		return left(holder);
 	}
 
-	/**
-	 * A holder whose height is its component's as laid out, not as built. The P2P and F2P stars land
-	 * after the filter row is built and make it taller; under a maximum fixed before that, BoxLayout
-	 * would cut the row and squeeze the rest of the tab, Data from Star Miners off the bottom first.
-	 */
-	private static final class Row extends JPanel
-	{
-		Row()
-		{
-			super(new BorderLayout());
-		}
-
-		@Override
-		public Dimension getMaximumSize()
-		{
-			return new Dimension(Integer.MAX_VALUE, getPreferredSize().height);
-		}
-	}
 
 	/** A tip that is also the name a screen reader gives the control. */
 	private static void tip(JComponent component, String tip)

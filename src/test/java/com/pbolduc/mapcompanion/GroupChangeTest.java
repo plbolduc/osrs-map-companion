@@ -60,7 +60,7 @@ public class GroupChangeTest
 		assertEquals(1, plugin.loop.milestones.pendingCount());
 
 		/* The player leaves, or pastes an invite to somewhere else. */
-		plugin.loop.pairing.join(JoinCode.parse("DEF567"));
+		plugin.loop.pairing.join(JoinCode.parse("DEF567"), plugin.loop.pairing.serverUrl());
 		plugin.onGroupChanged();
 
 		assertEquals("an unacknowledged drop belongs to the group it happened in",
@@ -139,7 +139,7 @@ public class GroupChangeTest
 			new MeetupReminder.Upcoming("old-meetup", "Old group", start)), start - 60_000L, true, 5).size() == 1);
 		assertTrue(plugin.loop.meetupReminder.said("old-meetup", start, "Old group"));
 
-		plugin.loop.pairing.join(JoinCode.parse("DEF567"));
+		plugin.loop.pairing.join(JoinCode.parse("DEF567"), plugin.loop.pairing.serverUrl());
 		plugin.onGroupChanged();
 
 		assertNull(plugin.loop.destinationState.getDestination());
@@ -159,7 +159,7 @@ public class GroupChangeTest
 		plugin.loop.destinationState.dismiss();
 		assertNull(plugin.loop.destinationState.getDestination());
 
-		plugin.loop.pairing.join(JoinCode.parse("DEF567"));
+		plugin.loop.pairing.join(JoinCode.parse("DEF567"), plugin.loop.pairing.serverUrl());
 		plugin.onGroupChanged();
 		plugin.loop.destinationState.accept(directive);
 
@@ -187,9 +187,10 @@ public class GroupChangeTest
 		plugin.destinationMarker = new TestDestinationMarker();
 		plugin.groupMarkers = new GroupMarkers(null, null);
 		HarnessGame game = new HarnessGame();
-		plugin.loop.rewardObserver = new RewardObserver(game.client(), new CollectionItemCatalog(game.client()));
+		CollectionItemCatalog catalog = new CollectionItemCatalog(game.client());
+		plugin.loop.rewardObserver = new RewardObserver(game.client(), catalog, catalog::contains);
 		TestFarmRuns.attach(plugin);
-		plugin.loop.pairing.join(JoinCode.parse(pasted));
+		plugin.loop.pairing.join(JoinCode.parse(pasted), plugin.loop.pairing.serverUrl());
 		return plugin;
 	}
 

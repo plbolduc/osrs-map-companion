@@ -145,7 +145,7 @@ public class StarsHopTest
 		Pairing pairing = new Pairing(store, new Gson());
 		assertTrue(pairing.connect(JoinCode.parse("ABC234"), () -> true));
 		MemberIdentity identity = new MemberIdentity(store);
-		pairing.rememberSecret(pairing.code(), identity.id(), SECRET);
+		pairing.rememberSecret(pairing.serverUrl(), pairing.code(), identity.id(), SECRET);
 
 		OkHttpClient http = new OkHttpClient.Builder().addInterceptor(chain ->
 		{

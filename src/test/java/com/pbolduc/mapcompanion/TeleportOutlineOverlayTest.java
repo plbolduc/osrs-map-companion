@@ -178,6 +178,35 @@ public class TeleportOutlineOverlayTest
 		assertTrue("and one opened inside the same tick is read the frame it opens", outlined());
 	}
 
+	/**
+	 * An open book without the step's icon, a spell greyed for want of runes, is the case that drew
+	 * most: every frame walked the whole book to find nothing. It is walked once a tick too, and a
+	 * book that was closed is still read the frame it opens.
+	 */
+	@Test
+	public void anOpenBookWithoutTheSpellIsWalkedOnceAGameTick()
+	{
+		Widget open = widget(-1, false, new Rectangle(0, 0, 200, 260), widget(-1, false, new Rectangle(0, 0, 200, 260),
+			widget(357, false, new Rectangle(40, 30, 24, 24))));
+		spellbook = open;
+		walked = 0;
+		assertFalse(outlined());
+		int once = walked;
+		assertTrue(once > 0);
+		assertFalse(outlined());
+		assertFalse(outlined());
+		assertEquals("later frames of the same tick ask the book nothing", once, walked);
+		tick++;
+		assertFalse(outlined());
+		assertEquals("the next tick looks again", 2 * once, walked);
+
+		tick++;
+		spellbook = null;
+		assertFalse("closed", outlined());
+		spellbook = widget(-1, false, new Rectangle(0, 0, 200, 260), widget(356, false, new Rectangle(40, 30, 24, 24)));
+		assertTrue("a book closed earlier in the tick is read the frame it opens", outlined());
+	}
+
 	/** Whether a frame drawn now edges the spell at (40, 30). */
 	private boolean outlined()
 	{

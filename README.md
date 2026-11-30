@@ -10,7 +10,8 @@ quests, route to them, and plan meetups.
 
 [Getting started](#getting-started) · [Search](#search-for-a-place-or-item) ·
 [Slayer](#slayer-in-runelite) · [Farm runs](#farm-runs-in-runelite) · [Sailing](#sailing) ·
-[Drop luck](#drop-luck) ·
+[Shooting stars](#shooting-stars) · [Friends and meetups](#friends-and-meetups) ·
+[Drop luck](#drop-luck) · [What you share](#what-you-share) ·
 [What's new](https://osrs-map.com/whats-new)
 
 ## Routes in RuneLite
@@ -19,16 +20,18 @@ quests, route to them, and plan meetups.
   <img src="docs/mockups/sidebar-route.png" width="300" alt="Home in the plugin sidebar with a route to Lumbridge Castle bank: the two ways there as chips over the steps, Lumbridge Home Teleport filled in orange and a ring of dueling to Ferox Enclave under it, then 52 tiles and the numbered steps, the current one, casting Lumbridge Home Teleport, with its number in amber beside the spell's icon, a walking boot beside each walk, and Follow, Reroute and Dismiss; under Tasks, the Farm run and Slayer cards">
 </p>
 
-Pick a place, a search result or a task, and the sidebar lists the way there step by step: which
-teleport to use, which ride to take, where to walk. A teleport step shows the item or spell, and
-outlines it in your inventory or spellbook while you follow; a walk shows a boot and a sail a boat. Each step gets a numbered pin on the
-game's world map, and you can right-click that map and choose **Route here** to go anywhere.
-When there is more than one way, each is a chip above the steps with its teleport's picture and the
-name osrs-map.com gives it: press one to take it instead. A Reroute before you set off keeps it.
+Once connected, pick a place, a search result or a task, and the sidebar lists the way there step by
+step: which teleport to use, which ride to take, where to walk. A teleport step shows the item or
+spell, and outlines it in your inventory or spellbook while you follow; a walk shows a boot and a
+sail a boat. Each step gets a numbered pin on the game's world map, and you can right-click that map
+and choose **Route here** to go anywhere. When there is more than one way, each is a chip above the
+steps with its teleport's picture and the name osrs-map.com gives it: press one to take it instead.
+A Reroute before you set off keeps it.
 
 Press **Follow** to keep the step you are on in a small box over the game. **Reroute** plans
 again from where you stand. Share **Your account** and routes use only the quests,
-diaries, items and unlocks your account has.
+diaries, items and unlocks your account has. A place sent from the website, by you or a friend,
+says how long ago it was sent, so a star's time left is not read as new.
 
 **Works with Shortest Path.** Map Companion tells you where to go and which teleport to use;
 Shortest Path draws the walks.
@@ -47,8 +50,8 @@ Shortest Path does not say which plugin sent it, so another plugin's path can sh
   <img src="docs/mockups/sidebar-search.png" width="300" alt="Searching for whip: Abyssal demon and Abyssal Sire under Dropped by, each with how far away it is at the right of its row, and under Items the Abyssal whip, dropped by 3 monsters">
 </p>
 
-Search banks, shops, NPCs, monsters and items from **Home**. An item shows the monsters that drop
-it and the shops that sell it; pick one to plan the way there.
+Once connected, search banks, shops, NPCs, monsters and items from **Home**. An item shows the
+monsters that drop it and the shops that sell it; pick one to plan the way there.
 
 <a id="slayer-on-the-website"></a>
 
@@ -58,9 +61,10 @@ it and the shops that sell it; pick one to plan the way there.
   <img src="docs/mockups/sidebar-slayer.png" width="225" alt="The RuneLite Slayer card: remaining task count, the best usable place open with a small picture for each of its labels, the Slayer level it asks with a green tick, and Route or Pin actions, and the link to every place">
 </p>
 
-Home ranks the places to do your Slayer task, keeps the ones you cannot use yet with what they
-need, and counts your kills. Press a place's name to open it, and **Route** takes you there.
-The Farm run, Slayer and Port tasks cards each fold away under their heading.
+With **Your account** shared, Home ranks the places to do your Slayer task, keeps the ones you
+cannot use yet with what they need, and counts your kills. Press a place's name to open it, and
+**Route** takes you there. The Farm run, Slayer and Port tasks cards each fold away under their
+heading.
 
 ## Farm runs in RuneLite
 
@@ -68,19 +72,12 @@ The Farm run, Slayer and Port tasks cards each fold away under their heading.
   <img src="docs/mockups/sidebar-farm-run.png" width="300" alt="A farm run's card in the sidebar: a bar two thirds full over 2 of 3 tracked done and 29 tiles left, Before you leave counting one teleport not on you, Falador done and folded to one line, Catherby next with its number in amber, its 29 tiles at the right and This leg's steps under it, the birdhouse done and the bank visited, and Pause, Reroute and End run">
 </p>
 
-Start a run from **Ready now**, **Birdhouses** or your farming contract, or build one on the
-website. The sidebar lists each stop, the way to it and how far it is, checks in the bank which
-teleports you are missing, and ticks a stop off once you have replanted it.
+Once connected, start a run from **Ready now**, **Birdhouses** or your farming contract, or build
+one on the website; Ready now and your contract plan from what **Your account** shares. The sidebar
+lists each stop, the way to it and how far it is, checks in the bank which teleports you are
+missing, and ticks a stop off once you have replanted it.
 **Dailies run** visits every daily your diaries and quests allow, leaving out what you have
 collected today when **Dailies collected** is on.
-
-<p>
-  <img src="docs/mockups/sidebar-chart-run.png" width="225" alt="A sea charting run in the sidebar: Charting: Kharidian Sea, a bar one eighth full, 1 of 8 charted and 270 tiles left, Chartin' Charles's spyglass in the cave cut to one struck line as Charted, the spyglass view from the cave entrance next with its 20-tile walk, then each task with its tool's picture, a captain's log, a current duck, a fishbowl helmet or a crowbar, and the length of its sail in a column at the right">
-</p>
-
-**Sea charting run** sails your boat through the nearest seas you have not charted, docking where a
-task is done on foot, and ticks each task as the game charts it; it needs **Sea charts charted** on.
-Each task shows the tool it takes and how far its sail or walk is, with a bar for how much is charted.
 
 ## Sailing
 
@@ -88,7 +85,8 @@ Each task shows the tool it takes and how far its sail or walk is, with a bar fo
   <img src="docs/mockups/sidebar-voyage.png" width="300" alt="A voyage in the plugin sidebar: the walk to Port Sarim and boarding your boat done, Sail to Catherby current with its number in amber and its Sailing level marked unmet, then Dock at Catherby, each step with a boot or a boat beside it">
 </p>
 
-A voyage in your own boat is its own steps, board, sail and dock, starting where your boat is.
+Once connected, a voyage in your own boat is its own steps, board, sail and dock, starting where
+your boat is when **Your account** is shared.
 They tick off as you go, and the sail is drawn on the world map. Each of your boats is pinned on
 the world map at the port where it is moored, with nothing sent and no Connect needed.
 
@@ -96,9 +94,19 @@ the world map at the port where it is moored, with nothing sent and no Connect n
   <img src="docs/mockups/sidebar-port-tasks.png" width="225" alt="A port-task run in the RuneLite Port tasks card: a bar a quarter full over 1 of 4 stops done and 326 tiles left, Port Khazard done and folded to one line, Ardougne next with its crates to deliver and its sail of 108 tiles at the right, This leg's steps under it each with a boot or a boat, from the walk to the boat to the ledger table, then the osprey hunt and Brimhaven's task board with their sails in the same column">
 </p>
 
-Home lists the port tasks you hold, and **Start run** turns them into one trip: every crate in the
-order your hold allows, then each bounty out to its creature and back. Each stop shows how far its
-sail is, and a bar how much of the run is done.
+With **Your account** shared, Home lists the port tasks you hold, and **Start run** turns them into
+one trip: every crate in the order your hold allows, then each bounty out to its creature and back.
+Each stop shows how far its sail is, and a bar how much of the run is done.
+
+<p>
+  <img src="docs/mockups/sidebar-chart-run.png" width="225" alt="A sea charting run in the sidebar, the card headed Charting run: Charting: Kharidian Sea, a bar one eighth full, 1 of 8 charted and 270 tiles left, Chartin' Charles's spyglass in the cave cut to one struck line as Charted, the spyglass view from the cave entrance next with its 20-tile walk and Skip this stop under it, then each task with its tool's picture, a captain's log, a current duck, a fishbowl helmet or a crowbar, and the length of its sail in a column at the right">
+</p>
+
+**Sea charting run**, started from the Farm run card, sails your boat through the nearest seas
+you have not charted, docking where a task is done on foot, and ticks each task as the game charts
+it; it needs **Your account** shared. Each task shows the tool it takes and how far its sail or
+walk is, with a bar for how much is charted. A task you cannot do yet, **Skip this stop** under it
+passes over: it goes to the end and the run plans on from where you are.
 
 ## Shooting stars
 
@@ -106,11 +114,11 @@ sail is, and a bar how much of the run is done.
   <img src="docs/mockups/stars-tab-list.png" width="300" alt="The Stars tab: a star at Rimmington mine pinned at the top, its tier in pink and its world as a gold members star and a number, green because you are on it, with its route under it, a Rimmington tablet and a walk with its boot, and Reroute and Unpin; then the tier and world filters, and the stars grouped by site, each with its tier in bold in the tier's colour, the world switcher's star beside its world in bold, and its time left, with Data from Star Miners at the foot">
 </p>
 
-**Stars** lists active stars by site, world, tier and time left, with a star on the world you
-are on marked in green. Filter them, save favourite sites, and press one to go there: it is pinned
-at once and its way follows a moment later. Its steps stay at the top of the tab while you hop, and
-the pin clears itself when you get there. On a Hardcore or League world it lists that game's stars
-instead.
+Once connected, the **Stars** tab lists active stars by site, world, tier and time left, with a star
+on the world you are on marked in green. Filter them, save favourite sites, and press one to go
+there: it is pinned at once and its way follows a moment later. Its steps stay at the top of the tab
+while you hop, and the pin clears itself when you get there. On a Hardcore or League world it lists
+that game's stars instead.
 
 ## Friends and meetups
 
@@ -118,10 +126,11 @@ instead.
   <img src="docs/mockups/sidebar-group.png" width="300" alt="The Group tab: three friends with their initials on their discs and a dot in each corner for online, idle or offline, Route beside a name, the world a friend is on before where they are, a Woodcutting level, an Abyssal whip drop and a quest finished, then a star-hunt meetup with each answer and who gave it, and tomorrow's raid folded to one line">
 </p>
 
-**Group** shows where your friends are, on which world, and their latest levels, drops, quests
-and diaries.
+Once connected, **Group** shows where the friends in your group are, on which world, and their
+latest levels, drops, quests and diaries.
 **Route** takes you to a friend. **Meet here…** sets a meetup everyone can answer: Going, Maybe,
 Can't or On my way. It is where you stand, or anywhere you right-click on the game's world map.
+**Leave group**, at the foot of Settings, tells the group you left, so your friends stop seeing you.
 
 ## On osrs-map.com
 
@@ -129,8 +138,8 @@ Can't or On my way. It is where you stand, or anywhere you right-click on the ga
   <img src="docs/mockups/website-group.jpg" width="600" alt="The website with two friends, Bob and Cara, on the map at Lumbridge: the Group tab lists both with their world and Bob's Dragon Slayer I quest, a Barrows run meetup tonight with Going, Maybe, Can't and On my way, and a teleport's card with its ways there">
 </p>
 
-**Open the map** opens the website as you, for a bigger map on another screen: you and your
-friends as you play, your meetups, and your task, clue, farm patches and birdhouses.
+Once connected, **Open the map** opens the website as you, for a bigger map on another screen: you
+and your friends as you play, your meetups, and your task, clue, farm patches and birdhouses.
 
 <p>
   <img src="docs/mockups/website-route.jpg" width="600" alt="A route to Ynysdail drawn on the website's map: five numbered steps, the Sailors' amulet to Deepfin Point, the ship to Prifddinas, a walk to the boat and the boat to the island, each with a numbered pin on the map">
@@ -147,7 +156,8 @@ pins. **Send to RuneLite** puts the route in your sidebar.
 Compare every place for your Slayer task, or a port's courier and bounty jobs, and send the one you
 pick to RuneLite. What the plugin reads from your game fills the website in as you play: Mortimer's
 offer ranked as soon as you open it, the sea charts you have charted marked on the map, and the
-dailies you have collected left out of a dailies run.
+dailies you have collected left out of a dailies run. A world hop does not blank it: your quests,
+boats and tasks stay as they were while the next world loads.
 
 ## Drop luck
 
@@ -178,7 +188,8 @@ pictures use made-up characters and stars.
 
 **Open the map** opens osrs-map.com already in your group, as you, for the bigger map on another
 screen. A group made on the website joins the same way: paste its invite, or the connection code
-from its Companion panel.
+from its Companion panel. If a group closes or removes you, the orange button reads
+**Start a new group**: one press makes you a new one, or joins the invite you have pasted.
 
 ## What you share
 
@@ -210,7 +221,8 @@ turns on, or off, everything it can send:
   as yes/no flags; verified permanent transport unlocks, your house town and which STASH units you
   have built; where each of your boats is moored and whether it carries a teleport focus, so the
   map's voyages start at your boat; and which Sailing sea charting tasks you have charted. STASH
-  contents are not read, and boat names are not sent.
+  contents are not read, and boat names are not sent. While a world hop loads, these go as they were
+  before it.
   Also your current slayer task and remaining count; with no task, the tasks Mortimer offers while you choose, each with its mortifier; your active clue step
   (tier, item id, observed clue text and resolved tile); your observed hunter rumour;
   your Mahogany Homes customer and tier; the crop requested by your farming contract and whether
@@ -226,9 +238,10 @@ turns on, or off, everything it can send:
   With your Slayer task, the Slayer list's order, Wilderness filter and delivery receipt. These
   request your own sidebar list through the existing connection. They add no poll.
 - **Loot and milestones:** observed loot kills for every monster, how long ago each was last killed,
-  notable drop counts and observation baselines, kills since a drop, slayer-task/diary rate
-  conditions, how many of those kills were shared with other players and your share of them, the
-  monster currently being killed and your pinned drop. Completeness flags identify
+  notable drop counts and observation baselines, a unique's count when a newer unique began to be
+  watched, kills since a drop, slayer-task/diary rate conditions, how many of those kills were
+  shared with other players and your share of them, the monster currently being killed and your
+  pinned drop. Completeness flags identify
   omitted history. It also sends an announcement of a notable reward, a real level gained, or a quest or
   achievement diary tier finished while the plugin watched, with observed item name/id, quantity,
   NPC/activity source and optional pet/collection badge, or the quest's name or the diary's region
@@ -294,7 +307,9 @@ members can see what you share.
 osrs-map.com keeps live positions and progress in memory only, with no movement history. Groups,
 the names last shared in them, invites, meetups and group pins are kept. A new group keeps two
 weeks of its members' notable drops, levels, quests and diaries, up to 200 entries; its owner can
-turn this off. See the [privacy policy](https://osrs-map.com/privacy). **Leave group** stops
+turn this off. See the [privacy policy](https://osrs-map.com/privacy). **Leave group** first tells
+each group that gave this RuneLite a credential that you left, once each and with nothing about
+your character, so its members stop seeing you; what its feed already kept stays. It then stops
 sharing, deletes the plugin's saved credentials and forgets any other group you would need a new
 invite to rejoin; your kill log stays on your computer.
 
@@ -315,7 +330,8 @@ Shortest Path**, **Boats and Route here** and **Drop luck in chat** start on. Ru
 settings for the plugin keep each of these apart, for turning off half of a row.
 **Route here** sends only when you choose it. The keys for
 Reroute and Follow, and how many minutes before a meetup the reminder comes, are in RuneLite's own
-settings for the plugin.
+settings for the plugin. A Reroute key pressed while the map has asked for a wait says so in the
+chat box.
 
 </details>
 
@@ -333,8 +349,8 @@ settings for the plugin.
   rewards need RuneLite's **Loot Tracker** plugin. **Forget kill log** clears the current character's counts.
 - Birdhouses need RuneLite's **Time Tracking** plugin. Farm timers are estimates; disease and later
   visits can change them.
-- After logging in or hopping, check your hunter rumour with the quetzal whistle again; ask an
-  estate agent to see your Mahogany Homes job again.
+- After logging in, check your hunter rumour with the quetzal whistle again; ask an estate agent
+  to see your Mahogany Homes job again. A world hop keeps both.
 - **Open website** beside a death, or beside a star whose spot is approximate, opens it on
   osrs-map.com in your browser. **World map** beside a friend draws them on the game's own map.
 

@@ -27,13 +27,13 @@ package com.pbolduc.mapcompanion;
 
 import com.google.inject.*;
 import java.awt.image.BufferedImage;
+import java.util.List;
 import java.util.Locale;
 import java.util.function.Consumer;
 import javax.annotation.Nullable;
 import lombok.*;
 import javax.swing.*;
 import net.runelite.api.Skill;
-import net.runelite.api.gameval.ItemID;
 import net.runelite.client.game.*;
 import net.runelite.client.util.*;
 import net.runelite.http.api.item.ItemPrice;
@@ -126,6 +126,9 @@ class GameSprites
 		}
 	}
 
+	/** The items game-reads.txt pictures by name, because the price index cannot. */
+	private static final List<String[]> TRAVEL_ITEMS = GameReads.rows("item");
+
 	/** Diary rings are not in the tradeable price index; the map also calls lunar tablets "tablet". */
 	void farmTravelItem(JLabel label, String name, int box)
 	{
@@ -142,36 +145,14 @@ class GameSprites
 
 	static int farmTravelItemId(String name)
 	{
-		if (name == null)
+		for (String[] row : TRAVEL_ITEMS)
 		{
-			return 0;
+			if (row[0].equalsIgnoreCase(name))
+			{
+				return GameReads.ids(row[1])[0];
+			}
 		}
-		switch (name.toLowerCase(Locale.ROOT))
-		{
-			case "explorer's ring 2":
-				return ItemID.LUMBRIDGE_RING_MEDIUM;
-			case "explorer's ring 3":
-				return ItemID.LUMBRIDGE_RING_HARD;
-			case "explorer's ring 4":
-				return ItemID.LUMBRIDGE_RING_ELITE;
-			case "catherby tablet":
-				return ItemID.LUNAR_TABLET_CATHERBY_TELEPORT;
-			/* The six sea charting tools, by the names the map's task table gives them; none is tradeable. */
-			case "captain's log":
-				return ItemID.SAILING_LOG;
-			case "spyglass":
-				return ItemID.SAILING_CHARTING_SPYGLASS;
-			case "crowbar":
-				return ItemID.SAILING_CHARTING_CROWBAR;
-			case "current duck":
-				return ItemID.SAILING_CHARTING_CURRENT_DUCK;
-			case "fishbowl helmet":
-				return ItemID.HUNDRED_PIRATE_DIVING_HELMET;
-			case "portable weather station":
-				return ItemID.SAILING_CHARTING_WEATHER_STATION_EMPTY;
-			default:
-				return 0;
-		}
+		return 0;
 	}
 
 	/** An interface sprite — its archive in {@code net.runelite.api.gameval.SpriteID}, frame 0. */

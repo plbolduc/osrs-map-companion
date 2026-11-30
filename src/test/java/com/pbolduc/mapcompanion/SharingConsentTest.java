@@ -33,6 +33,7 @@ import java.lang.reflect.Method;
 import java.util.Arrays;
 import java.util.HashSet;
 import net.runelite.api.Client;
+import net.runelite.api.WorldType;
 import net.runelite.client.config.ConfigItem;
 import net.runelite.client.config.Notification;
 import net.runelite.client.events.ServerNpcLoot;
@@ -174,8 +175,12 @@ public class SharingConsentTest
 
 	/**
 	 * Pets ride on Notable drops and levels with Include pet rewards, as their announcements do, so
-	 * Observed kills and drops alone sends no pet row. The map hears the list is not whole and
-	 * abstains on the pet, every other row still going as a row; whether a pet was had is not told.
+	 * Observed kills and drops alone sends no pet row, and whether a pet was had is not told. The list
+	 * is whole but for the pet, and says so by its fingerprint: taken over the rows less their pets, a
+	 * third shape the map agrees on, so it reads the pet alone as not shared. This sent the monster as
+	 * not whole, with every untouched row spelled out, until that cost a withheld log three times the
+	 * bytes and printed Some drop history is missing under every pet monster. The map's
+	 * lib/drop-luck.test.ts pins the same Cerberus fingerprint.
 	 */
 	@Test
 	public void aPetCountGoesOnlyWherePetsAreShared()
@@ -183,21 +188,60 @@ public class SharingConsentTest
 		Fixture fixture = new Fixture();
 		fixture.config.set("shareLoot", true);
 		fixture.game.nameItem(526, "Bones");
-		fixture.lootLog.record(new ServerNpcLoot(fixture.game.npc("Cerberus"), Arrays.asList(new ItemStack(526, 1))));
+		fixture.lootLog.record(new ServerNpcLoot(fixture.game.npc("Cerberus"), Arrays.asList(new ItemStack(526, 1))), null);
 		fixture.lootLog.onPetMessage(fixture.game.client().getTickCount());
 
 		JsonObject cerberus = fixture.sent().getAsJsonObject("loot").getAsJsonArray("npcs").get(0).getAsJsonObject();
 		assertEquals("Cerberus", cerberus.get("npc").getAsString());
-		assertFalse(cerberus.get("dropsComplete").getAsBoolean());
+		assertTrue(cerberus.get("dropsComplete").getAsBoolean());
 		assertFalse(drops(cerberus).contains("Hellpuppy"));
-		assertTrue("an untouched row goes as a row, so the map can still read it", drops(cerberus).contains("Eternal crystal"));
+		assertFalse("an untouched row is the default, as it is with pets shared", drops(cerberus).contains("Eternal crystal"));
+		String withheld = cerberus.get("ratedKey").getAsString();
+		assertEquals("the fingerprint of Cerberus' rows less the Hellpuppy", "94265e35", withheld);
 
 		fixture.config.set(MapCompanionConfig.KEY_SHARE_MILESTONES, true);
 		fixture.config.set(MapCompanionConfig.KEY_SHARE_PETS, true);
 		cerberus = fixture.sent().getAsJsonObject("loot").getAsJsonArray("npcs").get(0).getAsJsonObject();
 		assertTrue(cerberus.get("dropsComplete").getAsBoolean());
 		assertTrue(drops(cerberus).contains("Hellpuppy"));
-		assertFalse("and the defaults go back to being left out", drops(cerberus).contains("Eternal crystal"));
+		assertFalse(drops(cerberus).contains("Eternal crystal"));
+		assertEquals("with the pet, the whole table's fingerprint", "daa8be3c", cerberus.get("ratedKey").getAsString());
+	}
+
+	/**
+	 * The world kinds the map reads, each by the name the map's normalizer whitelists, in this order
+	 * and no other: a world RuneLite flags with anything else sends none of it. Each kind alone sends
+	 * its own name, every kind at once sends the eight, and a client that names no kinds sends an
+	 * empty list rather than leaving the position's world unexplained.
+	 */
+	@Test
+	public void aWorldIsSentAsTheEightKindsTheMapReads()
+	{
+		Object[][] kinds = {{WorldType.MEMBERS, "members"}, {WorldType.PVP, "pvp"}, {WorldType.HIGH_RISK, "high_risk"},
+			{WorldType.DEADMAN, "deadman"}, {WorldType.SEASONAL, "league"}, {WorldType.TOURNAMENT_WORLD, "tournament"},
+			{WorldType.BETA_WORLD, "beta"}, {WorldType.QUEST_SPEEDRUNNING, "speedrun"}};
+		Fixture fixture = new Fixture();
+		fixture.config.set("sharePosition", true);
+		java.util.List<String> all = new java.util.ArrayList<>();
+		for (Object[] kind : kinds)
+		{
+			fixture.game.worldTypes(java.util.EnumSet.of((WorldType) kind[0]));
+			assertEquals(kind[1].toString(), Arrays.asList(kind[1]), flags(fixture.sent()));
+			all.add((String) kind[1]);
+		}
+		fixture.game.worldTypes(java.util.EnumSet.allOf(WorldType.class));
+		assertEquals(all, flags(fixture.sent()));
+		fixture.game.worldTypes(java.util.EnumSet.of(WorldType.SKILL_TOTAL, WorldType.NOSAVE_MODE));
+		assertEquals("a kind the map does not read is not sent", Arrays.asList(), flags(fixture.sent()));
+		fixture.game.worldTypes(null);
+		assertEquals(Arrays.asList(), flags(fixture.sent()));
+	}
+
+	private static java.util.List<String> flags(JsonObject sent)
+	{
+		java.util.List<String> flags = new java.util.ArrayList<>();
+		sent.getAsJsonArray("worldFlags").forEach(flag -> flags.add(flag.getAsString()));
+		return flags;
 	}
 
 	private static java.util.List<String> drops(JsonObject npc)
@@ -213,7 +257,7 @@ public class SharingConsentTest
 		private final HarnessStore store = new HarnessStore();
 		private final HarnessConfig config = new HarnessConfig(store, "http://localhost");
 		private final Gson gson = new Gson();
-		private final LootLog lootLog = new LootLog(game.client(), store, gson);
+		private final LootLog lootLog = new LootLog(game.client(), store, gson, LootLog.NotableItems.NONE);
 		private final SnapshotBuilder builder;
 
 		private Fixture()

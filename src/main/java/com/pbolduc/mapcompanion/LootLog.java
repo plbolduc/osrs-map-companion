@@ -288,10 +288,16 @@ public class LootLog
 		 */
 		Map<String, double[]> sharedAtLast = new LinkedHashMap<>();
 		Map<String, double[]> sharedAtStart = new LinkedHashMap<>();
+		/**
+		 * Per unique row watched for longer than the monster's newest unique row: the kill that row's
+		 * watching began at, and this row's count then. Any unique is priced over the kills since,
+		 * and an older row's drops inside them can only be told apart with its count as they began.
+		 */
+		Map<String, int[]> atWindow = new LinkedHashMap<>();
 	}
 
 	/** One row of the bundled table. Gson fills these by field name. */
-	private static class Rate
+	static class Rate
 	{
 		String npc;
 		String item;
@@ -400,6 +406,24 @@ public class LootLog
 	private static double[] sharedNow(Tally tally, String item)
 	{
 		return tally.weighted.getOrDefault(item, new double[2]).clone();
+	}
+
+	/**
+	 * A shared baseline set to now, kept only where it is not zeroes, which absent already means: the
+	 * log is rewritten into synced config while killing, and a pair per row was most of it. An old one
+	 * is removed rather than left, or it would come back with the next load.
+	 */
+	private static void shareBaseline(Map<String, double[]> baselines, Tally tally, String item)
+	{
+		double[] now = sharedNow(tally, item);
+		if (now[0] == 0 && now[1] == 0)
+		{
+			baselines.remove(item);
+		}
+		else
+		{
+			baselines.put(item, now);
+		}
 	}
 
 	/**
@@ -593,7 +617,7 @@ public class LootLog
 		{
 			if (Boolean.TRUE.equals(rate.pet) && kill.counts.contains(rate.item))
 			{
-				Notable pet = rated(tally, kill.npc, rate, null);
+				Notable pet = rated(tally, kill.npc, rate, null, unit(rates(kill.npc)));
 				unsaved = true;
 				saveIfDue();
 				return Collections.singletonList(pet);
@@ -603,7 +627,7 @@ public class LootLog
 	}
 
 	/** Gson fills this from the table's {@code boost: { when, oneIn }}. */
-	private static class Boost
+	static class Boost
 	{
 		String when;
 		double oneIn;
@@ -627,15 +651,10 @@ public class LootLog
 
 	/**
 	 * The same object, keeping its own state somewhere a test or the integration harness can hold
-	 * — see {@link ConfigStore}. Package-private, because a seam is not an API. With no collection
-	 * vocabulary it watches the rated drops only, which is what every test written before the
-	 * vocabulary existed is about.
+	 * — see {@link ConfigStore}. Package-private, because a seam is not an API. With
+	 * {@link NotableItems#NONE} for a vocabulary it watches the rated drops only, which is what every
+	 * test written before the vocabulary existed is about.
 	 */
-	LootLog(Client client, ConfigStore store, Gson gson)
-	{
-		this(client, store, gson, NotableItems.NONE);
-	}
-
 	LootLog(Client client, ConfigStore store, Gson gson, NotableItems notables)
 	{
 		this.client = client;
@@ -740,6 +759,8 @@ public class LootLog
 		/** How many of {@link #wait} were shared with other players, and the player's share of them. */
 		public final int waitShared;
 		public final double waitShare;
+		/** What {@link #wait} counts, as {@link Monster#unit} does: "kill", "chest" or "run". */
+		public final String unit;
 
 		/** The rate this drop is priced by, or null with none. */
 		@Nullable
@@ -763,17 +784,10 @@ public class LootLog
 	 * compiles, reads correctly, and never runs. Keeping every subscription in one file is what makes
 	 * that impossible to get wrong twice.
 	 *
+	 * @param kourendEasy whether the easy Kourend &amp; Kebos diary is done — null where it could not
+	 *     be read, which restarts the window of every drop that diary boosts rather than guessing
 	 * @return the notable drops from this kill, oldest caller's problem what to do with them. Empty
 	 *     for the overwhelmingly common case of a kill that dropped nothing worth naming.
-	 */
-	public synchronized List<Notable> record(ServerNpcLoot event)
-	{
-		return record(event, null);
-	}
-
-	/**
-	 * The same, knowing whether the easy Kourend &amp; Kebos diary is done — null where it could not
-	 * be read, which restarts the window of every drop that diary boosts rather than guessing.
 	 */
 	public synchronized List<Notable> record(ServerNpcLoot event, @Nullable Boolean kourendEasy)
 	{
@@ -816,6 +830,11 @@ public class LootLog
 			return notable;
 		}
 		List<Rate> watched = rates(name);
+		/* A Doom run is counted where it is claimed, worth every delve it went through: see recordEvent. */
+		if (watched.stream().anyMatch(rate -> rate.delves != null))
+		{
+			return with(notable, noteKill(name, watched, emptySet(), tick));
+		}
 		if (anyRow(watched, "unless", "contract") && contractSpent)
 		{
 			/* The fight a contract was spent on: its reward was guaranteed, so the kill is not counted. */
@@ -1034,7 +1053,7 @@ public class LootLog
 				{
 					continue;
 				}
-				notable.add(rated(tally, name, rate, stack));
+				notable.add(rated(tally, name, rate, stack, unit(watched)));
 			}
 			else if (judged && notables.notable(stack.getId()) && !notables.pet(stack.getId()))
 			{
@@ -1049,7 +1068,8 @@ public class LootLog
 				int wait = tally.kills - baseline(tally, item);
 				count(tally, item, stack);
 				tally.collection.add(item);
-				notable.add(new Notable(name, item, stack.getId(), stack.getQuantity(), null, wait, 0, null, null, false, 0, 0));
+				notable.add(new Notable(name, item, stack.getId(), stack.getQuantity(), null, wait, 0, null, null, false, 0, 0,
+					unit(watched)));
 			}
 		}
 		notable.addAll(noteKill(name, watched, pets, tick));
@@ -1083,24 +1103,20 @@ public class LootLog
 	}
 
 	/**
-	 * Monsters whose loot can be given up at the kill, and what still falls when it is. Araxxor's
-	 * corpse is harvested for its loot or destroyed for a better chance at the pet; destroyed, it
-	 * rolls none of the drops this log prices, and a kill counted then would be a kill nothing could
-	 * have dropped on. What still falls is the elite clue, the coagulated venom and a Konar key.
+	 * Monsters whose loot can be given up at the kill, and what still falls when it is, from
+	 * loot-forfeits.txt. Araxxor's corpse is harvested for its loot or destroyed for a better chance at
+	 * the pet; destroyed, it rolls none of the drops this log prices, and a kill counted then would be a
+	 * kill nothing could have dropped on. The file says what each monster keeps.
 	 */
 	private static final Map<String, Set<String>> LOOT_FORFEITABLE = new HashMap<>();
 
 	static
 	{
-		LOOT_FORFEITABLE.put("araxxor", new HashSet<>(Arrays.asList("clue scroll (elite)", "coagulated venom", "brimstone key")));
-		/* A Royal Titans fight sacrificed for twice the pet's chance: nothing but a clue, or nothing. */
-		Set<String> clues = new HashSet<>(Arrays.asList("clue scroll (hard)", "clue scroll (elite)"));
-		LOOT_FORFEITABLE.put("royal titans", clues);
-		/* A Royal Titan whose loot was traded for "Take pages": pages and the tertiaries only. */
-		Set<String> pages = new HashSet<>(clues);
-		pages.add("desiccated page");
-		LOOT_FORFEITABLE.put("branda the fire queen", pages);
-		LOOT_FORFEITABLE.put("eldric the ice king", pages);
+		for (String line : Resources.lines("/loot-forfeits.txt"))
+		{
+			String[] row = line.split("\\|");
+			LOOT_FORFEITABLE.put(row[0], new HashSet<>(Arrays.asList(row[1].split(","))));
+		}
 	}
 
 	/**
@@ -1223,7 +1239,7 @@ public class LootLog
 	 * by its chat line rather than by a stack, so it comes with none: one of it, no item id to keep,
 	 * and its kills priced at the one rate, never a boosted one.
 	 */
-	private static Notable rated(Tally tally, String npc, Rate rate, @Nullable ItemStack stack)
+	private static Notable rated(Tally tally, String npc, Rate rate, @Nullable ItemStack stack, String unit)
 	{
 		Boost boost = stack == null ? null : rate.boost;
 		int wait = tally.kills - baseline(tally, rate.item);
@@ -1235,10 +1251,10 @@ public class LootLog
 		{
 			tally.boostedAtLast.put(rate.item, boosted(tally, rate));
 		}
-		tally.sharedAtLast.put(rate.item, sharedNow(tally, rate.item));
+		shareBaseline(tally.sharedAtLast, tally, rate.item);
 		return new Notable(npc, rate.item, stack == null ? -1 : stack.getId(), stack == null ? 1 : stack.getQuantity(),
 			rate.oneIn, wait, waitBoosted, boost == null ? null : boost.oneIn, boost == null ? null : boostLabel(boost.when),
-			first, (int) waitShared[0], waitShared[1]);
+			first, (int) waitShared[0], waitShared[1], unit);
 	}
 
 	private static void count(Tally tally, String item, @Nullable ItemStack stack)
@@ -1304,13 +1320,6 @@ public class LootLog
 		}
 	}
 
-	/** The same, pets included: for tests about everything else. */
-	@Nullable
-	synchronized Loot snapshot()
-	{
-		return snapshot(true);
-	}
-
 	/**
 	 * What goes on the wire, or null when there is nothing worth sending.
 	 *
@@ -1362,22 +1371,23 @@ public class LootLog
 			npc.lastKillMsAgo = tally.lastKillMs > 0 ? Math.max(0L, now - tally.lastKillMs) : null;
 			/*
 			 * A pet the player has not chosen to share stays here, and so does whether there was one:
-			 * every monster's pet row is left out alike, had or not. The list is
-			 * then not whole, which the map must hear so it abstains on the pet rather than reading it
-			 * as never had, and every other row goes as a row so that only the pet is unknown there.
+			 * every monster's pet row is left out alike, had or not, and from the fingerprint too. The
+			 * map knows the fingerprint of its rows less their pets as this, and reads the pet alone as
+			 * not shared; every other row goes exactly as it would with pets shared, defaults and all.
 			 */
-			boolean withheld = !pets && watched.stream().anyMatch(rate -> Boolean.TRUE.equals(rate.pet));
-			npc.dropsComplete = !withheld;
+			List<Rate> sent = new ArrayList<>(watched);
+			sent.removeIf(rate -> !pets && Boolean.TRUE.equals(rate.pet));
+			npc.dropsComplete = true;
 			npc.drops = new ArrayList<>();
 			/* Sent even for no rated drops: a map whose table has some must learn this one had none. */
-			npc.ratedKey = ratedKey(watched);
+			npc.ratedKey = ratedKey(sent);
 			for (String item : dropOrder(tally, watched, true))
 			{
 				int obtained = tally.obtained.getOrDefault(item, 0);
 				Integer last = tally.killsAtLast.get(item);
 				Integer since = tally.trackedSince.get(item);
 				Rate rated = rateFor(watched, item);
-				if (withheld && rated != null && Boolean.TRUE.equals(rated.pet))
+				if (rated != null && !sent.contains(rated))
 				{
 					continue;
 				}
@@ -1400,7 +1410,7 @@ public class LootLog
 				 * travelled. A baseline other than zero is a real fact about when tracking began, and
 				 * always travels.
 				 */
-				if (!withheld && obtained == 0 && last == null && since != null && since == 0
+				if (obtained == 0 && last == null && since != null && since == 0
 					&& (boostedWatched == null || boostedWatched == 0) && sharedWatched[0] == 0)
 				{
 					continue;
@@ -1422,6 +1432,8 @@ public class LootLog
 					d.sharedWatched = (int) sharedWatched[0];
 					d.shareWatched = Math.round(sharedWatched[1] * 1000) / 1000.0;
 				}
+				int[] at = tally.atWindow.get(item);
+				d.obtainedAtWindow = at == null ? null : at[1];
 				npc.drops.add(d);
 			}
 			loot.npcs.add(npc);
@@ -1468,20 +1480,6 @@ public class LootLog
 			hash *= 0x01000193;
 		}
 		return String.format(Locale.ROOT, "%08x", hash);
-	}
-
-	/** For the test that pins the fingerprint's value against the map's. */
-	static String ratedKey(String npc, String item, @Nullable String when)
-	{
-		Rate rate = new Rate();
-		rate.npc = npc;
-		rate.item = item;
-		if (when != null)
-		{
-			rate.boost = new Boost();
-			rate.boost.when = when;
-		}
-		return ratedKey(Collections.singletonList(rate));
 	}
 
 	/** The pinned monster, then by last kill, then by kills — the order the wire and the list share. */
@@ -1672,6 +1670,7 @@ public class LootLog
 				boolean boost = rate != null && rate.boost != null;
 				double[] sharedSinceLast = sharedSince(tally, rate, tally.sharedAtLast.get(item));
 				double[] sharedWatched = sharedSince(tally, rate, tally.sharedAtStart.get(item));
+				int[] at = tally.atWindow.get(item);
 				drops.add(new Drop(item, id == null ? -1 : id, tally.obtained.getOrDefault(item, 0),
 					tally.kills - baseline(tally, item), tally.kills - (since == null ? 0 : since),
 					boost ? boosted(tally, rate) - tally.boostedAtLast.getOrDefault(item, 0) : 0,
@@ -1679,7 +1678,8 @@ public class LootLog
 					rate == null ? null : rate.oneIn,
 					boost ? rate.boost.oneIn : null, boost ? rate.boost.when : null,
 					(int) sharedSinceLast[0], sharedSinceLast[1], (int) sharedWatched[0], sharedWatched[1],
-					rate == null || rate.mvp == null ? 1 : rate.mvp, rate != null && Boolean.TRUE.equals(rate.unique)));
+					rate == null || rate.mvp == null ? 1 : rate.mvp, rate != null && Boolean.TRUE.equals(rate.unique),
+					at == null ? null : at[1]));
 			}
 			boolean shares = anyRow(watched, "kills", "shared");
 			int shared = 0;
@@ -1688,11 +1688,17 @@ public class LootLog
 				/* Every rated row counts a shared kill, so the most any row saw is how many there were. */
 				shared = Math.max(shared, (int) tally.weighted.getOrDefault(rate.item, new double[2])[0]);
 			}
-			boolean delves = watched.stream().anyMatch(rate -> rate.delves != null);
 			out.add(new Monster(entry.getKey(), tally.kills, tally.lastKillMs, drops, anyRow(watched, "kills", "solo") && !shares,
-				anyRow(watched, "needs", "all-brothers") ? "chest" : delves ? "run" : "kill", shared));
+				unit(watched), shared,
+				wholeOf.get(key(entry.getKey()))));
 		}
 		return out;
+	}
+
+	/** What one of a monster's kills is: a Barrows "chest" opened, a Doom "run" claimed, else a "kill". */
+	private static String unit(List<Rate> watched)
+	{
+		return anyRow(watched, "needs", "all-brothers") ? "chest" : watched.stream().anyMatch(rate -> rate.delves != null) ? "run" : "kill";
 	}
 
 	/**
@@ -1723,14 +1729,12 @@ public class LootLog
 		public final String unit;
 		/** Of {@link #kills}, how many were shared with other players, where its drops count a share. */
 		public final int shared;
+		/** The fight each of its kills is also a kill of, "Royal Titans" for a titan; null for most. */
+		@Nullable
+		public final String whole;
 
-		/** A monster priced per kill, as every one is but a team boss. */
-		Monster(String npc, int kills, long lastKillMs, List<Drop> drops)
-		{
-			this(npc, kills, lastKillMs, drops, false, "kill", 0);
-		}
-
-		Monster(String npc, int kills, long lastKillMs, List<Drop> drops, boolean solo, String unit, int shared)
+		Monster(String npc, int kills, long lastKillMs, List<Drop> drops, boolean solo, String unit, int shared,
+			@Nullable String whole)
 		{
 			this.npc = npc;
 			this.kills = kills;
@@ -1739,6 +1743,7 @@ public class LootLog
 			this.solo = solo;
 			this.unit = unit;
 			this.shared = shared;
+			this.whole = whole;
 		}
 	}
 
@@ -1777,6 +1782,9 @@ public class LootLog
 		public final double mvp;
 		/** A unique, as the table marks it: what "Any unique" adds up, and nothing else is. */
 		public final boolean unique;
+		/** Of {@link #obtained}, how many had fallen when Any unique's window opened; null where not kept. */
+		@Nullable
+		public final Integer obtainedAtWindow;
 
 		/** The rate pair, or null for a collection item with no rate. */
 		@Nullable
@@ -1968,6 +1976,7 @@ public class LootLog
 						tally.weighted = pairs(tally.weighted);
 						tally.sharedAtLast = pairs(tally.sharedAtLast);
 						tally.sharedAtStart = pairs(tally.sharedAtStart);
+						tally.atWindow = orEmpty(tally.atWindow);
 						if (tally.lastKillMs < 0)
 						{
 							tally.lastKillMs = 0;
@@ -2078,8 +2087,8 @@ public class LootLog
 		tally.trackedSince.put(item, tally.kills);
 		tally.obtained.put(item, 0);
 		tally.killsAtLast.remove(item);
-		tally.sharedAtLast.put(item, sharedNow(tally, item));
-		tally.sharedAtStart.put(item, sharedNow(tally, item));
+		shareBaseline(tally.sharedAtLast, tally, item);
+		shareBaseline(tally.sharedAtStart, tally, item);
 	}
 
 	/**
@@ -2133,8 +2142,8 @@ public class LootLog
 		Set<String> kept = new HashSet<>(tally.obtained.keySet());
 		kept.addAll(rated);
 		Arrays.asList(tally.killsAtLast, tally.trackedSince, tally.itemIds).forEach(rows -> rows.keySet().retainAll(kept));
-		Arrays.asList(tally.boostedAtLast, tally.boostedAtStart, tally.sharedAtLast, tally.sharedAtStart, tally.weighted)
-			.forEach(rows -> rows.keySet().retainAll(rated));
+		Arrays.asList(tally.boostedAtLast, tally.boostedAtStart, tally.sharedAtLast, tally.sharedAtStart, tally.weighted,
+			tally.atWindow).forEach(rows -> rows.keySet().retainAll(rated));
 		for (Rate rate : watched)
 		{
 			Integer since = tally.trackedSince.get(rate.item);
@@ -2146,6 +2155,31 @@ public class LootLog
 				|| !boostConsistent(tally, rate))
 			{
 				restart(tally, rate);
+			}
+		}
+		/*
+		 * Any unique's window is the kills since its newest row began. An older row's count at that
+		 * kill can be read only at that kill, so it is taken as the window opens — a table update, a
+		 * restart — and kept while the window stays where it was; otherwise it is not known.
+		 */
+		int window = -1;
+		for (Rate rate : watched)
+		{
+			window = Boolean.TRUE.equals(rate.unique) ? Math.max(window, tally.trackedSince.get(rate.item)) : window;
+		}
+		for (Rate rate : watched)
+		{
+			int[] at = tally.atWindow.get(rate.item);
+			int obtained = tally.obtained.get(rate.item);
+			boolean older = Boolean.TRUE.equals(rate.unique) && tally.trackedSince.get(rate.item) < window;
+			boolean taken = at != null && at.length == 2 && at[0] == window && at[1] >= 0 && at[1] <= obtained;
+			if (older && !taken && tally.kills == window)
+			{
+				tally.atWindow.put(rate.item, new int[] {window, obtained});
+			}
+			else if (!older || !taken)
+			{
+				tally.atWindow.remove(rate.item);
 			}
 		}
 	}

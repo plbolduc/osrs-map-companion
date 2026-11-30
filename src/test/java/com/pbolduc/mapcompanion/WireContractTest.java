@@ -27,6 +27,7 @@ package com.pbolduc.mapcompanion;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 import java.io.IOException;
@@ -39,6 +40,7 @@ import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -61,8 +63,10 @@ import org.junit.Test;
  * reading these {@code .java} files with regular expressions, which
  * broke on formatting and could not see a field it did not already know to look for.
  *
- * <p>Both checks here are about completeness, because an incomplete fixture proves nothing: a
- * field added to either class and left out of its fixture fails, naming the field. When the
+ * <p>The checks here are about completeness, both ways, because an incomplete fixture proves
+ * nothing and a stale one proves the wrong thing: a field added to either class and left out of
+ * its fixture fails, naming the field, and so does a key the reply or stream fixture keeps after
+ * the field that read it is gone. When the
  * snapshot's shape changes on purpose, regenerate its fixture with {@code CONTRACT_WRITE=1
  * ./gradlew test --tests '*WireContractTest*'} and commit it — the map's check then says whether
  * the map still reads everything, which is the point of having the file.
@@ -216,6 +220,68 @@ public class WireContractTest
 	}
 
 	/**
+	 * The other half of completeness: every key the reply and stream fixtures carry is one this
+	 * plugin reads. The map's contract test proves its reply carries every key in these two files,
+	 * so a key left here after its field went keeps the map proving it sends something nothing
+	 * reads. Each fixture goes through its class and back, nulls kept, and a key that does not
+	 * come back is named. The map's own descriptions ({@code farm-run.json}, {@code search.json}
+	 * and the rest) are not held to this: the map keeps them equal to its copy, and the plugin
+	 * reading a part of one is how they are meant to be read.
+	 */
+	@Test
+	public void theReplyAndStreamFixturesCarryOnlyKeysThisPluginReads() throws IOException
+	{
+		Gson gson = new GsonBuilder().serializeNulls().create();
+		Map<Path, Class<?>> fixtures = new LinkedHashMap<>();
+		fixtures.put(REPLY, RelayResponse.class);
+		fixtures.put(STREAM, RelayResponse.StreamDirective.class);
+		List<String> unread = new ArrayList<>();
+		for (Map.Entry<Path, Class<?>> fixture : fixtures.entrySet())
+		{
+			String committed = new String(Files.readAllBytes(fixture.getKey()), StandardCharsets.UTF_8);
+			collectUnread(fixture.getKey().getFileName() + ":", parse(committed),
+				gson.toJsonTree(gson.fromJson(committed, fixture.getValue())), unread);
+		}
+		assertEquals("keys a fixture carries that its class does not read; drop them, so the map stops "
+			+ "proving it sends them", Collections.emptyList(), unread);
+	}
+
+	private static void collectUnread(String path, JsonElement committed, JsonElement read, List<String> unread)
+	{
+		if (committed.isJsonObject())
+		{
+			for (Map.Entry<String, JsonElement> entry : committed.getAsJsonObject().entrySet())
+			{
+				String key = path.endsWith(":") ? path + entry.getKey() : path + "." + entry.getKey();
+				if (read.isJsonObject() && read.getAsJsonObject().has(entry.getKey()))
+				{
+					collectUnread(key, entry.getValue(), read.getAsJsonObject().get(entry.getKey()), unread);
+				}
+				else
+				{
+					unread.add(key);
+				}
+			}
+		}
+		else if (committed.isJsonArray())
+		{
+			JsonArray items = committed.getAsJsonArray();
+			for (int i = 0; i < items.size(); i++)
+			{
+				String key = path + "[" + i + "]";
+				if (read.isJsonArray() && read.getAsJsonArray().size() > i)
+				{
+					collectUnread(key, items.get(i), read.getAsJsonArray().get(i), unread);
+				}
+				else
+				{
+					unread.add(key);
+				}
+			}
+		}
+	}
+
+	/**
 	 * A snapshot with every field populated, using values the map's normalizer accepts — an
 	 * unknown account type or patch state would be dropped on the map's side for the right
 	 * reason and read as drift.
@@ -238,7 +304,6 @@ public class WireContractTest
 		skills.put("Agility", 61);
 		skills.put("Total", 1650);
 		s.skills = skills;
-		s.questsCompleted = Arrays.asList("Lost City");
 		Map<String, String> quests = new LinkedHashMap<>();
 		quests.put("Lost City", "finished");
 		quests.put("Fairytale II - Cure a Queen", "in_progress");
@@ -382,6 +447,8 @@ public class WireContractTest
 			piece.obtained = 1;
 			piece.killsAtLast = 20 * (i + 1);
 			piece.trackedSinceKill = 0;
+			/* As though a later piece's watching had begun after chest 20: the first piece had its one by then. */
+			piece.obtainedAtWindow = i == 0 ? 1 : null;
 			barrows.drops.add(piece);
 		}
 		barrows.dropsComplete = true;

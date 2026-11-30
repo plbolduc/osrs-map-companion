@@ -29,7 +29,10 @@ import com.google.gson.Gson;
 import java.awt.Component;
 import java.awt.Container;
 import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import javax.swing.JButton;
@@ -53,7 +56,7 @@ public class SharingControlsTest
 		{
 			HarnessStore store = new HarnessStore();
 			HarnessConfig config = new HarnessConfig(store, MapCompanionConfig.DEFAULT_MAP_URL);
-			SharingControls controls = new SharingControls(config, store);
+			SharingControls controls = new SharingControls(config, store, () -> true);
 			Set<String> actual = new HashSet<>();
 			collect(controls, actual);
 			Set<String> expected = new HashSet<>();
@@ -131,6 +134,22 @@ public class SharingControlsTest
 		});
 	}
 
+	/** Each of this client's settings, named one by one so that a row that leaves one out is seen. */
+	private static final List<SharingFields.Field> CLIENT = Arrays.asList(SharingFields.DESTINATIONS,
+		SharingFields.GROUP_ON_WORLD_MAP, SharingFields.BOATS_ON_WORLD_MAP, SharingFields.HINT_ARROW, SharingFields.STEP_ON_SCREEN,
+		SharingFields.STEP_TELEPORT, SharingFields.SHORTEST_PATH, SharingFields.ROUTE_HERE, SharingFields.NOTIFY_MEETUPS,
+		SharingFields.DROP_LUCK_CHAT, SharingFields.BANK_MARKS);
+
+	/** The sidebar's rows hold every one of this client's settings, each under one box. */
+	@Test
+	public void eachClientSettingIsUnderOneRow()
+	{
+		List<SharingFields.Field> rowed = new ArrayList<>();
+		SharingFields.CLIENT_ROWS.forEach(rowed::addAll);
+		assertEquals(new HashSet<>(CLIENT), new HashSet<>(rowed));
+		assertEquals(CLIENT.size(), rowed.size());
+	}
+
 	/**
 	 * One name for each of this client's settings: RuneLite's list calls each what the sidebar does,
 	 * under the section the sidebar's fold is named after, and the fold says where the settings with
@@ -139,7 +158,7 @@ public class SharingControlsTest
 	@Test
 	public void eachClientSettingHasOneNameAndTheFoldSaysWhereTheKeysAre() throws Exception
 	{
-		for (SharingFields.Field field : SharingFields.CLIENT)
+		for (SharingFields.Field field : CLIENT)
 		{
 			ConfigItem item = null;
 			for (Method method : MapCompanionConfig.class.getDeclaredMethods())
@@ -156,7 +175,7 @@ public class SharingControlsTest
 		SwingUtilities.invokeAndWait(() ->
 		{
 			HarnessStore store = new HarnessStore();
-			SharingControls controls = new SharingControls(new HarnessConfig(store, MapCompanionConfig.DEFAULT_MAP_URL), store);
+			SharingControls controls = new SharingControls(new HarnessConfig(store, MapCompanionConfig.DEFAULT_MAP_URL), store, () -> true);
 			assertFalse("folded with the settings it is about", named(controls, "sharing.keysElsewhere").getParent().isVisible());
 			buttonWithText(controls, "▸ " + SharingControls.CLIENT_TITLE).doClick();
 			assertTrue(named(controls, "sharing.keysElsewhere").getParent().isVisible());
@@ -181,7 +200,7 @@ public class SharingControlsTest
 			HarnessConfig config = new HarnessConfig(store, MapCompanionConfig.DEFAULT_MAP_URL);
 			followStoredSettings(store, config);
 			Pairing pairing = new Pairing(store, new Gson());
-			SharingControls controls = new SharingControls(config, store);
+			SharingControls controls = new SharingControls(config, store, () -> true);
 			JCheckBox master = find(controls, "share.where");
 			javax.swing.JLabel under = (javax.swing.JLabel) named(controls, "sharingPartly.where");
 			String covers = SharingFields.TOGGLES.get(0).note;
@@ -248,7 +267,7 @@ public class SharingControlsTest
 				HarnessStore store = new HarnessStore();
 				HarnessConfig config = new HarnessConfig(store, MapCompanionConfig.DEFAULT_MAP_URL);
 				followStoredSettings(store, config);
-				SharingControls controls = new SharingControls(config, store);
+				SharingControls controls = new SharingControls(config, store, () -> true);
 				find(controls, group[0]).doClick();
 				assertTrue(find(controls, group[0]).isSelected());
 				Set<String> selected = new HashSet<>(java.util.Arrays.asList(group).subList(1, group.length));
@@ -289,7 +308,7 @@ public class SharingControlsTest
 		{
 			HarnessStore store = new HarnessStore();
 			HarnessConfig config = new HarnessConfig(store, MapCompanionConfig.DEFAULT_MAP_URL);
-			SharingControls controls = new SharingControls(config, store);
+			SharingControls controls = new SharingControls(config, store, () -> true);
 			JPanel details = (JPanel) named(controls, "sharing.details");
 			assertFalse("folded until asked for", details.isVisible());
 			buttonWithText(controls, "▸ What each one sends").doClick();
@@ -332,7 +351,7 @@ public class SharingControlsTest
 		{
 			HarnessStore store = new HarnessStore();
 			HarnessConfig config = new HarnessConfig(store, MapCompanionConfig.DEFAULT_MAP_URL);
-			SharingControls controls = new SharingControls(config, store);
+			SharingControls controls = new SharingControls(config, store, () -> true);
 			config.set("sharePosition", true);
 			controls.refresh();
 			assertFalse(find(controls, "share.where").isSelected());
@@ -364,7 +383,7 @@ public class SharingControlsTest
 			HarnessStore store = new HarnessStore();
 			HarnessConfig config = new HarnessConfig(store, MapCompanionConfig.DEFAULT_MAP_URL);
 			config.set("sharePosition", true);
-			SharingControls controls = new SharingControls(config, store);
+			SharingControls controls = new SharingControls(config, store, () -> true);
 			controls.setSize(net.runelite.client.ui.PluginPanel.PANEL_WIDTH - 20, controls.getPreferredSize().height);
 			layout(controls);
 			int words = left(named(controls, "sharingPartly.where"), controls);
@@ -411,7 +430,7 @@ public class SharingControlsTest
 			HarnessStore store = new HarnessStore();
 			HarnessConfig config = new HarnessConfig(store, MapCompanionConfig.DEFAULT_MAP_URL);
 			followStoredSettings(store, config);
-			SharingControls controls = new SharingControls(config, store);
+			SharingControls controls = new SharingControls(config, store, () -> true);
 			assertNull(find(controls, MapCompanionConfig.KEY_SHARE_NAME));
 			JButton link = (JButton) named(controls, "sharing.nameLink");
 			/* With the chevron of every pressable line here, so it no longer reads as the status above it. */
@@ -446,7 +465,7 @@ public class SharingControlsTest
 			HarnessStore store = new HarnessStore();
 			HarnessConfig config = new HarnessConfig(store, MapCompanionConfig.DEFAULT_MAP_URL);
 			config.nickname("Me");
-			SharingControls controls = new SharingControls(config, store);
+			SharingControls controls = new SharingControls(config, store, () -> true);
 			JTextField box = (JTextField) named(controls, "nickname");
 			assertTrue(box.isVisible());
 			/* A saved "Me" is the map's word for none, so the box shows it as empty. */
@@ -533,8 +552,8 @@ public class SharingControlsTest
 			HarnessConfig config = new HarnessConfig(store, MapCompanionConfig.DEFAULT_MAP_URL);
 			followStoredSettings(store, config);
 			Pairing pairing = new Pairing(store, new Gson());
-			pairing.join(JoinCode.parse("ABC234-K7PQ2M3X"));
-			SharingControls controls = new SharingControls(config, store);
+			pairing.join(JoinCode.parse("ABC234-K7PQ2M3X"), pairing.serverUrl());
+			SharingControls controls = new SharingControls(config, store, () -> true);
 			int pressed = 0;
 			for (Method method : MapCompanionConfig.class.getDeclaredMethods())
 			{
@@ -595,7 +614,7 @@ public class SharingControlsTest
 			Pairing pairing = new Pairing(store, new Gson());
 			AtomicInteger disclosures = new AtomicInteger();
 			assertTrue(pairing.connect(JoinCode.parse("ABC234-K7PQ2M3X"), () -> { disclosures.incrementAndGet(); return true; }));
-			SharingControls controls = new SharingControls(config, store);
+			SharingControls controls = new SharingControls(config, store, () -> true);
 			JCheckBox position = find(controls, "share.where");
 			position.doClick();
 			assertTrue(config.sharePosition());
@@ -620,7 +639,7 @@ public class SharingControlsTest
 			HarnessConfig config = new HarnessConfig(store, MapCompanionConfig.DEFAULT_MAP_URL);
 			followStoredSettings(store, config);
 			Pairing pairing = new Pairing(store, new Gson());
-			SharingControls controls = new SharingControls(config, store);
+			SharingControls controls = new SharingControls(config, store, () -> true);
 			find(controls, "share.where").doClick();
 			assertFalse(pairing.connect(JoinCode.parse("ABC234-K7PQ2M3X"), () -> false));
 			controls.refresh();
@@ -672,7 +691,7 @@ public class SharingControlsTest
 					config.set(key, on);
 				}
 			};
-			SharingControls controls = new SharingControls(config, store);
+			SharingControls controls = new SharingControls(config, store, () -> true);
 			JCheckBox box = find(controls, "notifyMeetups");
 			assertFalse(box.isSelected());
 			box.doClick();

@@ -68,6 +68,8 @@ final class FarmRunState
 	private long changedAt;
 	private boolean following;
 	private String dismissedId;
+	/** Whether a map restart took a held run, true for a port-task run, until {@link #takeLost}. */
+	private Boolean lost;
 	private final DirectiveEpoch epoch = new DirectiveEpoch();
 	/** End may be pressed before an initial plan's id has reached either channel. */
 	private boolean endingUnknown;
@@ -98,12 +100,6 @@ final class FarmRunState
 		final boolean changed;
 
 		View(FarmRun run, Set<Integer> done, Set<Integer> visited, Set<Integer> here,
-			 boolean following, long generation, long revision, @Nullable List<String> carried)
-		{
-			this(run, done, visited, here, following, generation, revision, carried, false);
-		}
-
-		View(FarmRun run, Set<Integer> done, Set<Integer> visited, Set<Integer> here,
 			 boolean following, long generation, long revision, @Nullable List<String> carried, boolean changed)
 		{
 			this.changed = changed;
@@ -115,6 +111,12 @@ final class FarmRunState
 			this.generation = generation;
 			this.revision = revision;
 			this.carried = carried == null ? null : Collections.unmodifiableList(new ArrayList<>(carried));
+		}
+
+		/** A sea charting run: its stops are ticked by the game's charts alone, or passed over by Skip. */
+		boolean charting()
+		{
+			return FarmRunWire.SEA_CHARTS.equals(run.kind);
 		}
 
 		@Nullable
@@ -256,6 +258,10 @@ final class FarmRunState
 		}
 		if (seen == DirectiveEpoch.Seen.NEW)
 		{
+			if (run != null)
+			{
+				lost = FarmRunWire.PORT_TASKS.equals(run.kind);
+			}
 			forgetRun();
 			revision = 0;
 			dismissedId = null;
@@ -304,6 +310,7 @@ final class FarmRunState
 		if (!same)
 		{
 			forgetRun();
+			lost = null;
 			acceptedAt = now; // The local clock prices local receipts; never compare it with the server's.
 			following = true;
 		}
@@ -402,6 +409,19 @@ final class FarmRunState
 					}
 				}
 			}
+		}
+	}
+
+	/**
+	 * Skip on a charting stop, by its number: done here, which no reading of a charting run ever says,
+	 * so the Reroute pressed with it tells the map the stop was passed over, never that it was charted,
+	 * and the map puts it last. Any other kind of run ticks its own stops, and takes none.
+	 */
+	synchronized void skip(int n)
+	{
+		if (run != null && FarmRunWire.SEA_CHARTS.equals(run.kind))
+		{
+			done.add(n);
 		}
 	}
 
@@ -544,6 +564,14 @@ final class FarmRunState
 		epoch.clear();
 		endingUnknown = false;
 		member = null;
+		lost = null;
+	}
+
+	synchronized Boolean takeLost()
+	{
+		Boolean was = lost;
+		lost = null;
+		return was;
 	}
 
 	private void forgetRun()

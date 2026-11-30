@@ -90,7 +90,8 @@ as **This leg**; a finished stop folds to one line. A bar under the run's name s
 of it is done, a stop still ahead says how far it is at the right of its row, and the line
 under the bar adds the tiles left when every stop ahead has a length.
 Each step has a picture: a teleport's item or spell, a boot for a walk, and a boat
-for boarding, sailing and docking. On a Sea charting run each task shows the
+for boarding, sailing and docking. A Sea charting run heads the card **Charting run**
+while it is held, and each task shows the
 tool it takes, with the length of its sail or walk at the right, and a bar and the tiles left
 under the run's name. **Before you leave** is a bank checklist:
 closed, it counts the teleports it can tell you are not carrying, and in the bank it outlines them.
@@ -102,8 +103,9 @@ sighting, labelled as such. Personal stops say **Visited** when you reach them.
 **Reroute** reorders what remains from where you stand; **End run** clears the run.
 **Pause** keeps the itinerary, and **Follow** resumes it. A route you choose yourself
 pauses the run. With Shortest Path installed, its walking legs can be drawn as you reach them.
-Runs live in the map server's memory. If that server restarts, the old run ends and **Start run**
-can make a new one in the same client session.
+Runs live in the map server's memory. If that server restarts, the old run ends, the card that
+held it says *The map restarted; start or send the run again.*, and **Start run** can make a new
+one in the same client session.
 
 ## Port tasks in RuneLite
 
@@ -174,9 +176,15 @@ comparison and the chance over your next kills. Each drop shows its rate as the 
 **Any unique** adds up the ones the wiki lists as the monster's uniques, the pet and the tertiaries
 (a jar, a curved bone) apart: Nex's six uniques are 1 in 43, plus 10% as her MVP. The
 card opens on it, since a dry spell at a boss is felt across its whole table. A monster whose page
-lists no uniques, such as the Kraken, has no Any unique, and its card opens on a drop. **All monsters** opens your recorded history.
+lists no uniques, such as the Kraken, has no Any unique, and its card opens on a drop. A drake's,
+a wyrm's or a hydra's uniques are all better on a Slayer task, so their Any unique has both rates,
+1 in 1,019 off task and 1 in 204 on for a drake. **All monsters** opens your recorded history.
 There, a **Dry now** chip is about the drop outlined in its colour, and a monster with several drops
-needs a longer wait to earn one. Pin a drop and its monster is judged on that drop alone.
+needs a longer wait to earn one. Any unique is judged on its own wait as well, so a monster the card
+calls dry right now carries the chip too, its commonest unique outlined for it. Pin a drop and its
+monster is judged on that drop alone. A table longer than ten rows, such as Barrows' 24 pieces,
+shows its first eight and the selected and pinned drops, then **Show all**, so the verdict sits
+just under the drop it is about; the card of another monster opens folded again.
 Press the monster's name, or the arrow beside it, to fold the card down to its verdict and the drop
 it is about, as the task cards fold; it stays as you left it, and a monster opened from **All
 monsters** opens in full.

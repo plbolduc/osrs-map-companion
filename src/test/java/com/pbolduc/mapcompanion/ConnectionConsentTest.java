@@ -144,7 +144,7 @@ public class ConnectionConsentTest
 		HarnessStore store = new HarnessStore();
 		Pairing pairing = new Pairing(store, new Gson());
 		pairing.connect(JoinCode.parse("ABC234-K7PQ2M3X"), () -> true);
-		pairing.rememberSecret("ABC234", MEMBER, SECRET);
+		pairing.rememberSecret(pairing.serverUrl(), "ABC234", MEMBER, SECRET);
 		pairing.rememberName("ABC234", "Sunday raids");
 		store.set(MapCompanionConfig.KEY_RELAY_URL, "http://localhost:3000");
 		assertNull(pairing.secret(MEMBER));
@@ -152,7 +152,7 @@ public class ConnectionConsentTest
 		assertNull(pairing.suffix(pairing.serverUrl(), "ABC234"));
 		String other = SECRET.substring(1) + SECRET.charAt(0);
 		pairing.connect(JoinCode.parse("ABC234-ABCDEFGH"), () -> true);
-		pairing.rememberSecret("ABC234", MEMBER, other);
+		pairing.rememberSecret(pairing.serverUrl(), "ABC234", MEMBER, other);
 		pairing.rememberName("ABC234", "Local test");
 		assertEquals(other, pairing.secret(MEMBER));
 		assertEquals(SECRET, pairing.secret(MapCompanionConfig.DEFAULT_MAP_URL, "ABC234", MEMBER));
@@ -167,7 +167,7 @@ public class ConnectionConsentTest
 	{
 		HarnessStore store = new HarnessStore();
 		Pairing pairing = new Pairing(store, new Gson());
-		pairing.join(JoinCode.parse("ABC234"));
+		pairing.join(JoinCode.parse("ABC234"), pairing.serverUrl());
 		MapCompanionPlugin plugin = TestLoop.in(new MapCompanionPlugin());
 		plugin.loop.pairing = pairing;
 		plugin.loop.noteIssuedSecret(MapCompanionConfig.DEFAULT_MAP_URL, "ABC234", MEMBER, SECRET);
@@ -202,7 +202,7 @@ public class ConnectionConsentTest
 	{
 		HarnessStore store = new HarnessStore();
 		Pairing pairing = new Pairing(store, new Gson());
-		pairing.join(JoinCode.parse("ABC234"));
+		pairing.join(JoinCode.parse("ABC234"), pairing.serverUrl());
 		store.set("memberSecrets", "{\"ABC234\":\"" + SECRET + "\"}");
 		assertNull(pairing.secret(MEMBER));
 		assertFalse(pairing.hasServerConsent());

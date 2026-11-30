@@ -23,7 +23,9 @@ carrying this RuneLite's random installation key and nothing else. The map makes
 *Our group* whose maker is this installation, and answers with a connection code, which the plugin
 keeps exactly as a pasted one. **Join** with a pasted invite makes the same request with the group
 code and the invite's token, and so does **Connect** while the field holds an invite: it joins what
-was pasted rather than making a group beside it. Neither request carries character data, a member
+was pasted rather than making a group beside it. Under a group the map says was closed, removed this
+member or is gone, the button reads **Start a new group**: a press forgets that group's code, name and
+secret, keeps every other group, and makes the same request as Connect with no group. Neither request carries character data, a member
 id or a secret, and neither is retried: a refusal to make a group is printed on the status card until
 the next press, and a refusal to join under the field.
 
@@ -39,19 +41,32 @@ member id of the friend the roster row names. It never names a browser. The map 
 refuses somebody who runs the group with a sentence the sidebar prints. Nothing is retried, and the
 friend leaves the roster when the stream next says who is in the group.
 
+**Leave group.** After its confirmation, Leave group makes one `POST /api/companion/leave` for each
+member secret it forgets, as the credentials below describe, so the groups that issued them stop
+listing a member who no longer exists anywhere.
+
 **Open the map.** While connected, **Open the map** makes one `POST /api/companion/link` with
 the group code, member id and member secret, and opens the link the map answers with: the map's own
 page, with a one-time token in the URL fragment, which the browser does not send to the map. The
 token is good for ten minutes and once. The map adds that browser to the group as this member, and
 as the group's owner when this RuneLite made the group. A link on another site or in another shape
-is not opened, and with no answer the plain map opens instead, which needs no request. On the login
+is not opened, and with no answer the plain map opens instead, which needs no request; before
+the first login after Connect there is no secret to ask with, and the sidebar says to log in once. On the login
 screen, where no character names a member, it, **Rename group…** and **Remove from group…** use a character of this RuneLite
 that the group has already issued a secret to.
 
 While logged in, connecting sends a random member id, your alias, a sender timestamp and pairing
 credentials even with character sharing off. Snapshots are spaced at least two seconds apart;
-an unchanged character normally sends a heartbeat every six seconds, or twenty with the receive
-stream connected. Automatic character sharing stops while logged out.
+an unchanged character sends a heartbeat every twenty seconds. It is every six only while the
+reply is the one way something can reach the game: **Show map destinations** on, or a Slayer task
+shared, with no receive stream connected. Automatic character sharing stops while logged out.
+
+For fifteen seconds after a login or a world hop every varbit reads zero, and a reader that cannot
+know yet sends nothing. A hop is the same character on another world, and what **Your account**
+says of it cannot change while it loads, so until the readers settle a snapshot after a hop carries
+the account type, quests, diaries, unlocks and house, STASH, sea charts and boats as they were last
+read before it, each still only under its own setting. A login, a change of character and turning
+the plugin off forget them; the task slots and the Slayer task wait after a hop as after a login.
 
 **Where you died** is the tile and age of the character's most recent death, held in memory for
 an hour. It is kept through a logout and a hop, since a relog is when the way back is wanted, and
@@ -71,8 +86,8 @@ crate counts are read from the client's tables for the sidebar and are not sent;
 same table. Cargo itself, and anything else in the hold, is never read. With the slots goes `hold`,
 how many crates the cargo hold of the boat you last stood on carries, from the hold and hull objects
 that boat spawns and RuneLite's account type for an Ultimate Ironman's limit. It is absent until you
-stand on a boat with a hold, and forgotten at logout, a hop or a character change, so the map plans
-as if only one task's crates fit until it has been seen.
+stand on a boat with a hold, so the map plans as if only one task's crates fit until it has been
+seen, and forgotten at logout or a character change; a hop keeps it, since the boat is the same.
 
 **Slayer task** also carries `mortimerOffer` while Mortimer's choice is open and the player holds
 no task: each offered task's id in the client's `SlayerTask` table, its name from that table, its
@@ -86,7 +101,7 @@ lowest first, the same ids the map's charting tasks carry. The game keeps one bi
 varps, `SAILING_CHARTING_COMPLETION_0` to `_11`, and task *n* is bit *n* mod 32 of varp *n* / 32: each
 of the 358 `SAILING_CHARTING_..._COMPLETE` varbits in the game cache is that bit, and its task has that
 id in the cache's `SailingChartingCore` table. An empty list is a character who has charted none.
-Nothing is sent for fifteen seconds after a login or hop.
+Nothing is sent for fifteen seconds after a login; after a hop, the charts last read before it are.
 
 **Dailies collected** sends, for eight of the dailies the map plans a run through, whether each has
 been collected today, keyed by the map's own daily id: Zaff's battlestaves, Wizard Cromperty's
@@ -108,9 +123,9 @@ is unchanged: it drops older observations first and flags omitted details.
 **Boats and moorings** sends, for each boat slot that shows a boat, its slot number, the game's
 dock id for where it is moored and that dock's name, and its teleport focus as none, teleport or
 greater. Lost, capsized and bottled boats are sent without a dock. Nothing is sent for 15 seconds
-after a login or hop, while the player stands on a deck, when a slot cannot be read, or when no slot
-shows a boat; the map treats that absence as unknown, not as owning no boat. Boat names, health,
-type and cargo are never sent. The same values are read locally, whatever the setting, to follow a
+after a login, while the player stands on a deck, when a slot cannot be read, or when no slot
+shows a boat; the map treats that absence as unknown, not as owning no boat. For 15 seconds after
+a hop the boats last read before it are sent. Boat names, health, type and cargo are never sent. The same values are read locally, whatever the setting, to follow a
 voyage's steps; that sends nothing.
 
 **The step after a first Connect.** Every sharing setting, **Destinations and meetups** and
@@ -128,7 +143,9 @@ for a player who already shares their position; it writes no other sharing setti
 is not in it.
 
 Enabling either drawing choice opens a receive stream; group positions are requested only with
-the latter. **Copy invite**
+the latter. A stream that drops or is refused is opened again after ten seconds, doubling to five
+minutes while it keeps failing, to one minute while the map answers that it is down, and never
+before a wait the map names. **Copy invite**
 makes one request for an expiring invite. While **Stars** is open, logged in and connected,
 the star list is fetched about once a minute without character or group credentials. Its filters,
 favourite sites, Mining level and skill total filter stars locally and are kept in this RuneLite's
@@ -136,7 +153,10 @@ settings for the character; none of them is sent. The world you are on is read t
 that needs no hop, and is neither kept nor sent.
 
 A place that arrives from the map is said once in the chat box, by this client alone: a game
-message nobody else sees, which sends nothing.
+message nobody else sees, which sends nothing. The map keeps destinations only in memory, so after
+it restarts, a new `relayEpoch` with none, a place it had sent stays in this client as a pin of its
+own, as a pressed star is held: the sender can no longer clear it and it does not expire, and
+**Dismiss** takes it, as does any place sent after. A late answer from the retired process is ignored.
 A destination can carry the map's way there, step by step; reading it sends nothing, and the
 sidebar moves its steps on from your position in the game without telling the map. A voyage's
 steps also carry its moorings, a simplified line of the sail and the docking mooring's gates; its
@@ -146,7 +166,9 @@ under those steps makes one `POST /api/companion/route` per press, with the grou
 and member secret. It carries the destination's tile and the tile you stand on, whether or not
 position sharing is on, because a route from where you stand is what the press asks for. One is in
 flight at a time, and none before the wait the map last asked for: its `Retry-After`, and at least
-five seconds between presses that reached it. The map plans with both tiles and keeps neither.
+five seconds between presses that reached it. A Reroute key or the step box's Reroute pressed
+inside that wait sends nothing; with the sidebar not showing it says the wait in the chat box,
+by this client alone. The map plans with both tiles and keeps neither.
 On the way a clue's Route made, Reroute sends the clue as that Route did, in place of the
 destination's tile, until the way's STASH unit is behind: the tile is the emote spot or the dig,
 and a way to it alone would leave out the unit and the clue's notes.
@@ -281,8 +303,8 @@ it was: none of this asks for it, or asks for it sooner.
 with their name, colour, presence, world, *near*, *Near you* and newest news, arrives on every snapshot
 reply and stream frame and is shown whatever the destination setting; `events`, the week's meetups
 with their answers, is shown only with **Destinations and meetups**, and the soonest of them is
-the meetup pinned on the world map. The single `event` the map still sends beside them for older
-plugins is not read. A map that sends neither leaves the sidebar as it was. Neither carries a tile.
+the meetup pinned on the world map. A map that sends neither leaves the sidebar as it was. A
+roster row carries no tile; a meetup carries its own, which its pin and its **Route** use.
 **World map** beside a friend, or **Route** to a friend whose position this client has not been
 sent, opens the receive stream with `members=1`, the same question *Group on the world map*
 asks, and draws only that friend; it sends nothing of yours. A Route to a friend goes once to the
@@ -332,9 +354,15 @@ secret the group issued it, and switching profile mints nothing.
 `X-Companion-Member-Secret` is a random credential for one server, group and character, used on
 snapshots, invites, the receive stream and **Open the map**. It is never displayed
 or logged. **Leave group** deletes every one of these member secrets and replaces the installation
-identity; your local kill log remains. A remembered group that issued one keeps its members and
-admits the new identity only by invite, so it leaves **Switch ▾** with the group left; a group that
-never issued one still admits by its code, and stays.
+identity; your local kill log remains. It tells each group first: for every secret a map you
+approved issued, one `POST /api/companion/leave` to that map with that secret's group code, member
+id and secret and an empty JSON body, and nothing about the character. The map drops this
+installation's characters from that group, with the meetup answers they gave from the game, and
+keeps the group's feed entries. The requests go after the local leave and are never waited for or
+retried, so a map that is slow, down or older than that door changes nothing here; it only keeps
+listing the member who left. A remembered group that issued one admits the new identity only by
+invite, so it leaves **Switch ▾** with the group left; a group that never issued one still admits
+by its code, and stays.
 
 Local game messages provide bounded reward and assignment facts only. **Settings → Show what's
 sent** previews the current snapshot; credentials are named without displaying standing secrets.
@@ -357,7 +385,17 @@ last two weeks.*
 Leaving stops new sharing; retained announcements expire under the server's
 [privacy policy](https://osrs-map.com/privacy).
 
+With **Loot and milestones** shared, each monster's rated drops go as counts and the kills they were
+watched from. A unique watched for longer than its monster's newest unique also carries how many it
+had when that newest one began to be watched (`obtainedAtWindow`), so the map can count *Any unique*
+over the kills every unique was watched for after the bundled table gains a row. Each monster also
+carries a fingerprint of the rated drops this plugin watches (`ratedKey`), so a map with another
+table reads a row it has and this one lacks as unknown. A pet row goes only with *Include pet
+rewards* under *Notable drops and levels*; without it the pet is left out of the rows and of the
+fingerprint alike, so the map reads that pet as not shared and every other row as it would.
+
 Drop luck pauses on F2P and special worlds. Pet and collection announcements have separate
 switches; collection notices also require the game's chat or popup notification. See
 [reward coverage](rewards-and-dryness.md). Task observations such as rumours and Mahogany Homes
-expire after two hours or a session change.
+expire after two hours, at a logout or a change of character; a world hop keeps them, since both
+were read from chat and are the same character's on the other world.

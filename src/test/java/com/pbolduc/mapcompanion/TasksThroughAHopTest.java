@@ -56,9 +56,10 @@ import org.junit.Test;
  * The Slayer and Port tasks cards through a world hop, with the game's boundaries raised through
  * the plugin's own handlers and the real readers, snapshot builder and cards.
  *
- * <p>For a moment after a hop every varbit reads zero, so an unsettled reader sends nothing; that
- * rule is the wire's, and holds here. What a hop must not do is empty the cards: the character
- * and its tasks are the same on the other world. A logout or another character still clears them.
+ * <p>For a moment after a hop every varbit reads zero, so an unsettled reader sends nothing of the
+ * tasks; that rule is the wire's, and holds here. What a hop must not do is empty the cards, or
+ * leave the account out: the character, its tasks and its quests are the same on the other world.
+ * A logout or another character still clears them.
  * What only a client can say, how long the game takes to settle, is in {@code docs/live-checks.md}.
  */
 public class TasksThroughAHopTest
@@ -121,7 +122,7 @@ public class TasksThroughAHopTest
 				bind(MapCompanionConfig.class).toInstance(config);
 				bind(ConfigStore.class).toInstance(store);
 				bind(MemberIdentity.class).toInstance(identity);
-				bind(LootLog.class).toInstance(new LootLog(game.client(), store, gson));
+				bind(LootLog.class).toInstance(new LootLog(game.client(), store, gson, LootLog.NotableItems.NONE));
 				bind(FarmingObserver.class).toInstance(new FarmingObserver(game.client(), store, gson));
 				bind(BirdhouseReader.class).toInstance(new BirdhouseReader(key -> null));
 				bind(QuestReader.class).toInstance(quests);
@@ -165,9 +166,10 @@ public class TasksThroughAHopTest
 		set("mortimerOfferReader", new MortimerOfferReader(game.client()));
 		set("assignmentReader", new AssignmentReader(game.client(), store));
 		set("deathWatcher", construct(DeathWatcher.class));
-		set("lootLog", new LootLog(game.client(), store, gson));
+		set("lootLog", new LootLog(game.client(), store, gson, LootLog.NotableItems.NONE));
 		set("directiveStream", new DirectiveStream(new OkHttpClient(), gson, (action, delay) -> null));
 		set("groupState", new GroupState(plugin.loop.destinationState));
+		set("snapshotBuilder", builder);
 
 		DestinationState destinations = new DestinationState(gson);
 		DestinationRoute route = new DestinationRoute();
@@ -220,6 +222,38 @@ public class TasksThroughAHopTest
 		assertTrue(words(slayerCard).contains(TASK));
 		assertTrue(words(portCard).contains(BOUNTY));
 		assertTrue(button(portCard, "Start run").isEnabled());
+	}
+
+	/**
+	 * The account is the same on the other world, so its facts go through the hop's wait as they
+	 * last settled, where they used to be left out and the map read an account it knew nothing
+	 * about, so every quest-gated way was merely uncertain. The tasks still wait. Each still goes
+	 * behind its own switch, and a logout forgets them, since a relog can be hours later.
+	 */
+	@Test
+	public void aHopSendsTheAccountAsItLastSettledAndALogoutDoesNot() throws Exception
+	{
+		config.set("shareQuests", true);
+		config.set("shareAccountType", true);
+		game.setQuest(net.runelite.api.Quest.LUNAR_DIPLOMACY, net.runelite.api.QuestState.FINISHED);
+		settledWithPlaces();
+		CompanionSnapshot settled = tick();
+		assertEquals("finished", settled.questStates.get("Lunar Diplomacy"));
+
+		hop();
+		CompanionSnapshot unsettled = tick();
+		assertEquals("the hop's wait sends the quests as they settled", settled.questStates, unsettled.questStates);
+		assertEquals(settled.accountType, unsettled.accountType);
+		assertNull("the task still waits", unsettled.slayer);
+		config.set("shareQuests", false);
+		assertNull("each behind its own switch", tick().questStates);
+		config.set("shareQuests", true);
+
+		plugin.onGameStateChanged(event(GameState.LOGIN_SCREEN));
+		game.login("Example", 444, 3222, 3218, 0);
+		CompanionSnapshot relogged = tick();
+		assertNull("a logout forgets them", relogged.questStates);
+		assertNull(relogged.accountType);
 	}
 
 	/** A logout ends the session: whatever a hop kept goes, and the next login waits for its own reading. */

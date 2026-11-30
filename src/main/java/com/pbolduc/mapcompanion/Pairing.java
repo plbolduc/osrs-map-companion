@@ -462,11 +462,6 @@ public class Pairing
 	 * ticks of a new group would otherwise write a setting — and raise a {@code ConfigChanged} —
 	 * several times over for a value that never changed.
 	 */
-	public void rememberSecret(String code, @Nullable String memberId, @Nullable String secret)
-	{
-		rememberSecret(serverUrl(), code, memberId, secret);
-	}
-
 	public synchronized void rememberSecret(String server, String code, @Nullable String memberId, @Nullable String secret)
 	{
 		String normalized = normalizeServer(server);
@@ -651,12 +646,7 @@ public class Pairing
 	 * The explicit clear in the middle drops the previous group's suffix even when nothing is
 	 * listening, which is every unit test and a plugin that is not running.
 	 */
-	public void join(JoinCode joined)
-	{
-		join(joined, serverUrl());
-	}
-
-	private synchronized void join(JoinCode joined, String server)
+	synchronized void join(JoinCode joined, String server)
 	{
 		store.set(MapCompanionConfig.KEY_PAIRING_CODE, joined.code);
 		clearSuffix();
@@ -719,22 +709,46 @@ public class Pairing
 	 * members issues one, and such a group admits the new id the panel makes only by invite: a pick
 	 * from the menu would land on "This group needs an invite", for the same reason the group left
 	 * would. A group that never issued one still admits by its code, so it stays.
+	 *
+	 * <p>Returns every secret it forgot that a map the player approved issued, so the caller can tell
+	 * each of those groups once that this member left ({@link ConnectClient#leave}). Read before
+	 * anything is forgotten, and handed out rather than sent from here, because this is the local
+	 * leave and it happens whether or not any map answers.
 	 */
-	public synchronized void leave()
+	public synchronized List<Signed> leave()
 	{
-		String leaving = code();
-		List<String> keptMembers = codesHoldingSecrets();
-		store.set(MapCompanionConfig.KEY_PAIRING_CODE, "");
-		clearSuffix();
-		forgetSecrets();
-		forget(leaving);
-		for (String code : keptMembers)
+		List<Signed> held = new ArrayList<>();
+		for (Map.Entry<String, String> secret : secrets().entrySet())
 		{
-			if (!code.equalsIgnoreCase(leaving))
+			/* Filed as server|code#member, see secretKey; a key of any other shape is nobody's to tell. */
+			String[] key = secret.getKey().split("[|#]");
+			if (key.length == 3 && approvedMap(key[0]) && JoinCode.isWellFormedSecret(secret.getValue()))
 			{
-				forget(code);
+				held.add(new Signed(key[0], key[1], key[2], secret.getValue()));
 			}
 		}
+		List<String> keptMembers = codesHoldingSecrets();
+		drop();
+		forgetSecrets();
+		for (String code : keptMembers)
+		{
+			forget(code);
+		}
+		return held;
+	}
+
+	/**
+	 * Start over from the group in use, which closed, let this member go or is gone from the map:
+	 * its code, suffix, name and secret go, and nothing else. Unlike {@link #leave} the member id
+	 * stays, so every other remembered group keeps its secret and its way back.
+	 */
+	public synchronized void drop()
+	{
+		String code = code();
+		store.set(MapCompanionConfig.KEY_PAIRING_CODE, "");
+		clearSuffix();
+		forget(code);
+		store.set(KEY_MEMBER_SECRETS, gson.toJson(bounded(secrets()), SECRETS_TYPE));
 	}
 
 	/**

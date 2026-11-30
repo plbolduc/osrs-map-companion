@@ -80,6 +80,26 @@ public class SnapshotBuilder
 	private final SnapshotTrimmer trimmer;
 	private final DeathWatcher deathWatcher;
 
+	/**
+	 * The last snapshot built in a settled session, kept through a hop and forgotten at every other
+	 * ending. A hop is the same character seconds later, and its account type, quests, diaries,
+	 * unlocks, STASH, charts and boats cannot change while it loads, so until the readers settle
+	 * again they are sent as they were rather than left out: the map replaces a snapshot whole, and
+	 * one without them reads as an account it was told nothing about. Not the task slots or the
+	 * Slayer count, which the game moves, and not past any other ending, after which they may be
+	 * hours old or another character's. Each still goes only behind its own switch. Client thread.
+	 */
+	private CompanionSnapshot kept;
+
+	/** A session ended: a hop keeps what was last settled, every other ending forgets it. */
+	void ended(SessionEnd end)
+	{
+		if (end != SessionEnd.HOP)
+		{
+			kept = null;
+		}
+	}
+
 	@Nullable
 	public CompanionSnapshot build(long nowMs)
 	{
@@ -93,6 +113,9 @@ public class SnapshotBuilder
 			return null;
 		}
 
+		boolean settled = questReader.settled(nowMs);
+		CompanionSnapshot k = settled ? null : kept;
+		boolean held = k != null;
 		CompanionSnapshot snapshot = new CompanionSnapshot();
 		snapshot.member = new Member(identity.id(), nickname());
 		snapshot.sentAtMs = nowMs;
@@ -123,7 +146,7 @@ public class SnapshotBuilder
 		if (settings.on("shareAccountType"))
 		{
 			/* Varbits read zero for a moment after a login, and zero is "normal": wait it out. */
-			snapshot.accountType = questReader.settled(nowMs) ? accountType() : null;
+			snapshot.accountType = held ? k.accountType : settled ? accountType() : null;
 		}
 
 		if (settings.on("shareActivity"))
@@ -153,18 +176,16 @@ public class SnapshotBuilder
 		 */
 		if (settings.on("shareQuestLog"))
 		{
-			snapshot.questLog = questReader.readLog(nowMs);
+			snapshot.questLog = held ? k.questLog : questReader.readLog(nowMs);
 		}
-		if (settings.on("shareQuests") && questReader.settled(nowMs))
+		if (settings.on("shareQuests"))
 		{
-			snapshot.questsCompleted = questReader.readFinished(nowMs);
 			/*
-			 * Sent alongside the list rather than instead of it. An older map reads the list and
-			 * ignores the map of states; a current one prefers the states, because only they can
-			 * say that a quest was asked about and is not done — which reads differently from a
-			 * quest nobody asked about, all the way through to whether a route is offered.
+			 * States rather than a list of the finished ones, because only states can say that a
+			 * quest was asked about and is not done — which reads differently from a quest nobody
+			 * asked about, all the way through to whether a route is offered.
 			 */
-			snapshot.questStates = questReader.readStates(nowMs);
+			snapshot.questStates = held ? k.questStates : settled ? questReader.readStates(nowMs) : null;
 		}
 
 		/*
@@ -174,23 +195,23 @@ public class SnapshotBuilder
 		 */
 		if (settings.on("shareDiaries"))
 		{
-			snapshot.diaries = diaryReader.readCompleted(nowMs);
-			snapshot.diaryRewards = diaryReader.readRewards(nowMs);
+			snapshot.diaries = held ? k.diaries : diaryReader.readCompleted(nowMs);
+			snapshot.diaryRewards = held ? k.diaryRewards : diaryReader.readRewards(nowMs);
 		}
 
 		if (settings.on("sharePermanentTravel"))
 		{
-			snapshot.travelUnlocks = travelUnlockReader.read(nowMs);
-			snapshot.house = travelUnlockReader.house(nowMs);
+			snapshot.travelUnlocks = held ? k.travelUnlocks : travelUnlockReader.read(nowMs);
+			snapshot.house = held ? k.house : travelUnlockReader.house(nowMs);
 		}
 
 		if (settings.on("shareStash"))
 		{
-			snapshot.stashUnits = stashReader.read(nowMs);
+			snapshot.stashUnits = held ? k.stashUnits : stashReader.read(nowMs);
 		}
 		if (settings.on("shareSeaCharts"))
 		{
-			snapshot.seaCharts = seaChartReader.read(nowMs);
+			snapshot.seaCharts = held ? k.seaCharts : seaChartReader.read(nowMs);
 		}
 
 		/*
@@ -199,7 +220,7 @@ public class SnapshotBuilder
 		 */
 		if (settings.on("shareBoats"))
 		{
-			snapshot.boats = boatReader.read(nowMs);
+			snapshot.boats = held ? k.boats : boatReader.read(nowMs);
 		}
 
 		if (settings.on("shareCapabilities"))
@@ -209,7 +230,6 @@ public class SnapshotBuilder
 
 		if (settings.on("shareSlayer"))
 		{
-			boolean settled = questReader.settled(nowMs);
 			snapshot.slayer = settled ? slayerReader.read() : null;
 			if (settled && (snapshot.slayer != null || slayerReader.none()))
 			{
@@ -317,7 +337,10 @@ public class SnapshotBuilder
 		 * snapshot is a dot that stops for good in somebody's second year of play.
 		 */
 		trimmer.fit(snapshot);
-
+		if (settled)
+		{
+			kept = snapshot;
+		}
 		return snapshot;
 	}
 
@@ -423,7 +446,7 @@ public class SnapshotBuilder
 				{
 					continue;
 				}
-				levels.put(displayName(skill), level);
+				levels.put(XpTracker.displayName(skill), level);
 				total += level;
 			}
 			catch (RuntimeException e)
@@ -440,9 +463,12 @@ public class SnapshotBuilder
 	}
 
 	/**
-	 * The world properties that change what the map should say. Anything else Jagex flags a world
+	 * The world properties that change what the map should say, by game-reads.txt's world rows: the
+	 * map's name for each and the {@link WorldType} that raises it. Anything else Jagex flags a world
 	 * with is not this feature's business and is not sent.
 	 */
+	private static final List<String[]> WORLD_FLAGS = GameReads.rows("world");
+
 	private List<String> worldFlags()
 	{
 		List<String> flags = new ArrayList<>();
@@ -453,46 +479,17 @@ public class SnapshotBuilder
 			{
 				return flags;
 			}
-			if (types.contains(WorldType.MEMBERS))
+			for (String[] flag : WORLD_FLAGS)
 			{
-				flags.add("members");
+				if (types.contains(WorldType.valueOf(flag[1])))
+				{
+					flags.add(flag[0]);
+				}
 			}
-			if (types.contains(WorldType.PVP))
-			{
-				flags.add("pvp");
-			}
-			if (types.contains(WorldType.HIGH_RISK))
-			{
-				flags.add("high_risk");
-			}
-			if (types.contains(WorldType.DEADMAN))
-			{
-				flags.add("deadman");
-			}
-			if (types.contains(WorldType.SEASONAL))
-			{
-				flags.add("league");
-			}
-			if (types.contains(WorldType.TOURNAMENT_WORLD))
-			{
-				flags.add("tournament");
-			}
-			if (types.contains(WorldType.BETA_WORLD))
-			{
-				flags.add("beta");
-			}
-			if (types.contains(WorldType.QUEST_SPEEDRUNNING))
-			{
-				flags.add("speedrun");
-			}
-			/**
-			 * Fresh Start worlds no longer exist. The map still accepts {@code fresh_start}
-			 * on the wire so an older plugin is readable; this client has nothing to send.
-			 */
 		}
 		catch (RuntimeException | LinkageError e)
 		{
-			/** A world type this client version does not name is simply not reported. */
+			/** A world type this client version does not name ends the list there; GameReadsTest fails the build on one first. */
 		}
 		return flags;
 	}
@@ -514,11 +511,5 @@ public class SnapshotBuilder
 		{
 			return null;
 		}
-	}
-
-	private static String displayName(Skill skill)
-	{
-		String name = skill.name().toLowerCase();
-		return Character.toUpperCase(name.charAt(0)) + name.substring(1);
 	}
 }

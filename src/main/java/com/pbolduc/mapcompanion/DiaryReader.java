@@ -116,18 +116,6 @@ public class DiaryReader extends SettlingReader
 		return Arrays.stream(csv.split(",")).mapToInt(Integer::parseInt).toArray();
 	}
 
-	/** A region's completion varbits, for the tests that set them; empty for a name not in the table. */
-	static int[] completionOf(String region)
-	{
-		return REGIONS.stream().filter(r -> r.name.equals(region)).map(r -> r.completion).findFirst().orElse(new int[0]);
-	}
-
-	/** A region's reward varbits, likewise. */
-	static int[] rewardsOf(String region)
-	{
-		return REGIONS.stream().filter(r -> r.name.equals(region)).map(r -> r.rewards).findFirst().orElse(new int[0]);
-	}
-
 	private final Client client;
 
 	@Inject

@@ -7,6 +7,7 @@
     "name": "Lumbridge",
     "world": 302,
     "note": "T7 · ~16m left",
+    "sentMsAgo": 1200000,
     "targetMemberId": "b3f1c2d4-0000-4000-8000-000000000000",
     "route": {
       "origin": "shared",
@@ -161,14 +162,6 @@
         }
       ]
     }
-  },
-  "event": {
-    "title": "Star hunt",
-    "x": 3222,
-    "y": 3218,
-    "plane": 0,
-    "world": 302,
-    "startsAtMs": 1800000000000
   },
   "members": [
     {

@@ -320,7 +320,7 @@ final class SettingsPage extends JPanel
 			return;
 		}
 		/* Clearing the code raises a ConfigChanged, which is what stops the stream and resets the relay. */
-		pairing.leave();
+		List<Pairing.Signed> held = pairing.leave();
 		identity.forget();
 		farmRunClient.clear();
 		farmRunState.clear();
@@ -328,6 +328,8 @@ final class SettingsPage extends JPanel
 		connectCard.confirm("Left the group.");
 		settingsOpen.accept(false);
 		refresh.run();
+		/* Each map last, once everything here has gone, and never waited for: a slow one delays nothing. */
+		connectCard.leaving(held);
 	}
 
 	/**

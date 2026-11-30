@@ -119,7 +119,7 @@ public class RelayResponse
 		public List<RosterRow> roster;
 		/**
 		 * Every meetup within the week, soonest first, each with its roll-up. Null from a map that
-		 * sends none, which leaves {@link #event} — still sent beside it — as the only meetup shown.
+		 * sends none, which shows no meetup.
 		 */
 		@JsonAdapter(SocialWire.LenientMeetups.class)
 		public List<Meetup> events;
@@ -292,6 +292,15 @@ public class RelayResponse
 		public Integer world;
 		/** One short line of why, in the sender's words: "T7 · ~16m left". */
 		public String note;
+		/**
+		 * How long before the map wrote this reply or frame the place was sent, or null from a map older
+		 * than the field. Relative because this client's clock cannot be trusted against the map's: the
+		 * card ages it from {@link #readAtMs}, on this client's own clock, which is never compared with
+		 * the map's. A friend who logs in twenty minutes after a send reads "sent 20m ago", not news.
+		 */
+		public Long sentMsAgo;
+		/** When this client read the reply or frame that carried it, on its own clock; never on the wire. */
+		transient long readAtMs;
 		/**
 		 * The member this was sent to alone, or null for a send to the whole group.
 		 *

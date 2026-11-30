@@ -564,7 +564,7 @@ final class NowCards extends JPanel
 			destinationPicture.setVisible(picture != null);
 			setWrapped(destinationName, destination.name,
 				picture != null ? CARD_TEXT_WIDTH - DESTINATION_PICTURE - DESTINATION_PICTURE_GAP : CARD_TEXT_WIDTH);
-			String detail = destinationDetail(destination);
+			String detail = destinationDetail(destination, System.currentTimeMillis());
 			destinationDetail.setVisible(!detail.isEmpty());
 			/* The world green while the player is on it, as a friend's and a meetup's is under Group. */
 			boolean here = destination.world != null && destination.world == world.getAsInt();
@@ -699,13 +699,16 @@ final class NowCards extends JPanel
 	}
 
 	/**
-	 * A destination's second line: which world, and why — its name is the line above.
+	 * A destination's second line: which world, and why — its name is the line above — and, for a
+	 * place the map sent, how long ago it was sent as of {@code now}.
 	 *
 	 * <p>The world is the half that matters for a star and the half a place name cannot carry —
 	 * "Rimmington mine" is on every world, and the one somebody scouted is not. Printed, never
-	 * acted on: hopping is left to the game's own world switcher.
+	 * acted on: hopping is left to the game's own world switcher. The age is what says that a star's
+	 * "16m left" was written twenty minutes ago; a pin of the player's own, or a map that sends no
+	 * age, says none rather than guessing one.
 	 */
-	private static String destinationDetail(RelayResponse.Destination destination)
+	static String destinationDetail(RelayResponse.Destination destination, long now)
 	{
 		StringBuilder sb = new StringBuilder();
 		if (destination.world != null)
@@ -719,6 +722,10 @@ final class NowCards extends JPanel
 				sb.append(" · ");
 			}
 			sb.append(destination.note);
+		}
+		if (destination.sentMsAgo != null)
+		{
+			sb.append(sb.length() > 0 ? " · sent " : "Sent ").append(GroupPanel.ago(destination.sentMsAgo + now - destination.readAtMs));
 		}
 		return sb.toString();
 	}

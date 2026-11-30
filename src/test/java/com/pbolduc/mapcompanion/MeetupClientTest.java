@@ -94,7 +94,7 @@ public class MeetupClientTest
 	void connect()
 	{
 		assertTrue(pairing.connect(JoinCode.parse("ABC234"), () -> true));
-		pairing.rememberSecret(pairing.code(), identity.id(), SECRET);
+		pairing.rememberSecret(pairing.serverUrl(), pairing.code(), identity.id(), SECRET);
 	}
 
 	static void settle(MeetupClient client, String source) throws InterruptedException

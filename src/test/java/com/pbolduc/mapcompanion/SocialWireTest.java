@@ -46,10 +46,9 @@ public class SocialWireTest
 	}
 
 	/*
-	 * Rewritten when the map's older single meetup stopped being read: the map still sends it beside
-	 * the week's meetups for plugins released before, and this one ignores it, so a reply with only
-	 * that is a sidebar with no meetups rather than a reply that fails, and the destination beside it
-	 * stands.
+	 * Rewritten when the map's older single meetup stopped being read: an older map sent it beside
+	 * the week's meetups, and this plugin ignores it, so a reply with only that is a sidebar with no
+	 * meetups rather than a reply that fails, and the destination beside it stands.
 	 */
 	@Test
 	public void aMapThatSendsNeitherIsTodaysSidebar()

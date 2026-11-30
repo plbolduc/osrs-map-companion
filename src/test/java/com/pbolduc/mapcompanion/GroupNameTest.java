@@ -90,7 +90,7 @@ public class GroupNameTest
 		MapCompanionPlugin plugin = pluginJoinedTo("KQX482");
 		plugin.loop.noteGroupName(plugin.loop.pairing.serverUrl(), "KQX482", "Sunday raids");
 
-		plugin.loop.pairing.join(JoinCode.parse("PMN934"));
+		plugin.loop.pairing.join(JoinCode.parse("PMN934"), plugin.loop.pairing.serverUrl());
 		plugin.onGroupChanged();
 		plugin.loop.storeToldName();
 
@@ -135,9 +135,10 @@ public class GroupNameTest
 		plugin.groupMarkers = new GroupMarkers(null, null);
 		plugin.boatPins = new BoatPins(null, null);
 		HarnessGame game = new HarnessGame();
-		plugin.loop.rewardObserver = new RewardObserver(game.client(), new CollectionItemCatalog(game.client()));
+		CollectionItemCatalog catalog = new CollectionItemCatalog(game.client());
+		plugin.loop.rewardObserver = new RewardObserver(game.client(), catalog, catalog::contains);
 		TestFarmRuns.attach(plugin);
-		plugin.loop.pairing.join(JoinCode.parse(code));
+		plugin.loop.pairing.join(JoinCode.parse(code), plugin.loop.pairing.serverUrl());
 		return plugin;
 	}
 

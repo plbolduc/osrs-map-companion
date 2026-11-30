@@ -144,11 +144,6 @@ final class SearchClient
 		@Nullable
 		final Integer itemId;
 
-		Hit(String id, String name, String line, @Nullable String section, @Nullable int[] tile)
-		{
-			this(id, name, line, section, tile, null, null);
-		}
-
 		Hit(String id, String name, String line, @Nullable String section, @Nullable int[] tile,
 			@Nullable String kind, @Nullable Integer itemId)
 		{
@@ -234,12 +229,6 @@ final class SearchClient
 	SearchClient(OkHttpClient http, Gson gson, Pairing pairing, MemberIdentity identity)
 	{
 		this(http, gson, () -> pairing.signed(identity.id()), () -> identity.id() != null, SWING, SwingUtilities::invokeLater);
-	}
-
-	/** A search with a character always there to ask as, for a test that is not about logging in. */
-	SearchClient(OkHttpClient http, Gson gson, Credentials credentials, Debouncer debouncer, Executor swing)
-	{
-		this(http, gson, credentials, () -> true, debouncer, swing);
 	}
 
 	/** @param character whether a character is logged in, a member being a character; see {@link MemberIdentity#id} */

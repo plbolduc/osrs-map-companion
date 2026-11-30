@@ -213,7 +213,7 @@ public class RouteNotesTest
 	private void connect()
 	{
 		assertTrue(pairing.connect(JoinCode.parse("ABC234"), () -> true));
-		pairing.rememberSecret(pairing.code(), identity.id(), SECRET);
+		pairing.rememberSecret(pairing.serverUrl(), pairing.code(), identity.id(), SECRET);
 	}
 
 	/** A press as the sidebar makes one, its call answered at once with RoutePressTest's one way there. */

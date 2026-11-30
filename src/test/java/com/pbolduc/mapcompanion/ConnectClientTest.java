@@ -28,8 +28,13 @@ package com.pbolduc.mapcompanion;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
@@ -298,5 +303,92 @@ public class ConnectClientTest
 		assertNull(url(done -> elsewhere.link(MAP, "ABC234", "zezima", SECRET, done)));
 		ConnectClient legacy = client(404, "{\"reason\":\"not_found\",\"error\":\"There is no group with that code.\"}");
 		assertNull(url(done -> legacy.link(MAP, "ABC234", "zezima", SECRET, done)));
+	}
+
+	/**
+	 * Leave group tells the map, so the group stops listing a member that no longer exists anywhere:
+	 * once for every secret the leave forgot, under that secret's own headers, and only to a map the
+	 * player approved. And it waits for none of them. Here the map holds every request unanswered,
+	 * and the local leave has already forgotten everything and returned before the first is let go,
+	 * which is what a map that is slow or down looks like from the sidebar.
+	 */
+	@Test
+	public void leaveTellsEachGroupThatIssuedASecretOnceAndWaitsForNoAnswer() throws Exception
+	{
+		Map<String, String> values = new HashMap<>();
+		ConfigStore store = new ConfigStore()
+		{
+			@Override
+			public String get(String key)
+			{
+				return values.get(key);
+			}
+
+			@Override
+			public void set(String key, String value)
+			{
+				values.put(key, value);
+			}
+
+			@Override
+			public void unset(String key)
+			{
+				values.remove(key);
+			}
+		};
+		values.put(MapCompanionConfig.KEY_RELAY_URL, MAP);
+		Pairing pairing = new Pairing(store, new Gson());
+		assertTrue(pairing.connect(JoinCode.parse("ABC234"), () -> true));
+		pairing.rememberSecret(pairing.serverUrl(), "ABC234", "main", SECRET);
+		pairing.rememberSecret(pairing.serverUrl(), "ABC234", "alt", INSTALLATION);
+		assertTrue(pairing.connect(JoinCode.parse("DEF567"), () -> true));
+		pairing.rememberSecret(pairing.serverUrl(), "DEF567", "main", SECRET);
+		/* A map this player never approved issued nothing they agreed to tell it about. */
+		pairing.rememberSecret("https://elsewhere.test", "ABC234", "main", SECRET);
+
+		CountDownLatch answer = new CountDownLatch(1);
+		OkHttpClient http = new OkHttpClient.Builder().addInterceptor(chain ->
+		{
+			sent.add(chain.request());
+			try
+			{
+				answer.await(5, TimeUnit.SECONDS);
+			}
+			catch (InterruptedException e)
+			{
+				Thread.currentThread().interrupt();
+			}
+			return new Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1)
+				.code(204).message("").body(ResponseBody.create(JSON, "")).build();
+		}).build();
+		ConnectClient client = new ConnectClient(http, new Gson());
+
+		List<Pairing.Signed> held = pairing.leave();
+		long pressed = System.nanoTime();
+		client.leave(held);
+
+		assertTrue("the press returns without an answer", System.nanoTime() - pressed < TimeUnit.SECONDS.toNanos(2));
+		assertEquals("and has left here, with every request still unanswered", "", pairing.code());
+		assertTrue(pairing.codesHoldingSecrets().isEmpty());
+		answer.countDown();
+		long until = System.currentTimeMillis() + 5_000;
+		while (sent.size() < 3 && System.currentTimeMillis() < until)
+		{
+			Thread.yield();
+		}
+		Set<String> told = new HashSet<>();
+		for (Request request : sent)
+		{
+			assertEquals("POST", request.method());
+			assertEquals(MAP + "/api/companion/leave", request.url().toString());
+			told.add(request.header("X-Companion-Code") + " " + request.header("X-Companion-Member") + " "
+				+ request.header("X-Companion-Member-Secret"));
+		}
+		Set<String> expected = new HashSet<>();
+		expected.add("ABC234 main " + SECRET);
+		expected.add("ABC234 alt " + INSTALLATION);
+		expected.add("DEF567 main " + SECRET);
+		assertEquals(expected, told);
+		assertEquals("once each", 3, sent.size());
 	}
 }

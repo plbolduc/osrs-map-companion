@@ -130,8 +130,8 @@ public class DiaryTierTest
 	{
 		java.util.Map<Integer, Integer> varbits = new java.util.HashMap<>();
 		/* Kourend & Kebos: medium and hard finished, easy not. */
-		varbits.put(DiaryReader.completionOf("Kourend & Kebos")[1], 1);
-		varbits.put(DiaryReader.completionOf("Kourend & Kebos")[2], 1);
+		varbits.put(DiaryTable.completionOf("Kourend & Kebos")[1], 1);
+		varbits.put(DiaryTable.completionOf("Kourend & Kebos")[2], 1);
 		net.runelite.api.Client client = (net.runelite.api.Client) java.lang.reflect.Proxy.newProxyInstance(
 			net.runelite.api.Client.class.getClassLoader(), new Class<?>[] {net.runelite.api.Client.class},
 			(proxy, method, args) ->
@@ -151,6 +151,9 @@ public class DiaryTierTest
 		/** Per tier, for announcing the one that moved: medium and hard done, easy plainly not. */
 		assertEquals(java.util.Arrays.asList(false, true, true, false),
 					 java.util.Arrays.asList(reader.readTiers(60_000).get("Kourend & Kebos")));
+		/* The reward column, read as rewards: the easy one claimed, so far as easy. */
+		varbits.put(DiaryTable.rewardsOf("Kourend & Kebos")[0], 1);
+		assertEquals("easy", reader.readRewards(60_000).get("Kourend & Kebos"));
 		reader.onSessionEnded();
 		org.junit.Assert.assertNull("a hop says nothing until it settles", reader.readTiers(60_000));
 	}

@@ -28,7 +28,11 @@ package com.pbolduc.mapcompanion;
 import com.google.gson.Gson;
 import java.awt.Component;
 import java.awt.Container;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import javax.swing.AbstractButton;
+import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import net.runelite.client.callback.ClientThread;
@@ -114,6 +118,35 @@ public class AnsweredWherePressedTest
 		assertEquals("companion.cardMessage", link.getName());
 	}
 
+	/**
+	 * Before the first login there is no secret to ask the map for a link with, so Open the map opens
+	 * the plain map, whose page is for strangers. It still opens, and the card says what makes the next
+	 * press open the group, as Rename does. Logged in, a missing secret is a legacy group's, which
+	 * never gets one, and nothing is said. The browser is never started: the press hands its link to
+	 * the list instead.
+	 */
+	@Test
+	public void openTheMapBeforeTheFirstLoginSaysToLogInOnce()
+	{
+		List<String> opened = new ArrayList<>();
+		card.browse = opened::add;
+		assertTrue(pairing.connect(JoinCode.parse("ABC234"), () -> true));
+		draw();
+		JButton orange = (JButton) named("companion.orange");
+		orange.doClick();
+		assertEquals(1, opened.size());
+		assertFalse("logged in, nothing to say", shown(named("companion.cardMessage")));
+
+		card.refreshButtons(true, true, false, pairing.knownCodes(), System.currentTimeMillis());
+		orange.doClick();
+		assertEquals("the map opens as ever", Arrays.asList(MapCompanionConfig.DEFAULT_MAP_URL + "/map?task=companion",
+			MapCompanionConfig.DEFAULT_MAP_URL + "/map?task=companion"), opened);
+		JLabel line = labelOutside(card.groupActions, "Log in once while connected, then Open the map opens your group.");
+		assertTrue("in the status card, over the button", shown(line));
+		assertEquals("companion.cardMessage", line.getName());
+		assertEquals(MapCompanionPanel.REFUSED, line.getForeground());
+	}
+
 	/** A line about one group is not news under the next. */
 	@Test
 	public void aGroupsAnswerGoesWithTheGroup()
@@ -194,9 +227,14 @@ public class AnsweredWherePressedTest
 		assertTrue(pairing.connect(JoinCode.parse("ABC234"), () -> true));
 		draw();
 		assertTrue(card.copyInviteButton.isEnabled());
+		assertNull("a button that can be pressed needs no reason", card.copyInviteButton.getToolTipText());
 		card.refreshButtons(true, true, false, pairing.knownCodes(), System.currentTimeMillis());
 		assertFalse(card.copyInviteButton.isEnabled());
+		assertEquals("greyed, it says why on hover: the words were only inside the press it no longer takes",
+			"Log in to a character to copy an invite.", card.copyInviteButton.getToolTipText());
 		assertTrue(labelled(card.groupActions, "Switch ▾").isEnabled());
+		card.refreshButtons(true, true, true, pairing.knownCodes(), System.currentTimeMillis());
+		assertNull(card.copyInviteButton.getToolTipText());
 	}
 
 	/** The first button reading these words. */

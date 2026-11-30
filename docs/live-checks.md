@@ -11,15 +11,22 @@ The human performed every login and game action.
 - Character-sharing groups, name and death sharing start off.
 - Remote destinations, group markers and meetup notifications start off; no stream opens.
 - The map's Copy connection code and the plugin's Paste transfer the full code.
-- First Connect discloses the server, IP transmission, member identity, alias, code and selected sharing.
-- Cancelling Connect sends no snapshots, invites or stream requests.
 - Connecting with character sharing off joins using only the alias and connection metadata.
 - Enabling only Position and world shows the correct world/tile on the map; other progress stays absent.
-- RuneLite's native third-party warning appears; rejecting it leaves Position off.
 - No snapshot posts were made during an observed logged-out interval of more than two minutes.
 
 The local test client and map server were stopped. These checks have not been repeated since:
-both source reviews below changed code they touch.
+both source reviews below changed code they touch. The plugin joined the Hub on 27 October,
+and its eight updates since, 1.3.0 to 1.10.0, all shipped without a client session: every check
+below is still to be seen.
+
+Three checks passed that day are of flows the plugin no longer has, so they are not listed above:
+the first Connect's disclosure dialog, its Cancel, and RuneLite's "Are you sure?" on a sharing
+setting. Their replacements are unchecked. Connect to osrs-map.com now asks nothing, and only
+another map's address asks one question, whose Cancel sends nothing (*The one press at Connect*,
+in the routes session below). RuneLite's warning is the Hub manifest's `warning=` line,
+shown on Install, and no setting carries one; that entry also checks that ticking a setting in
+RuneLite's config panel asks nothing.
 
 ## Source review and automated checks
 
@@ -204,13 +211,17 @@ often. A clean run is now 443 tests with no failures or skips.
       Every fight alone, looted at either titan or for its pages, is one kill of *Royal Titans* for
       Bran; a sacrifice hands over nothing or only a clue and is not counted. Unseen: whether a
       sacrifice posts a loot event at all, and whether the pet's line comes before or after it.
+      After a few fights looted at one titan, with nothing being killed, the card opens on that
+      titan and her crown, not on *Royal Titans* and its Bran row.
 - [ ] Drop luck at Barrows: a chest after all six brothers counts; one after five does not. The
       six killed varbits must still be set when the chest's reward appears; no build has seen it.
+      With *Drop luck in chat* on, a piece from the chest is announced after so many chests, not kills.
 - [ ] Drop luck at the Doom of Mokhaiotl: claiming a run counts it once, at the delve the loot
       tracker reports (its event's metadata); a run lost to death counts nothing. The kill log's
-      own `ServerNpcLoot` reader does not check for a run's rows, so if the game posts NPC loot for
-      the Doom at each delve, every delve also counts as a whole run: check the count after a run
-      of several delves is one run's worth, not one more for each delve.
+      own `ServerNpcLoot` reader passes over the Doom, so NPC loot the game may post for it at a
+      delve counts nothing: check the count after a run of several delves is one run's worth, and
+      whether the game posts such loot at all.
+      With *Drop luck in chat* on, a unique is announced after so many runs, not kills.
 - [ ] Drop luck at Araxxor: destroy a corpse, then harvest one. The destroyed kill is not counted;
       the harvested one is, and a noxious piece counts under *Noxious halberd piece*.
 - [ ] Drop luck at the Alchemical Hydra: a ring piece counts under *Brimstone ring piece*, drawn
@@ -314,6 +325,9 @@ steps wait on these readings (`osrs-stars-map/docs/plan-where-to-go-for-a-task.m
         rather than in the sea or the town, at the mooring the website marks. Hover names the port;
       - every port a boat is at has a pin. One missing means the game's `SailingDock` name for it
         differs from the map's `lib/mooring-requirements.ts`, whose join would miss it too;
+      - The Graveyard, the newest row, opened by The Graveyard quest: moor a boat there and check
+        that the game's `SailingDock` name is exactly `The Graveyard` and that the pin at
+        2760,3973 stands on its pier;
       - the pins stay through a hop, go while you stand on a deck, and come back at the new
         mooring once you step ashore after docking somewhere else;
       - logging out, switching character or turning the setting off takes them all away.
@@ -382,6 +396,7 @@ The website plan's second session, once the routes in the game are built: a memb
       (Lumbridge Home Teleport) shows each one's picture before its number, at 16px, as the
       card's sprite for that row: the item's sprite from the item cache and the spell's icon from
       the sprite cache. A walk's row has none. The renderer used the website's copies of the art.
+      A desert amulet 2's teleport, the newest the map sends, draws that amulet (item 13134).
 - [ ] **A teleport moves the mark on.** Take the first step's teleport. The landing is within four
       tiles of the step's tile and the next step is marked; note any landing that scatters further.
 - [ ] **A floor is its own.** On a route with a staircase, the climb is marked done only upstairs,
@@ -738,7 +753,10 @@ under the entries they changed.
 - [ ] **A spell's outline, found once a tick.** Follow a route whose step casts a spell: the
       outline appears the frame the spellbook opens, goes the frame another tab is opened, and
       sits on the icon after the client is resized. Turn a spellbook filter off so the spell
-      comes into the open book: it is outlined within a tick.
+      comes into the open book: it is outlined within a tick. Open the book while the spell is
+      greyed for want of runes, then pick the runes up: the outline appears on the next tick. The
+      frame the book opens needs the closed book to read as hidden or absent, not as an open one
+      with no spells in it yet; note which the client gives while another tab is shown.
 - [ ] **What a run's player carries.** On a farm run whose *Before you leave* names a teleport
       you do not carry, withdraw it at the bank, then wear it: the count and the bank's outline
       follow within a tick each time. Hop and log back in mid-run: the list is right again once
@@ -756,6 +774,144 @@ under the entries they changed.
       address right: Route, a meetup's answer and the search can be asked again at once. Then
       stop the map: Route, a run, a meetup, the search and Stars each say they could not reach it
       in the words they used before, and ask again after their own wait.
+
+## The review of 15 November
+
+Built and tested against hand-built replies and the harness's game. None of it has been seen in a
+client or against the production map.
+
+- [ ] **A change the map refuses as busy.** With several characters posting from one address so
+      the map answers some posts 429, rename the character in the plugin's settings: the new
+      name reaches the map when the wait the reply asked for ends, about five or ten seconds, not
+      at the next heartbeat. The map's log shows no post from that member before the wait is over,
+      and a refused post that carried nothing new is not sent again until the heartbeat.
+- [ ] **A star list asked for and turned away from.** Open Stars for the first time in a session
+      and turn to Home before the list draws, then back within the minute: the list is there, not
+      *Loading stars…*, and the map's log shows one request for it. Turn the plugin off while a
+      list is on its way: nothing follows, and turning it on starts from an empty tab.
+- [ ] **The idle heartbeat.** Connect with **Not now**, so nothing is shared and no stream opens,
+      and stand still: the map's log shows this member's snapshot about every twenty seconds, and
+      the website's roster never calls the member stale. Turn **Show map destinations** on with the
+      stream blocked (a proxy that refuses `/api/companion/stream`): posts come every six seconds,
+      and a place sent from the map arrives within that. Let the stream connect: twenty again.
+      Share only the Slayer task with destinations off: six.
+- [ ] **The receive stream after an outage.** With group dots on, stop the local map for three
+      minutes and start it: the dots are back on the world map within about a minute of the map
+      answering, not five. Put a proxy in front that answers the stream 429 with `Retry-After: 30`:
+      the map's log shows the stream asked for no sooner than every thirty seconds, and posting
+      carries on meanwhile. Whether a Fly deploy shows the plugin a 5xx or a refused connection was
+      not observed; a refused connection keeps the five-minute ceiling.
+- [ ] **Friends at the login screen.** With a friend online and near you in the Group tab, log
+      out: their row stays with its world and place, its dot goes grey, hovering the name says
+      nothing and *Near you* is gone. Log in: the dot, *Online* and *Near you* come back as the
+      roster says. A roster that stops being refreshed while logged in (an outage, or after being
+      removed) still draws as it last was; that half of the review's item was not built.
+- [ ] **Greyed presses at the login screen.** Connected and logged out, hover Copy invite, a
+      meetup's answers, Meet here, the farm card's and Port tasks' Start run and a held run's
+      Reroute: each shows its log-in line. RuneLite's FlatLaf shows a tooltip on a disabled
+      button in the harness's renders; confirm it does in the client. Logged in, the answers
+      have no tooltip and the others say what they did before.
+- [ ] **Plugin out of date.** Against a local map that answers snapshots 422, the status card
+      reads *Plugin out of date*, the group's name, then *Restart RuneLite to get the update from
+      the Plugin Hub.* in grey, and no invite field opens. Confirm the advice against a real Hub
+      update: that restarting RuneLite is what fetches a newer version of an installed plugin.
+- [ ] **A Reroute key inside the map's wait.** With a destination followed, the sidebar closed and
+      a Reroute key set, press it twice within five seconds: the first reroutes, and the second
+      prints *Reroute: The map asked to wait. Try again in Ns.* in the chat box and sends nothing.
+      The step box's right-click Reroute does the same. With the sidebar open nothing is printed
+      and the greyed button counts down. A Reroute that is sent and then refused by the map is
+      still drawn only in the sidebar: saying that in chat, as Route here does, was not built.
+- [ ] **A charting run's heading.** Start a Sea charting run from the farm run card: its heading
+      reads *Charting run* while the run is held and *Farm run* again after End run, and the card
+      stays folded or open as it was. With a charting run going, the Port tasks card says *Start
+      run after the current run ends.* Note that the heading's icon is still the watering can.
+- [ ] **A character switch.** Log out and in as another character: nothing of the first one's
+      task, clue, port tasks, pins or death shows for the second, as before, and RuneLite's log
+      shows no exception from the plugin. The switch is now ended on the client thread; whether
+      RuneLite ever raises `RuneScapeProfileChanged` off it in practice was not observed.
+- [ ] **The bank after a finished run.** Finish a farm run that listed a teleport you did not
+      carry and open the bank with the card reading *Run finished*: no item is outlined. Start
+      another run that needs one: its outline is back.
+- [ ] **The Group tab across a minute.** Hold the pointer on a friend's Route until its tooltip
+      shows and wait past the minute: the tooltip stays, the news line's age moves on, and a
+      meetup's countdown moves with it. A click on Route as the minute turns is taken.
+- [ ] **The account through a hop.** With **Your account** shared, hop worlds and press the next
+      star in Stars as the new world loads: the map's answer still uses your quest-gated and diary
+      teleports and boat as before the hop, and its log shows the snapshot posted during the hop's
+      first fifteen seconds carrying the same quests, diaries, unlocks and boats as the one before
+      it, with no port tasks and no Slayer task. Log out and in: that first stretch carries none of
+      them. Note how many seconds after the hop the game's varps read true, which is what decides
+      whether fifteen seconds is longer than needed.
+- [ ] **A hold, a rumour and a job through a hop.** Stand on your boat, step ashore, check your
+      rumour with the quetzal whistle and take a Mahogany Homes job, then hop: once the new world
+      settles the map's log shows the snapshot with the same hold, rumour and job, and the Port
+      tasks card still shows the hold. Log out and in: all three are gone until seen again.
+- [ ] **Start a new group.** Close a group from the map's Companion panel while connected to it
+      from RuneLite: the status card says *This group was closed* and the orange button reads
+      *Start a new group*. Press it: one connect request, a new group in use, and Switch ▾ still
+      lists every other group with its way back. Removed by an owner, the same; with an invite
+      in the field, the press joins it instead.
+- [ ] **A place through a deploy.** Send a place to the game from the map and follow it, then
+      restart the local map: the card, the pin and the steps stay, and Reroute plans to it again.
+      Dismiss takes it. Clear on the map before a restart still takes it from the game.
+- [ ] **Open the map before the first login.** On a fresh profile at the login screen, press
+      Connect, then Open the map: the browser opens the plain map, and the status card says *Log in
+      once while connected, then Open the map opens your group.* in pink. Log in, wait a few
+      seconds and press it again: the browser opens the group, already joined as you. A busy or
+      unreachable map still opens the plain map without saying why; that half of the review's item
+      was not built.
+- [ ] **A card of blocked ways.** With your levels or quests shared, send yourself a place whose
+      every way needs something you lack (a quest-locked teleport city you have not unlocked):
+      the sidebar's steps say *Every way here needs something you don't have yet.* in pink, once,
+      and not *You can't take this way yet.* beside it. The map marks no way best on such a card,
+      and the map's card says the same line; note which way the sidebar follows then.
+- [ ] **A quest finished on its scroll.** With **Your account** shared, finish a quest that
+      gates a teleport as a whole (Lunar Diplomacy is the useful kind; the fairy rings' gate is
+      partial and already offered): the map's log shows a snapshot within a tick or two of the completion scroll, and it
+      already carries the quest as finished. If it still says in progress, the game set the
+      quest's state after the scroll loaded, and the next thirty-second read is what carries it.
+- [ ] **A sent place's age.** From the map, send a star to the whole group while a friend's
+      RuneLite is logged out. Twenty minutes later log the friend in: their card reads *W302 · T7 ·
+      ~16m left · sent 20m ago* and keeps counting each minute without a new frame. Against a map
+      that does not send the age yet (the deployed one before its change), the card reads as before
+      with no *sent*. The chat box still announces the place on arrival; saying its age there was
+      not built.
+- [ ] **Leave group tells the group.** With two characters of one RuneLite in a friend's group and
+      a second remembered group, press Leave group and confirm: the sidebar has left at once, the
+      map's log shows one leave request per character per group, and the friend's Group tab drops
+      both characters on its next frame rather than keeping them grey. Rejoin with a new invite:
+      listed once. Stop the local map first and leave again: the sidebar leaves just as fast, and
+      nothing is retried when the map comes back. The group's feed keeps what it already had.
+- [ ] **The Slayer card's count while posts fail.** With a task shared, stop the local map and keep
+      killing: the card's *N left* falls on each kill's tick, as Drop luck's task line does, not
+      every half minute. Finish the task, get a new one and kill once, still with the map down:
+      the card keeps the finished task's *Complete* and takes the new one's name and count only
+      when the next snapshot is built. Note whether the game sets the count and the task id on
+      the same tick when a task is assigned; a count that rose under the old id would wait too.
+- [ ] **A map address typed without https://.** In RuneLite's settings for the plugin, set *Map
+      address* to `localhost:3000` with a local map running: Connect reaches it as it does
+      `http://localhost:3000`, and asks its one question about another map. Set it to
+      `osrs-map.com`: Connect asks nothing, as for the address it ships with. A plain `http://`
+      address that is not this machine is still refused as invalid.
+- [ ] **A run the planner refuses in words.** Against a local map, press Start run on a run it
+      will not plan and says why, a port-task run whose courier task needs more crates than the
+      boat's hold carries: the card says the map's reason, and Start run and Route can be pressed
+      again five seconds later, not half a minute. With the map stopped, the half minute stands.
+- [ ] **A long drop table folds.** Under Drop luck, open Barrows after a few chests: the card shows
+      its first eight rows, the selected and pinned ones wherever they sit, the verdict and *Next
+      100 chests*, then a *Show all … more drops* line. Press it: every piece is drawn and the line
+      reads *Show fewer*; press that and the rest folds away. Pin a piece past the eighth: it stays
+      drawn while folded. With Barrows shown in full, open another monster with more than ten rows:
+      it opens folded, and showing all of it folds Barrows again. A card of ten rows or fewer, Nex's,
+      has no line. Only `DropLuckPanelTest` has drawn this; no picture or client has.
+- [ ] **Dry now on Any unique.** Under **All monsters**, a monster whose card leads with a dry
+      *Any unique* (Barrows long after its last piece is the likely one) carries the *Dry now*
+      chip, outlining the picture of its commonest unique, and **Driest** sorts it among the dry.
+      Say if the outlined picture is empty or another item.
+- [ ] **Any unique for drakes on a task.** Kill drakes on a Slayer task and then off one: the
+      card's *Any unique* gives 1 in 204 on task and 1 in 1,019 off, and its wait holds the kills of
+      both. This settles only as well as the Slayer task's reading does (*Slayer task name*, in the
+      members session above).
 
 ## Farming procedure
 
@@ -793,11 +949,15 @@ continuously witnessed empty-to-newly-planted transition mints a stable completi
 - [ ] Start the Sea charting run with Sea charts charted on and your boat moored, no website
       open. From Port Sarim its first stop is the task board on the pier, walked to; the next
       walks back to your boat, boards it and sails out, and every later leg at sea is a sail with
-      its line on the world map. Sail past a stop's task without charting it: the stop stays. Chart
-      one, then chart a later stop's out of order: each says Charted within a snapshot and the run
-      moves on. Note how close the boat had to be for each kind of task, above all one on an islet,
-      a wreck or the shore, which the map waits for at the nearest water. With Sea charts charted
-      off, the picker says to turn on Your account and Start waits.
+      its line on the world map. Sail past a stop's task without charting it: the stop stays the
+      next stop, with **Skip this stop** under it. Press Skip: the run moves on to the next task at
+      once, the map's log shows a Reroute with that stop's number in done, and the stop comes back
+      last, unticked and never Charted. Chart one, then chart a later stop's out of order: each says
+      Charted within a snapshot, and a Reroute then puts the uncharted stop below it last as well.
+      Start another charting run within three hours: a task passed over is left out of it. With
+      one stop left Skip is not offered. Note how close the boat had to be for each kind of task,
+      above all one on an islet, a wreck or the shore, which the map waits for at the nearest water.
+      With Sea charts charted off, the picker says to turn on Your account and Start waits.
 - [ ] On any route, a walk step has the minimap's walking boot beside it, and on a voyage Board
       and Dock have a small boat and Sail a ship at sea. This is the first time a client draws
       those three sprites here, so say if any comes up empty or as something else. A stop's own
@@ -839,9 +999,10 @@ continuously witnessed empty-to-newly-planted transition mints a stable completi
       Show what's sent has no farming block. Reroute sends only its done/visited ordinals.
 - [ ] Switch characters, groups and server addresses with a stream and a Start in flight.
       The replacement character never sees the old run. End and shutdown remove its numbered pins.
-- [ ] Leave the client connected through a local map-server restart. Its lost run disappears;
+- [ ] Leave the client connected through a local map-server restart. Its lost run disappears,
+      and the card that held it says *The map restarted; start or send the run again.* in pink;
       Start makes another immediately after the ordinary press wait, without reconnecting the
-      plugin. A delayed old-process heartbeat cannot restore the old run.
+      plugin, and the line goes with it. A delayed old-process heartbeat cannot restore the old run.
 
 Automated reader, protocol and concurrency tests complement these checks. A fake client cannot
 establish the events a real game session emits or verify every marker visually.

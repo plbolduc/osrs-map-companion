@@ -118,7 +118,7 @@ public class FarmRunClientTest
 	private void connect()
 	{
 		assertTrue(pairing.connect(JoinCode.parse("ABC234"), () -> true));
-		pairing.rememberSecret(pairing.code(), identity.id(), SECRET);
+		pairing.rememberSecret(pairing.serverUrl(), pairing.code(), identity.id(), SECRET);
 		state.bind(identity.id());
 	}
 
@@ -267,12 +267,14 @@ public class FarmRunClientTest
 	 * "Nothing the client has seen needs a visit yet" is Ready now's commonest answer, and it held
 	 * every Route, Reroute and Start for half a minute, as if the map had failed. A refusal the map
 	 * words is an answer: it holds the five seconds between presses that Route keeps after a 404.
+	 * The run planner words its refusals as 422s, Stand on your boat among them, which held Start
+	 * run and Route for the half minute too.
 	 */
 	@Test
 	public void aRefusalTheMapWordsHoldsOnlyTheWaitBetweenPresses() throws Exception
 	{
 		connect();
-		for (int code : new int[] {409, 404, 400})
+		for (int code : new int[] {409, 404, 400, 422})
 		{
 			DestinationRoute held = new DestinationRoute();
 			status.set(code);
@@ -456,7 +458,9 @@ public class FarmRunClientTest
 	/**
 	 * A run that lands is answered by its stops. "Run ready." used to be said too, and stayed under
 	 * them for the run's whole life, still there at the first stop; the answer is still the run's, so
-	 * an acknowledged server restart retires it with the run.
+	 * an acknowledged server restart retires it with the run. The restart is said in its place: this
+	 * asserted that nothing was said then, until the card was given a line for a run the map forgot,
+	 * on the farm card, since this run is not a port-task run.
 	 */
 	@Test
 	public void aRunThatLandsIsAnsweredByItsStopsAndRetiresWithThem() throws Exception
@@ -471,7 +475,11 @@ public class FarmRunClientTest
 		assertFalse(client.said().shown(System.currentTimeMillis()));
 		state.acceptFor(identity.id(), "second-server-epoch", null, 0, System.currentTimeMillis());
 		assertNull(state.view());
-		assertNull(client.said());
+		FarmRunClient.Said restarted = client.said();
+		assertEquals("The map restarted; start or send the run again.", restarted.message);
+		assertFalse(restarted.port);
+		assertTrue(restarted.refused());
+		assertSame("said once, then kept until a press", restarted, client.said());
 	}
 
 	/** "Run ended." is news for a moment and then gives its row back; a refusal stays until the next press. */

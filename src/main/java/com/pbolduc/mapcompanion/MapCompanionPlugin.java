@@ -76,7 +76,8 @@ import static com.pbolduc.mapcompanion.DestinationRoute.standing;
  *
  * <p><b>When it sends.</b> On a game tick, at most every two seconds, when the snapshot's content
  * has changed — position, task, levels, unlocks, clue, patches, kills, death — or when the
- * heartbeat is due (six seconds without a stream, twenty with one). Logging out stops it entirely.
+ * heartbeat is due (twenty seconds; six while a reply is the only way a destination or a Slayer
+ * spot can arrive). Logging out stops it entirely.
  * The server states its own cadence on every reply and this obeys it.
  */
 @Slf4j
@@ -99,6 +100,8 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 	 */
 	private static final Set<String> CONNECTION_KEYS = Collections.unmodifiableSet(new HashSet<>(
 			Arrays.asList(MapCompanionConfig.KEY_PAIRING_CODE, MapCompanionConfig.KEY_RELAY_URL)));
+	/** The Barrows brothers' killed flags, from game-reads.txt. */
+	private static final int[] BARROWS = GameReads.ids("barrows", "killed");
 
 	/**
 	 * Everything a game tick owns: the readers, the relay, what is waiting to be posted. The plugin
@@ -162,7 +165,7 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 	private DestinationSceneOverlay destinationSceneOverlay;
 
 	@Inject
-	private DestinationMinimapOverlay destinationMinimapOverlay;
+	private DestinationSceneOverlay.Minimap destinationMinimapOverlay;
 
 	@Inject
 	private VoyageMapOverlay voyageMapOverlay;
@@ -562,6 +565,12 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 			.build());
 	}
 
+	/** The same in the plugin's own chat box, for the sidebar and for a test, which has none and overrides it. */
+	void say(String head, String line)
+	{
+		say(chatMessageManager, head, line);
+	}
+
 	/** Only the observer's named core activity sources qualify; NPC forwarding is ignored there. */
 	@Subscribe
 	public void onLootReceived(LootReceived event)
@@ -578,9 +587,7 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 		}
 		List<LootLog.Notable> drops = loop.lootLog.recordEvent(event.getName(), event.getItems(),
 			event.getMetadata() instanceof Integer ? (Integer) event.getMetadata() : null,
-			barrows && IntStream.of(VarbitID.BARROWS_KILLED_AHRIM, VarbitID.BARROWS_KILLED_DHAROK, VarbitID.BARROWS_KILLED_GUTHAN,
-				VarbitID.BARROWS_KILLED_KARIL, VarbitID.BARROWS_KILLED_TORAG, VarbitID.BARROWS_KILLED_VERAC)
-				.allMatch(v -> client.getVarbitValue(v) > 0));
+			barrows && IntStream.of(BARROWS).allMatch(v -> client.getVarbitValue(v) > 0));
 		if (config.dropLuckChat())
 		{
 			drops.forEach(this::announceDropLuck);
@@ -657,21 +664,28 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 	@Subscribe
 	public void onRuneScapeProfileChanged(RuneScapeProfileChanged event)
 	{
-		loop.lootLog.reload();
-		loop.rewardObserver.reset();
-		String next = event.getNewProfile();
-		loop.lastProfile = rememberedProfile(loop.lastProfile, event.getPreviousProfile());
-		boolean switched = isCharacterSwitch(loop.lastProfile, next);
-		if (next != null)
+		/*
+		 * Raised on whichever thread wrote the profile, which is another plugin's when one creates a
+		 * profile, and everything below resets what a tick owns: run here if this is the client
+		 * thread, and otherwise before its next tick.
+		 */
+		clientThread.invoke(() ->
 		{
-			loop.lastProfile = next;
-		}
-		if (!switched)
-		{
-			return;
-		}
-		loop.end(SessionEnd.SWITCH);
-		loop.dirty = true;
+			loop.lootLog.reload();
+			loop.rewardObserver.reset();
+			String next = event.getNewProfile();
+			loop.lastProfile = rememberedProfile(loop.lastProfile, event.getPreviousProfile());
+			boolean switched = isCharacterSwitch(loop.lastProfile, next);
+			if (next != null)
+			{
+				loop.lastProfile = next;
+			}
+			if (switched)
+			{
+				loop.end(SessionEnd.SWITCH);
+				loop.dirty = true;
+			}
+		});
 	}
 
 	/** Shortest Path's answers to {@link ShortestPath}'s questions, forwarded from here for the reason above. */
@@ -984,6 +998,11 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 		/** Read on the client thread, because the widget tree is game state. */
 		clientThread.invokeLater(() ->
 		{
+			if (event.getGroupId() == InterfaceID.QUESTSCROLL)
+			{
+				loop.questReader.onQuestScroll();
+				loop.dirty = true;
+			}
 			if (event.getGroupId() == InterfaceID.TRAIL_CLUETEXT)
 			{
 				loop.clueReader.onClueWidget(client.getWidget(InterfaceID.TrailCluetext.TEXT));

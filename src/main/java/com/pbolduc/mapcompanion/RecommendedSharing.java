@@ -56,22 +56,18 @@ import static net.runelite.client.ui.ColorScheme.LIGHT_GRAY_COLOR;
  * back; "still at its default" is the only test that holds on a real client. The step is never
  * remembered: a closed client simply does not offer it again, and Settings holds every choice.
  *
- * <p><b>What it may share.</b> {@link #KEYS} is a list written out rather than read from the
- * groups, so a field added to a group later joins the press only when somebody adds it here, in the
- * same commit as its line in the disclosure documents. Meetup notifications are not offered: a
- * sound or a pop-up is the player's to ask for.
+ * <p><b>What it may share.</b> {@link #KEYS} is a list written out in recommended-sharing.txt rather
+ * than read from the groups, so a field added to a group later joins the press only when somebody
+ * adds it there, in the same commit as its line in the disclosure documents. Meetup notifications
+ * are not offered: a sound or a pop-up is the player's to ask for.
  */
 final class RecommendedSharing extends JPanel
 {
-	/** What one press shares: the three switches' fields, the character name, and the client's drawing. */
-	static final List<String> KEYS = Collections.unmodifiableList(Arrays.asList(
-		"sharePosition", "shareActivity", "shareAccountType", "shareDeath",
-		"shareSkills", "shareQuests", "shareQuestLog", "shareDiaries", "sharePermanentTravel", "shareCapabilities", "shareStash", "shareBoats", "shareSeaCharts",
-		"shareSlayer", "shareClue", "shareFarming", "shareBirdhouses", "shareHunterRumours", "shareMahoganyHomes", "shareFarmingContracts",
-		"sharePortTasks", "shareDailies",
-		"shareLoot", MapCompanionConfig.KEY_SHARE_MILESTONES, MapCompanionConfig.KEY_SHARE_PETS, MapCompanionConfig.KEY_SHARE_COLLECTION,
-		MapCompanionConfig.KEY_SHARE_NAME,
-		"showDestination", "showGroupOnWorldMap"));
+	/**
+	 * What one press shares: the three switches' fields, the character name, and the client's drawing,
+	 * from recommended-sharing.txt. A table the press cannot read is empty, and shares nothing.
+	 */
+	static final List<String> KEYS = Collections.unmodifiableList(Resources.lines("/recommended-sharing.txt"));
 
 	/**
 	 * Two short sentences over the rows: who sees what is ticked, the one fact a player weighs before
@@ -271,17 +267,6 @@ final class RecommendedSharing extends JPanel
 	void withdraw()
 	{
 		setVisible(false);
-	}
-
-	/** The keys a press would turn on now: the name, and every field of what is ticked, in the step's order. */
-	Set<String> ticked()
-	{
-		Set<String> ticked = new LinkedHashSet<>();
-		for (Field field : tickedFields())
-		{
-			ticked.add(field.key);
-		}
-		return ticked;
 	}
 
 	private List<Field> tickedFields()
