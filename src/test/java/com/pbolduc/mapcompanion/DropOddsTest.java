@@ -508,9 +508,9 @@ public class DropOddsTest
 	}
 
 	/**
-	 * One rated drop has nothing to add up; nor are a task's rate, whose kills split differently, or
-	 * a Doom run, worth a different amount to each drop, one wait. The map's lib/drop-luck.test.ts
-	 * pins the same three.
+	 * One rated drop has nothing to add up; nor are rows whose kills split differently between two
+	 * rates, or a Doom run, worth a different amount to each drop, one wait. The map's
+	 * lib/drop-luck.test.ts pins the same three.
 	 */
 	@Test
 	public void anyUniqueAbstainsWhereTheDropsAreNotOneWait()
@@ -518,8 +518,8 @@ public class DropOddsTest
 		assertNull(DropLuckView.anyUnique(monster("Abyssal demon", 100, new Object[] {"Abyssal whip", 512, 100})));
 		List<LootLog.Drop> drake = Arrays.asList(
 			new LootLog.Drop("Drake's tooth", -1, 0, 10, 10, 0, 0, 2560.0, 512.0, LootLog.SLAYER_TASK, 0, 0, 0, 0, 1, true, null),
-			new LootLog.Drop("Drake's claw", -1, 0, 10, 10, 0, 0, 2560.0, 512.0, LootLog.SLAYER_TASK, 0, 0, 0, 0, 1, true, null));
-		assertNull("a task's rate", DropLuckView.anyUnique(new LootLog.Monster("Drake", 10, 0, drake, false, "kill", 0, null)));
+			new LootLog.Drop("Drake's claw", -1, 0, 10, 10, 4, 4, 2560.0, 512.0, LootLog.SLAYER_TASK, 0, 0, 0, 0, 1, true, null));
+		assertNull("a task's kills split differently", DropLuckView.anyUnique(new LootLog.Monster("Drake", 10, 0, drake, false, "kill", 0, null)));
 		LootLog.Monster doom = new LootLog.Monster("Doom of Mokhaiotl", 10, 0, monster("Doom of Mokhaiotl", 10,
 			new Object[] {"Mokhaiotl cloth", 540, 10}, new Object[] {"Avernic treads", 540, 10}).drops, false, "run", 0, null);
 		assertNull("a Doom run", DropLuckView.anyUnique(doom));
@@ -528,6 +528,31 @@ public class DropOddsTest
 		assertNull("no uniques", DropLuckView.anyUnique(new LootLog.Monster("Abyssal demon", 100, 0, Arrays.asList(
 			new LootLog.Drop("Abyssal whip", -1, 0, 100, 100, 0, 0, 512.0, null, null, 0, 0, 0, 0, 1, false, null),
 			new LootLog.Drop("Abyssal head", -1, 0, 100, 100, 0, 0, 6000.0, null, null, 0, 0, 0, 0, 1, false, null)), false, "kill", 0, null)));
+	}
+
+	/**
+	 * A drake's four uniques are each better on a task, counted from one counter of task kills and
+	 * restarted together, so their kills split the same way and add up to one wait at two rates:
+	 * 1 in 1,019 off task, 1 in 204 on. This row abstained on any boosted drop until that was seen to
+	 * hold. The map's lib/drop-luck.test.ts pins the same drake.
+	 */
+	@Test
+	public void anyUniqueAddsUpDropsBoostedTogetherOnATask()
+	{
+		List<LootLog.Drop> drake = new ArrayList<>();
+		for (Object[] row : new Object[][] {{"Drake's tooth", 2560.0, 512.0}, {"Drake's claw", 2560.0, 512.0},
+			{"Dragon knife", 10000.0, 2000.0}, {"Dragon thrownaxe", 10000.0, 2000.0}})
+		{
+			drake.add(new LootLog.Drop((String) row[0], -1, 0, 300, 300, 120, 120, (Double) row[1], (Double) row[2],
+				LootLog.SLAYER_TASK, 0, 0, 0, 0, 1, true, null));
+		}
+		LootLog.Monster monster = new LootLog.Monster("Drake", 300, 0, drake, false, "kill", 0, null);
+		LootLog.Drop any = DropLuckView.anyUnique(monster);
+		assertNotNull("four drops boosted together are one wait", any);
+		assertEquals("1,019", DropOdds.grouped(any.oneIn));
+		assertEquals("204", DropOdds.grouped(any.boostOneIn));
+		assertEquals(Arrays.asList(300, 120, 300, 120), Arrays.asList(any.watched, any.boostedWatched, any.sinceLast, any.boostedSinceLast));
+		assertEquals(LootLog.SLAYER_TASK, any.boostWhen);
 	}
 
 	/**

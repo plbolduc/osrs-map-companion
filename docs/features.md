@@ -176,7 +176,9 @@ comparison and the chance over your next kills. Each drop shows its rate as the 
 **Any unique** adds up the ones the wiki lists as the monster's uniques, the pet and the tertiaries
 (a jar, a curved bone) apart: Nex's six uniques are 1 in 43, plus 10% as her MVP. The
 card opens on it, since a dry spell at a boss is felt across its whole table. A monster whose page
-lists no uniques, such as the Kraken, has no Any unique, and its card opens on a drop. **All monsters** opens your recorded history.
+lists no uniques, such as the Kraken, has no Any unique, and its card opens on a drop. A drake's,
+a wyrm's or a hydra's uniques are all better on a Slayer task, so their Any unique has both rates,
+1 in 1,019 off task and 1 in 204 on for a drake. **All monsters** opens your recorded history.
 There, a **Dry now** chip is about the drop outlined in its colour, and a monster with several drops
 needs a longer wait to earn one. Any unique is judged on its own wait as well, so a monster the card
 calls dry right now carries the chip too, its commonest unique outlined for it. Pin a drop and its

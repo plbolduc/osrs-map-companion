@@ -126,9 +126,11 @@ final class DropLuckView
 	 * dry while each item alone is normal, and only this row can say so.
 	 *
 	 * <p>Its rate is the sum, its count the sum, its wait the shortest. It abstains where those would
-	 * not be one wait — a task or diary rate, a Doom run worth a different amount to each drop — and
-	 * with fewer than two drops it would repeat the one row. The map's {@code anyUnique}, rule for
-	 * rule.
+	 * not be one wait — rows whose kills split differently between two rates, a Doom run worth a
+	 * different amount to each drop — and with fewer than two drops it would repeat the one row. Rows
+	 * boosted under one condition, watched over the same kills and boosted kills, are one wait at two
+	 * rates: a drake's four uniques, counted from one counter of task kills and restarted together.
+	 * The map's {@code anyUnique}, rule for rule.
 	 *
 	 * <p>Rows watched over different kills are priced over the shortest window, the kills every row
 	 * was watched for. A table gains a row with each update, and the new row's watching starts at the
@@ -162,12 +164,16 @@ final class DropLuckView
 		Drop latest = first;
 		int obtained = 0;
 		double p = 0;
+		double boosted = 0;
 		for (Drop drop : of)
 		{
-			if (drop.boostOneIn != null || drop.mvp != first.mvp || drop.sharedWatched != first.sharedWatched)
+			if ((drop.boostOneIn == null) != (first.boostOneIn == null) || !Objects.equals(drop.boostWhen, first.boostWhen)
+				|| drop.boostOneIn != null && (drop.watched != first.watched || drop.boostedWatched != first.boostedWatched)
+				|| drop.mvp != first.mvp || drop.sharedWatched != first.sharedWatched)
 			{
 				return null;
 			}
+			boosted += drop.boostOneIn == null ? 0 : 1 / drop.boostOneIn;
 			if (drop.watched != first.watched && drop.obtainedAtWindow != null)
 			{
 				obtained += drop.obtained - drop.obtainedAtWindow;
@@ -187,7 +193,8 @@ final class DropLuckView
 			p += 1 / drop.oneIn;
 			latest = drop.sinceLast < latest.sinceLast ? drop : latest;
 		}
-		return new Drop(ANY, -1, obtained, latest.sinceLast, first.watched, 0, 0, 1 / p, null, null,
+		return new Drop(ANY, -1, obtained, latest.sinceLast, first.watched, latest.boostedSinceLast, first.boostedWatched, 1 / p,
+			boosted > 0 ? 1 / boosted : null, first.boostWhen,
 			latest.sharedSinceLast, latest.shareSinceLast, first.sharedWatched, first.shareWatched, first.mvp, false, null);
 	}
 
