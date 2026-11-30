@@ -114,6 +114,19 @@ item|current duck|SAILING_CHARTING_CURRENT_DUCK=31805
 item|fishbowl helmet|HUNDRED_PIRATE_DIVING_HELMET=7534
 item|portable weather station|SAILING_CHARTING_WEATHER_STATION_EMPTY=31809
 #
+# world|the map's name for a kind of world|the RuneLite WorldType that raises it. Only these are sent, in
+# this order; the map's normalizer whitelists the same names. Fresh Start worlds no longer exist: the
+# map still reads fresh_start from an older plugin, and this client has nothing to send for it.
+# GameReadsTest holds every name to a WorldType this client has.
+world|members|MEMBERS
+world|pvp|PVP
+world|high_risk|HIGH_RISK
+world|deadman|DEADMAN
+world|league|SEASONAL
+world|tournament|TOURNAMENT_WORLD
+world|beta|BETA_WORLD
+world|speedrun|QUEST_SPEEDRUNNING
+#
 # pattern|key|a regular expression, bars and all, for what the game says or shows that a reader
 # matches: the Mahogany Homes lines, a coordinate clue's text, and the pickpocket line RuneLite's
 # loot tracker matches, transcribed from LootTrackerPlugin. The readers' tests hold each to a real line.

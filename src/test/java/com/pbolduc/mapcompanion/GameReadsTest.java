@@ -92,6 +92,21 @@ public class GameReadsTest
 	}
 
 	/**
+	 * Every world row names a kind of world this client has, so the snapshot never stops short of a
+	 * flag because a name was spelled wrong or the client renamed one; SharingConsentTest holds what
+	 * each kind sends.
+	 */
+	@Test
+	public void everyWorldRowIsAWorldTypeOfThisClient()
+	{
+		assertEquals(8, GameReads.rows("world").size());
+		for (String[] row : GameReads.rows("world"))
+		{
+			assertNotNull(row[0], net.runelite.api.WorldType.valueOf(row[1]));
+		}
+	}
+
+	/**
 	 * The run items the price index cannot picture are found by the map's name for them, in any
 	 * case, and a name the table lacks, or none, pictures nothing; SeaChartRunTest holds the tools.
 	 */

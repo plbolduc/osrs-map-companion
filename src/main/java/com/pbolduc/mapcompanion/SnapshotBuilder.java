@@ -463,9 +463,12 @@ public class SnapshotBuilder
 	}
 
 	/**
-	 * The world properties that change what the map should say. Anything else Jagex flags a world
+	 * The world properties that change what the map should say, by game-reads.txt's world rows: the
+	 * map's name for each and the {@link WorldType} that raises it. Anything else Jagex flags a world
 	 * with is not this feature's business and is not sent.
 	 */
+	private static final List<String[]> WORLD_FLAGS = GameReads.rows("world");
+
 	private List<String> worldFlags()
 	{
 		List<String> flags = new ArrayList<>();
@@ -476,46 +479,17 @@ public class SnapshotBuilder
 			{
 				return flags;
 			}
-			if (types.contains(WorldType.MEMBERS))
+			for (String[] flag : WORLD_FLAGS)
 			{
-				flags.add("members");
+				if (types.contains(WorldType.valueOf(flag[1])))
+				{
+					flags.add(flag[0]);
+				}
 			}
-			if (types.contains(WorldType.PVP))
-			{
-				flags.add("pvp");
-			}
-			if (types.contains(WorldType.HIGH_RISK))
-			{
-				flags.add("high_risk");
-			}
-			if (types.contains(WorldType.DEADMAN))
-			{
-				flags.add("deadman");
-			}
-			if (types.contains(WorldType.SEASONAL))
-			{
-				flags.add("league");
-			}
-			if (types.contains(WorldType.TOURNAMENT_WORLD))
-			{
-				flags.add("tournament");
-			}
-			if (types.contains(WorldType.BETA_WORLD))
-			{
-				flags.add("beta");
-			}
-			if (types.contains(WorldType.QUEST_SPEEDRUNNING))
-			{
-				flags.add("speedrun");
-			}
-			/**
-			 * Fresh Start worlds no longer exist. The map still accepts {@code fresh_start}
-			 * on the wire so an older plugin is readable; this client has nothing to send.
-			 */
 		}
 		catch (RuntimeException | LinkageError e)
 		{
-			/** A world type this client version does not name is simply not reported. */
+			/** A world type this client version does not name ends the list there; GameReadsTest fails the build on one first. */
 		}
 		return flags;
 	}

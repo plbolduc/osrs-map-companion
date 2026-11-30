@@ -33,6 +33,7 @@ import java.lang.reflect.Method;
 import java.util.Arrays;
 import java.util.HashSet;
 import net.runelite.api.Client;
+import net.runelite.api.WorldType;
 import net.runelite.client.config.ConfigItem;
 import net.runelite.client.config.Notification;
 import net.runelite.client.events.ServerNpcLoot;
@@ -205,6 +206,42 @@ public class SharingConsentTest
 		assertTrue(drops(cerberus).contains("Hellpuppy"));
 		assertFalse(drops(cerberus).contains("Eternal crystal"));
 		assertEquals("with the pet, the whole table's fingerprint", "daa8be3c", cerberus.get("ratedKey").getAsString());
+	}
+
+	/**
+	 * The world kinds the map reads, each by the name the map's normalizer whitelists, in this order
+	 * and no other: a world RuneLite flags with anything else sends none of it. Each kind alone sends
+	 * its own name, every kind at once sends the eight, and a client that names no kinds sends an
+	 * empty list rather than leaving the position's world unexplained.
+	 */
+	@Test
+	public void aWorldIsSentAsTheEightKindsTheMapReads()
+	{
+		Object[][] kinds = {{WorldType.MEMBERS, "members"}, {WorldType.PVP, "pvp"}, {WorldType.HIGH_RISK, "high_risk"},
+			{WorldType.DEADMAN, "deadman"}, {WorldType.SEASONAL, "league"}, {WorldType.TOURNAMENT_WORLD, "tournament"},
+			{WorldType.BETA_WORLD, "beta"}, {WorldType.QUEST_SPEEDRUNNING, "speedrun"}};
+		Fixture fixture = new Fixture();
+		fixture.config.set("sharePosition", true);
+		java.util.List<String> all = new java.util.ArrayList<>();
+		for (Object[] kind : kinds)
+		{
+			fixture.game.worldTypes(java.util.EnumSet.of((WorldType) kind[0]));
+			assertEquals(kind[1].toString(), Arrays.asList(kind[1]), flags(fixture.sent()));
+			all.add((String) kind[1]);
+		}
+		fixture.game.worldTypes(java.util.EnumSet.allOf(WorldType.class));
+		assertEquals(all, flags(fixture.sent()));
+		fixture.game.worldTypes(java.util.EnumSet.of(WorldType.SKILL_TOTAL, WorldType.NOSAVE_MODE));
+		assertEquals("a kind the map does not read is not sent", Arrays.asList(), flags(fixture.sent()));
+		fixture.game.worldTypes(null);
+		assertEquals(Arrays.asList(), flags(fixture.sent()));
+	}
+
+	private static java.util.List<String> flags(JsonObject sent)
+	{
+		java.util.List<String> flags = new java.util.ArrayList<>();
+		sent.getAsJsonArray("worldFlags").forEach(flag -> flags.add(flag.getAsString()));
+		return flags;
 	}
 
 	private static java.util.List<String> drops(JsonObject npc)
