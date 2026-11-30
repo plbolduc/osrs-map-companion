@@ -206,6 +206,7 @@ often. A clean run is now 443 tests with no failures or skips.
       sacrifice posts a loot event at all, and whether the pet's line comes before or after it.
 - [ ] Drop luck at Barrows: a chest after all six brothers counts; one after five does not. The
       six killed varbits must still be set when the chest's reward appears; no build has seen it.
+      With *Drop luck in chat* on, a piece from the chest is announced after so many chests, not kills.
 - [ ] Drop luck at the Doom of Mokhaiotl: claiming a run counts it once, at the delve the loot
       tracker reports (its event's metadata); a run lost to death counts nothing. The kill log's
       own `ServerNpcLoot` reader does not check for a run's rows, so if the game posts NPC loot for
