@@ -120,7 +120,7 @@ often. A clean run is now 443 tests with no failures or skips.
 - [ ] On Stars, a site with stars on several worlds says how many besides the one on its card,
       *+2 ▸*, and the fold opens exactly that many rows and reads *+2 ▾* while open, the way every
       other fold in the sidebar points: the card's own world is not listed again
-      under it. Hovering the card says how long ago its star was reported.
+      under it.
 - [ ] On Stars, a star on the world you are logged into has its world in green, in its card, in
       its site's list of worlds and at the head of the tab once pinned; hop, and the green moves to
       the stars of the new world. Every site name fits one line beside its favourite star, and a
@@ -716,7 +716,7 @@ under the entries they changed.
       with no line under it. Press a star during a hop, before the new world loads: it is pinned,
       nothing is said, no request is made, and Route beside Unpin is there once the hop ends.
 - [ ] **Stars holds still.** On Stars with a full list, watch a minute turn over: a star's time
-      left, a world's age and a row's *reported … ago* tooltip change in place, and no row jumps
+      left and a world's age change in place, and no row jumps
       or loses the pointer's hover. Stay on Home for two minutes and turn to Stars: the list is
       current at once. Pin a star on Stars, dismiss it from Home and turn back: it is a plain row.
 - [ ] **Port tasks follow the game.** With tasks held and no run, the Port tasks card changes

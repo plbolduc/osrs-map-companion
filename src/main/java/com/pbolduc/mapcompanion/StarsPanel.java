@@ -592,8 +592,14 @@ final class StarsPanel extends JPanel
 			pick.setFocusPainted(false);
 			pick.setLayout(new BorderLayout(0, 2));
 			pick.setName("stars.site." + site.key);
-			clock(now -> tip(pick, "W" + primary.world + " at " + site.name + ", reported " + age(primary.ageMs + now)
-				+ (primary.precise ? Words.of("stars.pressTip") : "")), elapsed);
+			/*
+			 * No tip: the card prints its world, its place and its time left, which is worked out
+			 * from when the star was reported, and on a list read by moving down it a tip only covers
+			 * the next card. A screen reader has no card to look at, so the card's name is the whole
+			 * of it, with what a press does.
+			 */
+			clock(now -> pick.getAccessibleContext().setAccessibleName("W" + primary.world + " at " + site.name
+				+ ", reported " + age(primary.ageMs + now) + (primary.precise ? Words.of("stars.pressTip") : "")), elapsed);
 			pick.addActionListener(e -> select(primary));
 			pick.add(top, BorderLayout.CENTER);
 			pick.add(facts(primary, elapsed, ground, expand, primary.wilderness ? cell("Wilderness", REFUSED) : null), BorderLayout.SOUTH);
