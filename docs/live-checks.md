@@ -314,6 +314,9 @@ steps wait on these readings (`osrs-stars-map/docs/plan-where-to-go-for-a-task.m
         rather than in the sea or the town, at the mooring the website marks. Hover names the port;
       - every port a boat is at has a pin. One missing means the game's `SailingDock` name for it
         differs from the map's `lib/mooring-requirements.ts`, whose join would miss it too;
+      - The Graveyard, the newest row, opened by The Graveyard quest: moor a boat there and check
+        that the game's `SailingDock` name is exactly `The Graveyard` and that the pin at
+        2760,3973 stands on its pier;
       - the pins stay through a hop, go while you stand on a deck, and come back at the new
         mooring once you step ashore after docking somewhere else;
       - logging out, switching character or turning the setting off takes them all away.
