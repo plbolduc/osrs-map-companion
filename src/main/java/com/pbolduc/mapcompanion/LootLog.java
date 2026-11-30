@@ -599,7 +599,7 @@ public class LootLog
 		{
 			if (Boolean.TRUE.equals(rate.pet) && kill.counts.contains(rate.item))
 			{
-				Notable pet = rated(tally, kill.npc, rate, null);
+				Notable pet = rated(tally, kill.npc, rate, null, unit(rates(kill.npc)));
 				unsaved = true;
 				saveIfDue();
 				return Collections.singletonList(pet);
@@ -741,6 +741,8 @@ public class LootLog
 		/** How many of {@link #wait} were shared with other players, and the player's share of them. */
 		public final int waitShared;
 		public final double waitShare;
+		/** What {@link #wait} counts, as {@link Monster#unit} does: "kill", "chest" or "run". */
+		public final String unit;
 
 		/** The rate this drop is priced by, or null with none. */
 		@Nullable
@@ -1028,7 +1030,7 @@ public class LootLog
 				{
 					continue;
 				}
-				notable.add(rated(tally, name, rate, stack));
+				notable.add(rated(tally, name, rate, stack, unit(watched)));
 			}
 			else if (judged && notables.notable(stack.getId()) && !notables.pet(stack.getId()))
 			{
@@ -1043,7 +1045,8 @@ public class LootLog
 				int wait = tally.kills - baseline(tally, item);
 				count(tally, item, stack);
 				tally.collection.add(item);
-				notable.add(new Notable(name, item, stack.getId(), stack.getQuantity(), null, wait, 0, null, null, false, 0, 0));
+				notable.add(new Notable(name, item, stack.getId(), stack.getQuantity(), null, wait, 0, null, null, false, 0, 0,
+					unit(watched)));
 			}
 		}
 		notable.addAll(noteKill(name, watched, pets, tick));
@@ -1217,7 +1220,7 @@ public class LootLog
 	 * by its chat line rather than by a stack, so it comes with none: one of it, no item id to keep,
 	 * and its kills priced at the one rate, never a boosted one.
 	 */
-	private static Notable rated(Tally tally, String npc, Rate rate, @Nullable ItemStack stack)
+	private static Notable rated(Tally tally, String npc, Rate rate, @Nullable ItemStack stack, String unit)
 	{
 		Boost boost = stack == null ? null : rate.boost;
 		int wait = tally.kills - baseline(tally, rate.item);
@@ -1232,7 +1235,7 @@ public class LootLog
 		tally.sharedAtLast.put(rate.item, sharedNow(tally, rate.item));
 		return new Notable(npc, rate.item, stack == null ? -1 : stack.getId(), stack == null ? 1 : stack.getQuantity(),
 			rate.oneIn, wait, waitBoosted, boost == null ? null : boost.oneIn, boost == null ? null : boostLabel(boost.when),
-			first, (int) waitShared[0], waitShared[1]);
+			first, (int) waitShared[0], waitShared[1], unit);
 	}
 
 	private static void count(Tally tally, String item, @Nullable ItemStack stack)
@@ -1666,12 +1669,17 @@ public class LootLog
 				/* Every rated row counts a shared kill, so the most any row saw is how many there were. */
 				shared = Math.max(shared, (int) tally.weighted.getOrDefault(rate.item, new double[2])[0]);
 			}
-			boolean delves = watched.stream().anyMatch(rate -> rate.delves != null);
 			out.add(new Monster(entry.getKey(), tally.kills, tally.lastKillMs, drops, anyRow(watched, "kills", "solo") && !shares,
-				anyRow(watched, "needs", "all-brothers") ? "chest" : delves ? "run" : "kill", shared,
+				unit(watched), shared,
 				wholeOf.get(key(entry.getKey()))));
 		}
 		return out;
+	}
+
+	/** What one of a monster's kills is: a Barrows "chest" opened, a Doom "run" claimed, else a "kill". */
+	private static String unit(List<Rate> watched)
+	{
+		return anyRow(watched, "needs", "all-brothers") ? "chest" : watched.stream().anyMatch(rate -> rate.delves != null) ? "run" : "kill";
 	}
 
 	/**

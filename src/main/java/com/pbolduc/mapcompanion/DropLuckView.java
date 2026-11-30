@@ -564,7 +564,8 @@ final class DropLuckView
 	}
 
 	/**
-	 * The chat line for a rated drop: "Abyssal whip after 780 kills — drier than 78% of players."
+	 * The chat line for a rated drop: "Abyssal whip after 780 kills — drier than 78% of players", or
+	 * chests and runs where those are what the monster counts, as the card says.
 	 *
 	 * <p>Null for a drop with no rate: the game prints its own collection-log line for those, and a
 	 * second line with no number in it would only repeat it.
@@ -580,7 +581,7 @@ final class DropLuckView
 		{
 			return null;
 		}
-		return drop.item + " after " + count(drop.wait) + (drop.first ? " recorded" : "") + (drop.wait == 1 ? " kill" : " kills")
+		return drop.item + " after " + count(drop.wait) + (drop.first ? " recorded " : " ") + drop.unit + (drop.wait == 1 ? "" : "s")
 			+ " — " + DropOdds.waitComparison(drop.waitKills(), drop.rate()) + ".";
 	}
 }

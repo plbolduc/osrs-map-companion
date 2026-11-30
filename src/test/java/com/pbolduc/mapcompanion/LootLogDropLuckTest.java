@@ -68,6 +68,7 @@ public class LootLogDropLuckTest
 	private static final int HILT = 90_011;
 	private static final int VESTIGE = 90_012;
 	private static final int CHESTPLATE = 90_013;
+	private static final int HELM = 90_014;
 
 	private final HarnessGame game = new HarnessGame();
 	private final HarnessStore store = new HarnessStore();
@@ -120,6 +121,7 @@ public class LootLogDropLuckTest
 		game.nameItem(CLOTH, "Mokhaiotl cloth");
 		game.nameItem(PAGES, "Desiccated page");
 		game.nameItem(CHESTPLATE, "Bandos chestplate");
+		game.nameItem(HELM, "Dharok's helm");
 		log.clock(() -> now);
 	}
 
@@ -397,6 +399,19 @@ public class LootLogDropLuckTest
 			DropOdds.Luck.VERY_LUCKY, DropLuckView.rowLuck(monster("Abyssal demon"), whip));
 		assertEquals("over all 1,024 kills the same two would have read as ordinary",
 			DropOdds.Luck.NORMAL, DropOddsTestSupport.luck(2, 1024, 512));
+	}
+
+	/** The chat line counts what the card counts: a Barrows piece is announced after chests, not kills. */
+	@Test
+	public void theChatLineCountsChestsAtBarrows()
+	{
+		for (int i = 0; i < 39; i++)
+		{
+			log.recordEvent("Barrows", Collections.emptyList(), null, true);
+		}
+		List<LootLog.Notable> drops = log.recordEvent("Barrows", Collections.singletonList(new ItemStack(HELM, 1)), null, true);
+		String line = DropLuckView.chatLine(drops.get(0));
+		assertTrue(line, line.startsWith("Dharok's helm after 40 recorded chests — "));
 	}
 
 	@Test
