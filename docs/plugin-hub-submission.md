@@ -12,11 +12,12 @@ to 1.7.0 (`21e336e`) in [runelite/plugin-hub#20370](https://github.com/runelite/
 on 9 November, to 1.8.0 (`e70b06a`) in
 [runelite/plugin-hub#20477](https://github.com/runelite/plugin-hub/pull/20477) on 11 November, to
 1.9.0 (`cdc324a`) in [runelite/plugin-hub#20581](https://github.com/runelite/plugin-hub/pull/20581)
-on 12 November, and to 1.10.0 (`bc1338d`) in
-[runelite/plugin-hub#20645](https://github.com/runelite/plugin-hub/pull/20645) on 15 November.
-RuneLite's review bot approved and merged each update to 1.9.0 itself. 1.10.0 was first measured at
-202k tokens and sent to a person; `bc1338d` is the commit under the 200k limit that the Hub serves,
-and `SourceSizeTest` keeps the room that release lacked. The steps below are
+on 12 November, to 1.10.0 (`bc1338d`) in
+[runelite/plugin-hub#20645](https://github.com/runelite/plugin-hub/pull/20645) on 15 November, and to
+1.11.0 (`6ce97a5`) in [runelite/plugin-hub#21610](https://github.com/runelite/plugin-hub/pull/21610)
+on 30 November. RuneLite's review bot approved and merged each update to 1.9.0 itself. 1.10.0 was
+first measured at 202k tokens and sent to a person; `bc1338d` is the commit under the 200k limit
+that the Hub serves, and `SourceSizeTest` keeps the room that release lacked. The steps below are
 how it was submitted; a release after that is a merged plugin
 commit, then `commit=` updated in the Hub's `plugins/osrs-map-companion`. Completed and outstanding game checks
 are recorded in [Live checks](live-checks.md). A successful build does not establish live-event
@@ -288,24 +289,9 @@ screenshot tools are outside `src/main`. Bundled third-party notices accompany t
 ## Changes since the approved submission
 
 What the next Hub update brings. Its description names each in a few words; the detail here is for
-answering a reviewer. Since 1.10.0 (`bc1338d`):
-
-- **Leave group tells the group:** one `POST /api/companion/leave` per member secret it forgets,
-  carrying that secret and an empty body, so friends stop listing the player. The only new request.
-- **A world hop keeps the account:** quests, diaries, unlocks, boats, the cargo hold, the hunter
-  rumour and the Mahogany Homes job are kept through the hop's 15-second settle, each under its own
-  setting. Quests go once, as states, instead of beside a list of the finished ones.
-- **Quieter cadence:** the heartbeat is every 20 seconds unless the reply is the only way something
-  reaches the game, and a dropped stream reopens after 10 seconds, backing off to five minutes.
-- **Sidebar:** a sent place says how long ago it was sent; a charting run can skip a stop and is
-  headed *Charting run*; *Start a new group* after a group closes; greyed presses at the login screen
-  say why; *Plugin out of date* says to restart RuneLite.
-- **Drop luck:** the card folds; Any unique survives a table update and is shown for drakes, wyrms
-  and hydras; the chat line says chests and runs; a log with pets withheld is the size of one with
-  pets shared.
-- **Size:** code only tests call moved out of `src/main`, to keep room under the 200k-token review.
-
-No setting or warning is added.
+answering a reviewer. Since 1.11.0 (`6ce97a5`), the release on the Hub: nothing is listed yet. The
+next update's notes are written here when it is prepared, from `git log 6ce97a5..`, in place of the
+last release's, which its commit and its Hub pull request keep.
 
 ## Before submission
 
