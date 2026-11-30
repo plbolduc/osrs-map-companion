@@ -266,17 +266,32 @@ public class DropOddsTest
 		return new LootLog.Monster(npc, kills, 0, out, false, "kill", 0);
 	}
 
-	private static final LootLog.Monster GORILLA = monster("Demonic gorilla", 3000,
+	/**
+	 * The same, none of its drops a unique: the rows the list's weighing is about, as the map's
+	 * lib/drop-luck.test.ts writes them. A unique adds to Any unique, which the list now judges too.
+	 */
+	private static LootLog.Monster pieces(LootLog.Monster monster)
+	{
+		List<LootLog.Drop> out = new ArrayList<>();
+		for (LootLog.Drop d : monster.drops)
+		{
+			out.add(new LootLog.Drop(d.item, -1, d.obtained, d.sinceLast, d.watched, 0, 0, d.oneIn, null, null, 0, 0, 0, 0, 1,
+				false, null));
+		}
+		return new LootLog.Monster(monster.npc, monster.kills, 0, out, false, monster.unit, 0);
+	}
+
+	private static final LootLog.Monster GORILLA = pieces(monster("Demonic gorilla", 3000,
 		new Object[] {"Zenyte shard", 300, 130}, new Object[] {"Ballista limbs", 500, 900},
 		new Object[] {"Ballista spring", 500, 300}, new Object[] {"Light frame", 750, 500},
-		new Object[] {"Heavy frame", 1500, 700}, new Object[] {"Monkey tail", 1500, 400});
-	private static final LootLog.Monster CERBERUS = monster("Cerberus", 2700,
+		new Object[] {"Heavy frame", 1500, 700}, new Object[] {"Monkey tail", 1500, 400}));
+	private static final LootLog.Monster CERBERUS = pieces(monster("Cerberus", 2700,
 		new Object[] {"Eternal crystal", 520, 100}, new Object[] {"Pegasian crystal", 520, 50},
 		new Object[] {"Primordial crystal", 520, 2600}, new Object[] {"Smouldering stone", 520, 300},
-		new Object[] {"Jar of Souls", 2000, 800});
-	private static final LootLog.Monster DEMON = monster("Abyssal demon", 1024,
+		new Object[] {"Jar of Souls", 2000, 800}));
+	private static final LootLog.Monster DEMON = pieces(monster("Abyssal demon", 1024,
 		new Object[] {"Abyssal whip", 512, 700}, new Object[] {"Abyssal head", 6000, 1024},
-		new Object[] {"Abyssal dagger", 32000, 1024});
+		new Object[] {"Abyssal dagger", 32000, 1024}));
 
 	/**
 	 * The list's chip, on the map's numbers. Six drops each ordinary alone are not a dry monster,
@@ -289,6 +304,45 @@ public class DropOddsTest
 		assertEquals("Ballista limbs", gorilla.drop.item);
 		assertEquals("34", DropOdds.percent(gorilla.drierThan));
 		assertEquals(DropOdds.Luck.NONE, DropLuckView.dryNow(gorilla));
+	}
+
+	/**
+	 * The list judges Any unique on its own wait too, beside the pieces' weighed one, so a monster
+	 * whose card and Home say dry right now says Dry now in the list. Barrows at 120 chests, a piece at
+	 * chest 40 and two at 100: 24 pieces at one rate can never earn the chip alone. Nex at 300 kills
+	 * with a Torva helm at 245 and no vambraces stays dry on the vambraces: Any unique is not one more
+	 * piece in their weighing, or it would take that chip away. The map's lib/drop-luck.test.ts pins
+	 * the same two.
+	 */
+	@Test
+	public void theListJudgesAnyUniqueOnItsOwnWaitBesideThePieces()
+	{
+		Object[][] pieces = new Object[24][];
+		for (int i = 0; i < 24; i++)
+		{
+			pieces[i] = new Object[] {"Barrows piece " + i, 350.143, i == 0 ? 80 : i < 3 ? 20 : 120};
+		}
+		LootLog.Monster barrows = new LootLog.Monster("Barrows", 120, 0, monster("Barrows", 120, pieces).drops, false, "chest", 0);
+		DropLuckView.Standing at = DropLuckView.standing(barrows, null);
+		assertEquals(DropLuckView.ANY, at.drop.item);
+		assertEquals("76", DropOdds.percent(at.drierThan));
+		assertEquals(DropOdds.Luck.DRY, DropLuckView.dryNow(at));
+		assertEquals("Any unique: 20 chests since the last", DropLuckView.standingNote(at, barrows));
+		for (Object[] piece : pieces)
+		{
+			piece[2] = (int) piece[2] + 60;
+		}
+		LootLog.Monster later = new LootLog.Monster("Barrows", 180, 0, monster("Barrows", 180, pieces).drops, false, "chest", 0);
+		assertEquals(DropOdds.Luck.VERY_DRY, DropLuckView.dryNow(DropLuckView.standing(later, null)));
+		assertEquals("Barrows", DropLuckView.list(Arrays.asList(CERBERUS, later), "", DropLuckView.Sort.DRIEST, null).get(0).npc);
+
+		LootLog.Monster nex = monster("Nex", 300, new Object[] {"Ancient hilt", 469.09, 300}, new Object[] {"Nihil horn", 234.55, 300},
+			new Object[] {"Torva full helm (damaged)", 234.55, 55}, new Object[] {"Torva platebody (damaged)", 234.55, 300},
+			new Object[] {"Torva platelegs (damaged)", 234.55, 300}, new Object[] {"Zaryte vambraces", 156.36, 300});
+		DropLuckView.Standing vambraces = DropLuckView.standing(nex, null);
+		assertEquals("Zaryte vambraces", vambraces.drop.item);
+		assertEquals("85", DropOdds.percent(vambraces.drierThan));
+		assertEquals(DropOdds.Luck.DRY, DropLuckView.dryNow(vambraces));
 	}
 
 	/** A real drought survives the weighing: 2,600 kills among four crystals at one rate. */

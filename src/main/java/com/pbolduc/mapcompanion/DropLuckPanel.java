@@ -641,15 +641,17 @@ final class DropLuckPanel extends JPanel
 		 */
 		int room = dry == Luck.NONE ? 6 : 5;
 		List<Drop> drawn = new ArrayList<>(monster.drops.subList(0, Math.min(room, monster.drops.size())));
-		if (dry != Luck.NONE && !drawn.contains(standing.drop))
+		/* Any unique has no picture of its own, so its commonest piece is outlined for it, as on the map. */
+		Drop marked = dry == Luck.NONE ? null : DropLuckView.pictured(monster, standing.drop);
+		if (marked != null && !drawn.contains(marked))
 		{
-			drawn.set(drawn.size() - 1, standing.drop);
+			drawn.set(drawn.size() - 1, marked);
 		}
 		for (Drop drop : drawn)
 		{
 			Picture tile = new Picture(drop.itemId, 22, drop.obtained > 0, drop.obtained);
 			tile.setToolTipText(drop.item + ": " + DropOdds.count(drop.obtained));
-			if (dry != Luck.NONE && drop == standing.drop)
+			if (drop == marked)
 			{
 				tile.outline = dry == Luck.VERY_DRY ? VERY_DRY : DRY;
 			}

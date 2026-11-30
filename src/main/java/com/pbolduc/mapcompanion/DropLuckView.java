@@ -418,6 +418,11 @@ final class DropLuckView
 	 * <p>A drop counts towards {@code m} only where the kills it was watched for could have carried
 	 * it that far. An abyssal dagger at 1 in 32,000 cannot be dry after a thousand kills, so it
 	 * does not dilute the whip's wait; four crystals at one rate dilute each other.
+	 *
+	 * <p>Any unique, where there is one, is judged on its own wait, as a pinned drop is: it too is a
+	 * row chosen by rule before the wait is read, and the card and Home lead with it. The drier of it
+	 * and the pieces speaks, and it is not one more piece in their {@code m}: Barrows' 24 pieces at one
+	 * rate can never earn the chip alone, and a Nex log dry on its vambraces would lose its chip.
 	 */
 	@Nullable
 	static Standing standing(Monster monster, @Nullable String[] pin)
@@ -453,7 +458,23 @@ final class DropLuckView
 				could++;
 			}
 		}
-		return new Standing(worst, Math.pow(q, Math.max(1, could)));
+		double pieces = Math.pow(q, Math.max(1, could));
+		Drop any = anyUnique(monster);
+		double wait = any == null ? -1 : DropOdds.within(any.rate(), any.sinceKills());
+		return wait > pieces ? new Standing(any, wait) : new Standing(worst, pieces);
+	}
+
+	/** The drop whose picture stands for a row: itself, or for Any unique the commonest it adds up. */
+	static Drop pictured(Monster monster, Drop drop)
+	{
+		for (Drop piece : monster.drops)
+		{
+			if (ANY.equals(drop.item) && adds(piece))
+			{
+				return piece;
+			}
+		}
+		return drop;
 	}
 
 	/** {@link #standing} as a number to sort by; 0 with no rated drop. */

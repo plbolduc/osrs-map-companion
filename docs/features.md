@@ -178,7 +178,9 @@ comparison and the chance over your next kills. Each drop shows its rate as the 
 card opens on it, since a dry spell at a boss is felt across its whole table. A monster whose page
 lists no uniques, such as the Kraken, has no Any unique, and its card opens on a drop. **All monsters** opens your recorded history.
 There, a **Dry now** chip is about the drop outlined in its colour, and a monster with several drops
-needs a longer wait to earn one. Pin a drop and its monster is judged on that drop alone.
+needs a longer wait to earn one. Any unique is judged on its own wait as well, so a monster the card
+calls dry right now carries the chip too, its commonest unique outlined for it. Pin a drop and its
+monster is judged on that drop alone.
 A pet counts from the game's own message, against the kill it came with. A set that falls a piece
 at a time — the brimstone ring, the noxious halberd — is one row, whichever piece fell. A boss
 that hands its drops out by damage — Callisto, Venenatis, Vet'ion, the Hueycoatl, Nex, Yama — counts a
