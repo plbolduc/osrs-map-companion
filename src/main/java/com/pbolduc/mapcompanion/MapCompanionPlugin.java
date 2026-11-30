@@ -520,7 +520,7 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 		String line = DropLuckView.chatLine(drop);
 		if (line != null)
 		{
-			say("Drop luck: ", line);
+			say(chatMessageManager, "Drop luck: ", line);
 		}
 	}
 
@@ -531,7 +531,7 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 		String line = UpdateNotice.due(ConfigStore.of(configManager), usedBefore);
 		if (line != null)
 		{
-			say("OSRS Map Companion " + CompanionVersion.VERSION + ": ", line + " " + UpdateNotice.WHERE);
+			say(chatMessageManager, "OSRS Map Companion " + CompanionVersion.VERSION + ": ", line + " " + UpdateNotice.WHERE);
 		}
 	}
 
@@ -546,7 +546,7 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 		if (arrived != null && config.showDestination())
 		{
 			boolean yours = DestinationRoute.sentHere(arrived, arrived.targetMemberId != null ? loop.identity.id() : null);
-			say("Destination: ", NowCards.arrivalLine(arrived, client.getWorld(), config.followHotkey(), yours));
+			say(chatMessageManager, "Destination: ", NowCards.arrivalLine(arrived, client.getWorld(), config.followHotkey(), yours));
 		}
 	}
 

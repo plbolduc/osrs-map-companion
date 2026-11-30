@@ -75,11 +75,12 @@ final class RecommendedSharing extends JPanel
 	 */
 	static final String INTRO = Words.of("share.intro");
 
-	/** The connection the drawing choice keeps, in one line under it, to the map it goes to. */
-	static String streamShort(String server)
-	{
-		return "It keeps a connection to " + server + " open while you're logged in.";
-	}
+	/**
+	 * The connection the drawing choice keeps, under it in the words the other rows use for what they
+	 * cost, as the loot row says "kept two weeks". The line over the press names the map and when, so
+	 * the server is said once on the card; the fold says all the connection carries.
+	 */
+	static final String STREAM_SHORT = "keeps a connection to the map";
 
 	/**
 	 * The same connection in full, in the fold under the rows: what it brings and all it carries, the
@@ -240,7 +241,7 @@ final class RecommendedSharing extends JPanel
 		}
 		/* Who sees it is the intro's first sentence, so the line over the press says only where it goes. */
 		setWrapped(where, "Sent to " + server + " while you're logged in.", TEXT);
-		setWrapped(opens, streamShort(server), TEXT - INDENT);
+		setWrapped(opens, STREAM_SHORT, TEXT - INDENT);
 		setWrapped(connection, "The connection to " + server, TEXT);
 		setWrapped(streamLine, stream(server), TEXT);
 		refreshGroups();

@@ -219,7 +219,7 @@ public class MapCompanionPanel extends PluginPanel
 		this.nowCards = new NowCards(config, destinationState, deathWatcher, destinationMarker, destinationRoute,
 			shortestPath, routePress, clueReader, farmRunRoute, sprites, this::refresh, this::mapUrl);
 		nowCards.world(groupState::world);
-		this.dropLuck = new DropLuckPanel(lootLog, DropLuckPanel.Pictures.of(itemManager));
+		this.dropLuck = new DropLuckPanel(lootLog, DropLuckPanel.Pictures.of(itemManager), settings);
 		this.starsPanel = new StarsPanel(starsClient, destinationState, clientThread, destinationMarker, routePress, this::mapUrl,
 			destinationRoute, shortestPath, config, sprites,
 			rerouting -> nowCards.actButton(rerouting ? Act.REROUTE : Act.FOLLOW), this::refresh);

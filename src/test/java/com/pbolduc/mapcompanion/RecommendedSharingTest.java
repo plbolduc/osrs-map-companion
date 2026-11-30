@@ -319,7 +319,7 @@ public class RecommendedSharingTest
 			assertEquals(Arrays.asList("Where you are", "Your account", "Loot and milestones", "Group in RuneLite"),
 				Arrays.asList(rows.get(0).title, rows.get(1).title, rows.get(2).title, rows.get(3).title));
 			assertTrue("how long the feed is kept is on the loot row", SharingFields.TOGGLES.get(2).note.contains("kept two weeks"));
-			assertTrue("the connection is said on the card", closed.contains(RecommendedSharing.streamShort("osrs-map.com")));
+			assertTrue("the connection is said on the card", closed.contains(RecommendedSharing.STREAM_SHORT));
 			assertTrue("What each one sends is on the card", closed.contains("What each one sends"));
 			assertTrue("and where to change it later", closed.contains(RecommendedSharing.INTRO));
 			/*
@@ -343,9 +343,16 @@ public class RecommendedSharingTest
 		{
 			Fixture fixture = new Fixture();
 			fixture.step.offer("maps.example.org");
+			/*
+			 * Rewritten when the line under Group in RuneLite stopped naming the map: it named it, and
+			 * so did the line over the press, two near-identical lines on the first screen a player
+			 * reads. The line over the press names it now, once, and the fold names it in full.
+			 */
+			String closed = visibleText(fixture.step);
+			assertEquals(closed, 1, closed.split("maps\\.example\\.org", -1).length - 1);
+			assertTrue(closed.contains(RecommendedSharing.STREAM_SHORT));
 			click(fixture.step, "recommended.detailsToggle");
 			String open = visibleText(fixture.step);
-			assertTrue(open.contains(RecommendedSharing.streamShort("maps.example.org")));
 			assertTrue(open.contains("The connection to maps.example.org"));
 			assertTrue(open.contains(RecommendedSharing.stream("maps.example.org")));
 			assertTrue(open.contains("Sent to maps.example.org while you're logged in."));

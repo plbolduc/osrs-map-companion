@@ -55,7 +55,7 @@ public class DropLuckPanelTest
 	private final HarnessStore store = new HarnessStore();
 	private long now = System.currentTimeMillis();
 	private final LootLog log = new LootLog(game.client(), store, new Gson(), LootLog.NotableItems.NONE);
-	private final DropLuckPanel panel = new DropLuckPanel(log, null);
+	private final DropLuckPanel panel = new DropLuckPanel(log, null, store);
 	/* Made up: only its name matters here. */
 	private static final int CLAW = 90_001;
 
@@ -111,6 +111,34 @@ public class DropLuckPanelTest
 		/* The claw's own detail keeps its Pin. */
 		assertTrue(words, SidebarWords.press(panel, "Burning claw"));
 		assertTrue(words(), words().contains("Lucky overall, fine right now. | Pin | Had | 1 (usual under 0.1)"));
+	}
+
+	/**
+	 * The card folds to its verdict and the drop it is about, as the task cards over it fold, and a
+	 * sidebar opened afresh keeps it folded. A monster opened from All monsters was asked for, so it
+	 * opens in full whatever the fold says.
+	 */
+	@Test
+	public void theCardFoldsToItsVerdictAndRemembersIt()
+	{
+		kill("Tormented Demon", CLAW);
+		kill("Tormented Demon", 995);
+		panel.refresh();
+		assertTrue(words(), SidebarWords.press(panel, "▾"));
+		String folded = words();
+		assertTrue(folded, folded.contains("Tormented Demon | ▸ | Lucky overall, fine right now. | Any unique · Killing now · 2 recorded kills"));
+		assertFalse(folded, folded.contains("Next 100 kills"));
+		assertTrue(store.on(DropLuckPanel.FOLDED));
+
+		DropLuckPanel reopened = new DropLuckPanel(log, null, store);
+		reopened.refresh();
+		assertFalse(String.join(" | ", SidebarWords.words(reopened)).contains("Next 100 kills"));
+
+		assertTrue(SidebarWords.press(panel, "All monsters ›"));
+		assertTrue(SidebarWords.press(panel, "Tormented Demon"));
+		String opened = words();
+		assertTrue(opened, opened.contains("Next 100 kills"));
+		assertFalse(opened, opened.contains("▸"));
 	}
 
 	@Test

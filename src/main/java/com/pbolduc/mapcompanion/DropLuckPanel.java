@@ -112,6 +112,11 @@ final class DropLuckPanel extends JPanel
 	/** Null in tests, where there are no pictures to fetch; rows keep their space. */
 	@Nullable
 	private final Pictures pictures;
+	/** Where the card's fold is kept, as the task cards keep theirs. Null: the card never folds. */
+	@Nullable
+	private final ConfigStore settings;
+	/** The fold's key, beside the task cards' "farmRunFolded" and the rest. */
+	static final String FOLDED = "dropLuckFolded";
 
 	private enum View
 	{
@@ -136,10 +141,11 @@ final class DropLuckPanel extends JPanel
 	private final JPanel results = column();
 	private String drawn = "";
 
-	DropLuckPanel(LootLog log, @Nullable Pictures pictures)
+	DropLuckPanel(LootLog log, @Nullable Pictures pictures, @Nullable ConfigStore settings)
 	{
 		this.log = log;
 		this.pictures = pictures;
+		this.settings = settings;
 		column(this, DARK_GRAY_COLOR);
 		search.setIcon(IconTextField.Icon.SEARCH);
 		search.setBackground(DARKER_GRAY_COLOR);
@@ -320,12 +326,52 @@ final class DropLuckPanel extends JPanel
 		}))));
 
 		JPanel card = card();
+		Integer taskLeft = isNow ? log.taskRemaining(monster.npc) : null;
+		Drop selected = DropLuckView.selected(monster, chosen.get(monster.npc), pin);
+		/*
+		 * The card folds to its verdict, as the task cards over it fold to their heading, so a player
+		 * not watching their luck keeps three lines of it on Home rather than a screen. Only the card
+		 * Home leads with: one opened from All monsters was asked for, and opens in full.
+		 */
+		boolean foldable = settings != null && opened == null && selected != null;
+		boolean folded = foldable && settings.on(FOLDED);
+		JButton fold = linkButton(folded ? "▸" : "▾");
+		fold.setName(FOLDED);
+		fold.setToolTipText(folded ? "Show" : "Hide");
+		fold.setHorizontalAlignment(SwingConstants.RIGHT);
+		fold.addActionListener(e ->
+		{
+			settings.set(FOLDED, Boolean.toString(!folded));
+			invalidateAndRefresh();
+		});
 		/*
 		 * Wrapped and not bold: RuneLite's font has no bold face, so a derived bold is drawn wider
 		 * than it is measured and "Abyssal demon" lost its last letter.
 		 */
-		card.add(wrapped(monster.npc, TEXT_WIDTH, 15f, Color.WHITE));
-		Integer taskLeft = isNow ? log.taskRemaining(monster.npc) : null;
+		JLabel name = wrapped(monster.npc, TEXT_WIDTH - (foldable ? fold.getPreferredSize().width + 4 : 0), 15f, Color.WHITE);
+		if (foldable)
+		{
+			name.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+			name.addMouseListener(new MouseAdapter()
+			{
+				@Override
+				public void mousePressed(MouseEvent e)
+				{
+					fold.doClick(0);
+				}
+			});
+		}
+		card.add(foldable ? MapCompanionPanel.fill(bar(0, DARKER_GRAY_COLOR, name, null, fold), DARKER_GRAY_COLOR) : name);
+		if (folded)
+		{
+			/* The verdict, then which drop it is about: the two facts the open card leads its detail with. */
+			Detail detail = DropLuckView.detail(monster, selected, taskLeft, log.boostedNow(monster.npc, selected.boostWhen));
+			card.add(inset(4));
+			card.add(wrapped(detail.verdict, TEXT_WIDTH, 13f, Color.WHITE));
+			card.add(wrapped(selected.item + " · " + DropLuckView.context(monster, isNow, taskLeft, now), TEXT_WIDTH, 11f, LIGHT_GRAY_COLOR));
+			add(card);
+			return;
+		}
 		card.add(wrapped(DropLuckView.context(monster, isNow, taskLeft, now), TEXT_WIDTH, 11f,
 			taskLeft != null ? BRAND_ORANGE : LIGHT_GRAY_COLOR));
 		card.add(inset(6));
@@ -336,7 +382,6 @@ final class DropLuckPanel extends JPanel
 			add(card);
 			return;
 		}
-		Drop selected = DropLuckView.selected(monster, chosen.get(monster.npc), pin);
 		/* "Any unique" first, and by name: it is built afresh on every call, so never the same object. */
 		List<Drop> rows = new ArrayList<>(monster.drops);
 		Drop any = DropLuckView.anyUnique(monster);
@@ -345,14 +390,14 @@ final class DropLuckPanel extends JPanel
 			rows.add(0, any);
 		}
 		/* The selected and pinned rows stay drawn wherever they sit, so the details are about a row on screen. */
-		boolean folded = rows.size() > FOLD_PAST && !monster.npc.equals(allOf);
+		boolean shortened = rows.size() > FOLD_PAST && !monster.npc.equals(allOf);
 		int hidden = 0;
 		for (int i = 0; i < rows.size(); i++)
 		{
 			Drop drop = rows.get(i);
 			boolean pinned = pinnedHere && drop.item.equalsIgnoreCase(pin[1]);
 			boolean chosenHere = selected != null && drop.item.equals(selected.item);
-			if (!folded || i < CLOSED_ROWS || chosenHere || pinned)
+			if (!shortened || i < CLOSED_ROWS || chosenHere || pinned)
 			{
 				card.add(dropRow(monster, drop, chosenHere, pinned));
 			}
@@ -363,10 +408,10 @@ final class DropLuckPanel extends JPanel
 		}
 		if (rows.size() > FOLD_PAST)
 		{
-			card.add(link(folded ? "Show all " + monster.drops.size() + " · " + hidden + (hidden == 1 ? " more drop" : " more drops")
+			card.add(link(shortened ? "Show all " + monster.drops.size() + " · " + hidden + (hidden == 1 ? " more drop" : " more drops")
 				: "Show fewer", () ->
 			{
-				allOf = folded ? monster.npc : null;
+				allOf = shortened ? monster.npc : null;
 				invalidateAndRefresh();
 			}));
 		}
