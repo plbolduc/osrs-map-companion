@@ -165,7 +165,7 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 	private DestinationSceneOverlay destinationSceneOverlay;
 
 	@Inject
-	private DestinationMinimapOverlay destinationMinimapOverlay;
+	private DestinationSceneOverlay.Minimap destinationMinimapOverlay;
 
 	@Inject
 	private VoyageMapOverlay voyageMapOverlay;
