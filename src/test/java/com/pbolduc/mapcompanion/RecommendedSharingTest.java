@@ -242,7 +242,7 @@ public class RecommendedSharingTest
 			fixture.written.clear();
 
 			/* The update: the sidebar is built again and the player connects as usual. */
-			new SharingControls(fixture.config, fixture.store);
+			new SharingControls(fixture.config, fixture.store, () -> true);
 			new RecommendedSharing(fixture.config, fixture.store, () -> { });
 			AtomicInteger offers = new AtomicInteger();
 			AtomicInteger notices = new AtomicInteger();

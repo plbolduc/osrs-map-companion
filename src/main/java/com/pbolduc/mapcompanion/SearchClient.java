@@ -144,11 +144,6 @@ final class SearchClient
 		@Nullable
 		final Integer itemId;
 
-		Hit(String id, String name, String line, @Nullable String section, @Nullable int[] tile)
-		{
-			this(id, name, line, section, tile, null, null);
-		}
-
 		Hit(String id, String name, String line, @Nullable String section, @Nullable int[] tile,
 			@Nullable String kind, @Nullable Integer itemId)
 		{

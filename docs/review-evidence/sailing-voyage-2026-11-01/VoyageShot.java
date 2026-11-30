@@ -87,7 +87,7 @@ public class VoyageShot
 				elsewhere.put(1, "Rimmington");
 				moved.advance(new WorldPoint(3100, 3200, 0), new DestinationRoute.Sailing(false, elsewhere));
 				view = new RouteStepsView(moved::choose, sprites);
-				view.show(moved.view());
+				view.show(moved.view(), null);
 				shots.put(out + "/voyage-moved.png", view);
 			}
 			catch (Exception e)

@@ -68,7 +68,7 @@ public class FarmBankOverlayTest
 			line("teleport", "Catherby tablet"),
 			line("supply", "2 herb seeds"));
 		return new FarmRunState.View(run, done, Collections.emptySet(), Collections.emptySet(),
-			false, 1, 1, carried);
+			false, 1, 1, carried, false);
 	}
 
 	/**

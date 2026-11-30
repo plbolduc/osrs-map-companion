@@ -330,9 +330,9 @@ public class RunCardsTest
 		long now = System.currentTimeMillis();
 		long opens = now + route.pressWait(now);
 		RunView card = runView(farm);
-		SwingUtilities.invokeAndWait(() -> card.refresh(true, opens - 25_000L));
+		SwingUtilities.invokeAndWait(() -> card.refresh(true, true, opens - 25_000L));
 		assertTrue(shown(farm).toString(), shown(farm).contains("The map is busy. Try again in 25s."));
-		SwingUtilities.invokeAndWait(() -> card.refresh(true, opens));
+		SwingUtilities.invokeAndWait(() -> card.refresh(true, true, opens));
 		assertTrue(shown(farm).toString(), shown(farm).contains("The map was busy."));
 	}
 
@@ -539,7 +539,7 @@ public class RunCardsTest
 		refresh();
 		assertTrue(shown(farm).toString(), shown(farm).contains("Run ended."));
 		RunView card = runView(farm);
-		SwingUtilities.invokeAndWait(() -> card.refresh(true, System.currentTimeMillis() + FarmRunClient.Said.CONFIRMATION_MS));
+		SwingUtilities.invokeAndWait(() -> card.refresh(true, true, System.currentTimeMillis() + FarmRunClient.Said.CONFIRMATION_MS));
 		assertFalse(shown(farm).toString(), shown(farm).contains("Run ended."));
 	}
 
@@ -1363,7 +1363,7 @@ public class RunCardsTest
 		RelayResponse.FarmRun herbs = run("/contract/farm-run.json");
 		RelayResponse.FarmStop birdhouse = herbs.stops.get(2);
 		assertEquals("Done · seen by Time Tracking", RunView.status(new FarmRunState.View(herbs, Collections.singleton(3),
-			Collections.emptySet(), Collections.emptySet(), true, 0, 1, null), birdhouse));
+			Collections.emptySet(), Collections.emptySet(), true, 0, 1, null, false), birdhouse));
 
 		birdhouse.done = false;
 		herbs.bring.get(0).uses = 2;

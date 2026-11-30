@@ -245,16 +245,10 @@ final class RunView extends JPanel
 	 * Called on the EDT by the card's refresh, as of {@code now}: a confirmation is drawn only while it
 	 * is news. True when this card has a run, a press or a message of its own to show; the card decides
 	 * its own visibility with that.
-	 */
-	boolean refresh(boolean connected, long now)
-	{
-		return refresh(connected, true, now);
-	}
-
-	/**
-	 * The same, knowing whether a character is logged in: with none, Reroute is not offered, since it
-	 * asks the map as one. Follow, Pause and End run stay, because each acts here; End run tells the
-	 * map too once it can.
+	 *
+	 * <p>It knows whether a character is logged in: with none, Reroute is not offered, since it asks
+	 * the map as one. Follow, Pause and End run stay, because each acts here; End run tells the map too
+	 * once it can.
 	 */
 	boolean refresh(boolean connected, boolean loggedIn, long now)
 	{

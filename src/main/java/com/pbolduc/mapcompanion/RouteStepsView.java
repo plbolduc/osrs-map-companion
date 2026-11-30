@@ -125,12 +125,6 @@ final class RouteStepsView extends JPanel
 	@Nullable
 	private View shown;
 
-	/** @param choose shows another of the ways, by its place in the map's list */
-	RouteStepsView(IntConsumer choose)
-	{
-		this(choose, null);
-	}
-
 	/**
 	 * @param choose shows another of the ways, by its place in the map's list
 	 * @param sprites the client's pictures for a step's item or spell, or null to draw words alone
@@ -152,12 +146,6 @@ final class RouteStepsView extends JPanel
 		add(message);
 		setBorder(new EmptyBorder(5, 0, 0, 0));
 		setVisible(false);
-	}
-
-	/** Say this route, or nothing. */
-	void show(@Nullable View view)
-	{
-		show(view, null);
 	}
 
 	/**
@@ -188,7 +176,11 @@ final class RouteStepsView extends JPanel
 		return current == null ? null : current.tiles;
 	}
 
-	/** @param shortestPath what Shortest Path is drawing for it, in words, or null */
+	/**
+	 * Say this route, or nothing.
+	 *
+	 * @param shortestPath what Shortest Path is drawing for it, in words, or null
+	 */
 	void show(@Nullable View view, @Nullable String shortestPath)
 	{
 		String words = view == null ? null : words(view) + "|" + shortestPath;

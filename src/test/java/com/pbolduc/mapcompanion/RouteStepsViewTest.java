@@ -97,7 +97,7 @@ public class RouteStepsViewTest
 	{
 		String reply = new String(Files.readAllBytes(Paths.get("src", "test", "resources", "contract", "reply.json")), StandardCharsets.UTF_8);
 		route.sync(new Gson().fromJson(reply, RelayResponse.class).directive.destination, null);
-		view.show(route.view());
+		view.show(route.view(), null);
 	}
 
 	/**
@@ -141,7 +141,7 @@ public class RouteStepsViewTest
 	{
 		receive();
 		route.advance(new WorldPoint(3222, 3218, 0), DestinationRoute.Sailing.ASHORE_UNKNOWN);
-		view.show(route.view());
+		view.show(route.view(), null);
 		/* A step behind is its title alone, so the step being walked is the first bright line. */
 		assertEquals("Lumbridge Home Teleport | Walk | Lumbridge Castle | Docking point | 52 tiles | 1"
 			+ " | Lumbridge Home Teleport | 2 | Walk 12 tiles to the bank", shown());
@@ -153,7 +153,7 @@ public class RouteStepsViewTest
 		assertFalse("the passed teleport's picture fades, as its pin does", places.get(0).isEnabled());
 		assertTrue(places.get(1).isEnabled());
 		route.advance(new WorldPoint(3208, 3220, 2), DestinationRoute.Sailing.ASHORE_UNKNOWN);
-		view.show(route.view());
+		view.show(route.view(), null);
 		assertEquals("the strip, the way and its steps go", "Arrived", shown());
 		assertTrue(chips().isEmpty());
 		assertEquals("in the colour a run gives a stop's own status", MapPin.AMBER, label("Arrived").getForeground());
@@ -182,12 +182,12 @@ public class RouteStepsViewTest
 	{
 		receive();
 		route.refuse(RoutePress.NEEDS_TILE);
-		view.show(route.view());
+		view.show(route.view(), null);
 		assertEquals(MapCompanionPanel.REFUSED, label(RoutePress.NEEDS_TILE).getForeground());
 
 		route.follow(true);
 		route.stopFollowing(ShortestPath.TAKEN_OVER);
-		view.show(route.view());
+		view.show(route.view(), null);
 		assertEquals(ColorScheme.LIGHT_GRAY_COLOR, label(ShortestPath.TAKEN_OVER).getForeground());
 	}
 
@@ -202,13 +202,13 @@ public class RouteStepsViewTest
 		receive();
 		long now = System.currentTimeMillis();
 		route.finishReroute(route.beginReroute(now), null, MapWait.BUSY, now + 20_000L);
-		view.show(route.view());
+		view.show(route.view(), null);
 		JLabel line = starting("The map is busy.");
 		assertTrue(line.getText(), line.getText().matches(".*The map is busy\\. Try again in (19|20)s\\..*"));
 		JLabel step = label("Walk 12 tiles to the bank");
 
 		route.finishPress(now + 40_000L);
-		view.show(route.view());
+		view.show(route.view(), null);
 		assertTrue(line.getText(), line.getText().matches(".*The map is busy\\. Try again in (39|40)s\\..*"));
 		assertSame("the steps were not built again", step, label("Walk 12 tiles to the bank"));
 	}
@@ -285,8 +285,8 @@ public class RouteStepsViewTest
 			assertEquals(ColorScheme.BRAND_ORANGE, chip.getBackground());
 		}
 
-		RouteStepsView bare = new RouteStepsView(route::choose);
-		bare.show(route.view());
+		RouteStepsView bare = new RouteStepsView(route::choose, null);
+		bare.show(route.view(), null);
 		List<String> said = new ArrayList<>();
 		collect(bare, said);
 		assertEquals("without the client's pictures a chip is its name alone",
@@ -309,7 +309,7 @@ public class RouteStepsViewTest
 			fixture.route.options.get(i).face = null;
 		}
 		route.sync(fixture, null);
-		view.show(route.view());
+		view.show(route.view(), null);
 		List<JButton> chips = chips();
 		assertEquals(4, chips.size());
 		assertEquals("the widest name is cut to the card", MapCompanionPanel.CARD_TEXT_WIDTH, chips.get(3).getPreferredSize().width);
@@ -368,7 +368,7 @@ public class RouteStepsViewTest
 		RelayResponse.Route one = DestinationRouteTest.route("Ring of dueling", DestinationRouteTest.alKharid());
 		one.options.get(0).tiles = 80;
 		route.sync(DestinationRouteTest.destination("Al Kharid bank", one), null);
-		view.show(route.view());
+		view.show(route.view(), null);
 		assertTrue(chips().isEmpty());
 		assertTrue(shown(), shown().startsWith("80 tiles | 1 | Ring of dueling | 2 | Walk 9 tiles to the stairs"));
 	}
@@ -382,7 +382,7 @@ public class RouteStepsViewTest
 	{
 		receive();
 		List<JButton> before = chips();
-		view.show(route.view());
+		view.show(route.view(), null);
 		List<JButton> after = chips();
 		assertEquals(before.size(), after.size());
 		for (int i = 0; i < before.size(); i++)
@@ -399,7 +399,7 @@ public class RouteStepsViewTest
 	{
 		receive();
 		route.view().ways.get(2).face = "Castle";
-		view.show(route.view());
+		view.show(route.view(), null);
 		assertEquals("Castle", name(chips().get(2)).getText());
 	}
 
@@ -482,7 +482,7 @@ public class RouteStepsViewTest
 		gate.steps = new ArrayList<>(java.util.Collections.singletonList(enter));
 		ways.options.add(gate);
 		route.sync(DestinationRouteTest.destination("Prifddinas", ways), null);
-		view.show(route.view());
+		view.show(route.view(), null);
 		String boot = "sprite " + net.runelite.api.gameval.SpriteID.OrbIcon._2 + " at " + RouteStepsView.PICTURE;
 		assertTrue("the gate's chip asked for the boot: " + asked, asked.contains(boot));
 		assertEquals("a picture, then its name", 2, chips().get(1).getComponentCount());
@@ -509,7 +509,7 @@ public class RouteStepsViewTest
 		ladder.steps = new ArrayList<>(java.util.Collections.singletonList(down));
 		ways.options.add(ladder);
 		route.sync(DestinationRouteTest.destination("Blue dragons", ways), null);
-		view.show(route.view());
+		view.show(route.view(), null);
 		String arrow = "sprite " + net.runelite.api.gameval.SpriteID.Arrows25._2 + " at " + RouteStepsView.PICTURE;
 		assertTrue("the ladder's chip asked for the arrow: " + asked, asked.contains(arrow));
 		assertEquals("a picture, then its name", 2, chips().get(1).getComponentCount());
@@ -531,7 +531,7 @@ public class RouteStepsViewTest
 		RelayResponse.Destination fixture = fixture();
 		fixture.route.options.get(2).blocked = true;
 		route.sync(fixture, null);
-		view.show(route.view());
+		view.show(route.view(), null);
 		List<String> ways = Arrays.asList("Lumbridge Home Teleport · 52 tiles · best", "Walk", "Docking point · 1340 tiles",
 			"Lumbridge tablet · 58 tiles. You can't take this way yet. Press to see its steps.");
 		assertEquals("the ways that can be taken, then the one that cannot", ways, tips());
@@ -567,7 +567,7 @@ public class RouteStepsViewTest
 			option.best = false;
 		}
 		route.sync(fixture, null);
-		view.show(route.view());
+		view.show(route.view(), null);
 		assertTrue(shown(), shown().contains("Every way here needs something you don't have yet."));
 		assertFalse("said once, not once more for the way shown: " + shown(), shown().contains("You can't take this way yet."));
 		assertEquals(MapCompanionPanel.REFUSED, label("Every way here needs something you don't have yet.").getForeground());
@@ -576,13 +576,13 @@ public class RouteStepsViewTest
 		one.route.options.subList(1, one.route.options.size()).clear();
 		one.route.options.get(0).blocked = true;
 		route.sync(one, null);
-		view.show(route.view());
+		view.show(route.view(), null);
 		assertTrue("one way, no strip: " + shown(), shown().contains("Every way here needs something you don't have yet."));
 
 		RelayResponse.Destination some = fixture();
 		some.route.options.get(2).blocked = true;
 		route.sync(some, null);
-		view.show(route.view());
+		view.show(route.view(), null);
 		pick("Lumbridge tablet");
 		assertFalse(shown(), shown().contains("Every way here"));
 		assertTrue(shown(), shown().contains("You can't take this way yet."));
@@ -702,7 +702,7 @@ public class RouteStepsViewTest
 			if (SidebarWords.plain(chip.getToolTipText()).startsWith(way))
 			{
 				chip.doClick();
-				view.show(route.view());
+				view.show(route.view(), null);
 				return;
 			}
 		}
@@ -721,10 +721,10 @@ public class RouteStepsViewTest
 	@Test
 	public void drawsWordsAloneWithoutTheClientsPictures() throws IOException
 	{
-		RouteStepsView bare = new RouteStepsView(route::choose);
+		RouteStepsView bare = new RouteStepsView(route::choose, null);
 		String reply = new String(Files.readAllBytes(Paths.get("src", "test", "resources", "contract", "reply.json")), StandardCharsets.UTF_8);
 		route.sync(new Gson().fromJson(reply, RelayResponse.class).directive.destination, null);
-		bare.show(route.view());
+		bare.show(route.view(), null);
 		List<JLabel> labels = new ArrayList<>();
 		collectLabels(bare, labels);
 		for (JLabel label : labels)
@@ -756,7 +756,7 @@ public class RouteStepsViewTest
 		route.advance(new WorldPoint(3051, 3192, 0), new DestinationRoute.Sailing(false, null));
 		route.advance(new WorldPoint(3051, 3192, 0), new DestinationRoute.Sailing(true, null));
 		route.advance(new WorldPoint(2800, 3410, 0), new DestinationRoute.Sailing(true, null));
-		view.show(route.view());
+		view.show(route.view(), null);
 		assertEquals("the sail is behind, the dock is the step being walked", 3, route.view().step);
 		assertTrue(shown(), shown().contains("3 | Sail to Catherby | 4 | Dock at Catherby | Your boat stays there"));
 		assertFalse(shown(), shown().contains("20 Sailing"));
@@ -790,7 +790,7 @@ public class RouteStepsViewTest
 		RelayResponse.Route nowhere = DestinationRouteTest.route("walk", DestinationRouteTest.alKharid());
 		nowhere.origin = null;
 		route.sync(DestinationRouteTest.destination("Al Kharid bank", nowhere), null);
-		view.show(route.view());
+		view.show(route.view(), null);
 		assertTrue(shown(), shown().contains("Planned without your position. Reroute plans from where you stand."));
 	}
 

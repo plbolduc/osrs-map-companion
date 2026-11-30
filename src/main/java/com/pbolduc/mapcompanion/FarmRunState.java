@@ -100,12 +100,6 @@ final class FarmRunState
 		final boolean changed;
 
 		View(FarmRun run, Set<Integer> done, Set<Integer> visited, Set<Integer> here,
-			 boolean following, long generation, long revision, @Nullable List<String> carried)
-		{
-			this(run, done, visited, here, following, generation, revision, carried, false);
-		}
-
-		View(FarmRun run, Set<Integer> done, Set<Integer> visited, Set<Integer> here,
 			 boolean following, long generation, long revision, @Nullable List<String> carried, boolean changed)
 		{
 			this.changed = changed;

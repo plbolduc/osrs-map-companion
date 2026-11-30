@@ -142,7 +142,7 @@ public class CompanionViewsTest
 				if ("true".equals(value) || "false".equals(value)) config.set(key, Boolean.parseBoolean(value));
 			});
 			JPanel daily = sized(30);
-			SharingControls sharing = new SharingControls(config, store);
+			SharingControls sharing = new SharingControls(config, store, () -> true);
 			SidebarPages pages = new SidebarPages(daily, sharing);
 			int quiet = pages.getPreferredSize().height;
 			assertTrue(daily.isVisible());

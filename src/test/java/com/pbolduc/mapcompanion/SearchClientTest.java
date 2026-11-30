@@ -458,7 +458,7 @@ public class SearchClientTest
 		List<SearchClient.Hit> hits = SearchClient.normalize(new com.google.gson.Gson().fromJson(BANKS, SearchClient.Answer.class));
 		assertEquals("For Abyssal whip", SearchPanel.note(hits.get(2)));
 		assertTrue("a place keeps its own words", SearchPanel.note(hits.get(0)).startsWith("Bank · 2nd floor"));
-		assertNull("a row with no line gives the card none", SearchPanel.note(new SearchClient.Hit("bank:x", "X", "", null, null)));
+		assertNull("a row with no line gives the card none", SearchPanel.note(new SearchClient.Hit("bank:x", "X", "", null, null, null, null)));
 	}
 
 	/** The map's own description of an answer (lib/contract/search.json), read whole: the item's id picks its sprite. */

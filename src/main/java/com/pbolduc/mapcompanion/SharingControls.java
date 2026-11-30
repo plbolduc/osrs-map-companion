@@ -83,11 +83,6 @@ final class SharingControls extends JPanel
 	private final BooleanSupplier paths;
 	private JCheckBox pathsBox;
 
-	SharingControls(MapCompanionConfig config, ConfigStore store)
-	{
-		this(config, store, () -> true);
-	}
-
 	SharingControls(MapCompanionConfig config, ConfigStore store, BooleanSupplier paths)
 	{
 		this.config = config;
