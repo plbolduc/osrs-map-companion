@@ -1349,22 +1349,23 @@ public class LootLog
 			npc.lastKillMsAgo = tally.lastKillMs > 0 ? Math.max(0L, now - tally.lastKillMs) : null;
 			/*
 			 * A pet the player has not chosen to share stays here, and so does whether there was one:
-			 * every monster's pet row is left out alike, had or not. The list is
-			 * then not whole, which the map must hear so it abstains on the pet rather than reading it
-			 * as never had, and every other row goes as a row so that only the pet is unknown there.
+			 * every monster's pet row is left out alike, had or not, and from the fingerprint too. The
+			 * map knows the fingerprint of its rows less their pets as this, and reads the pet alone as
+			 * not shared; every other row goes exactly as it would with pets shared, defaults and all.
 			 */
-			boolean withheld = !pets && watched.stream().anyMatch(rate -> Boolean.TRUE.equals(rate.pet));
-			npc.dropsComplete = !withheld;
+			List<Rate> sent = new ArrayList<>(watched);
+			sent.removeIf(rate -> !pets && Boolean.TRUE.equals(rate.pet));
+			npc.dropsComplete = true;
 			npc.drops = new ArrayList<>();
 			/* Sent even for no rated drops: a map whose table has some must learn this one had none. */
-			npc.ratedKey = ratedKey(watched);
+			npc.ratedKey = ratedKey(sent);
 			for (String item : dropOrder(tally, watched, true))
 			{
 				int obtained = tally.obtained.getOrDefault(item, 0);
 				Integer last = tally.killsAtLast.get(item);
 				Integer since = tally.trackedSince.get(item);
 				Rate rated = rateFor(watched, item);
-				if (withheld && rated != null && Boolean.TRUE.equals(rated.pet))
+				if (rated != null && !sent.contains(rated))
 				{
 					continue;
 				}
@@ -1387,7 +1388,7 @@ public class LootLog
 				 * travelled. A baseline other than zero is a real fact about when tracking began, and
 				 * always travels.
 				 */
-				if (!withheld && obtained == 0 && last == null && since != null && since == 0
+				if (obtained == 0 && last == null && since != null && since == 0
 					&& (boostedWatched == null || boostedWatched == 0) && sharedWatched[0] == 0)
 				{
 					continue;

@@ -220,7 +220,10 @@ How Drop luck counts:
   kill and the fight always has more of them: the card opens on the titan and her crown. None of this sends
   anything new: the counts travel as every rated row's do, except that a pet row goes only
   with *Include pet rewards* under *Notable drops and levels*. Without it every pet row stays home,
-  had or not, and the monster's list says it is not whole, so the map abstains on the pet alone.
+  had or not, and the fingerprint is taken over the rows less their pets: the map knows that third
+  shape, reads the pet alone as not shared, and the other rows travel as they would with pets
+  shared, the untouched defaults left out. Sending the list as not whole instead spelled out every
+  untouched row and cost a withheld log about three times the bytes.
 
 ## Validation and limits
 

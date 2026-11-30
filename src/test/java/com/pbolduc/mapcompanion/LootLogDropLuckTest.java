@@ -958,6 +958,43 @@ public class LootLogDropLuckTest
 		assertEquals("Fire element staff crown", DropLuckView.selected(shown, null, null).item);
 	}
 
+	/**
+	 * Every monster in the bundled table with a pet, fifty kills each: not sharing pets sends no more
+	 * than sharing them. Withheld, every such monster went as not whole with its every untouched row
+	 * spelled out, about three times the bytes, in a snapshot whose budget gives up the kill log first.
+	 */
+	@Test
+	public void withholdingPetsCostsNoMoreBytesThanSharingThem() throws java.io.IOException
+	{
+		String table = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("src", "main", "resources",
+			"unique-rates.json")), java.nio.charset.StandardCharsets.UTF_8);
+		Set<String> pets = new HashSet<>();
+		for (com.google.gson.JsonElement row : new com.google.gson.JsonParser().parse(table).getAsJsonObject().getAsJsonArray("rates"))
+		{
+			com.google.gson.JsonObject rate = row.getAsJsonObject();
+			if (rate.has("pet") && rate.get("pet").getAsBoolean())
+			{
+				pets.add(rate.get("npc").getAsString());
+			}
+		}
+		assertTrue(pets.size() > 30);
+		for (String npc : pets)
+		{
+			for (int i = 0; i < 50; i++)
+			{
+				kill(npc, BONES);
+			}
+		}
+		Gson gson = new Gson();
+		int shared = gson.toJson(log.snapshot(true)).length();
+		int withheld = gson.toJson(log.snapshot(false)).length();
+		assertTrue(withheld + " bytes withheld against " + shared + " shared", withheld <= shared);
+		for (CompanionSnapshot.Npc npc : log.snapshot(false).npcs)
+		{
+			assertEquals(npc.npc, Boolean.TRUE, npc.dropsComplete);
+		}
+	}
+
 	/** The pet's line, after a fight looted at either titan, is Bran's. */
 	@Test
 	public void aPetLineAfterARoyalTitansFightCreditsBran()

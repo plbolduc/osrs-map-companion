@@ -174,8 +174,12 @@ public class SharingConsentTest
 
 	/**
 	 * Pets ride on Notable drops and levels with Include pet rewards, as their announcements do, so
-	 * Observed kills and drops alone sends no pet row. The map hears the list is not whole and
-	 * abstains on the pet, every other row still going as a row; whether a pet was had is not told.
+	 * Observed kills and drops alone sends no pet row, and whether a pet was had is not told. The list
+	 * is whole but for the pet, and says so by its fingerprint: taken over the rows less their pets, a
+	 * third shape the map agrees on, so it reads the pet alone as not shared. This sent the monster as
+	 * not whole, with every untouched row spelled out, until that cost a withheld log three times the
+	 * bytes and printed Some drop history is missing under every pet monster. The map's
+	 * lib/drop-luck.test.ts pins the same Cerberus fingerprint.
 	 */
 	@Test
 	public void aPetCountGoesOnlyWherePetsAreShared()
@@ -188,16 +192,19 @@ public class SharingConsentTest
 
 		JsonObject cerberus = fixture.sent().getAsJsonObject("loot").getAsJsonArray("npcs").get(0).getAsJsonObject();
 		assertEquals("Cerberus", cerberus.get("npc").getAsString());
-		assertFalse(cerberus.get("dropsComplete").getAsBoolean());
+		assertTrue(cerberus.get("dropsComplete").getAsBoolean());
 		assertFalse(drops(cerberus).contains("Hellpuppy"));
-		assertTrue("an untouched row goes as a row, so the map can still read it", drops(cerberus).contains("Eternal crystal"));
+		assertFalse("an untouched row is the default, as it is with pets shared", drops(cerberus).contains("Eternal crystal"));
+		String withheld = cerberus.get("ratedKey").getAsString();
+		assertEquals("the fingerprint of Cerberus' rows less the Hellpuppy", "94265e35", withheld);
 
 		fixture.config.set(MapCompanionConfig.KEY_SHARE_MILESTONES, true);
 		fixture.config.set(MapCompanionConfig.KEY_SHARE_PETS, true);
 		cerberus = fixture.sent().getAsJsonObject("loot").getAsJsonArray("npcs").get(0).getAsJsonObject();
 		assertTrue(cerberus.get("dropsComplete").getAsBoolean());
 		assertTrue(drops(cerberus).contains("Hellpuppy"));
-		assertFalse("and the defaults go back to being left out", drops(cerberus).contains("Eternal crystal"));
+		assertFalse(drops(cerberus).contains("Eternal crystal"));
+		assertEquals("with the pet, the whole table's fingerprint", "daa8be3c", cerberus.get("ratedKey").getAsString());
 	}
 
 	private static java.util.List<String> drops(JsonObject npc)

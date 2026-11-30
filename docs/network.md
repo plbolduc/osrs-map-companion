@@ -388,7 +388,11 @@ Leaving stops new sharing; retained announcements expire under the server's
 With **Loot and milestones** shared, each monster's rated drops go as counts and the kills they were
 watched from. A unique watched for longer than its monster's newest unique also carries how many it
 had when that newest one began to be watched (`obtainedAtWindow`), so the map can count *Any unique*
-over the kills every unique was watched for after the bundled table gains a row.
+over the kills every unique was watched for after the bundled table gains a row. Each monster also
+carries a fingerprint of the rated drops this plugin watches (`ratedKey`), so a map with another
+table reads a row it has and this one lacks as unknown. A pet row goes only with *Include pet
+rewards* under *Notable drops and levels*; without it the pet is left out of the rows and of the
+fingerprint alike, so the map reads that pet as not shared and every other row as it would.
 
 Drop luck pauses on F2P and special worlds. Pet and collection announcements have separate
 switches; collection notices also require the game's chat or popup notification. See
