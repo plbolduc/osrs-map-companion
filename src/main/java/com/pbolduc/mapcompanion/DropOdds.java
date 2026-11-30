@@ -109,11 +109,6 @@ final class DropOdds
 		 */
 		final double share;
 
-		Kills(long ordinary, long boosted)
-		{
-			this(ordinary, boosted, 0, 0);
-		}
-
 		Kills(long ordinary, long boosted, long shared, double share)
 		{
 			this.ordinary = Math.max(0, ordinary);
@@ -124,7 +119,7 @@ final class DropOdds
 
 		static Kills of(long kills)
 		{
-			return new Kills(kills, 0);
+			return new Kills(kills, 0, 0, 0);
 		}
 
 		long total()
@@ -133,13 +128,10 @@ final class DropOdds
 		}
 	}
 
-	/** The share of players still without one after {@code kills} kills: (1 - 1/r)^n. */
-	static double stillWaiting(double oneIn, long kills)
-	{
-		return stillWaiting(Rate.of(oneIn), Kills.of(kills));
-	}
-
-	/** The same across a mixed wait: the product of each kind of kill's share. */
+	/**
+	 * The share of players still without one after {@code kills} kills, (1 - 1/r)^n, and across a
+	 * mixed wait the product of each kind of kill's share.
+	 */
 	static double stillWaiting(Rate rate, Kills kills)
 	{
 		if (kills.total() <= 0)
@@ -166,18 +158,10 @@ final class DropOdds
 	}
 
 	/**
-	 * P(X ≥ k) for X ~ Binomial(n, p), summed exactly.
+	 * P(X ≥ k) where X is the sum of two binomials, one per kind of kill, summed exactly.
 	 *
 	 * <p>Iterated on the probability mass rather than through factorials, which overflow long
 	 * before a kill count does. {@code k} is a drop count, so the loop is short.
-	 */
-	static double atLeast(int k, long n, double p)
-	{
-		return atLeast(k, new Kills(n, 0), p, p);
-	}
-
-	/**
-	 * P(X ≥ k) where X is the sum of two binomials, one per kind of kill.
 	 *
 	 * <p>Convolved below {@code k} rather than approximated: the drops that matter here are a
 	 * handful, so the two short mass arrays are all there is to multiply. Shared kills join the
@@ -318,11 +302,6 @@ final class DropOdds
 		}
 	}
 
-	static Luck luck(int obtained, long kills, double oneIn)
-	{
-		return luck(obtained, Kills.of(kills), Rate.of(oneIn));
-	}
-
 	/**
 	 * Overall luck: how unusual it is to have had this many by now.
 	 *
@@ -358,11 +337,6 @@ final class DropOdds
 			: "about normal right now";
 	}
 
-	static String verdict(int obtained, long kills, long sinceLast, double oneIn)
-	{
-		return verdict(obtained, Kills.of(kills), Kills.of(sinceLast), Rate.of(oneIn));
-	}
-
 	/**
 	 * The card's first line: "Lucky overall, dry right now."
 	 *
@@ -383,11 +357,6 @@ final class DropOdds
 			? overall + ", overall and now." : overall + " overall, " + now + ".";
 	}
 
-	static String waitComparison(long wait, double oneIn)
-	{
-		return waitComparison(Kills.of(wait), Rate.of(oneIn));
-	}
-
 	/**
 	 * How a finished wait compares: "luckier than 86%" or "drier than 78%".
 	 *
@@ -400,11 +369,6 @@ final class DropOdds
 		return had < 0.5
 			? "luckier than " + than(1 - had) + "% of players"
 			: "drier than " + than(had) + "% of players";
-	}
-
-	static String waitSoFar(long kills, double oneIn)
-	{
-		return waitSoFar(Kills.of(kills), Rate.of(oneIn));
 	}
 
 	/**

@@ -500,11 +500,11 @@ public class LootLogHistoryTest
 	@Test
 	public void tinyNonzeroOddsAreNotPrintedAsImpossibleAndDecimalsStayExact()
 	{
-		assertEquals("<1", DropOdds.percent(DropOdds.stillWaiting(512, 3000)));
-		assertEquals("<1", DropOdds.percent(DropOdds.stillWaiting(512, 10000000)));
-		assertEquals("0", DropOdds.percent(DropOdds.stillWaiting(1, 1)));
-		assertEquals("100", DropOdds.percent(DropOdds.stillWaiting(1, 0)));
+		assertEquals("<1", DropOdds.percent(DropOddsTestSupport.stillWaiting(512, 3000)));
+		assertEquals("<1", DropOdds.percent(DropOddsTestSupport.stillWaiting(512, 10000000)));
+		assertEquals("0", DropOdds.percent(DropOddsTestSupport.stillWaiting(1, 1)));
+		assertEquals("100", DropOdds.percent(DropOddsTestSupport.stillWaiting(1, 0)));
 		assertEquals(Long.toString(Math.round(Math.pow(1 - 1 / 12.5, 15) * 100)),
-					 DropOdds.percent(DropOdds.stillWaiting(12.5, 15)));
+					 DropOdds.percent(DropOddsTestSupport.stillWaiting(12.5, 15)));
 	}
 }

@@ -49,7 +49,7 @@ public class DropOddsTest
 	@Test
 	public void fourWhipsWhereTwoIsUsualIsLucky()
 	{
-		assertEquals(DropOdds.Luck.LUCKY, DropOdds.luck(4, 1024, WHIP));
+		assertEquals(DropOdds.Luck.LUCKY, DropOddsTestSupport.luck(4, 1024, WHIP));
 		assertEquals("~2", DropOdds.usual(DropOdds.Kills.of(1024), DropOdds.Rate.of(WHIP)));
 	}
 
@@ -58,7 +58,7 @@ public class DropOddsTest
 	{
 		assertEquals("75", DropOdds.percent(DropOdds.within(WHIP, 700)));
 		assertEquals("dry right now", DropOdds.now(DropOdds.within(WHIP, 700)));
-		assertEquals("Lucky overall, dry right now.", DropOdds.verdict(4, 1024, 700, WHIP));
+		assertEquals("Lucky overall, dry right now.", DropOddsTestSupport.verdict(4, 1024, 700, WHIP));
 	}
 
 	/** 74.5% prints as 75 and must be called dry: the word reads the printed number. */
@@ -80,15 +80,15 @@ public class DropOddsTest
 	@Test
 	public void aVerdictIsSaidOnceWhereOverallAndNowAgree()
 	{
-		assertEquals("Dry, overall and now.", DropOdds.verdict(1, 1500, 800, WHIP));
-		assertEquals("About normal, overall and now.", DropOdds.verdict(2, 1024, 300, WHIP));
+		assertEquals("Dry, overall and now.", DropOddsTestSupport.verdict(1, 1500, 800, WHIP));
+		assertEquals("About normal, overall and now.", DropOddsTestSupport.verdict(2, 1024, 300, WHIP));
 	}
 
 	@Test
 	public void nothingYetSaysOneThingOnce()
 	{
-		assertEquals("Very dry right now.", DropOdds.verdict(0, 880 * 2, 880 * 2, WHIP));
-		assertEquals("Dry right now.", DropOdds.verdict(0, 880, 880, WHIP));
+		assertEquals("Very dry right now.", DropOddsTestSupport.verdict(0, 880 * 2, 880 * 2, WHIP));
+		assertEquals("Dry right now.", DropOddsTestSupport.verdict(0, 880, 880, WHIP));
 	}
 
 	/**
@@ -99,7 +99,7 @@ public class DropOddsTest
 	public void everyRatedRowSaysItsRateInWholeNumbers()
 	{
 		assertEquals("1 in 32,000", DropOdds.rateLine(DropOdds.Rate.of(32000), false, 1));
-		assertEquals(DropOdds.Luck.NONE, DropOdds.luck(0, 1024, 32000));
+		assertEquals(DropOdds.Luck.NONE, DropOddsTestSupport.luck(0, 1024, 32000));
 		assertEquals("1 in 5,013", DropOdds.rateLine(DropOdds.Rate.of(5012.5), false, 1));
 		assertEquals("under 0.1", DropOdds.usual(DropOdds.Kills.of(10), DropOdds.Rate.of(32000)));
 	}
@@ -107,25 +107,25 @@ public class DropOddsTest
 	@Test
 	public void aFinishedWaitIsComparedFromWhicheverSideItFellOn()
 	{
-		assertEquals("luckier than 86% of players", DropOdds.waitComparison(80, WHIP));
-		assertEquals("drier than 78% of players", DropOdds.waitComparison(780, WHIP));
+		assertEquals("luckier than 86% of players", DropOddsTestSupport.waitComparison(80, WHIP));
+		assertEquals("drier than 78% of players", DropOddsTestSupport.waitComparison(780, WHIP));
 	}
 
 	@Test
 	public void aWaitStillGoingSaysHowManyAreInTheSamePlaceUntilTheMedian()
 	{
-		assertEquals(">99% of players would still be waiting too", DropOdds.waitSoFar(2, WHIP));
-		assertEquals("drier than 75% of players", DropOdds.waitSoFar(700, WHIP));
-		assertEquals("drier than 50% of players", DropOdds.waitSoFar(355, WHIP));
+		assertEquals(">99% of players would still be waiting too", DropOddsTestSupport.waitSoFar(2, WHIP));
+		assertEquals("drier than 75% of players", DropOddsTestSupport.waitSoFar(700, WHIP));
+		assertEquals("drier than 50% of players", DropOddsTestSupport.waitSoFar(355, WHIP));
 	}
 
 	/** A "than" never carries ">": the map's lib/drop-luck.test.ts pins the same three. */
 	@Test
 	public void aThanSaysNinetyNineRatherThanMoreThanNinetyNine()
 	{
-		assertEquals("drier than 99% of players", DropOdds.waitSoFar(4000, WHIP));
-		assertEquals("drier than 99% of players", DropOdds.waitComparison(4000, WHIP));
-		assertEquals("luckier than 99% of players", DropOdds.waitComparison(2, WHIP));
+		assertEquals("drier than 99% of players", DropOddsTestSupport.waitSoFar(4000, WHIP));
+		assertEquals("drier than 99% of players", DropOddsTestSupport.waitComparison(4000, WHIP));
+		assertEquals("luckier than 99% of players", DropOddsTestSupport.waitComparison(2, WHIP));
 		assertEquals("a number alone keeps its mark", ">99", DropOdds.percent(DropOdds.within(WHIP, 4000)));
 	}
 
@@ -146,13 +146,13 @@ public class DropOddsTest
 	public void aMixedWaitIsPricedByBothRates()
 	{
 		DropOdds.Rate tooth = new DropOdds.Rate(2560, 512.0, "on task");
-		DropOdds.Kills wait = new DropOdds.Kills(300, 100);
+		DropOdds.Kills wait = new DropOdds.Kills(300, 100, 0, 0);
 		assertEquals("27", DropOdds.percent(DropOdds.within(tooth, wait)));
 		assertEquals("11", DropOdds.percent(DropOdds.within(2560, 300)));
 		assertEquals("1 in 512 on task", DropOdds.rateLine(tooth, true, 1));
 		assertEquals("1 in 2,560", DropOdds.rateLine(tooth, false, 1));
 		assertEquals("one in thirty task kills of a 1/512 drop: 94% would have none",
-			DropOdds.Luck.VERY_LUCKY, DropOdds.luck(1, new DropOdds.Kills(0, 30), tooth));
+			DropOdds.Luck.VERY_LUCKY, DropOdds.luck(1, new DropOdds.Kills(0, 30, 0, 0), tooth));
 	}
 
 	@Test
@@ -160,7 +160,7 @@ public class DropOddsTest
 	{
 		DropOdds.Rate whip = DropOdds.Rate.of(WHIP);
 		assertEquals(DropOdds.within(WHIP, 700), DropOdds.within(whip, DropOdds.Kills.of(700)), 0);
-		assertEquals(DropOdds.atLeast(4, 1024, 1.0 / WHIP), DropOdds.atLeast(4, DropOdds.Kills.of(1024), 1.0 / WHIP, 1.0 / WHIP), 1e-12);
+		assertEquals(DropOddsTestSupport.atLeast(4, 1024, 1.0 / WHIP), DropOdds.atLeast(4, DropOdds.Kills.of(1024), 1.0 / WHIP, 1.0 / WHIP), 1e-12);
 	}
 
 	@Test
@@ -208,12 +208,12 @@ public class DropOddsTest
 	@Test
 	public void hugeCountsStayFastAndHonest()
 	{
-		assertEquals(DropOdds.Luck.DRY, DropOdds.luck(780, 200_000, 250));
-		assertEquals(DropOdds.Luck.NORMAL, DropOdds.luck(800, 200_000, 250));
+		assertEquals(DropOdds.Luck.DRY, DropOddsTestSupport.luck(780, 200_000, 250));
+		assertEquals(DropOdds.Luck.NORMAL, DropOddsTestSupport.luck(800, 200_000, 250));
 		long started = System.nanoTime();
-		DropOdds.luck(5_000_000, 10_000_000, 2);
+		DropOddsTestSupport.luck(5_000_000, 10_000_000, 2);
 		assertTrue("a malformed count cannot stall the sidebar", System.nanoTime() - started < 50_000_000L);
-		assertEquals(DropOdds.atLeast(150, 30_000, 1.0 / 250), DropOdds.atLeast(150, DropOdds.Kills.of(30_000), 1.0 / 250, 1.0 / 250), 0);
+		assertEquals(DropOddsTestSupport.atLeast(150, 30_000, 1.0 / 250), DropOdds.atLeast(150, DropOdds.Kills.of(30_000), 1.0 / 250, 1.0 / 250), 0);
 	}
 
 	/** On a Lizardmen task with the diary done, the rest of the task is priced at the diary's rate. */
@@ -249,8 +249,8 @@ public class DropOddsTest
 	@Test
 	public void noneObtainedFarBelowTheMeanIsDry()
 	{
-		assertEquals(DropOdds.Luck.VERY_DRY, DropOdds.luck(0, 2300, WHIP));
-		assertEquals(DropOdds.Luck.NORMAL, DropOdds.luck(2, 1024, WHIP));
+		assertEquals(DropOdds.Luck.VERY_DRY, DropOddsTestSupport.luck(0, 2300, WHIP));
+		assertEquals(DropOdds.Luck.NORMAL, DropOddsTestSupport.luck(2, 1024, WHIP));
 	}
 
 	/** A monster killed {@code kills} times, each drop a unique as {name, 1 in, kills since the last}. */
@@ -357,10 +357,10 @@ public class DropOddsTest
 	{
 		DropOdds.Rate rate = DropOdds.Rate.of(100);
 		DropOdds.Kills shared = new DropOdds.Kills(3, 0, 2, 1.0);
-		assertEquals(DropOdds.stillWaiting(100, 4), DropOdds.stillWaiting(rate, shared), 1e-12);
+		assertEquals(DropOddsTestSupport.stillWaiting(100, 4), DropOdds.stillWaiting(rate, shared), 1e-12);
 		assertEquals(5, shared.total());
 		assertEquals("a run deep in the Doom is worth more than its one claim", 7.0, new DropOdds.Kills(0, 0, 2, 7.0).share, 0);
-		assertEquals(DropOdds.atLeast(1, 4, 0.01), DropOdds.atLeast(1, shared, 0.01, 0.01), 1e-12);
+		assertEquals(DropOddsTestSupport.atLeast(1, 4, 0.01), DropOdds.atLeast(1, shared, 0.01, 0.01), 1e-12);
 	}
 
 	/**

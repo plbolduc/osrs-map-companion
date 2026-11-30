@@ -392,7 +392,7 @@ public class LootLogDropLuckTest
 		assertEquals("two in 224 watched kills of a 1/512 drop is very lucky",
 			DropOdds.Luck.VERY_LUCKY, DropLuckView.rowLuck(monster("Abyssal demon"), whip));
 		assertEquals("over all 1,024 kills the same two would have read as ordinary",
-			DropOdds.Luck.NORMAL, DropOdds.luck(2, 1024, 512));
+			DropOdds.Luck.NORMAL, DropOddsTestSupport.luck(2, 1024, 512));
 	}
 
 	@Test
