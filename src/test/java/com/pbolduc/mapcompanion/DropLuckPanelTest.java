@@ -266,6 +266,34 @@ public class DropLuckPanelTest
 	}
 
 	/**
+	 * Barrows' 24 pieces and Any unique put the verdict two screens under the row it is about. Past ten
+	 * rows the card shows the first eight, the selected and the pinned, then a Show all row held open
+	 * for that monster, as the map's card does, so the verdict and the forward line come before the
+	 * ninth piece.
+	 */
+	@Test
+	public void aLongTableFoldsSoTheVerdictComesBeforeTheNinthPiece()
+	{
+		for (int i = 0; i < 120; i++)
+		{
+			log.recordEvent("Barrows", new ArrayList<>(), null, true);
+		}
+		panel.refresh();
+		String words = words();
+		assertTrue(words, words.contains("Next 100 chests"));
+		assertFalse("the ninth row, the eighth piece, waits behind Show all: " + words, words.contains("Dharok's platelegs"));
+		assertTrue(words, words.indexOf("Show all 24 · 17 more drops") < words.indexOf("Next 100 chests"));
+		assertTrue(words, SidebarWords.press(panel, "Show all 24 · 17 more drops"));
+		assertTrue(words(), words().contains("Verac's plateskirt"));
+		assertTrue(words(), SidebarWords.press(panel, "Show fewer"));
+		assertFalse(words(), words().contains("Verac's plateskirt"));
+		assertTrue("the pinned piece stays drawn wherever it sits", SidebarWords.press(panel, "Show all 24 · 17 more drops")
+			&& SidebarWords.press(panel, "Verac's plateskirt") && SidebarWords.press(panel, "Pin")
+			&& SidebarWords.press(panel, "Show fewer"));
+		assertTrue(words(), words().contains("Verac's plateskirt") && words().contains("16 more drops"));
+	}
+
+	/**
 	 * Three thousand gorillas with nothing: the chip speaks for Any unique, which has no sprite of its
 	 * own, so the commonest piece it adds up, the zenyte shard, wears the outline, as on the map.
 	 */

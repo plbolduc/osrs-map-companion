@@ -70,6 +70,13 @@ final class DropLuckPanel extends JPanel
 	private static final int ROW_PICTURE = 34;
 	/** Between a row's picture, words and count, and the Now killing bar's words and Back. */
 	private static final int ROW_GAP = 6;
+	/**
+	 * A card's table folds to its first eight rows past ten, as the map's does, because the answer is
+	 * under the rows: Barrows' 24 pieces put the verdict two screens below the row it is about. Past
+	 * ten, since a fold hiding one or two rows costs a press for a row.
+	 */
+	private static final int FOLD_PAST = 10;
+	private static final int CLOSED_ROWS = 8;
 
 	/** The section's name, as the sidebar heads its others. */
 	static final String HEADING = "Drop luck";
@@ -120,6 +127,9 @@ final class DropLuckPanel extends JPanel
 	private String opened;
 	/** The drop chosen on the card, per monster shown. */
 	private final Map<String, String> chosen = new HashMap<>();
+	/** The monster whose long table is unfolded, so another monster's card opens folded. */
+	@Nullable
+	private String allOf;
 	private Sort sort = Sort.RECENT;
 	/** Kept across rebuilds so typing is never interrupted; only the results under it are rebuilt. */
 	private final IconTextField search = new IconTextField();
@@ -334,10 +344,31 @@ final class DropLuckPanel extends JPanel
 		{
 			rows.add(0, any);
 		}
-		for (Drop drop : rows)
+		/* The selected and pinned rows stay drawn wherever they sit, so the details are about a row on screen. */
+		boolean folded = rows.size() > FOLD_PAST && !monster.npc.equals(allOf);
+		int hidden = 0;
+		for (int i = 0; i < rows.size(); i++)
 		{
+			Drop drop = rows.get(i);
 			boolean pinned = pinnedHere && drop.item.equalsIgnoreCase(pin[1]);
-			card.add(dropRow(monster, drop, selected != null && drop.item.equals(selected.item), pinned));
+			boolean chosenHere = selected != null && drop.item.equals(selected.item);
+			if (!folded || i < CLOSED_ROWS || chosenHere || pinned)
+			{
+				card.add(dropRow(monster, drop, chosenHere, pinned));
+			}
+			else
+			{
+				hidden++;
+			}
+		}
+		if (rows.size() > FOLD_PAST)
+		{
+			card.add(link(folded ? "Show all " + monster.drops.size() + " · " + hidden + (hidden == 1 ? " more drop" : " more drops")
+				: "Show fewer", () ->
+			{
+				allOf = folded ? monster.npc : null;
+				invalidateAndRefresh();
+			}));
 		}
 		if (selected != null)
 		{
