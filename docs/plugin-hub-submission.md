@@ -288,9 +288,24 @@ screenshot tools are outside `src/main`. Bundled third-party notices accompany t
 ## Changes since the approved submission
 
 What the next Hub update brings. Its description names each in a few words; the detail here is for
-answering a reviewer. Since 1.10.0 (`bc1338d`), the release on the Hub: nothing is listed yet. The
-next update's notes are written here when it is prepared, from `git log bc1338d..`, in place of the
-last release's, which its commit and its Hub pull request keep.
+answering a reviewer. Since 1.10.0 (`bc1338d`):
+
+- **Leave group tells the group:** one `POST /api/companion/leave` per member secret it forgets,
+  carrying that secret and an empty body, so friends stop listing the player. The only new request.
+- **A world hop keeps the account:** quests, diaries, unlocks, boats, the cargo hold, the hunter
+  rumour and the Mahogany Homes job are kept through the hop's 15-second settle, each under its own
+  setting. Quests go once, as states, instead of beside a list of the finished ones.
+- **Quieter cadence:** the heartbeat is every 20 seconds unless the reply is the only way something
+  reaches the game, and a dropped stream reopens after 10 seconds, backing off to five minutes.
+- **Sidebar:** a sent place says how long ago it was sent; a charting run can skip a stop and is
+  headed *Charting run*; *Start a new group* after a group closes; greyed presses at the login screen
+  say why; *Plugin out of date* says to restart RuneLite.
+- **Drop luck:** the card folds; Any unique survives a table update and is shown for drakes, wyrms
+  and hydras; the chat line says chests and runs; a log with pets withheld is the size of one with
+  pets shared.
+- **Size:** code only tests call moved out of `src/main`, to keep room under the 200k-token review.
+
+No setting or warning is added.
 
 ## Before submission
 
