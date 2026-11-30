@@ -29,7 +29,10 @@ import com.google.gson.Gson;
 import java.awt.Component;
 import java.awt.Container;
 import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import javax.swing.JButton;
@@ -131,6 +134,22 @@ public class SharingControlsTest
 		});
 	}
 
+	/** Each of this client's settings, named one by one so that a row that leaves one out is seen. */
+	private static final List<SharingFields.Field> CLIENT = Arrays.asList(SharingFields.DESTINATIONS,
+		SharingFields.GROUP_ON_WORLD_MAP, SharingFields.BOATS_ON_WORLD_MAP, SharingFields.HINT_ARROW, SharingFields.STEP_ON_SCREEN,
+		SharingFields.STEP_TELEPORT, SharingFields.SHORTEST_PATH, SharingFields.ROUTE_HERE, SharingFields.NOTIFY_MEETUPS,
+		SharingFields.DROP_LUCK_CHAT, SharingFields.BANK_MARKS);
+
+	/** The sidebar's rows hold every one of this client's settings, each under one box. */
+	@Test
+	public void eachClientSettingIsUnderOneRow()
+	{
+		List<SharingFields.Field> rowed = new ArrayList<>();
+		SharingFields.CLIENT_ROWS.forEach(rowed::addAll);
+		assertEquals(new HashSet<>(CLIENT), new HashSet<>(rowed));
+		assertEquals(CLIENT.size(), rowed.size());
+	}
+
 	/**
 	 * One name for each of this client's settings: RuneLite's list calls each what the sidebar does,
 	 * under the section the sidebar's fold is named after, and the fold says where the settings with
@@ -139,7 +158,7 @@ public class SharingControlsTest
 	@Test
 	public void eachClientSettingHasOneNameAndTheFoldSaysWhereTheKeysAre() throws Exception
 	{
-		for (SharingFields.Field field : SharingFields.CLIENT)
+		for (SharingFields.Field field : CLIENT)
 		{
 			ConfigItem item = null;
 			for (Method method : MapCompanionConfig.class.getDeclaredMethods())
