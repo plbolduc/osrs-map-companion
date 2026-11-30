@@ -215,7 +215,9 @@ How Drop luck counts:
   the monsters a kill of its own is: Bran, rolled once a Royal Titans fight at whichever titan is
   looted, is the row of *Royal Titans*, which counts one kill for every fight no other player hit,
   looted or with its pages taken, and none for a receipt with nothing but a clue, which may be a
-  "Sacrifice" at twice the pet's rate. That monster is never the one being killed now; the titan is. None of this sends
+  "Sacrifice" at twice the pet's rate. That monster is never the one being killed now; the titan is.
+  Nor is it the card's last monster killed while a titan is in the log, since the two share that
+  kill and the fight always has more of them: the card opens on the titan and her crown. None of this sends
   anything new: the counts travel as every rated row's do, except that a pet row goes only
   with *Include pet rewards* under *Notable drops and levels*. Without it every pet row stays home,
   had or not, and the monster's list says it is not whole, so the map abstains on the pet alone.

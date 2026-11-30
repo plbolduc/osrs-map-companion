@@ -46,7 +46,8 @@ import static com.pbolduc.mapcompanion.LootLog.Monster;
  * <li>One the reader opened from the list — browsing is never pulled away from under them.</li>
  * <li>Otherwise the one being killed now.</li>
  * <li>Otherwise the pinned drop's monster: pinning means "this is my grind".</li>
- * <li>Otherwise the last one killed.</li>
+ * <li>Otherwise the last one killed: never a fight's name while a monster it is fought as is in the
+ * log, since the fight and the titan looted share their last kill, as {@link LootLog#current} says.</li>
  * </ol>
  */
 final class DropLuckView
@@ -83,10 +84,12 @@ final class DropLuckView
 		{
 			return pinned;
 		}
+		Set<String> fights = new HashSet<>();
+		monsters.forEach(monster -> fights.add(monster.whole));
 		Monster recent = null;
 		for (Monster monster : monsters)
 		{
-			if (recent == null || monster.lastKillMs > recent.lastKillMs)
+			if (!fights.contains(monster.npc) && (recent == null || monster.lastKillMs > recent.lastKillMs))
 			{
 				recent = monster;
 			}

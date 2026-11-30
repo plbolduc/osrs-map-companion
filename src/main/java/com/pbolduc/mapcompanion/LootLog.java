@@ -1667,7 +1667,8 @@ public class LootLog
 			}
 			boolean delves = watched.stream().anyMatch(rate -> rate.delves != null);
 			out.add(new Monster(entry.getKey(), tally.kills, tally.lastKillMs, drops, anyRow(watched, "kills", "solo") && !shares,
-				anyRow(watched, "needs", "all-brothers") ? "chest" : delves ? "run" : "kill", shared));
+				anyRow(watched, "needs", "all-brothers") ? "chest" : delves ? "run" : "kill", shared,
+				wholeOf.get(key(entry.getKey()))));
 		}
 		return out;
 	}
@@ -1700,8 +1701,12 @@ public class LootLog
 		public final String unit;
 		/** Of {@link #kills}, how many were shared with other players, where its drops count a share. */
 		public final int shared;
+		/** The fight each of its kills is also a kill of, "Royal Titans" for a titan; null for most. */
+		@Nullable
+		public final String whole;
 
-		Monster(String npc, int kills, long lastKillMs, List<Drop> drops, boolean solo, String unit, int shared)
+		Monster(String npc, int kills, long lastKillMs, List<Drop> drops, boolean solo, String unit, int shared,
+			@Nullable String whole)
 		{
 			this.npc = npc;
 			this.kills = kills;
@@ -1710,6 +1715,7 @@ public class LootLog
 			this.solo = solo;
 			this.unit = unit;
 			this.shared = shared;
+			this.whole = whole;
 		}
 	}
 

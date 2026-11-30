@@ -937,6 +937,27 @@ public class LootLogDropLuckTest
 		assertEquals("Eldric the Ice King", log.current());
 	}
 
+	/**
+	 * A fight and its looted titan share their last kill, and the fight has every kill, so after three
+	 * solo fights at Branda and a trip to the bank the card opened on Royal Titans and its one row,
+	 * Bran, with the crown behind All monsters. Past being killed now, as while it is, the card opens
+	 * on the titan. The map's lib/drop-luck.test.ts pins the same log.
+	 */
+	@Test
+	public void aFightsLastKillOpensTheTitanNotTheFight()
+	{
+		for (int i = 0; i < 3; i++)
+		{
+			kill("Branda the Fire Queen", BONES);
+			game.tick();
+		}
+		now += 11 * 60_000;
+		assertNull("nothing is being killed now", log.current());
+		LootLog.Monster shown = DropLuckView.defaultMonster(log.monsters(), log.current(), null);
+		assertEquals("Branda the Fire Queen", shown.npc);
+		assertEquals("Fire element staff crown", DropLuckView.selected(shown, null, null).item);
+	}
+
 	/** The pet's line, after a fight looted at either titan, is Bran's. */
 	@Test
 	public void aPetLineAfterARoyalTitansFightCreditsBran()
