@@ -52,7 +52,7 @@ final class SidebarPages extends JPanel
 		JButton back = new JButton("Settings", SidebarIcons.back());
 		back.setName("settings.back");
 		back.setToolTipText("Back");
-		MapCompanionPanel.refont(back, 14f);
+		MapCompanionPanel.regular(back);
 		back.setForeground(Color.WHITE);
 		back.setIconTextGap(6);
 		back.setHorizontalAlignment(SwingConstants.LEFT);

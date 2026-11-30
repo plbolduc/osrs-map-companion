@@ -101,7 +101,7 @@ final class CompanionViews extends JPanel
 		JToggleButton button = new JToggleButton(text);
 		button.setName("companionView." + view.name().toLowerCase(Locale.ROOT));
 		button.addActionListener(e -> select(view));
-		MapCompanionPanel.refont(button, 12f);
+		MapCompanionPanel.small(button);
 		button.setMargin(new Insets(4, 4, 4, 4));
 		button.putClientProperty("JButton.buttonType", "tab");
 		return button;

@@ -913,6 +913,19 @@ client or against the production map.
       both. This settles only as well as the Slayer task's reading does (*Slayer task name*, in the
       members session above).
 
+## RuneLite's faces, 30 November
+
+Painted by the sidebar renderer with RuneLite 1.13.4's look and feel; not yet seen in a client.
+
+- [ ] **The sidebar's words beside RuneLite's own.** With Windows at 100%, open the plugin beside
+      RuneLite's Loot Tracker and its settings: a line of the plugin's and a line of the Loot
+      Tracker's are the same face at the same size, letters evenly spaced, and *T7 352* on a star
+      reads as two words. Section names (*Now*, *Tasks*, *Drop luck*) are bold as RuneLite's own
+      settings name a section. At 125% both soften alike: that is the display's scaling, and only
+      RuneLite's own scale setting changes it.
+- [ ] **The Stars filter row.** *T1+*, *P2P* with its gold star, *F2P* with its silver one, *Safe*
+      and *⋯* sit on one line with no word cut short.
+
 ## Farming procedure
 
 With Farming patches enabled and the map's farm run open:

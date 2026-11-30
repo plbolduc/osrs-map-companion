@@ -117,7 +117,7 @@ public class MapCompanionPanel extends PluginPanel
 	/* Drop luck: one monster's card, or every monster tracked. See {@link DropLuckPanel}. */
 	private final JPanel drySection = column();
 	private final DropLuckPanel dropLuck;
-	private final JLabel dropLuckPaused = wrapped(LootLog.PAUSED, 11f, ColorScheme.LIGHT_GRAY_COLOR, TEXT_WIDTH);
+	private final JLabel dropLuckPaused = wrapped(LootLog.PAUSED, ColorScheme.LIGHT_GRAY_COLOR, TEXT_WIDTH);
 	/** Drop luck's heading, given up while the card's own first row says it (see DropLuckPanel.namesItself). */
 	private final JLabel dryHeading = sectionHead(DropLuckPanel.HEADING);
 	private final JPanel dryHeadingGap = gap(3);
@@ -478,37 +478,42 @@ public class MapCompanionPanel extends PluginPanel
 	}
 
 	/**
-	 * A component's own font at another size, in another style, or both: {@code Font.deriveFont}'s three
-	 * forms, for the callers that would otherwise name the component twice to say it.
+	 * RuneLite's three faces, each at the one size its pixels were drawn for, as RuneLite's own panels
+	 * use them: the small face for the sidebar's words, the regular one where a line stands a step
+	 * above them, and the bold one for a heading. Never one of them derived to another size: a glyph is
+	 * a grid of whole pixels, and at 11 or 12 the grid is squeezed unevenly, so letters come out at
+	 * different widths and "T7 352" runs together.
 	 */
-	static void refont(Component component, float size)
+	static <T extends Component> T small(T component)
 	{
-		component.setFont(component.getFont().deriveFont(size));
+		component.setFont(FontManager.getRunescapeSmallFont());
+		return component;
 	}
 
-	static void refont(Component component, int style)
+	static <T extends Component> T regular(T component)
 	{
-		component.setFont(component.getFont().deriveFont(style));
+		component.setFont(FontManager.getRunescapeFont());
+		return component;
 	}
 
-	static void refont(Component component, int style, float size)
+	static <T extends Component> T bold(T component)
 	{
-		component.setFont(component.getFont().deriveFont(style, size));
+		component.setFont(FontManager.getRunescapeBoldFont());
+		return component;
 	}
 
-	/** A line in one size and ink, its words set later: the shape most of the sidebar's labels start from. */
-	static JLabel label(float size, Color colour)
+	/** A line in the small face and one ink, its words set later: the shape most of the sidebar's labels start from. */
+	static JLabel label(Color colour)
 	{
-		JLabel label = new JLabel();
-		refont(label, size);
+		JLabel label = small(new JLabel());
 		label.setForeground(colour);
 		return label;
 	}
 
 	/** The same with its words, wrapped at {@code width}: see {@link #setWrapped}. */
-	static JLabel wrapped(String text, float size, Color colour, int width)
+	static JLabel wrapped(String text, Color colour, int width)
 	{
-		JLabel label = label(size, colour);
+		JLabel label = label(colour);
 		setWrapped(label, text, width);
 		return label;
 	}
@@ -530,7 +535,7 @@ public class MapCompanionPanel extends PluginPanel
 		card.setBorder(new EmptyBorder(8, 8, 8, 8));
 		card.setName(name);
 		heading.setForeground(Color.WHITE);
-		refont(heading, Font.BOLD, 13f);
+		bold(heading);
 		heading.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 		sprites.skill(heading, skill, 16);
 		JPanel content = column(null);
@@ -574,20 +579,18 @@ public class MapCompanionPanel extends PluginPanel
 		return row;
 	}
 
-	/** A section's name: bold, small and grey, the way the old join heading was. */
+	/** A section's name: bold and grey, as RuneLite's own settings name a section. */
 	static JLabel sectionHead(String text)
 	{
-		JLabel heading = new JLabel(text);
-		refont(heading, Font.BOLD, 11f);
+		JLabel heading = bold(new JLabel(text));
 		heading.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
 		return heading;
 	}
 
-	/** A button a size down, for the actions that sit inside a card or beside a field. */
+	/** A button in the small face, for the actions that sit inside a card or beside a field. */
 	static JButton smallButton(String text)
 	{
-		JButton button = new JButton(text);
-		refont(button, 11f);
+		JButton button = small(new JButton(text));
 		button.setMargin(new Insets(1, 6, 1, 6));
 		return button;
 	}
@@ -595,8 +598,7 @@ public class MapCompanionPanel extends PluginPanel
 	/** A button that reads as a line of text, for a fold's own opener. */
 	static JButton linkButton(String text)
 	{
-		JButton button = new JButton(text);
-		refont(button, 11f);
+		JButton button = small(new JButton(text));
 		button.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
 		button.setHorizontalAlignment(SwingConstants.LEFT);
 		return bare(button, 3, 0, 3);

@@ -76,7 +76,7 @@ final class SharingControls extends JPanel
 	private final JLabel nicknameLabel = new JLabel();
 	/** Turns the character name off, for the box under it, or back on. */
 	private final JButton nameLink = linkButton("");
-	private final JLabel nicknameHint = label(11f, LIGHT_GRAY_COLOR);
+	private final JLabel nicknameHint = label(LIGHT_GRAY_COLOR);
 	private String displayedNickname;
 
 	/** Whether Shortest Path is installed: its box is drawn only then. */
@@ -102,7 +102,7 @@ final class SharingControls extends JPanel
 		nameBox.setName("sharing.nameBox");
 		nameBox.setBorder(new EmptyBorder(4, TEXT_INSET, 2, 0));
 		add(nameBox);
-		refont(nicknameLabel, 11f);
+		small(nicknameLabel);
 		nameBox.add(nicknameLabel);
 		nickname.setName("nickname");
 		capped(nickname);
@@ -137,8 +137,7 @@ final class SharingControls extends JPanel
 			String[] said = SharingFields.row(row);
 			if (said != null && !said[1].isEmpty())
 			{
-				JLabel head = line(said[1], LIGHT_GRAY_COLOR, 4);
-				refont(head, Font.BOLD);
+				JLabel head = bold(line(said[1], LIGHT_GRAY_COLOR, 4));
 				client.add(head);
 			}
 			JCheckBox box = choice(row, said == null ? escape(row.get(0).label) : said[2]);
@@ -173,7 +172,7 @@ final class SharingControls extends JPanel
 		JCheckBox box = new JCheckBox("<html><body width='150'>" + words + "</body></html>");
 		box.setName(row.get(0).key);
 		box.setBackground(ColorScheme.DARK_GRAY_COLOR);
-		refont(box, 11f);
+		small(box);
 		box.setToolTipText(row.get(0).detail);
 		/* A checkbox chooses data; only Connect may approve a server or start requests. */
 		box.addActionListener(e ->
@@ -257,15 +256,14 @@ final class SharingControls extends JPanel
 
 	private static void sends(JPanel details, String name, String what)
 	{
-		JLabel heading = line(name, Color.WHITE, 4);
-		refont(heading, Font.BOLD);
+		JLabel heading = bold(line(name, Color.WHITE, 4));
 		details.add(heading);
 		details.add(line(what, LIGHT_GRAY_COLOR, 0));
 	}
 
 	private static JLabel line(String text, Color colour, int above)
 	{
-		JLabel line = wrapped(text, 11f, colour, TEXT);
+		JLabel line = wrapped(text, colour, TEXT);
 		line.setBorder(new EmptyBorder(above, 0, 0, 0));
 		return line;
 	}
@@ -312,7 +310,7 @@ final class SharingControls extends JPanel
 	{
 		JPanel panel = column();
 		JButton header = new JButton("▸ " + title);
-		refont(header, 12f);
+		small(header);
 		header.setHorizontalAlignment(SwingConstants.LEFT);
 		header.setBorder(new EmptyBorder(5, 0, 5, 0));
 		header.setContentAreaFilled(false);
@@ -348,7 +346,7 @@ final class SharingControls extends JPanel
 		final SharingFields.Toggle section;
 		final JPanel panel = column();
 		final JCheckBox box;
-		final JLabel partly = label(11f, LIGHT_GRAY_COLOR);
+		final JLabel partly = label(LIGHT_GRAY_COLOR);
 
 		Group(SharingFields.Toggle section)
 		{
@@ -358,7 +356,7 @@ final class SharingControls extends JPanel
 			box = new JCheckBox(section.title);
 			box.setName("share." + section.id);
 			box.setBackground(ColorScheme.DARK_GRAY_COLOR);
-			refont(box, Font.BOLD, 12f);
+			bold(box);
 			box.setToolTipText(tip(section.fields));
 			box.getAccessibleContext().setAccessibleDescription("Share or stop sharing every " + section.title + " field");
 			box.addActionListener(e ->

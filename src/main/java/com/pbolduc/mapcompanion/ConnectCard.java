@@ -105,7 +105,7 @@ final class ConnectCard extends JPanel
 	 * says so beside the name, and the link goes once the group has one. A link, as Meet here… is.
 	 */
 	private final JButton nameLink = linkButton(RENAME);
-	private final JLabel sharingLabel = label(11f, ColorScheme.LIGHT_GRAY_COLOR);
+	private final JLabel sharingLabel = label(ColorScheme.LIGHT_GRAY_COLOR);
 	/** Settings, as a page in place of this one. See {@link SidebarPages}. */
 	private final JButton gearButton = new JButton(SidebarIcons.gear());
 
@@ -206,7 +206,7 @@ final class ConnectCard extends JPanel
 	 */
 	private final JLabel joinHeading = sectionHead("Have an invite?");
 	/** Under Paste and Join while the map refuses the group: what to put in the field. See {@link #refusedNextStep}. */
-	private final JLabel nextStep = label(11f, ColorScheme.LIGHT_GRAY_COLOR);
+	private final JLabel nextStep = label(ColorScheme.LIGHT_GRAY_COLOR);
 	private final JPanel refusedGap = gap(8);
 
 	/**
@@ -239,8 +239,8 @@ final class ConnectCard extends JPanel
 
 		/* The status card. Dot beside the sentence, so the state reads at a glance and again in words. */
 		JPanel status = card();
-		refont(dot, 12f);
-		refont(statusLabel, 12f);
+		small(dot);
+		small(statusLabel);
 		/*
 		 * The dot, the words and the gear keep to the first line, so a sentence that wraps does not
 		 * draw the other two beside its middle, where they read as belonging to the group's name. The
@@ -259,7 +259,7 @@ final class ConnectCard extends JPanel
 		bare(gearButton, 0, 4, 0).setFocusPainted(false);
 		gearButton.setVerticalAlignment(SwingConstants.TOP);
 		status.add(left(bar(6, ColorScheme.DARKER_GRAY_COLOR, dot, statusLabel, gearButton)));
-		refont(groupLabel, 12f);
+		small(groupLabel);
 		status.add(groupLabel);
 		status.add(sharingLabel);
 		nameLink.setName("companion.rename");
@@ -811,7 +811,7 @@ final class ConnectCard extends JPanel
 		{
 			this.width = width;
 			setName(name);
-			setFont(getFont().deriveFont(11f));
+			small(this);
 			setForeground(ColorScheme.LIGHT_GRAY_COLOR);
 			setVisible(false);
 		}

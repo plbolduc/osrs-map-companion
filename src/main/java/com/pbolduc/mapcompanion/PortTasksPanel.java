@@ -73,7 +73,7 @@ final class PortTasksPanel extends JPanel
 	private final JPanel body = new JPanel();
 	/* The card's width, as the farm run's Start run is: it acts, so it is a button and not a link. */
 	private final JButton start = smallButton("Start run");
-	private final JLabel hint = MapCompanionPanel.label(11f, MUTED);
+	private final JLabel hint = MapCompanionPanel.label(MUTED);
 	private final JPanel starter = new JPanel(new GridLayout(1, 1));
 	private final RunView run;
 	private List<Slot> shown;
@@ -167,20 +167,20 @@ final class PortTasksPanel extends JPanel
 			 * tasks' counts make a column; the name gives up the count's width, so the two fit the card.
 			 */
 			String count = count(slot);
-			JLabel tally = MapCompanionPanel.label(11f, finished ? ColorScheme.MEDIUM_GRAY_COLOR : MUTED);
+			JLabel tally = MapCompanionPanel.label(finished ? ColorScheme.MEDIUM_GRAY_COLOR : MUTED);
 			tally.setName("port.count");
 			tally.setText(count);
 			tally.setVerticalAlignment(JLabel.TOP);
-			JLabel name = wrapped(title(slot), 12f, finished ? ColorScheme.MEDIUM_GRAY_COLOR : Color.WHITE,
+			JLabel name = wrapped(title(slot), finished ? ColorScheme.MEDIUM_GRAY_COLOR : Color.WHITE,
 				count == null ? WIDTH : WIDTH - tally.getPreferredSize().width - 4);
 			JPanel head = left(bar(4, null, null, name, count == null ? null : tally));
 			head.setOpaque(false);
 			head.setBorder(new EmptyBorder(4, 0, 0, 0));
 			/* A hairline between tasks, so two lines of one do not run on into the next one's name. */
 			body.add(capped(body.getComponentCount() == 0 ? head : ruled(head, 5, 3)));
-			body.add(line(next(slot), finished ? ColorScheme.MEDIUM_GRAY_COLOR : MUTED, 11f, 0));
+			body.add(line(next(slot), finished ? ColorScheme.MEDIUM_GRAY_COLOR : MUTED, 0));
 		}
-		body.add(line(footer(slots, hold), MUTED, 11f, running ? 4 : 6));
+		body.add(line(footer(slots, hold), MUTED, running ? 4 : 6));
 		revalidate();
 		repaint();
 	}
@@ -273,9 +273,9 @@ final class PortTasksPanel extends JPanel
 		return hold != null ? line : (line.isEmpty() ? "" : line + " ") + BOARD_ONCE;
 	}
 
-	private static JLabel line(String text, Color color, float size, int top)
+	private static JLabel line(String text, Color color, int top)
 	{
-		JLabel label = wrapped(text, size, color, WIDTH);
+		JLabel label = wrapped(text, color, WIDTH);
 		label.setBorder(new EmptyBorder(top, 0, 0, 0));
 		return label;
 	}

@@ -291,13 +291,13 @@ final class DropLuckPanel extends JPanel
 
 	private JComponent nowBar(Monster monster)
 	{
-		JLabel back = small("Back ›", BRAND_ORANGE);
+		JLabel back = label("Back ›", BRAND_ORANGE);
 		/*
 		 * Wrapped beside Back, inside the bar's 1px line and 6px insets: unwrapped, a markup label is cut
 		 * without an ellipsis, and "Duke Sucellus (awakened)" would lose the word that tells its log apart.
 		 */
 		int width = WIDTH - 14 - ROW_GAP - back.getPreferredSize().width;
-		JPanel bar = bar(ROW_GAP, new Color(0x3a2e1a), null, small("<html><body width='" + width
+		JPanel bar = bar(ROW_GAP, new Color(0x3a2e1a), null, label("<html><body width='" + width
 			+ "'>Now killing <font color='#ffffff'>" + escape(monster.npc) + "</font></body></html>",
 			LIGHT_GRAY_COLOR), back);
 		bar.setBorder(new CompoundBorder(
@@ -312,10 +312,10 @@ final class DropLuckPanel extends JPanel
 		String eyebrow = DropLuckView.eyebrow(opened != null, isNow, pinnedHere);
 		/* Only as the first row: under the Now killing bar it would name the section halfway down it. */
 		namesItself = first && eyebrow.isEmpty();
-		JLabel left = small(namesItself ? HEADING : eyebrow, LIGHT_GRAY_COLOR);
+		JLabel left = label(namesItself ? HEADING : eyebrow, LIGHT_GRAY_COLOR);
 		if (namesItself)
 		{
-			refont(left, Font.BOLD, 11f);
+			bold(left);
 		}
 		add(fill(bar(0, DARK_GRAY_COLOR, left, null,
 			link(opened != null ? "‹ All monsters" : "All monsters ›", () ->
@@ -348,7 +348,7 @@ final class DropLuckPanel extends JPanel
 		 * Wrapped and not bold: RuneLite's font has no bold face, so a derived bold is drawn wider
 		 * than it is measured and "Abyssal demon" lost its last letter.
 		 */
-		JLabel name = wrapped(monster.npc, TEXT_WIDTH - (foldable ? fold.getPreferredSize().width + 4 : 0), 15f, Color.WHITE);
+		JLabel name = regular(wrapped(monster.npc, TEXT_WIDTH - (foldable ? fold.getPreferredSize().width + 4 : 0), Color.WHITE));
 		if (foldable)
 		{
 			name.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
@@ -367,12 +367,12 @@ final class DropLuckPanel extends JPanel
 			/* The verdict, then which drop it is about: the two facts the open card leads its detail with. */
 			Detail detail = DropLuckView.detail(monster, selected, taskLeft, log.boostedNow(monster.npc, selected.boostWhen));
 			card.add(inset(4));
-			card.add(wrapped(detail.verdict, TEXT_WIDTH, 13f, Color.WHITE));
-			card.add(wrapped(selected.item + " · " + DropLuckView.context(monster, isNow, taskLeft, now), TEXT_WIDTH, 11f, LIGHT_GRAY_COLOR));
+			card.add(regular(wrapped(detail.verdict, TEXT_WIDTH, Color.WHITE)));
+			card.add(wrapped(selected.item + " · " + DropLuckView.context(monster, isNow, taskLeft, now), TEXT_WIDTH, LIGHT_GRAY_COLOR));
 			add(card);
 			return;
 		}
-		card.add(wrapped(DropLuckView.context(monster, isNow, taskLeft, now), TEXT_WIDTH, 11f,
+		card.add(wrapped(DropLuckView.context(monster, isNow, taskLeft, now), TEXT_WIDTH,
 			taskLeft != null ? BRAND_ORANGE : LIGHT_GRAY_COLOR));
 		card.add(inset(6));
 
@@ -431,7 +431,7 @@ final class DropLuckPanel extends JPanel
 		Color background = selected ? ColorScheme.DARKER_GRAY_HOVER_COLOR : DARKER_GRAY_COLOR;
 		JPanel count = column(background);
 		JLabel n = new JLabel(DropOdds.count(drop.obtained), SwingConstants.RIGHT);
-		refont(n, 16f);
+		regular(n);
 		n.setForeground(drop.obtained > 0 ? Color.WHITE : LIGHT_GRAY_COLOR);
 		n.setAlignmentX(Component.RIGHT_ALIGNMENT);
 		count.add(n);
@@ -448,9 +448,9 @@ final class DropLuckPanel extends JPanel
 		int textWidth = TEXT_WIDTH - ROW_EDGES - ROW_PICTURE - 2 * ROW_GAP - count.getPreferredSize().width;
 		JPanel words = column(background);
 		/* The pinned drop's name is orange, the sidebar's own accent: an emoji pin is not in RuneLite's font. */
-		words.add(wrapped(drop.item, textWidth, 12f, pinned ? BRAND_ORANGE : Color.WHITE));
+		words.add(wrapped(drop.item, textWidth, pinned ? BRAND_ORANGE : Color.WHITE));
 		words.add(wrapped(DropLuckView.rowDetail(monster, drop, log.boostedNow(monster.npc, drop.boostWhen)),
-			textWidth, 11f, LIGHT_GRAY_COLOR));
+			textWidth, LIGHT_GRAY_COLOR));
 		JPanel row = bar(ROW_GAP, background, DropLuckView.ANY.equals(drop.item) ? anyPicture(monster, background)
 			: new Picture(drop.itemId, 32, drop.obtained > 0 || drop.oneIn != null, -1), words, count);
 		row.setBorder(new CompoundBorder(
@@ -496,9 +496,9 @@ final class DropLuckPanel extends JPanel
 	/** One fact on one line: its name on the left in grey, its number on the right in white. */
 	private static JComponent fact(String label, String value)
 	{
-		JLabel number = label(value, 13f, Color.WHITE);
+		JLabel number = regular(label(value, Color.WHITE));
 		return MapCompanionPanel.fill(bar(6, DARKER_GRAY_COLOR, null,
-			wrapped(bracketsWhole(label), TEXT_WIDTH - number.getPreferredSize().width - 6, 11f, LIGHT_GRAY_COLOR), number),
+			wrapped(bracketsWhole(label), TEXT_WIDTH - number.getPreferredSize().width - 6, LIGHT_GRAY_COLOR), number),
 			DARKER_GRAY_COLOR);
 	}
 
@@ -545,7 +545,7 @@ final class DropLuckPanel extends JPanel
 		pinAtTop.setBackground(DARKER_GRAY_COLOR);
 		pinAtTop.add(pin, BorderLayout.NORTH);
 		card.add(MapCompanionPanel.fill(bar(6, DARKER_GRAY_COLOR, null,
-			wrapped(detail.verdict, TEXT_WIDTH - (pinnable ? pin.getPreferredSize().width + 6 : 0), 13f, Color.WHITE),
+			regular(wrapped(detail.verdict, TEXT_WIDTH - (pinnable ? pin.getPreferredSize().width + 6 : 0), Color.WHITE)),
 			pinnable ? pinAtTop : null), DARKER_GRAY_COLOR));
 		card.add(inset(5));
 		/* Each fact once, on its own line. Two labels, not one with a <font size>: markup leaves RuneLite's font. */
@@ -565,11 +565,11 @@ final class DropLuckPanel extends JPanel
 			card.add(new Strip(detail.drierThan));
 			JPanel ends = new JPanel(new GridLayout(1, 3));
 			ends.setBackground(DARKER_GRAY_COLOR);
-			ends.add(small("Lucky", LIGHT_GRAY_COLOR));
-			JLabel typical = small("Typical", LIGHT_GRAY_COLOR);
+			ends.add(label("Lucky", LIGHT_GRAY_COLOR));
+			JLabel typical = label("Typical", LIGHT_GRAY_COLOR);
 			typical.setHorizontalAlignment(SwingConstants.CENTER);
 			ends.add(typical);
-			JLabel dry = small("Dry", LIGHT_GRAY_COLOR);
+			JLabel dry = label("Dry", LIGHT_GRAY_COLOR);
 			dry.setHorizontalAlignment(SwingConstants.RIGHT);
 			ends.add(dry);
 			card.add(MapCompanionPanel.fill(ends, DARKER_GRAY_COLOR));
@@ -584,7 +584,7 @@ final class DropLuckPanel extends JPanel
 	private void buildList(List<Monster> monsters, @Nullable String[] pin, long now)
 	{
 		/* The sidebar's own heading says "Drop luck" over the list, so this row names only the list, as the website's does. */
-		add(fill(bar(0, DARK_GRAY_COLOR, small("Your monsters", LIGHT_GRAY_COLOR),
+		add(fill(bar(0, DARK_GRAY_COLOR, label("Your monsters", LIGHT_GRAY_COLOR),
 			null, link("Close", () -> open(null, null)))));
 		add(space(4));
 		add(search);
@@ -594,7 +594,7 @@ final class DropLuckPanel extends JPanel
 		for (Sort option : Sort.values())
 		{
 			JButton button = new JButton(option.label);
-			refont(button, 11f);
+			small(button);
 			button.setMargin(new Insets(1, 2, 1, 2));
 			button.setFocusable(false);
 			button.setForeground(option == sort ? Color.WHITE : LIGHT_GRAY_COLOR);
@@ -649,7 +649,7 @@ final class DropLuckPanel extends JPanel
 			: monsters.size() + (monsters.size() == 1 ? " monster tracked" : " monsters tracked")));
 		if (shown.isEmpty())
 		{
-			results.add(wrapped("Nothing tracked matches “" + query.trim() + "”.", WIDTH, 11f, LIGHT_GRAY_COLOR));
+			results.add(wrapped("Nothing tracked matches “" + query.trim() + "”.", WIDTH, LIGHT_GRAY_COLOR));
 		}
 		for (Monster monster : shown)
 		{
@@ -677,10 +677,10 @@ final class DropLuckPanel extends JPanel
 			textWidth -= ROW_GAP + side.getPreferredSize().width;
 		}
 		JPanel words = column(ColorScheme.DARKER_GRAY_HOVER_COLOR);
-		words.add(wrapped(drop.item, textWidth, 12f, BRAND_ORANGE));
+		words.add(wrapped(drop.item, textWidth, BRAND_ORANGE));
 		/* As the list chip's tooltip says it: a drop never had has no last one to count from. */
 		words.add(wrapped(monster.npc + " · " + DropLuckView.units(monster, drop.sinceLast)
-			+ (drop.obtained > 0 ? " since last" : " without one"), textWidth, 11f, LIGHT_GRAY_COLOR));
+			+ (drop.obtained > 0 ? " since last" : " without one"), textWidth, LIGHT_GRAY_COLOR));
 		row.add(words, BorderLayout.CENTER);
 		if (side != null)
 		{
@@ -701,21 +701,29 @@ final class DropLuckPanel extends JPanel
 		 * ellipsis beside "12,345 kills · 3 days ago", it read "Phosani's Nightm…", and nothing on the row
 		 * gave the rest. The meta keeps to the name's first line.
 		 */
-		JLabel meta = small(DropLuckView.listMeta(monster, now), LIGHT_GRAY_COLOR);
+		JLabel meta = label(DropLuckView.listMeta(monster, now), LIGHT_GRAY_COLOR);
 		meta.setVerticalAlignment(SwingConstants.TOP);
 		row.add(fill(bar(4, DARK_GRAY_COLOR, null,
-			wrapped(monster.npc, WIDTH - 4 - 4 - meta.getPreferredSize().width, 12f, Color.WHITE), meta)));
+			wrapped(monster.npc, WIDTH - 4 - 4 - meta.getPreferredSize().width, Color.WHITE), meta)));
 		JPanel icons = new JPanel(new FlowLayout(FlowLayout.LEFT, 3, 3));
 		icons.setBackground(DARK_GRAY_COLOR);
 		Standing standing = DropLuckView.standing(monster, pin);
 		Luck dry = DropLuckView.dryNow(standing);
+		JLabel chip = null;
+		if (dry != Luck.NONE)
+		{
+			chip = chip(dry);
+			chip.setText(DropLuckView.nowWord(dry));
+			chip.setToolTipText(DropLuckView.standingNote(standing, monster));
+		}
 		/*
 		 * The chip is about one drop, so that drop is outlined in the chip's colour and always among
-		 * those drawn: a chip beside six sprites said "Dry" without saying of what. Five beside a
-		 * chip, since the row is one line and its flow puts what passes the column's edge on a second
-		 * line the row has no height for: six sprites leave "Very dry now" no room in 205px.
+		 * those drawn: a chip beside six sprites said "Dry" without saying of what. The row is one line
+		 * and its flow puts what passes the column's edge on a second line the row has no height for,
+		 * so the chip takes its width first and the sprites, 24px and a 3px gap each, what the row's
+		 * insets and the flow's two end gaps leave: five beside "Dry now", four beside "Very dry now".
 		 */
-		int room = dry == Luck.NONE ? 6 : 5;
+		int room = chip == null ? 6 : Math.max(1, Math.min(6, (WIDTH - 10 - chip.getPreferredSize().width) / 27));
 		List<Drop> drawn = new ArrayList<>(monster.drops.subList(0, Math.min(room, monster.drops.size())));
 		/* Any unique has no picture of its own, so its commonest piece is outlined for it, as on the map. */
 		Drop marked = dry == Luck.NONE ? null : DropLuckView.pictured(monster, standing.drop);
@@ -733,16 +741,13 @@ final class DropLuckPanel extends JPanel
 			}
 			icons.add(tile);
 		}
-		if (dry != Luck.NONE)
+		if (chip != null)
 		{
-			JLabel chip = chip(dry);
-			chip.setText(DropLuckView.nowWord(dry));
-			chip.setToolTipText(DropLuckView.standingNote(standing, monster));
 			icons.add(chip);
 		}
 		if (monster.drops.isEmpty())
 		{
-			icons.add(small("No notable drops yet", LIGHT_GRAY_COLOR));
+			icons.add(label("No notable drops yet", LIGHT_GRAY_COLOR));
 		}
 		row.add(fill(icons));
 		capped(row);
@@ -753,7 +758,7 @@ final class DropLuckPanel extends JPanel
 	/** A card's grey line of small print. */
 	private static JLabel note(String text)
 	{
-		return wrapped(text, TEXT_WIDTH, 11f, LIGHT_GRAY_COLOR);
+		return wrapped(text, TEXT_WIDTH, LIGHT_GRAY_COLOR);
 	}
 
 	/** Space between a card's lines, in the card's own grey. */
@@ -835,7 +840,7 @@ final class DropLuckPanel extends JPanel
 			if (count > 0)
 			{
 				g2.setComposite(AlphaComposite.SrcOver);
-				g2.setFont(getFont().deriveFont(10f));
+				g2.setFont(FontManager.getRunescapeSmallFont());
 				String text = count > 999 ? "999+" : Integer.toString(count);
 				int x = getWidth() - g2.getFontMetrics().stringWidth(text) - 1;
 				int y = getHeight() - 1;
@@ -900,7 +905,7 @@ final class DropLuckPanel extends JPanel
 	{
 		JLabel chip = new JLabel(luck.word == null ? "" : luck.word);
 		chip.setOpaque(true);
-		refont(chip, 10f);
+		small(chip);
 		chip.setBorder(new EmptyBorder(0, 4, 0, 4));
 		Color background = luck.lucky() ? LUCKY : luck == Luck.VERY_DRY ? VERY_DRY : luck.dry() ? DRY : NORMAL;
 		chip.setBackground(background);
@@ -944,35 +949,29 @@ final class DropLuckPanel extends JPanel
 
 	private JComponent link(String text, Runnable action)
 	{
-		JLabel link = small(text, BRAND_ORANGE);
+		JLabel link = label(text, BRAND_ORANGE);
 		clickable(link, action);
 		return link;
 	}
 
 	private static JLabel section(String text)
 	{
-		JLabel label = small(text, LIGHT_GRAY_COLOR);
+		JLabel label = label(text, LIGHT_GRAY_COLOR);
 		label.setBorder(new EmptyBorder(4, 0, 2, 0));
 		return label;
 	}
 
-	private static JLabel small(String text, Color color)
+	private static JLabel label(String text, Color color)
 	{
-		return label(text, 11f, color);
-	}
-
-	private static JLabel label(String text, float size, Color color)
-	{
-		JLabel label = new JLabel(text);
-		refont(label, size);
+		JLabel label = small(new JLabel(text));
 		label.setForeground(color);
 		return label;
 	}
 
 	/** A label that wraps at {@code width}: a JLabel does not wrap on its own, it cuts off mid-word. */
-	private static JLabel wrapped(String text, int width, float size, Color color)
+	private static JLabel wrapped(String text, int width, Color color)
 	{
-		return MapCompanionPanel.wrapped(text, size, color, width);
+		return MapCompanionPanel.wrapped(text, color, width);
 	}
 
 	private static JPanel card()

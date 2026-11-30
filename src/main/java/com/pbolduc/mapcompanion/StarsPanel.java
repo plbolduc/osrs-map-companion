@@ -219,12 +219,17 @@ final class StarsPanel extends JPanel
 		status.setName("stars.status");
 		game.setName("stars.game");
 
-		/* The tier picker keeps the width its longest value needs; the three chips share the rest. */
+		/*
+		 * The tier picker keeps the width its longest value needs, not the 72px the look and feel gives any
+		 * box, and the three chips share the rest: at 72 the row is wider than the sidebar, and GridBag
+		 * takes the difference from the chips until P2P reads "P…".
+		 */
 		JPanel controls = new JPanel(new GridBagLayout());
 		controls.setBackground(getBackground());
 		tier.setName("stars.tier");
-		refont(tier, 11f);
+		small(tier);
 		tier.setPrototypeDisplayValue("T9+");
+		tier.putClientProperty("JComponent.minimumWidth", 0);
 		tier.setToolTipText("Lowest tier shown");
 		GridBagConstraints c = new GridBagConstraints();
 		c.fill = GridBagConstraints.BOTH;
@@ -264,11 +269,11 @@ final class StarsPanel extends JPanel
 
 		add(gap(6));
 		game.setForeground(GOLD);
-		refont(game, 11f);
+		small(game);
 		game.setVisible(false);
 		add(fill(game));
 		count.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
-		refont(count, Font.BOLD, 11f);
+		regular(count);
 		/* How old the list is and how much of it shows, on one line; the list's own column of times says its order. */
 		updated.setName("stars.updated");
 		add(fill(bar(0, getBackground(), updated, null, count)));
@@ -544,7 +549,7 @@ final class StarsPanel extends JPanel
 		Color ground = box.getBackground();
 		JLabel name = label("");
 		setWrapped(name, site.name, CARD_WIDE - 22);
-		refont(name, 12f);
+		small(name);
 		name.setForeground(primary == null ? MUTED : primary.wilderness ? REFUSED : Color.WHITE);
 		JButton favorite = flat(site.favorite ? "★" : "☆");
 		favorite.setForeground(site.favorite ? GOLD : MUTED);
@@ -670,13 +675,13 @@ final class StarsPanel extends JPanel
 		int level = star.tier(elapsed);
 		JLabel tier = cell("T" + level, tierColour(level));
 		tier.setName("star.tier");
-		refont(tier, Font.BOLD, 12f);
+		bold(tier);
 		tier.setPreferredSize(new Dimension(15, 16));
 		Integer here = service.model.playerWorld;
 		Integer kind = sprites == null ? null : worldStar(star);
 		JLabel world = cell((kind == null ? "W" : "") + star.world, here != null && here == star.world ? HERE : Color.WHITE);
 		world.setName("star.world");
-		refont(world, Font.BOLD, 12f);
+		bold(world);
 		JComponent at = world;
 		if (kind != null)
 		{
@@ -871,7 +876,7 @@ final class StarsPanel extends JPanel
 		JLabel name = label("");
 		setWrapped(name, star.name, TEXT);
 		name.setForeground(GOLD);
-		refont(name, 12f);
+		small(name);
 		selection.add(name);
 		selection.add(gap(3));
 		selection.add(fill(facts(star, elapsed, getBackground(), null, null)));
@@ -1041,7 +1046,7 @@ final class StarsPanel extends JPanel
 	private static JLabel cell(String text, Color color)
 	{
 		JLabel cell = new JLabel(text);
-		refont(cell, 11f);
+		small(cell);
 		cell.setForeground(color);
 		return cell;
 	}
@@ -1053,8 +1058,7 @@ final class StarsPanel extends JPanel
 
 	private static JComponent heading(String text)
 	{
-		JLabel label = label(text);
-		refont(label, Font.BOLD, 11f);
+		JLabel label = bold(label(text));
 		label.setBorder(new EmptyBorder(6, 0, 4, 0));
 		return label;
 	}
@@ -1063,7 +1067,7 @@ final class StarsPanel extends JPanel
 	private static JButton flat(String text)
 	{
 		JButton button = new JButton(text);
-		refont(button, 11f);
+		small(button);
 		button.setFocusPainted(false);
 		button.setHorizontalAlignment(SwingConstants.LEFT);
 		return bare(button, 1, 0, 1);
@@ -1073,7 +1077,7 @@ final class StarsPanel extends JPanel
 	private static JButton button(String text)
 	{
 		JButton button = new JButton(text);
-		refont(button, 11f);
+		small(button);
 		button.setMargin(new Insets(4, 4, 4, 4));
 		return button;
 	}
@@ -1124,7 +1128,7 @@ final class StarsPanel extends JPanel
 	private static JToggleButton toggle(String text)
 	{
 		JToggleButton button = new JToggleButton(text);
-		refont(button, 11f);
+		small(button);
 		button.setMargin(new Insets(3, 2, 3, 2));
 		return button;
 	}
@@ -1133,7 +1137,7 @@ final class StarsPanel extends JPanel
 	private JCheckBox check(String text, BiConsumer<Filters, Boolean> set)
 	{
 		JCheckBox check = new JCheckBox(text);
-		refont(check, 11f);
+		small(check);
 		check.setBackground(ColorScheme.DARK_GRAY_COLOR);
 		check.addActionListener(e -> change(() -> set.accept(service.model.preferences.filters, check.isSelected())));
 		return check;
