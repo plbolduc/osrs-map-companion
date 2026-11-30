@@ -55,7 +55,7 @@ what, what may leave the machine, and how to commit.
   and pending live-client checks in the picture's evidence; never claim a renderer is a game visit.
 - After an affected README change, read it as a new player, check links and picture files, and
   inspect a phone preview in both themes for legibility and overflow. Keep capture provenance in
-  `docs/review-evidence/`; `readme-2026-11-13.md`, `readme-2026-11-14.md` and
-  `readme-2026-11-29.md` record the current sidebar pictures, `tasks-cards-2026-11-11.md` the
+  `docs/review-evidence/`; `readme-2026-11-13.md`, `readme-2026-11-14.md`, `readme-2026-11-29.md`
+  and `readme-2026-11-30.md` record the current sidebar pictures, `tasks-cards-2026-11-11.md` the
   Slayer cards, and `readme-2026-11-06.md` and `readme-2026-11-02.md` the website pictures, with
   their limitations.
