@@ -742,7 +742,10 @@ under the entries they changed.
 - [ ] **A spell's outline, found once a tick.** Follow a route whose step casts a spell: the
       outline appears the frame the spellbook opens, goes the frame another tab is opened, and
       sits on the icon after the client is resized. Turn a spellbook filter off so the spell
-      comes into the open book: it is outlined within a tick.
+      comes into the open book: it is outlined within a tick. Open the book while the spell is
+      greyed for want of runes, then pick the runes up: the outline appears on the next tick. The
+      frame the book opens needs the closed book to read as hidden or absent, not as an open one
+      with no spells in it yet; note which the client gives while another tab is shown.
 - [ ] **What a run's player carries.** On a farm run whose *Before you leave* names a teleport
       you do not carry, withdraw it at the bank, then wear it: the count and the bank's outline
       follow within a tick each time. Hop and log back in mid-run: the list is right again once

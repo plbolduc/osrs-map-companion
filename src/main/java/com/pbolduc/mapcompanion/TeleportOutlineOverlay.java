@@ -66,6 +66,8 @@ class TeleportOutlineOverlay extends WidgetItemOverlay
 	@Nullable
 	private Widget spell;
 	private int spellSprite, spellTick;
+	/** Whether an open book was walked for the icon on {@link #spellTick}, found or not. */
+	private boolean looked;
 
 	@Inject
 	TeleportOutlineOverlay(Client client, MapCompanionConfig config, DestinationRoute route, ItemManager items)
@@ -134,18 +136,22 @@ class TeleportOutlineOverlay extends WidgetItemOverlay
 	void drawSpell(Graphics2D graphics, int spriteId)
 	{
 		/*
-		 * This draws every frame and the book is a few hundred widgets, so an icon found is looked
-		 * for again only on the next game tick, which is as often as the game changes what the book
-		 * shows. Between ticks the widget found is asked where it is and whether it still shows,
-		 * which a closed book answers too. With none found the book is asked each frame, so the
-		 * outline is there the frame the book opens; a closed book answers that at once.
+		 * This draws every frame and the book is a few hundred widgets, so an open book is walked
+		 * for the icon once a game tick, which is as often as the game changes what the book shows,
+		 * and a book that shows no such icon, a spell greyed for want of runes, is not walked again
+		 * until the next. Between ticks the widget found is asked where it is and whether it still
+		 * shows, which a closed book answers too. A book that was closed is asked each frame, which
+		 * it answers at once, so the outline is there the frame the book opens. A filter changed
+		 * inside a tick can leave a spell unoutlined until the tick ends.
 		 */
 		int tick = client.getTickCount();
-		if (spell == null || tick != spellTick || spriteId != spellSprite)
+		if (spell == null && !looked || tick != spellTick || spriteId != spellSprite)
 		{
+			Widget book = client.getWidget(InterfaceID.MagicSpellbook.UNIVERSE);
 			spellTick = tick;
 			spellSprite = spriteId;
-			spell = showing(client.getWidget(InterfaceID.MagicSpellbook.UNIVERSE), spriteId);
+			spell = showing(book, spriteId);
+			looked = book != null && !book.isHidden();
 		}
 		if (spell != null && !spell.isHidden())
 		{
