@@ -1161,32 +1161,14 @@ final class GroupPanel extends JPanel
 		return card;
 	}
 
+	/** A card's place in the column: the column's width, and the card's height as it is when laid out. */
 	private static JPanel slot(JPanel card)
 	{
-		JPanel slot = new Slot();
+		JPanel slot = new Fitted();
 		slot.setBackground(DARK_GRAY_COLOR);
 		slot.setBorder(new EmptyBorder(0, 0, 3, 0));
 		slot.add(card);
 		return left(slot);
-	}
-
-	/**
-	 * A card's place in the column: the column's width, and the card's height as it is when laid
-	 * out. A height fixed when the card was built falls short once anything in it grows, and
-	 * BoxLayout cuts a row to its maximum and squeezes the column under it.
-	 */
-	private static final class Slot extends JPanel
-	{
-		Slot()
-		{
-			super(new BorderLayout());
-		}
-
-		@Override
-		public Dimension getMaximumSize()
-		{
-			return new Dimension(Integer.MAX_VALUE, getPreferredSize().height);
-		}
 	}
 
 	private static JPanel actions(JComponent... items)

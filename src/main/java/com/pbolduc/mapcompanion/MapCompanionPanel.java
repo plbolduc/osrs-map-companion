@@ -452,6 +452,25 @@ public class MapCompanionPanel extends PluginPanel
 		return left(capped(holder));
 	}
 
+	/**
+	 * A holder at the column's width and its content's height as laid out, not as built. A maximum
+	 * fixed when it was built falls short once anything in it grows, a picture that lands late or a
+	 * line that wraps, and BoxLayout cuts a child to its maximum and squeezes the column under it.
+	 */
+	static final class Fitted extends JPanel
+	{
+		Fitted()
+		{
+			super(new BorderLayout());
+		}
+
+		@Override
+		public Dimension getMaximumSize()
+		{
+			return new Dimension(Integer.MAX_VALUE, getPreferredSize().height);
+		}
+	}
+
 	/** One component at its own width, on the left. */
 	static JPanel hug(JComponent component, Color background)
 	{
