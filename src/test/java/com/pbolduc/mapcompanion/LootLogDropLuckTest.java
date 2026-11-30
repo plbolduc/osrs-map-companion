@@ -126,7 +126,7 @@ public class LootLogDropLuckTest
 		{
 			stacks[i] = new ItemStack(items[i], 1);
 		}
-		log.record(new ServerNpcLoot(game.npc(npc), Arrays.asList(stacks)));
+		log.record(new ServerNpcLoot(game.npc(npc), Arrays.asList(stacks)), null);
 	}
 
 	private LootLog.Monster monster(String npc)
@@ -236,7 +236,7 @@ public class LootLogDropLuckTest
 		kill("Gargoyle", COINS);
 		log.pin("Abyssal demon", "Abyssal whip");
 		now += 5_000L;
-		CompanionSnapshot.Loot loot = log.snapshot();
+		CompanionSnapshot.Loot loot = log.snapshot(true);
 		assertEquals("the pinned monster first, whatever its age", "Abyssal demon", loot.npcs.get(0).npc);
 		assertEquals("Gargoyle", loot.npcs.get(1).npc);
 		assertEquals(Long.valueOf(65_000L), loot.npcs.get(0).lastKillMsAgo);
@@ -253,7 +253,7 @@ public class LootLogDropLuckTest
 		log.onTick(1, 42, 150);
 		kill("Abyssal demon", COINS);
 		log.onTick(2, 42, 149);
-		assertEquals(Boolean.TRUE, log.snapshot().currentOnTask);
+		assertEquals(Boolean.TRUE, log.snapshot(true).currentOnTask);
 		assertEquals(Integer.valueOf(149), log.taskRemaining("Abyssal demon"));
 	}
 
@@ -266,7 +266,7 @@ public class LootLogDropLuckTest
 		}
 		now += 60_000L;
 		kill("Today", COINS);
-		assertEquals("Today", log.snapshot().npcs.get(0).npc);
+		assertEquals("Today", log.snapshot(true).npcs.get(0).npc);
 	}
 
 	@Test
@@ -336,7 +336,7 @@ public class LootLogDropLuckTest
 		assertEquals(Double.valueOf(512), tooth.boostOneIn);
 		assertEquals(LootLog.SLAYER_TASK, tooth.boostWhen);
 		CompanionSnapshot.Drop wire = null;
-		for (CompanionSnapshot.Drop drop : DropLuckViewTestSupport.npc(log.snapshot(), "Drake").drops)
+		for (CompanionSnapshot.Drop drop : DropLuckViewTestSupport.npc(log.snapshot(true), "Drake").drops)
 		{
 			if (drop.item.equals("Drake's tooth"))
 			{
@@ -403,7 +403,7 @@ public class LootLogDropLuckTest
 			kill("Abyssal demon", COINS);
 		}
 		List<LootLog.Notable> drops = log.record(new ServerNpcLoot(game.npc("Abyssal demon"),
-			Collections.singletonList(new ItemStack(WHIP, 1))));
+			Collections.singletonList(new ItemStack(WHIP, 1))), null);
 		assertEquals(1, drops.size());
 		assertEquals(80, drops.get(0).wait);
 		/* The first one the log has seen: the kills before it were never counted, and the line says so. */
@@ -413,12 +413,12 @@ public class LootLogDropLuckTest
 			kill("Abyssal demon", COINS);
 		}
 		List<LootLog.Notable> second = log.record(new ServerNpcLoot(game.npc("Abyssal demon"),
-			Collections.singletonList(new ItemStack(WHIP, 1))));
+			Collections.singletonList(new ItemStack(WHIP, 1))), null);
 		assertEquals("a wait between two drops is a whole wait, and is said plainly",
 			"Abyssal whip after 780 kills — drier than 78% of players.", DropLuckView.chatLine(second.get(0)));
 
 		List<LootLog.Notable> visage = log.record(new ServerNpcLoot(game.npc("Sol Heredit"),
-			Collections.singletonList(new ItemStack(VISAGE, 1))));
+			Collections.singletonList(new ItemStack(VISAGE, 1))), null);
 		assertNull("the game prints its own line for a collection item", DropLuckView.chatLine(visage.get(0)));
 	}
 
@@ -684,7 +684,7 @@ public class LootLogDropLuckTest
 		assertEquals(0, hilt.sharedSinceLast);
 		assertEquals(0, hilt.shareSinceLast, 0);
 		assertEquals("the kill itself is credited", 0.5, hilt.shareWatched, 1e-9);
-		CompanionSnapshot.Drop wire = DropLuckViewTestSupport.npc(log.snapshot(), "Nex").drops.stream()
+		CompanionSnapshot.Drop wire = DropLuckViewTestSupport.npc(log.snapshot(true), "Nex").drops.stream()
 			.filter(d -> d.item.equals("Ancient hilt")).findFirst().orElse(null);
 		assertEquals(Integer.valueOf(0), wire.sharedSinceLast);
 		assertEquals(Double.valueOf(0), wire.shareSinceLast);
@@ -724,7 +724,7 @@ public class LootLogDropLuckTest
 		log.onHitsplat("Nex", false, true, 2, game.client().getTickCount());
 		kill("Nex", BONES);
 		kill("Abyssal demon", BONES);
-		CompanionSnapshot.Loot loot = log.snapshot();
+		CompanionSnapshot.Loot loot = log.snapshot(true);
 		CompanionSnapshot.Drop hilt = DropLuckViewTestSupport.npc(loot, "Nex").drops.stream()
 			.filter(d -> d.item.equals("Ancient hilt")).findFirst().orElse(null);
 		assertNotNull("never dropped, and sent for its shared kill", hilt);
@@ -765,9 +765,9 @@ public class LootLogDropLuckTest
 	@Test
 	public void aBossIsCountedUnderTheVersionItsLevelNames()
 	{
-		log.record(new ServerNpcLoot(RewardTestClient.npc("Vardorvis", 784), Arrays.asList(new ItemStack(BONES, 1))));
-		log.record(new ServerNpcLoot(RewardTestClient.npc("Vardorvis", 1136), Arrays.asList(new ItemStack(AXE_HEAD, 1))));
-		log.record(new ServerNpcLoot(RewardTestClient.npc("Vardorvis", 572), Arrays.asList(new ItemStack(AXE_HEAD, 1))));
+		log.record(new ServerNpcLoot(RewardTestClient.npc("Vardorvis", 784), Arrays.asList(new ItemStack(BONES, 1))), null);
+		log.record(new ServerNpcLoot(RewardTestClient.npc("Vardorvis", 1136), Arrays.asList(new ItemStack(AXE_HEAD, 1))), null);
+		log.record(new ServerNpcLoot(RewardTestClient.npc("Vardorvis", 572), Arrays.asList(new ItemStack(AXE_HEAD, 1))), null);
 		assertEquals(1, monster("Vardorvis").kills);
 		assertEquals(0, drop("Vardorvis", "Executioner's axe head").obtained);
 		assertEquals(1, monster("Vardorvis (awakened)").kills);
@@ -783,7 +783,7 @@ public class LootLogDropLuckTest
 	@Test
 	public void anAwakenedBossesPetCountsUnderTheAwakenedVersion()
 	{
-		log.record(new ServerNpcLoot(RewardTestClient.npc("Vardorvis", 1136), Arrays.asList(new ItemStack(BONES, 1))));
+		log.record(new ServerNpcLoot(RewardTestClient.npc("Vardorvis", 1136), Arrays.asList(new ItemStack(BONES, 1))), null);
 		log.onPetMessage(game.client().getTickCount());
 		LootLog.Drop butch = drop("Vardorvis (awakened)", "Butch");
 		assertEquals(1, butch.obtained);
@@ -798,8 +798,8 @@ public class LootLogDropLuckTest
 	@Test
 	public void aGoldRingIsAStepOfTheVestige()
 	{
-		log.record(new ServerNpcLoot(RewardTestClient.npc("Vardorvis", 784), Arrays.asList(new ItemStack(GOLD_RING, 1))));
-		log.record(new ServerNpcLoot(RewardTestClient.npc("Vardorvis", 784), Arrays.asList(new ItemStack(GOLD_RING, 2))));
+		log.record(new ServerNpcLoot(RewardTestClient.npc("Vardorvis", 784), Arrays.asList(new ItemStack(GOLD_RING, 1))), null);
+		log.record(new ServerNpcLoot(RewardTestClient.npc("Vardorvis", 784), Arrays.asList(new ItemStack(GOLD_RING, 2))), null);
 		LootLog.Drop progress = drop("Vardorvis", "Ultor vestige progress");
 		assertEquals(2, progress.obtained);
 		assertEquals(1088 / 3.0, progress.oneIn, 1e-9);

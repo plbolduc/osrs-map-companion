@@ -57,7 +57,7 @@ public class DropLuckWiringTest
 	private final HarnessGame game = new HarnessGame();
 	private final HarnessStore store = new HarnessStore();
 	private final HarnessConfig config = new HarnessConfig(store, "http://localhost");
-	private final LootLog log = new LootLog(game.client(), store, new Gson());
+	private final LootLog log = new LootLog(game.client(), store, new Gson(), LootLog.NotableItems.NONE);
 	private final MapCompanionPlugin plugin = TestLoop.in(new MapCompanionPlugin());
 
 	public DropLuckWiringTest()

@@ -44,12 +44,12 @@ import org.junit.Test;
 public class ForgetKillLogTest
 {
 	private final HarnessGame game = new HarnessGame();
-	private final LootLog log = new LootLog(game.client(), new HarnessStore(), new Gson());
+	private final LootLog log = new LootLog(game.client(), new HarnessStore(), new Gson(), LootLog.NotableItems.NONE);
 
 	public ForgetKillLogTest()
 	{
 		game.nameItem(995, "Coins");
-		log.record(new ServerNpcLoot(game.npc("Abyssal demon"), Collections.singletonList(new ItemStack(995, 1))));
+		log.record(new ServerNpcLoot(game.npc("Abyssal demon"), Collections.singletonList(new ItemStack(995, 1))), null);
 	}
 
 	@Test
@@ -58,7 +58,7 @@ public class ForgetKillLogTest
 		assertTrue(log.hasLog());
 		assertFalse(SettingsPage.forgetKillLog(log, () -> false));
 		assertTrue("the press was not followed by a yes", log.hasLog());
-		assertEquals(1, log.snapshot().npcs.get(0).kills);
+		assertEquals(1, log.snapshot(true).npcs.get(0).kills);
 	}
 
 	@Test

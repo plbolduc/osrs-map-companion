@@ -88,7 +88,7 @@ public class ShutdownThreadTest
 	{
 		AtomicInteger flushed = new AtomicInteger();
 		MapCompanionPlugin plugin = new MapCompanionPlugin();
-		set(plugin, "lootLog", new LootLog(new HarnessGame().client(), new HarnessStore(), new Gson())
+		set(plugin, "lootLog", new LootLog(new HarnessGame().client(), new HarnessStore(), new Gson(), LootLog.NotableItems.NONE)
 		{
 			@Override
 			public synchronized void flush()

@@ -183,7 +183,7 @@ public class SharingConsentTest
 		Fixture fixture = new Fixture();
 		fixture.config.set("shareLoot", true);
 		fixture.game.nameItem(526, "Bones");
-		fixture.lootLog.record(new ServerNpcLoot(fixture.game.npc("Cerberus"), Arrays.asList(new ItemStack(526, 1))));
+		fixture.lootLog.record(new ServerNpcLoot(fixture.game.npc("Cerberus"), Arrays.asList(new ItemStack(526, 1))), null);
 		fixture.lootLog.onPetMessage(fixture.game.client().getTickCount());
 
 		JsonObject cerberus = fixture.sent().getAsJsonObject("loot").getAsJsonArray("npcs").get(0).getAsJsonObject();
@@ -213,7 +213,7 @@ public class SharingConsentTest
 		private final HarnessStore store = new HarnessStore();
 		private final HarnessConfig config = new HarnessConfig(store, "http://localhost");
 		private final Gson gson = new Gson();
-		private final LootLog lootLog = new LootLog(game.client(), store, gson);
+		private final LootLog lootLog = new LootLog(game.client(), store, gson, LootLog.NotableItems.NONE);
 		private final SnapshotBuilder builder;
 
 		private Fixture()

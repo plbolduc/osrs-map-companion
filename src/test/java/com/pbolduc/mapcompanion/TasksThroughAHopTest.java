@@ -122,7 +122,7 @@ public class TasksThroughAHopTest
 				bind(MapCompanionConfig.class).toInstance(config);
 				bind(ConfigStore.class).toInstance(store);
 				bind(MemberIdentity.class).toInstance(identity);
-				bind(LootLog.class).toInstance(new LootLog(game.client(), store, gson));
+				bind(LootLog.class).toInstance(new LootLog(game.client(), store, gson, LootLog.NotableItems.NONE));
 				bind(FarmingObserver.class).toInstance(new FarmingObserver(game.client(), store, gson));
 				bind(BirdhouseReader.class).toInstance(new BirdhouseReader(key -> null));
 				bind(QuestReader.class).toInstance(quests);
@@ -166,7 +166,7 @@ public class TasksThroughAHopTest
 		set("mortimerOfferReader", new MortimerOfferReader(game.client()));
 		set("assignmentReader", new AssignmentReader(game.client(), store));
 		set("deathWatcher", construct(DeathWatcher.class));
-		set("lootLog", new LootLog(game.client(), store, gson));
+		set("lootLog", new LootLog(game.client(), store, gson, LootLog.NotableItems.NONE));
 		set("directiveStream", new DirectiveStream(new OkHttpClient(), gson, (action, delay) -> null));
 		set("groupState", new GroupState(plugin.loop.destinationState));
 		set("snapshotBuilder", builder);

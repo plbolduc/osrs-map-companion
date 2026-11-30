@@ -291,7 +291,7 @@ public class LootLog
 	}
 
 	/** One row of the bundled table. Gson fills these by field name. */
-	private static class Rate
+	static class Rate
 	{
 		String npc;
 		String item;
@@ -603,7 +603,7 @@ public class LootLog
 	}
 
 	/** Gson fills this from the table's {@code boost: { when, oneIn }}. */
-	private static class Boost
+	static class Boost
 	{
 		String when;
 		double oneIn;
@@ -627,15 +627,10 @@ public class LootLog
 
 	/**
 	 * The same object, keeping its own state somewhere a test or the integration harness can hold
-	 * — see {@link ConfigStore}. Package-private, because a seam is not an API. With no collection
-	 * vocabulary it watches the rated drops only, which is what every test written before the
-	 * vocabulary existed is about.
+	 * — see {@link ConfigStore}. Package-private, because a seam is not an API. With
+	 * {@link NotableItems#NONE} for a vocabulary it watches the rated drops only, which is what every
+	 * test written before the vocabulary existed is about.
 	 */
-	LootLog(Client client, ConfigStore store, Gson gson)
-	{
-		this(client, store, gson, NotableItems.NONE);
-	}
-
 	LootLog(Client client, ConfigStore store, Gson gson, NotableItems notables)
 	{
 		this.client = client;
@@ -763,17 +758,10 @@ public class LootLog
 	 * compiles, reads correctly, and never runs. Keeping every subscription in one file is what makes
 	 * that impossible to get wrong twice.
 	 *
+	 * @param kourendEasy whether the easy Kourend &amp; Kebos diary is done — null where it could not
+	 *     be read, which restarts the window of every drop that diary boosts rather than guessing
 	 * @return the notable drops from this kill, oldest caller's problem what to do with them. Empty
 	 *     for the overwhelmingly common case of a kill that dropped nothing worth naming.
-	 */
-	public synchronized List<Notable> record(ServerNpcLoot event)
-	{
-		return record(event, null);
-	}
-
-	/**
-	 * The same, knowing whether the easy Kourend &amp; Kebos diary is done — null where it could not
-	 * be read, which restarts the window of every drop that diary boosts rather than guessing.
 	 */
 	public synchronized List<Notable> record(ServerNpcLoot event, @Nullable Boolean kourendEasy)
 	{
@@ -1304,13 +1292,6 @@ public class LootLog
 		}
 	}
 
-	/** The same, pets included: for tests about everything else. */
-	@Nullable
-	synchronized Loot snapshot()
-	{
-		return snapshot(true);
-	}
-
 	/**
 	 * What goes on the wire, or null when there is nothing worth sending.
 	 *
@@ -1468,20 +1449,6 @@ public class LootLog
 			hash *= 0x01000193;
 		}
 		return String.format(Locale.ROOT, "%08x", hash);
-	}
-
-	/** For the test that pins the fingerprint's value against the map's. */
-	static String ratedKey(String npc, String item, @Nullable String when)
-	{
-		Rate rate = new Rate();
-		rate.npc = npc;
-		rate.item = item;
-		if (when != null)
-		{
-			rate.boost = new Boost();
-			rate.boost.when = when;
-		}
-		return ratedKey(Collections.singletonList(rate));
 	}
 
 	/** The pinned monster, then by last kill, then by kills — the order the wire and the list share. */
@@ -1723,12 +1690,6 @@ public class LootLog
 		public final String unit;
 		/** Of {@link #kills}, how many were shared with other players, where its drops count a share. */
 		public final int shared;
-
-		/** A monster priced per kill, as every one is but a team boss. */
-		Monster(String npc, int kills, long lastKillMs, List<Drop> drops)
-		{
-			this(npc, kills, lastKillMs, drops, false, "kill", 0);
-		}
 
 		Monster(String npc, int kills, long lastKillMs, List<Drop> drops, boolean solo, String unit, int shared)
 		{

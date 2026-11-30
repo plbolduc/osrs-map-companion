@@ -248,7 +248,7 @@ public final class HarnessMain implements CompanionLoop.Surface
 				bind(ConfigStore.class).toInstance(store);
 				bind(MemberIdentity.class).toInstance(new MemberIdentity(store));
 				bind(Pairing.class).toInstance(new Pairing(store, gson, config::relayUrl));
-				bind(LootLog.class).toInstance(new LootLog(game.client(), store, gson));
+				bind(LootLog.class).toInstance(new LootLog(game.client(), store, gson, LootLog.NotableItems.NONE));
 				bind(FarmingObserver.class).toInstance(new FarmingObserver(game.client(), store, gson));
 				bind(BirdhouseReader.class).toInstance(new BirdhouseReader(key -> null));
 			}
@@ -644,7 +644,7 @@ public final class HarnessMain implements CompanionLoop.Surface
 		game.nameItem(itemId, item);
 		List<ItemStack> items = new ArrayList<>();
 		items.add(new ItemStack(itemId, quantity));
-		List<LootLog.Notable> notable = lootLog.record(new ServerNpcLoot(game.npc(npc), items));
+		List<LootLog.Notable> notable = lootLog.record(new ServerNpcLoot(game.npc(npc), items), null);
 		if (sharingMilestones())
 		{
 			long now = System.currentTimeMillis();

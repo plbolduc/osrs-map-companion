@@ -322,15 +322,9 @@ final class DropLuckView
 	 * {@link #worthPerKill}. Priced as whole solo kills, a team Nex player at a quarter of the damage
 	 * would read 93% where their own kills make it 57%, and a Doom run claimed at delve 9, worth
 	 * several delve-9 kills, would count as one. A task's kills are whole, at the task's own rate.
-	 */
-	static Detail detail(Monster monster, Drop drop, @Nullable Integer taskLeft)
-	{
-		return detail(monster, drop, taskLeft, false);
-	}
-
-	/**
-	 * The same, knowing whether the drop's better rate applies to the next kill — on the task, with
-	 * the diary — which is the rate the forward line is priced at.
+	 *
+	 * @param boostedNow whether the drop's better rate applies to the next kill — on the task, with
+	 *     the diary — which is the rate the forward line is priced at
 	 */
 	static Detail detail(Monster monster, Drop drop, @Nullable Integer taskLeft, boolean boostedNow)
 	{

@@ -107,7 +107,7 @@ public class CompletionAnnouncementTest
 		set("mortimerOfferReader", new MortimerOfferReader(game.client()));
 		set("assignmentReader", new AssignmentReader(game.client(), store));
 		set("deathWatcher", construct(DeathWatcher.class, game.client()));
-		set("lootLog", new LootLog(game.client(), store, new Gson()));
+		set("lootLog", new LootLog(game.client(), store, new Gson(), LootLog.NotableItems.NONE));
 		set("directiveStream", new DirectiveStream(new okhttp3.OkHttpClient(), new Gson(), (action, delay) -> null));
 		set("groupState", new GroupState(plugin.loop.destinationState));
 		/* The loop tells its builder of every ending, as it tells the readers. */
@@ -122,7 +122,7 @@ public class CompletionAnnouncementTest
 				bind(MemberIdentity.class).toInstance(new MemberIdentity(store));
 				bind(QuestReader.class).toInstance(quests);
 				bind(DiaryReader.class).toInstance(diaries);
-				bind(LootLog.class).toInstance(new LootLog(game.client(), store, new Gson()));
+				bind(LootLog.class).toInstance(new LootLog(game.client(), store, new Gson(), LootLog.NotableItems.NONE));
 				bind(FarmingObserver.class).toInstance(new FarmingObserver(game.client(), store, new Gson()));
 				bind(BirdhouseReader.class).toInstance(new BirdhouseReader(key -> null));
 			}

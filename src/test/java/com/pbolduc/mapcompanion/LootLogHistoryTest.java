@@ -103,7 +103,7 @@ public class LootLogHistoryTest
 
 	private final HarnessGame game = new HarnessGame();
 	private final Profiles store = new Profiles();
-	private final LootLog log = new LootLog(game.client(), store, new Gson());
+	private final LootLog log = new LootLog(game.client(), store, new Gson(), LootLog.NotableItems.NONE);
 
 	public LootLogHistoryTest()
 	{
@@ -126,7 +126,7 @@ public class LootLogHistoryTest
 	 */
 	private CompanionSnapshot.Drop whip()
 	{
-		CompanionSnapshot.Npc npc = log.snapshot().npcs.get(0);
+		CompanionSnapshot.Npc npc = log.snapshot(true).npcs.get(0);
 		for (CompanionSnapshot.Drop drop : npc.drops)
 		{
 			if (drop.item.equals("Abyssal whip"))
@@ -160,40 +160,40 @@ public class LootLogHistoryTest
 	@Test
 	public void anotherCharacterCannotInheritThePreviousCharactersDrought()
 	{
-		log.record(loot(new ItemStack(4151, 1)));
+		log.record(loot(new ItemStack(4151, 1)), null);
 		store.profile = "b";
-		assertNull(log.snapshot());
-		log.record(loot(new ItemStack(995, 1)));
+		assertNull(log.snapshot(true));
+		log.record(loot(new ItemStack(995, 1)), null);
 		assertEquals(0, whip().obtained);
-		assertEquals(1, log.snapshot().npcs.get(0).kills);
+		assertEquals(1, log.snapshot(true).npcs.get(0).kills);
 		store.profile = "a";
 		assertEquals(1, whip().obtained);
 		assertEquals(Integer.valueOf(1), whip().killsAtLast);
-		assertEquals(1, log.snapshot().npcs.get(0).kills);
+		assertEquals(1, log.snapshot(true).npcs.get(0).kills);
 	}
 
 	@Test
 	public void logoutHidesTheLogAndAnOrdinaryRelogRestoresIt()
 	{
-		log.record(loot(new ItemStack(995, 1)));
+		log.record(loot(new ItemStack(995, 1)), null);
 		store.profile = null;
-		assertNull(log.snapshot());
-		log.record(loot(new ItemStack(995, 1)));
+		assertNull(log.snapshot(true));
+		log.record(loot(new ItemStack(995, 1)), null);
 		store.profile = "a";
-		assertEquals(1, log.snapshot().npcs.get(0).kills);
+		assertEquals(1, log.snapshot(true).npcs.get(0).kills);
 		log.reload();
-		assertEquals(1, log.snapshot().npcs.get(0).kills);
+		assertEquals(1, log.snapshot(true).npcs.get(0).kills);
 	}
 
 	@Test
 	public void ambiguousUnscopedHistoryIsPreservedWithoutBeingAdopted()
 	{
 		store.values.put("a:lootLogV1", "{\"Abyssal demon\":{\"kills\":10000}}");
-		assertNull(log.snapshot());
-		log.record(loot(new ItemStack(995, 1)));
-		assertEquals(1, log.snapshot().npcs.get(0).kills);
+		assertNull(log.snapshot(true));
+		log.record(loot(new ItemStack(995, 1)), null);
+		assertEquals(1, log.snapshot(true).npcs.get(0).kills);
 		log.clear();
-		assertNull(log.snapshot());
+		assertNull(log.snapshot(true));
 		assertTrue(store.values.containsKey("a:lootLogV1"));
 	}
 
@@ -205,14 +205,14 @@ public class LootLogHistoryTest
 	@Test
 	public void quantityIsNotKillsAndAnotherKillAdvancesTheLastDropCounter()
 	{
-		log.record(loot(new ItemStack(4151, 2)));
-		assertEquals(1, log.snapshot().npcs.get(0).kills);
+		log.record(loot(new ItemStack(4151, 2)), null);
+		assertEquals(1, log.snapshot(true).npcs.get(0).kills);
 		assertEquals(1, whip().obtained);
 		assertEquals(Integer.valueOf(1), whip().killsAtLast);
-		log.record(loot(new ItemStack(995, 80)));
-		assertEquals(2, log.snapshot().npcs.get(0).kills);
+		log.record(loot(new ItemStack(995, 80)), null);
+		assertEquals(2, log.snapshot(true).npcs.get(0).kills);
 		assertEquals(Integer.valueOf(1), whip().killsAtLast);
-		log.record(loot(new ItemStack(4151, 1), new ItemStack(4151, 1)));
+		log.record(loot(new ItemStack(4151, 1), new ItemStack(4151, 1)), null);
 		assertEquals("two stacks in one receipt are still one kill that dropped it", 2, whip().obtained);
 		assertEquals(Integer.valueOf(3), whip().killsAtLast);
 	}
@@ -220,9 +220,9 @@ public class LootLogHistoryTest
 	@Test
 	public void aProfileSwitchDuringClearCannotDeleteTheNextCharactersHistory()
 	{
-		log.record(loot(new ItemStack(4151, 1)));
+		log.record(loot(new ItemStack(4151, 1)), null);
 		store.profile = "b";
-		log.record(loot(new ItemStack(995, 1)));
+		log.record(loot(new ItemStack(995, 1)), null);
 		String other = store.get(LootLog.STORE_KEY);
 		store.profile = "a";
 		log.reload();
@@ -239,9 +239,9 @@ public class LootLogHistoryTest
 		assertEquals(Integer.valueOf(500), whip().trackedSinceKill);
 		assertEquals(0, whip().obtained);
 		assertEquals("no drought is claimed for kills nobody watched", 0, sidebarWhip().sinceLast);
-		log.record(loot(new ItemStack(995, 1)));
+		log.record(loot(new ItemStack(995, 1)), null);
 		assertEquals(Integer.valueOf(500), whip().trackedSinceKill);
-		assertEquals(501, log.snapshot().npcs.get(0).kills);
+		assertEquals(501, log.snapshot(true).npcs.get(0).kills);
 	}
 	/**
 	 * Drop luck says a drought in players' words, as values the card lays out.
@@ -260,7 +260,7 @@ public class LootLogHistoryTest
 		LootLog.Monster demon = log.monsters().get(0);
 		LootLog.Drop whip = sidebarWhip();
 		assertEquals(1300, whip.sinceLast);
-		DropLuckView.Detail detail = DropLuckView.detail(demon, whip, null);
+		DropLuckView.Detail detail = DropLuckView.detail(demon, whip, null, false);
 		assertEquals("Very dry right now.", detail.verdict);
 		assertEquals("1,300 kills", detail.sinceValue);
 		assertEquals("drier than 92% of players", detail.sinceComparison);
@@ -270,7 +270,7 @@ public class LootLogHistoryTest
 	@Test
 	public void removingThenRestoringARateCannotBridgeAnUnobservedHistory() throws Exception
 	{
-		log.record(loot(new ItemStack(4151, 1)));
+		log.record(loot(new ItemStack(4151, 1)), null);
 		Field field = LootLog.class.getDeclaredField("tracked");
 		field.setAccessible(true);
 		@SuppressWarnings("unchecked")
@@ -288,7 +288,7 @@ public class LootLogHistoryTest
 		}
 		assertNotNull(whipRate);
 		rows.remove(whipRate);
-		log.record(loot(new ItemStack(995, 1)));
+		log.record(loot(new ItemStack(995, 1)), null);
 		rows.add(whipRate);
 		assertEquals(Integer.valueOf(2), whip().trackedSinceKill);
 		assertEquals(0, whip().obtained);
@@ -308,8 +308,8 @@ public class LootLogHistoryTest
 	@Test
 	public void failedItemLookupCannotManufactureAContinuingDrought()
 	{
-		log.record(loot(new ItemStack(4151, 1)));
-		log.record(loot(new ItemStack(123456, 1)));
+		log.record(loot(new ItemStack(4151, 1)), null);
+		log.record(loot(new ItemStack(123456, 1)), null);
 		assertEquals(Integer.valueOf(2), whip().trackedSinceKill);
 		assertNull(whip().killsAtLast);
 		assertEquals(0, whip().obtained);
@@ -319,23 +319,23 @@ public class LootLogHistoryTest
 	@Test
 	public void killsInsideTheSaveWindowAreWrittenOnceAndNotLost()
 	{
-		log.record(loot(new ItemStack(995, 1)));
+		log.record(loot(new ItemStack(995, 1)), null);
 		String first = store.values.get("a:" + LootLog.STORE_KEY);
 		assertTrue(first.contains("\"kills\":1"));
-		log.record(loot(new ItemStack(995, 1)));
-		log.record(loot(new ItemStack(995, 1)));
+		log.record(loot(new ItemStack(995, 1)), null);
+		log.record(loot(new ItemStack(995, 1)), null);
 		assertEquals("inside the window nothing more is written", first, store.values.get("a:" + LootLog.STORE_KEY));
 		log.reload();
 		assertTrue(store.values.get("a:" + LootLog.STORE_KEY).contains("\"kills\":3"));
-		assertEquals(3, log.snapshot().npcs.get(0).kills);
+		assertEquals(3, log.snapshot(true).npcs.get(0).kills);
 	}
 
 	@Test
 	public void invalidQuantitiesCannotBecomeDropsOrOverflowTheCount()
 	{
-		log.record(loot(new ItemStack(4151, -1), new ItemStack(4151, 0)));
+		log.record(loot(new ItemStack(4151, -1), new ItemStack(4151, 0)), null);
 		assertEquals(0, whip().obtained);
-		log.record(loot(new ItemStack(4151, Integer.MAX_VALUE)));
+		log.record(loot(new ItemStack(4151, Integer.MAX_VALUE)), null);
 		assertEquals("an enormous stack is one drop", 1, whip().obtained);
 		/*
 		 * The ceiling is read from a stored log alone. Cleared first because a kill still inside
@@ -345,14 +345,14 @@ public class LootLogHistoryTest
 		store.set(LootLog.STORE_KEY, "{\"Abyssal demon\":{\"kills\":" + LootLog.MAX_COUNT + ",\"obtained\":{\"Abyssal whip\":" + LootLog.MAX_COUNT
 			+ "},\"killsAtLast\":{\"Abyssal whip\":5},\"trackedSince\":{\"Abyssal whip\":0}}}");
 		log.reload();
-		log.record(loot(new ItemStack(4151, 1)));
+		log.record(loot(new ItemStack(4151, 1)), null);
 		assertEquals("the count stops at the relay's ceiling rather than overflowing", LootLog.MAX_COUNT, whip().obtained);
 	}
 
 	@Test
 	public void anUnreadableStackDoesNotEraseAKnownDropInTheSameReceipt()
 	{
-		log.record(loot(new ItemStack(4151, 1), new ItemStack(123456, 1)));
+		log.record(loot(new ItemStack(4151, 1), new ItemStack(123456, 1)), null);
 		assertEquals(Integer.valueOf(1), whip().trackedSinceKill);
 		assertEquals(Integer.valueOf(1), whip().killsAtLast);
 		assertEquals(1, whip().obtained);
@@ -370,14 +370,14 @@ public class LootLogHistoryTest
 			assertFalse(type.name(), LootLog.ordinaryWorld(EnumSet.of(WorldType.MEMBERS, type)));
 		}
 		assertFalse(LootLog.ordinaryWorld(null));
-		log.record(loot(new ItemStack(995, 1)));
+		log.record(loot(new ItemStack(995, 1)), null);
 		game.worldTypes(EnumSet.of(WorldType.MEMBERS, WorldType.SEASONAL));
-		log.record(loot(new ItemStack(4151, 1)));
-		assertNull(log.snapshot());
+		log.record(loot(new ItemStack(4151, 1)), null);
+		assertNull(log.snapshot(true));
 		assertTrue("nothing to draw on a world whose kills are not counted", log.monsters().isEmpty());
 		assertEquals(LootLog.PAUSED, log.summary());
 		game.worldTypes(EnumSet.of(WorldType.MEMBERS));
-		assertEquals(1, log.snapshot().npcs.get(0).kills);
+		assertEquals(1, log.snapshot(true).npcs.get(0).kills);
 		assertEquals(0, whip().obtained);
 	}
 	/**
@@ -395,7 +395,7 @@ public class LootLogHistoryTest
 				asked.add(Thread.currentThread().getName() + " " + method.getName());
 				return method.invoke(game.client(), args);
 			});
-		LootLog sidebar = new LootLog(watched, store, new Gson());
+		LootLog sidebar = new LootLog(watched, store, new Gson(), LootLog.NotableItems.NONE);
 		store.set(LootLog.STORE_KEY, "{\"Abyssal demon\":{\"kills\":3,\"obtained\":{\"Abyssal whip\":0},\"killsAtLast\":{},\"trackedSince\":{\"Abyssal whip\":0}}}");
 		List<LootLog.Monster> seen = new java.util.ArrayList<>();
 		String[] said = new String[2];
@@ -432,7 +432,7 @@ public class LootLogHistoryTest
 	@Test
 	public void aLoggedOutPlayerIsOfferedNothingToForget()
 	{
-		log.record(loot(new ItemStack(995, 1)));
+		log.record(loot(new ItemStack(995, 1)), null);
 		assertTrue(log.hasLog());
 		assertNotNull(log.summary());
 
@@ -443,7 +443,7 @@ public class LootLogHistoryTest
 		log.clear();
 		store.profile = "a";
 		assertTrue("the log was still there at the next login", log.hasLog());
-		assertEquals(1, log.snapshot().npcs.get(0).kills);
+		assertEquals(1, log.snapshot(true).npcs.get(0).kills);
 	}
 
 	/** A note about the world is not a log; the button used to appear for players who had none. */
@@ -470,8 +470,8 @@ public class LootLogHistoryTest
 	@Test
 	public void anInformativeRowStillTravels()
 	{
-		log.record(loot(new ItemStack(4151, 1)));
-		CompanionSnapshot.Npc npc = log.snapshot().npcs.get(0);
+		log.record(loot(new ItemStack(4151, 1)), null);
+		CompanionSnapshot.Npc npc = log.snapshot(true).npcs.get(0);
 		assertEquals("only the drop that actually landed", 1, npc.drops.size());
 		assertEquals("Abyssal whip", npc.drops.get(0).item);
 		assertEquals(1, npc.drops.get(0).obtained);
@@ -487,10 +487,10 @@ public class LootLogHistoryTest
 	@Test
 	public void neverObtainedRowsAreImpliedByACompleteListRatherThanSent()
 	{
-		log.record(loot(new ItemStack(995, 1)));
-		assertEquals(Boolean.TRUE, log.snapshot().npcs.get(0).dropsComplete);
+		log.record(loot(new ItemStack(995, 1)), null);
+		assertEquals(Boolean.TRUE, log.snapshot(true).npcs.get(0).dropsComplete);
 		assertTrue("the default row is not worth its bytes",
-				   log.snapshot().npcs.get(0).drops.isEmpty());
+				   log.snapshot(true).npcs.get(0).drops.isEmpty());
 		assertEquals(Integer.valueOf(0), whip().trackedSinceKill);
 		assertEquals(0, whip().obtained);
 		assertNull(whip().killsAtLast);

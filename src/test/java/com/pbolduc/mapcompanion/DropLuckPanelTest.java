@@ -54,7 +54,7 @@ public class DropLuckPanelTest
 	private final HarnessGame game = new HarnessGame();
 	private final HarnessStore store = new HarnessStore();
 	private long now = System.currentTimeMillis();
-	private final LootLog log = new LootLog(game.client(), store, new Gson());
+	private final LootLog log = new LootLog(game.client(), store, new Gson(), LootLog.NotableItems.NONE);
 	private final DropLuckPanel panel = new DropLuckPanel(log, null);
 	/* Made up: only its name matters here. */
 	private static final int CLAW = 90_001;
@@ -69,7 +69,7 @@ public class DropLuckPanelTest
 
 	private void kill(String npc, int item)
 	{
-		log.record(new ServerNpcLoot(game.npc(npc), Arrays.asList(new ItemStack(item, 1))));
+		log.record(new ServerNpcLoot(game.npc(npc), Arrays.asList(new ItemStack(item, 1))), null);
 	}
 
 	private String words()
