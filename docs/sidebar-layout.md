@@ -258,30 +258,10 @@ Drop luck is what made Overview taller: How dry was three lines, and the card th
 shows the monster being killed, its rated drops and the odds on the next hundred kills. Every
 other state measures what it did.
 
-The renderer and quiet logger are in `docs/review-evidence/sharing-sidebar-2026-10-11/`.
-From the plugin root, reproduce in PowerShell with Java on PATH:
-
-```powershell
-.\gradlew.bat harnessJar '-PruneLiteVersion=1.13.1'
-$taskEvidence = 'docs/review-evidence/sharing-sidebar-2026-10-11'
-$taskClasspath = (Get-Content build/harness/classpath.txt -Raw).Trim()
-New-Item -ItemType Directory -Force -Path build/sidebar-shots, build/sidebar-shot-classes | Out-Null
-javac -proc:none --release 11 -cp $taskClasspath -d build/sidebar-shot-classes "$taskEvidence/SidebarShot.java"
-$taskLogger = (Resolve-Path "$taskEvidence/logback.xml").Path
-java '-Djava.awt.headless=true' "-Dlogback.configurationFile=$taskLogger" -cp "build/sidebar-shot-classes;$taskClasspath" com.pbolduc.mapcompanion.SidebarShot build/sidebar-shots
-```
-
-On Linux or macOS the same, with `:` between classpath entries (the generated file uses `;`):
-
-```sh
-./gradlew harnessJar -PruneLiteVersion=1.13.1
-ev=docs/review-evidence/sharing-sidebar-2026-10-11
-cp=$(tr ';' ':' < build/harness/classpath.txt | tr -d '\r\n')
-mkdir -p build/sidebar-shots build/sidebar-shot-classes
-javac -proc:none --release 11 -cp "$cp" -d build/sidebar-shot-classes $ev/SidebarShot.java
-java -Djava.awt.headless=true -Dlogback.configurationFile=$PWD/$ev/logback.xml \
-  -cp "build/sidebar-shot-classes:$cp" com.pbolduc.mapcompanion.SidebarShot build/sidebar-shots
-```
+The panel is painted today by `docs/review-evidence/sidebar-polish-2026-10-29/SidebarPolishShot.java`,
+with the quiet logger in `docs/review-evidence/sharing-sidebar-2026-10-11/`; its `fresh`, `home`
+and `settings` scenes paint this part of the sidebar as it is now, and its docblock says how to run
+it.
 
 The full Java 11 build passes 341 tests in 56 classes. The added interaction checks cover group
 scope, partial selection, external settings changes, tab sizing/state retention, and the
@@ -316,13 +296,7 @@ button:
 | W330 pinned, hopping on | 648px |
 | More filters open, a favourite with no star | 786px |
 
-`StarsShot.java` in `docs/review-evidence/stars-tab-2026-10-11/` builds on `SidebarShot`; compile
-the two together, after `harnessJar`, with the classpath and logger from the block above:
-
-```powershell
-javac -proc:none --release 11 -cp $taskClasspath -d build/stars-shot-classes "$taskEvidence/SidebarShot.java" docs/review-evidence/stars-tab-2026-10-11/StarsShot.java
-java '-Djava.awt.headless=true' "-Dlogback.configurationFile=$taskLogger" -cp "build/stars-shot-classes;$taskClasspath" com.pbolduc.mapcompanion.StarsShot build/stars-shots
-```
+`SidebarPolishShot`'s `stars` scenes paint this tab today, from the same fixture.
 
 ## On the game's world map, 12 October 2026
 
@@ -402,8 +376,8 @@ every choice it offers is still off, and it is never remembered, so an update or
 brings it back. Leaving the group takes it away.
 
 At 225px the card is 443px tall with the fold closed, so the press is in reach without scrolling;
-953px with *What each one sends* open and 1,015px with Customise. `WhereToGoShot` paints the three
-as `connect`, `connect-fold-open` and `connect-customise`, pointed at a port nothing listens on.
+953px with *What each one sends* open and 1,015px with Customise. `SidebarPolishShot`'s `connect`
+scene paints the card closed, pointed at a port nothing listens on.
 
 ## Sharing by group, 2 November 2026
 
@@ -686,9 +660,8 @@ lands while Group is still the tab showing, the sidebar turns to Home once, with
 A refusal stays under the button that asked, a tab the player has moved to since is left as it is,
 and a star's way stays on Stars, under the star.
 
-`docs/review-evidence/where-to-go-2026-10-29/WhereToGoShot.java` paints the real panel in each of
-these states (steps 5a, 6, 8 and 9) at 225px with made-up names; how to run it is in its docblock.
-No picture is committed yet; step 12 takes the README's.
+`SidebarPolishShot`'s `group`, `meetup` and `route` scenes paint the real panel in these states at
+225px with made-up names, and the README's `sidebar-group.png` is its `group` scene.
 
 ## Home, Group and Stars, with Settings behind a gear, 29 October 2026
 

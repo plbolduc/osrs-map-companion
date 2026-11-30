@@ -14,8 +14,8 @@ import net.runelite.api.coords.WorldPoint;
  * colour. The top row is each pin while its place is in view: a friend, the same friend gone
  * quiet, the destination, a route's step, a meetup and the player's boat. Under it are the heads
  * the map's edge holds, each pointing the way its place lies, and the ones the player asked about
- * saying what they are. Compile beside the harness classpath as SidebarShot is
- * (docs/sidebar-layout.md) and pass the output directory.
+ * saying what they are. Compile beside the harness classpath as SidebarPolishShot is (its
+ * docblock) and pass the output directory.
  */
 public class PinShot
 {
