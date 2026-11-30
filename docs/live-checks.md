@@ -11,15 +11,22 @@ The human performed every login and game action.
 - Character-sharing groups, name and death sharing start off.
 - Remote destinations, group markers and meetup notifications start off; no stream opens.
 - The map's Copy connection code and the plugin's Paste transfer the full code.
-- First Connect discloses the server, IP transmission, member identity, alias, code and selected sharing.
-- Cancelling Connect sends no snapshots, invites or stream requests.
 - Connecting with character sharing off joins using only the alias and connection metadata.
 - Enabling only Position and world shows the correct world/tile on the map; other progress stays absent.
-- RuneLite's native third-party warning appears; rejecting it leaves Position off.
 - No snapshot posts were made during an observed logged-out interval of more than two minutes.
 
 The local test client and map server were stopped. These checks have not been repeated since:
-both source reviews below changed code they touch.
+both source reviews below changed code they touch. The plugin joined the Hub on 27 October,
+and its eight updates since, 1.3.0 to 1.10.0, all shipped without a client session: every check
+below is still to be seen.
+
+Three checks passed that day are of flows the plugin no longer has, so they are not listed above:
+the first Connect's disclosure dialog, its Cancel, and RuneLite's "Are you sure?" on a sharing
+setting. Their replacements are unchecked. Connect to osrs-map.com now asks nothing, and only
+another map's address asks one question, whose Cancel sends nothing (*The one press at Connect*,
+in the routes session below). RuneLite's warning is the Hub manifest's `warning=` line,
+shown on Install, and no setting carries one; that entry also checks that ticking a setting in
+RuneLite's config panel asks nothing.
 
 ## Source review and automated checks
 
