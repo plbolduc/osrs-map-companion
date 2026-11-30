@@ -385,6 +385,11 @@ last two weeks.*
 Leaving stops new sharing; retained announcements expire under the server's
 [privacy policy](https://osrs-map.com/privacy).
 
+With **Loot and milestones** shared, each monster's rated drops go as counts and the kills they were
+watched from. A unique watched for longer than its monster's newest unique also carries how many it
+had when that newest one began to be watched (`obtainedAtWindow`), so the map can count *Any unique*
+over the kills every unique was watched for after the bundled table gains a row.
+
 Drop luck pauses on F2P and special worlds. Pet and collection announcements have separate
 switches; collection notices also require the game's chat or popup notification. See
 [reward coverage](rewards-and-dryness.md). Task observations such as rumours and Mahogany Homes

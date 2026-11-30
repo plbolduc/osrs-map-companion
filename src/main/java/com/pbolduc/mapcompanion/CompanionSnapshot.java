@@ -428,6 +428,12 @@ public class CompanionSnapshot
 		public Double shareSinceLast;
 		public Integer sharedWatched;
 		public Double shareWatched;
+		/**
+		 * On a unique row watched for longer than its monster's newest unique row, how many of
+		 * {@link #obtained} had fallen when that newest row's watching began. Any unique is priced over
+		 * the kills since, and this counts an older row's drops inside them. Absent where nobody kept it.
+		 */
+		public Integer obtainedAtWindow;
 	}
 
 	/**

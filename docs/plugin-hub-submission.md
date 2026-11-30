@@ -147,6 +147,8 @@ Only `RelayClient`, `DirectiveStream`, `StarsClient`, `RoutePress`, `SearchClien
   and boats) go as last read before the hop, each under its own setting; a login, another character
   or turning the plugin off forgets them. With *Slayer task* shared it also sends
   the list's ranking order, Wilderness filter and delivery receipt (`slayerPreferences`).
+  With *Loot and milestones* on, a unique drop watched for longer than its monster's newest unique
+  also carries its count when that one began to be watched (`obtainedAtWindow`), for *Any unique*.
   With *Notable drops and levels* and the matching quest or diary field on, `milestones` can carry a
   quest's name or a diary's region and tier, only for a completion the plugin watched change
   while logged in; never one already done at login, after a hop or after re-enabling sharing.

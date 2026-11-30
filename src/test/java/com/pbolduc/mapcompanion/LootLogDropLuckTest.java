@@ -28,8 +28,10 @@ package com.pbolduc.mapcompanion;
 import com.google.gson.Gson;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -65,6 +67,7 @@ public class LootLogDropLuckTest
 	private static final int PAGES = 90_010;
 	private static final int HILT = 90_011;
 	private static final int VESTIGE = 90_012;
+	private static final int CHESTPLATE = 90_013;
 
 	private final HarnessGame game = new HarnessGame();
 	private final HarnessStore store = new HarnessStore();
@@ -116,6 +119,7 @@ public class LootLogDropLuckTest
 		game.nameItem(CONTRACT, "Contract of Oathplate Acquisition");
 		game.nameItem(CLOTH, "Mokhaiotl cloth");
 		game.nameItem(PAGES, "Desiccated page");
+		game.nameItem(CHESTPLATE, "Bandos chestplate");
 		log.clock(() -> now);
 	}
 
@@ -996,5 +1000,47 @@ public class LootLogDropLuckTest
 		kill("Lizardman shaman", BONES);
 		assertNotNull(drop("Lizardman shaman", "Dragon warhammer"));
 		assertEquals(1, monster("Lizardman shaman").kills);
+	}
+
+	/**
+	 * General Graardor as 1.9.0 left him and the table that gained his shards found him: the armour
+	 * watched from the first kill, the shards from kill 800. A chestplate before the update and one
+	 * after is a long-time grinder's usual log, and Any unique abstained on it for good, since the
+	 * window only grows. The chestplate's count when the shards' watching began is kept as they begin,
+	 * so the one inside the window is counted, through a reload and on the wire. The map's
+	 * lib/drop-luck.test.ts pins the same log.
+	 */
+	@Test
+	public void anyUniqueCountsAnOlderRowsDropsInsideTheWindowATableUpdateOpened()
+	{
+		store.set(LootLog.STORE_KEY, "{\"General Graardor\":{\"kills\":800,\"collectionSince\":0,"
+			+ "\"obtained\":{\"Bandos chestplate\":1,\"Bandos tassets\":0,\"Bandos boots\":0,\"Bandos hilt\":0},"
+			+ "\"killsAtLast\":{\"Bandos chestplate\":300},"
+			+ "\"trackedSince\":{\"Bandos chestplate\":0,\"Bandos tassets\":0,\"Bandos boots\":0,\"Bandos hilt\":0}}}");
+		log.onTick(1, 0, 0);
+		for (int kill = 801; kill <= 1000; kill++)
+		{
+			kill("General Graardor", kill == 900 ? CHESTPLATE : BONES);
+		}
+		LootLog.Drop any = DropLuckView.anyUnique(monster("General Graardor"));
+		assertNotNull("two chestplates, the last inside the window, no longer abstain", any);
+		assertEquals(Arrays.asList(1, 200, 100), Arrays.asList(any.obtained, any.watched, any.sinceLast));
+
+		log.flush();
+		log.reload();
+		log.onTick(2, 0, 0);
+		LootLog.Drop reloaded = DropLuckView.anyUnique(monster("General Graardor"));
+		assertNotNull("the count at the window is kept with the log", reloaded);
+		assertEquals(1, reloaded.obtained);
+
+		CompanionSnapshot.Npc wire = DropLuckViewTestSupport.npc(log.snapshot(true), "General Graardor");
+		Map<String, Integer> atWindow = new HashMap<>();
+		for (CompanionSnapshot.Drop drop : wire.drops)
+		{
+			atWindow.put(drop.item, drop.obtainedAtWindow);
+		}
+		assertEquals("the older row says how many it had when the window opened", Integer.valueOf(1),
+			atWindow.get("Bandos chestplate"));
+		assertNull("the newest rows, which open the window, say nothing", atWindow.get("Godsword shard 1"));
 	}
 }

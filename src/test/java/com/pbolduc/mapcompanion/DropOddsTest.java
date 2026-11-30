@@ -221,7 +221,7 @@ public class DropOddsTest
 	public void aDiaryRateHoldsForTheRestOfASlayerTask()
 	{
 		LootLog.Drop talisman = new LootLog.Drop("Xeric's talisman (inert)", -1, 0, 50, 50, 50, 50, 250.0, 125.0, LootLog.KOUREND_EASY_DIARY,
-			0, 0, 0, 0, 1, true);
+			0, 0, 0, 0, 1, true, null);
 		LootLog.Monster lizardman = new LootLog.Monster("Lizardman", 50, 0, java.util.Collections.singletonList(talisman), false, "kill", 0);
 		DropLuckView.Detail detail = DropLuckView.detail(lizardman, talisman, 100, true);
 		assertEquals(DropOdds.percent(DropOdds.within(125, 100)) + "% chance", detail.aheadValue);
@@ -232,14 +232,14 @@ public class DropOddsTest
 	@Test
 	public void aDropOnTheLastKillSaysSoRatherThanComparingAWaitOfNone()
 	{
-		LootLog.Drop whip = new LootLog.Drop("Abyssal whip", -1, 4, 0, 1024, 0, 0, WHIP, null, null, 0, 0, 0, 0, 1, true);
+		LootLog.Drop whip = new LootLog.Drop("Abyssal whip", -1, 4, 0, 1024, 0, 0, WHIP, null, null, 0, 0, 0, 0, 1, true, null);
 		LootLog.Monster demon = new LootLog.Monster("Abyssal demon", 1024, 0, java.util.Collections.singletonList(whip), false, "kill", 0);
 		DropLuckView.Detail detail = DropLuckView.detail(demon, whip, null, false);
 		assertEquals("0 kills", detail.sinceValue);
 		assertEquals("it came with the last kill", detail.sinceComparison);
 		assertTrue("no strip", detail.drierThan < 0);
 		assertEquals("Lucky overall, fine right now.", detail.verdict);
-		LootLog.Drop fresh = new LootLog.Drop("Avernic treads", -1, 0, 0, 0, 0, 0, 540.0, null, null, 0, 0, 0, 0, 1, true);
+		LootLog.Drop fresh = new LootLog.Drop("Avernic treads", -1, 0, 0, 0, 0, 0, 540.0, null, null, 0, 0, 0, 0, 1, true, null);
 		LootLog.Monster doom = new LootLog.Monster("Doom of Mokhaiotl", 3, 0, java.util.Collections.singletonList(fresh), false, "run", 0);
 		DropLuckView.Detail none = DropLuckView.detail(doom, fresh, null, false);
 		assertEquals("no runs counted for it yet", none.sinceComparison);
@@ -261,7 +261,7 @@ public class DropOddsTest
 		{
 			int since = (int) drop[2];
 			out.add(new LootLog.Drop((String) drop[0], -1, since == kills ? 0 : 1, since, kills, 0, 0,
-				((Number) drop[1]).doubleValue(), null, null, 0, 0, 0, 0, 1, true));
+				((Number) drop[1]).doubleValue(), null, null, 0, 0, 0, 0, 1, true, null));
 		}
 		return new LootLog.Monster(npc, kills, 0, out, false, "kill", 0);
 	}
@@ -307,7 +307,7 @@ public class DropOddsTest
 	@Test
 	public void theChipsTooltipCountsChestsAtBarrows()
 	{
-		LootLog.Drop helm = new LootLog.Drop("Dharok's helm", -1, 1, 300, 400, 0, 0, 350.14, null, null, 0, 0, 0, 0, 1, true);
+		LootLog.Drop helm = new LootLog.Drop("Dharok's helm", -1, 1, 300, 400, 0, 0, 350.14, null, null, 0, 0, 0, 0, 1, true, null);
 		LootLog.Monster barrows = new LootLog.Monster("Barrows", 400, 0, java.util.Collections.singletonList(helm), false, "chest", 0);
 		assertEquals("Dharok's helm: 300 chests since the last", DropLuckView.standingNote(DropLuckView.standing(barrows, null), barrows));
 	}
@@ -371,13 +371,13 @@ public class DropOddsTest
 	public void theNextHundredArePricedAtWhatThePlayersOwnKillsHaveBeenWorth()
 	{
 		/* 22 kills alone and 190 at a quarter of the damage: about a third of a kill each, not one. */
-		LootLog.Drop team = new LootLog.Drop("Any", -1, 0, 212, 212, 0, 0, 43 / 1.1, null, null, 190, 47.5, 190, 47.5, 1, true);
+		LootLog.Drop team = new LootLog.Drop("Any", -1, 0, 212, 212, 0, 0, 43 / 1.1, null, null, 190, 47.5, 190, 47.5, 1, true, null);
 		LootLog.Monster nex = new LootLog.Monster("Nex", 212, 0, java.util.Collections.singletonList(team), false, "kill", 0);
 		DropLuckView.Detail detail = DropLuckView.detail(nex, team, null, false);
 		assertEquals("Next 100 kills", detail.aheadLabel);
 		assertEquals("57% chance", detail.aheadValue);
 		/* Three runs worth thirty delve-9 kills: a run is ten, and a hundred runs a thousand. */
-		LootLog.Drop treads = new LootLog.Drop("Any", -1, 0, 3, 3, 0, 0, 540.0, null, null, 3, 30, 3, 30, 1, true);
+		LootLog.Drop treads = new LootLog.Drop("Any", -1, 0, 3, 3, 0, 0, 540.0, null, null, 3, 30, 3, 30, 1, true, null);
 		LootLog.Monster doom = new LootLog.Monster("Doom of Mokhaiotl", 3, 0, java.util.Collections.singletonList(treads), false, "run", 0);
 		DropLuckView.Detail run = DropLuckView.detail(doom, treads, null, false);
 		assertEquals("Next 100 runs", run.aheadLabel);
@@ -437,17 +437,20 @@ public class DropOddsTest
 		LootLog.Drop from130 = DropLuckView.anyUnique(nex(130));
 		assertEquals(Arrays.asList(1, 82, 75), Arrays.asList(from130.obtained, from130.watched, from130.sinceLast));
 		/* Two had, the last inside the window: how many of the two fell inside is a count nobody kept. */
-		assertNull(DropLuckView.anyUnique(twoRows(2, 40)));
-		LootLog.Drop before = DropLuckView.anyUnique(twoRows(2, 150));
+		assertNull(DropLuckView.anyUnique(twoRows(2, 40, null)));
+		LootLog.Drop before = DropLuckView.anyUnique(twoRows(2, 150, null));
 		assertEquals(Arrays.asList(0, 100, 100), Arrays.asList(before.obtained, before.watched, before.sinceLast));
+		/* Unless the log kept the old row's count as the window opened: one of the two was before it. */
+		LootLog.Drop kept = DropLuckView.anyUnique(twoRows(2, 40, 1));
+		assertEquals(Arrays.asList(1, 100, 40), Arrays.asList(kept.obtained, kept.watched, kept.sinceLast));
 	}
 
 	/** A row watched for the last 100 of 300 kills, and one watched for all 300 with its own history. */
-	private static LootLog.Monster twoRows(int obtained, int sinceLast)
+	private static LootLog.Monster twoRows(int obtained, int sinceLast, Integer atWindow)
 	{
 		return new LootLog.Monster("Monster", 300, 0, Arrays.asList(
-			new LootLog.Drop("New", -1, 0, 100, 100, 0, 0, 500.0, null, null, 0, 0, 0, 0, 1, true),
-			new LootLog.Drop("Old", -1, obtained, sinceLast, 300, 0, 0, 500.0, null, null, 0, 0, 0, 0, 1, true)), false, "kill", 0);
+			new LootLog.Drop("New", -1, 0, 100, 100, 0, 0, 500.0, null, null, 0, 0, 0, 0, 1, true, null),
+			new LootLog.Drop("Old", -1, obtained, sinceLast, 300, 0, 0, 500.0, null, null, 0, 0, 0, 0, 1, true, atWindow)), false, "kill", 0);
 	}
 
 	/**
@@ -460,8 +463,8 @@ public class DropOddsTest
 	{
 		assertNull(DropLuckView.anyUnique(monster("Abyssal demon", 100, new Object[] {"Abyssal whip", 512, 100})));
 		List<LootLog.Drop> drake = Arrays.asList(
-			new LootLog.Drop("Drake's tooth", -1, 0, 10, 10, 0, 0, 2560.0, 512.0, LootLog.SLAYER_TASK, 0, 0, 0, 0, 1, true),
-			new LootLog.Drop("Drake's claw", -1, 0, 10, 10, 0, 0, 2560.0, 512.0, LootLog.SLAYER_TASK, 0, 0, 0, 0, 1, true));
+			new LootLog.Drop("Drake's tooth", -1, 0, 10, 10, 0, 0, 2560.0, 512.0, LootLog.SLAYER_TASK, 0, 0, 0, 0, 1, true, null),
+			new LootLog.Drop("Drake's claw", -1, 0, 10, 10, 0, 0, 2560.0, 512.0, LootLog.SLAYER_TASK, 0, 0, 0, 0, 1, true, null));
 		assertNull("a task's rate", DropLuckView.anyUnique(new LootLog.Monster("Drake", 10, 0, drake, false, "kill", 0)));
 		LootLog.Monster doom = new LootLog.Monster("Doom of Mokhaiotl", 10, 0, monster("Doom of Mokhaiotl", 10,
 			new Object[] {"Mokhaiotl cloth", 540, 10}, new Object[] {"Avernic treads", 540, 10}).drops, false, "run", 0);
@@ -469,8 +472,8 @@ public class DropOddsTest
 		assertNotNull("the same rows counted per kill add up", DropLuckView.anyUnique(new LootLog.Monster("Doom of Mokhaiotl", 10, 0, doom.drops, false, "kill", 0)));
 		/* Rated rows the table does not call uniques add up to nothing, however many there are. */
 		assertNull("no uniques", DropLuckView.anyUnique(new LootLog.Monster("Abyssal demon", 100, 0, Arrays.asList(
-			new LootLog.Drop("Abyssal whip", -1, 0, 100, 100, 0, 0, 512.0, null, null, 0, 0, 0, 0, 1, false),
-			new LootLog.Drop("Abyssal head", -1, 0, 100, 100, 0, 0, 6000.0, null, null, 0, 0, 0, 0, 1, false)), false, "kill", 0)));
+			new LootLog.Drop("Abyssal whip", -1, 0, 100, 100, 0, 0, 512.0, null, null, 0, 0, 0, 0, 1, false, null),
+			new LootLog.Drop("Abyssal head", -1, 0, 100, 100, 0, 0, 6000.0, null, null, 0, 0, 0, 0, 1, false, null)), false, "kill", 0)));
 	}
 
 	/**
@@ -545,9 +548,9 @@ public class DropOddsTest
 			Integer at = (Integer) row[2];
 			int watched = "Ancient hilt".equals(row[0]) ? 212 - hiltWatchedFrom : 212;
 			out.add(new LootLog.Drop((String) row[0], -1, at == null ? 0 : 1, at == null ? watched : 212 - at, watched, 0, 0,
-				(Integer) row[1] / 1.1, null, null, 0, 0, 0, 0, 1.1, true));
+				(Integer) row[1] / 1.1, null, null, 0, 0, 0, 0, 1.1, true, null));
 		}
-		out.add(new LootLog.Drop("Nexling", -1, 0, 212, 212, 0, 0, 500.0, null, null, 0, 0, 0, 0, 1, false));
+		out.add(new LootLog.Drop("Nexling", -1, 0, 212, 212, 0, 0, 500.0, null, null, 0, 0, 0, 0, 1, false, null));
 		return new LootLog.Monster("Nex", 212, 0, out, false, "kill", 0);
 	}
 }

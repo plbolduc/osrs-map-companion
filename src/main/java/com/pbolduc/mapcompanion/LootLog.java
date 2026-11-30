@@ -288,6 +288,12 @@ public class LootLog
 		 */
 		Map<String, double[]> sharedAtLast = new LinkedHashMap<>();
 		Map<String, double[]> sharedAtStart = new LinkedHashMap<>();
+		/**
+		 * Per unique row watched for longer than the monster's newest unique row: the kill that row's
+		 * watching began at, and this row's count then. Any unique is priced over the kills since,
+		 * and an older row's drops inside them can only be told apart with its count as they began.
+		 */
+		Map<String, int[]> atWindow = new LinkedHashMap<>();
 	}
 
 	/** One row of the bundled table. Gson fills these by field name. */
@@ -1403,6 +1409,8 @@ public class LootLog
 					d.sharedWatched = (int) sharedWatched[0];
 					d.shareWatched = Math.round(sharedWatched[1] * 1000) / 1000.0;
 				}
+				int[] at = tally.atWindow.get(item);
+				d.obtainedAtWindow = at == null ? null : at[1];
 				npc.drops.add(d);
 			}
 			loot.npcs.add(npc);
@@ -1639,6 +1647,7 @@ public class LootLog
 				boolean boost = rate != null && rate.boost != null;
 				double[] sharedSinceLast = sharedSince(tally, rate, tally.sharedAtLast.get(item));
 				double[] sharedWatched = sharedSince(tally, rate, tally.sharedAtStart.get(item));
+				int[] at = tally.atWindow.get(item);
 				drops.add(new Drop(item, id == null ? -1 : id, tally.obtained.getOrDefault(item, 0),
 					tally.kills - baseline(tally, item), tally.kills - (since == null ? 0 : since),
 					boost ? boosted(tally, rate) - tally.boostedAtLast.getOrDefault(item, 0) : 0,
@@ -1646,7 +1655,8 @@ public class LootLog
 					rate == null ? null : rate.oneIn,
 					boost ? rate.boost.oneIn : null, boost ? rate.boost.when : null,
 					(int) sharedSinceLast[0], sharedSinceLast[1], (int) sharedWatched[0], sharedWatched[1],
-					rate == null || rate.mvp == null ? 1 : rate.mvp, rate != null && Boolean.TRUE.equals(rate.unique)));
+					rate == null || rate.mvp == null ? 1 : rate.mvp, rate != null && Boolean.TRUE.equals(rate.unique),
+					at == null ? null : at[1]));
 			}
 			boolean shares = anyRow(watched, "kills", "shared");
 			int shared = 0;
@@ -1738,6 +1748,9 @@ public class LootLog
 		public final double mvp;
 		/** A unique, as the table marks it: what "Any unique" adds up, and nothing else is. */
 		public final boolean unique;
+		/** Of {@link #obtained}, how many had fallen when Any unique's window opened; null where not kept. */
+		@Nullable
+		public final Integer obtainedAtWindow;
 
 		/** The rate pair, or null for a collection item with no rate. */
 		@Nullable
@@ -1929,6 +1942,7 @@ public class LootLog
 						tally.weighted = pairs(tally.weighted);
 						tally.sharedAtLast = pairs(tally.sharedAtLast);
 						tally.sharedAtStart = pairs(tally.sharedAtStart);
+						tally.atWindow = orEmpty(tally.atWindow);
 						if (tally.lastKillMs < 0)
 						{
 							tally.lastKillMs = 0;
@@ -2094,8 +2108,8 @@ public class LootLog
 		Set<String> kept = new HashSet<>(tally.obtained.keySet());
 		kept.addAll(rated);
 		Arrays.asList(tally.killsAtLast, tally.trackedSince, tally.itemIds).forEach(rows -> rows.keySet().retainAll(kept));
-		Arrays.asList(tally.boostedAtLast, tally.boostedAtStart, tally.sharedAtLast, tally.sharedAtStart, tally.weighted)
-			.forEach(rows -> rows.keySet().retainAll(rated));
+		Arrays.asList(tally.boostedAtLast, tally.boostedAtStart, tally.sharedAtLast, tally.sharedAtStart, tally.weighted,
+			tally.atWindow).forEach(rows -> rows.keySet().retainAll(rated));
 		for (Rate rate : watched)
 		{
 			Integer since = tally.trackedSince.get(rate.item);
@@ -2107,6 +2121,31 @@ public class LootLog
 				|| !boostConsistent(tally, rate))
 			{
 				restart(tally, rate);
+			}
+		}
+		/*
+		 * Any unique's window is the kills since its newest row began. An older row's count at that
+		 * kill can be read only at that kill, so it is taken as the window opens — a table update, a
+		 * restart — and kept while the window stays where it was; otherwise it is not known.
+		 */
+		int window = -1;
+		for (Rate rate : watched)
+		{
+			window = Boolean.TRUE.equals(rate.unique) ? Math.max(window, tally.trackedSince.get(rate.item)) : window;
+		}
+		for (Rate rate : watched)
+		{
+			int[] at = tally.atWindow.get(rate.item);
+			int obtained = tally.obtained.get(rate.item);
+			boolean older = Boolean.TRUE.equals(rate.unique) && tally.trackedSince.get(rate.item) < window;
+			boolean taken = at != null && at.length == 2 && at[0] == window && at[1] >= 0 && at[1] <= obtained;
+			if (older && !taken && tally.kills == window)
+			{
+				tally.atWindow.put(rate.item, new int[] {window, obtained});
+			}
+			else if (!older || !taken)
+			{
+				tally.atWindow.remove(rate.item);
 			}
 		}
 	}

@@ -238,9 +238,10 @@ turns on, or off, everything it can send:
   With your Slayer task, the Slayer list's order, Wilderness filter and delivery receipt. These
   request your own sidebar list through the existing connection. They add no poll.
 - **Loot and milestones:** observed loot kills for every monster, how long ago each was last killed,
-  notable drop counts and observation baselines, kills since a drop, slayer-task/diary rate
-  conditions, how many of those kills were shared with other players and your share of them, the
-  monster currently being killed and your pinned drop. Completeness flags identify
+  notable drop counts and observation baselines, a unique's count when a newer unique began to be
+  watched, kills since a drop, slayer-task/diary rate conditions, how many of those kills were
+  shared with other players and your share of them, the monster currently being killed and your
+  pinned drop. Completeness flags identify
   omitted history. It also sends an announcement of a notable reward, a real level gained, or a quest or
   achievement diary tier finished while the plugin watched, with observed item name/id, quantity,
   NPC/activity source and optional pet/collection badge, or the quest's name or the diary's region

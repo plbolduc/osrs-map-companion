@@ -447,6 +447,8 @@ public class WireContractTest
 			piece.obtained = 1;
 			piece.killsAtLast = 20 * (i + 1);
 			piece.trackedSinceKill = 0;
+			/* As though a later piece's watching had begun after chest 20: the first piece had its one by then. */
+			piece.obtainedAtWindow = i == 0 ? 1 : null;
 			barrows.drops.add(piece);
 		}
 		barrows.dropsComplete = true;

@@ -130,10 +130,11 @@ final class DropLuckView
 	 * <p>Rows watched over different kills are priced over the shortest window, the kills every row
 	 * was watched for. A table gains a row with each update, and the new row's watching starts at the
 	 * upgrade while the old ones keep theirs; refusing those for good took the row from every player
-	 * who killed the monster before. Inside the window a longer-watched row had none if it never
-	 * dropped or its last fell before, and one if it fell once, inside; more than once with the last
-	 * inside is a count nobody kept, and the row abstains. A shared kill before the window shows as a
-	 * longer row's larger shared count, which abstains as before.
+	 * who killed the monster before. Inside the window a longer-watched row had what it has now less
+	 * {@code obtainedAtWindow}, its count as the window opened. A log from before that was kept still
+	 * knows none if it never dropped or its last fell before, and one if it fell once, inside; more
+	 * than once with the last inside is a count it did not keep, and the row abstains. A shared kill
+	 * before the window shows as a longer row's larger shared count, which abstains as before.
 	 */
 	@Nullable
 	static Drop anyUnique(Monster monster)
@@ -164,7 +165,11 @@ final class DropLuckView
 			{
 				return null;
 			}
-			if (drop.watched != first.watched && drop.obtained > 0 && drop.sinceLast < first.watched)
+			if (drop.watched != first.watched && drop.obtainedAtWindow != null)
+			{
+				obtained += drop.obtained - drop.obtainedAtWindow;
+			}
+			else if (drop.watched != first.watched && drop.obtained > 0 && drop.sinceLast < first.watched)
 			{
 				if (drop.obtained > 1)
 				{
@@ -180,7 +185,7 @@ final class DropLuckView
 			latest = drop.sinceLast < latest.sinceLast ? drop : latest;
 		}
 		return new Drop(ANY, -1, obtained, latest.sinceLast, first.watched, 0, 0, 1 / p, null, null,
-			latest.sharedSinceLast, latest.shareSinceLast, first.sharedWatched, first.shareWatched, first.mvp, false);
+			latest.sharedSinceLast, latest.shareSinceLast, first.sharedWatched, first.shareWatched, first.mvp, false, null);
 	}
 
 	/** Whether "Any unique" adds this drop up: a rated unique. */

@@ -157,7 +157,11 @@ How Drop luck counts:
   others; a kill whose diary could not be read restarts the drops it boosts. The wire sends the
   split as `boostedSinceLast` and `boostedWatched`, and `ratedKey` fingerprints which rated drops
   this table watches, so a map with a newer table reads a missing row as unknown rather than zero.
-  Overall luck is priced over the kills each drop was watched for, not every kill.
+  Overall luck is priced over the kills each drop was watched for, not every kill. When a table
+  update starts a unique row on a monster whose other uniques are watched already, each older
+  unique's count at that kill is kept (`atWindow`, with the kill) and sent as `obtainedAtWindow`, so
+  *Any unique*, priced over the newest row's kills, counts an older row's drops inside them rather
+  than abstaining once one has fallen twice.
 - **Shared kills, priced by share.** A row marked `kills: "shared"` counts a kill other players hit
   too as the player's share of it: their own damage over everyone's, from `HitsplatApplied`
   (`isMine()` and `isOthers()`, amounts only, per fight; Nex's minions and reavers count towards

@@ -269,7 +269,8 @@
             "item": "Barrows piece 1",
             "obtained": 1,
             "killsAtLast": 20,
-            "trackedSinceKill": 0
+            "trackedSinceKill": 0,
+            "obtainedAtWindow": 1
           },
           {
             "item": "Barrows piece 2",
