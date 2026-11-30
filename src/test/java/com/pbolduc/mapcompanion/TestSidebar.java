@@ -30,6 +30,8 @@ import com.google.inject.AbstractModule;
 import com.google.inject.ConfigurationException;
 import com.google.inject.Guice;
 import com.google.inject.Injector;
+import com.google.inject.Provides;
+import com.google.inject.Singleton;
 import java.io.IOException;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
@@ -161,6 +163,14 @@ final class TestSidebar
 				bind(SearchClient.class).toInstance(search);
 				/* The loop draws through the plugin, as the plugin's own provider says. Not toInstance, which would have Guice fill the plugin's fields. */
 				bind(CompanionLoop.Surface.class).toProvider(() -> plugin);
+			}
+
+			/* Every collection item counts here: what the plugin's own provider narrows that to is RewardObserverTest's to say. */
+			@Provides
+			@Singleton
+			RewardObserver rewardObserver(CollectionItemCatalog catalog)
+			{
+				return new RewardObserver(game.client(), catalog, catalog::contains);
 			}
 		});
 		for (Field field : MapCompanionPlugin.class.getDeclaredFields())

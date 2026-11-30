@@ -135,7 +135,8 @@ public class GroupNameTest
 		plugin.groupMarkers = new GroupMarkers(null, null);
 		plugin.boatPins = new BoatPins(null, null);
 		HarnessGame game = new HarnessGame();
-		plugin.loop.rewardObserver = new RewardObserver(game.client(), new CollectionItemCatalog(game.client()));
+		CollectionItemCatalog catalog = new CollectionItemCatalog(game.client());
+		plugin.loop.rewardObserver = new RewardObserver(game.client(), catalog, catalog::contains);
 		TestFarmRuns.attach(plugin);
 		plugin.loop.pairing.join(JoinCode.parse(code), plugin.loop.pairing.serverUrl());
 		return plugin;

@@ -66,7 +66,8 @@ public class DropLuckWiringTest
 		game.nameItem(BONES, "Bones");
 		/* Unpaired, so no reward is observed; the chat line it would print needs a chat manager. */
 		config.set("dropLuckChat", false);
-		plugin.loop.rewardObserver = new RewardObserver(game.client(), new RewardTestClient().catalog());
+		CollectionItemCatalog catalog = new RewardTestClient().catalog();
+		plugin.loop.rewardObserver = new RewardObserver(game.client(), catalog, catalog::contains);
 		TestLoop.set(plugin, "client", game.client());
 		TestLoop.set(plugin, "config", config);
 		TestLoop.set(plugin, "settings", store);

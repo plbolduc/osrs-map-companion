@@ -97,12 +97,6 @@ public final class RewardObserver
 	private boolean popupStarted;
 	private int pickpocketTick = Integer.MIN_VALUE;
 
-	@Inject
-	public RewardObserver(Client client, CollectionItemCatalog catalog)
-	{
-		this(client, catalog, catalog::contains);
-	}
-
 	/** The caller may narrow supplies or add a separately maintained non-collection exception. */
 	public RewardObserver(Client client, CollectionItemCatalog catalog, Predicate<Integer> includedItem)
 	{
