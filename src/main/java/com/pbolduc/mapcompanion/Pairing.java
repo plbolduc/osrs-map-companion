@@ -462,11 +462,6 @@ public class Pairing
 	 * ticks of a new group would otherwise write a setting — and raise a {@code ConfigChanged} —
 	 * several times over for a value that never changed.
 	 */
-	public void rememberSecret(String code, @Nullable String memberId, @Nullable String secret)
-	{
-		rememberSecret(serverUrl(), code, memberId, secret);
-	}
-
 	public synchronized void rememberSecret(String server, String code, @Nullable String memberId, @Nullable String secret)
 	{
 		String normalized = normalizeServer(server);
@@ -651,12 +646,7 @@ public class Pairing
 	 * The explicit clear in the middle drops the previous group's suffix even when nothing is
 	 * listening, which is every unit test and a plugin that is not running.
 	 */
-	public void join(JoinCode joined)
-	{
-		join(joined, serverUrl());
-	}
-
-	private synchronized void join(JoinCode joined, String server)
+	synchronized void join(JoinCode joined, String server)
 	{
 		store.set(MapCompanionConfig.KEY_PAIRING_CODE, joined.code);
 		clearSuffix();

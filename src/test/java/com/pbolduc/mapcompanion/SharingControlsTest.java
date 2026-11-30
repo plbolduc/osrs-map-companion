@@ -533,7 +533,7 @@ public class SharingControlsTest
 			HarnessConfig config = new HarnessConfig(store, MapCompanionConfig.DEFAULT_MAP_URL);
 			followStoredSettings(store, config);
 			Pairing pairing = new Pairing(store, new Gson());
-			pairing.join(JoinCode.parse("ABC234-K7PQ2M3X"));
+			pairing.join(JoinCode.parse("ABC234-K7PQ2M3X"), pairing.serverUrl());
 			SharingControls controls = new SharingControls(config, store);
 			int pressed = 0;
 			for (Method method : MapCompanionConfig.class.getDeclaredMethods())

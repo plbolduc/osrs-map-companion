@@ -157,7 +157,7 @@ public class DestinationCardTest
 	{
 		game.login("Example", 444, 3222, 3218, 0);
 		assertTrue(pairing.connect(JoinCode.parse("ABC234"), () -> true));
-		pairing.rememberSecret(pairing.code(), identity.id(), SECRET);
+		pairing.rememberSecret(pairing.serverUrl(), pairing.code(), identity.id(), SECRET);
 		DeathWatcher deaths = construct(DeathWatcher.class);
 		press = new RoutePress(answering(), gson, game.client(), thread, pairing, identity, route, destinations, marker);
 		FarmRunRoute runs = new FarmRunRoute(new FarmRunState(), destinations, route, thread);

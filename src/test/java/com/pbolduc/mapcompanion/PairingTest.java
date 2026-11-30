@@ -71,7 +71,7 @@ public class PairingTest
 		FakeStore store = new FakeStore();
 		Pairing pairing = new Pairing(store, gson);
 
-		pairing.join(JoinCode.parse("ABC234-K7PQ2M3X"));
+		pairing.join(JoinCode.parse("ABC234-K7PQ2M3X"), pairing.serverUrl());
 
 		assertEquals("ABC234", pairing.code());
 		assertEquals("K7PQ2M3X", pairing.suffix());
@@ -82,7 +82,7 @@ public class PairingTest
 	{
 		FakeStore store = new FakeStore();
 		Pairing pairing = new Pairing(store, gson);
-		pairing.join(JoinCode.parse("ABC234-K7PQ2M3X"));
+		pairing.join(JoinCode.parse("ABC234-K7PQ2M3X"), pairing.serverUrl());
 
 		/** Two posts before the reply that claims it: the same header goes on both. */
 		assertEquals("K7PQ2M3X", pairing.suffix());
@@ -100,9 +100,9 @@ public class PairingTest
 	{
 		FakeStore store = new FakeStore();
 		Pairing pairing = new Pairing(store, gson);
-		pairing.join(JoinCode.parse("ABC234-K7PQ2M3X"));
+		pairing.join(JoinCode.parse("ABC234-K7PQ2M3X"), pairing.serverUrl());
 
-		pairing.join(JoinCode.parse("DEF567"));
+		pairing.join(JoinCode.parse("DEF567"), pairing.serverUrl());
 
 		assertEquals("DEF567", pairing.code());
 		assertNull("a suffix minted for one group cannot mean anything in another", pairing.suffix());
@@ -113,10 +113,10 @@ public class PairingTest
 	{
 		FakeStore store = new FakeStore();
 		Pairing pairing = new Pairing(store, gson);
-		pairing.join(JoinCode.parse("ABC234"));
-		pairing.join(JoinCode.parse("DEF567-K7PQ2M3X"));
+		pairing.join(JoinCode.parse("ABC234"), pairing.serverUrl());
+		pairing.join(JoinCode.parse("DEF567-K7PQ2M3X"), pairing.serverUrl());
 
-		pairing.join(JoinCode.parse("ABC234"));
+		pairing.join(JoinCode.parse("ABC234"), pairing.serverUrl());
 
 		assertEquals("ABC234", pairing.code());
 		assertNull(pairing.suffix());
@@ -127,7 +127,7 @@ public class PairingTest
 	{
 		FakeStore store = new FakeStore();
 		Pairing pairing = new Pairing(store, gson);
-		pairing.join(JoinCode.parse("ABC234"));
+		pairing.join(JoinCode.parse("ABC234"), pairing.serverUrl());
 
 		/** A settings field somebody can type into, so what comes out of it is checked. */
 		store.set(MapCompanionConfig.KEY_PAIRING_SUFFIX, "not a suffix");
@@ -146,18 +146,18 @@ public class PairingTest
 	{
 		FakeStore store = new FakeStore();
 		Pairing pairing = new Pairing(store, gson);
-		pairing.join(JoinCode.parse("ABC234"));
+		pairing.join(JoinCode.parse("ABC234"), pairing.serverUrl());
 
-		pairing.rememberSecret("ABC234", MEMBER, SECRET);
+		pairing.rememberSecret(pairing.serverUrl(), "ABC234", MEMBER, SECRET);
 
 		assertEquals(SECRET, pairing.secret(MEMBER));
 
 		/** Another group is another member row on the map, and nothing of this one's goes there. */
-		pairing.join(JoinCode.parse("DEF567"));
+		pairing.join(JoinCode.parse("DEF567"), pairing.serverUrl());
 		assertNull(pairing.secret(MEMBER));
 
 		/** And coming back finds it, which is the whole reason it is filed rather than replaced. */
-		pairing.join(JoinCode.parse("ABC234"));
+		pairing.join(JoinCode.parse("ABC234"), pairing.serverUrl());
 		assertEquals(SECRET, pairing.secret(MEMBER));
 	}
 
@@ -166,8 +166,8 @@ public class PairingTest
 	{
 		FakeStore store = new FakeStore();
 		Pairing pairing = new Pairing(store, gson);
-		pairing.join(JoinCode.parse("ABC234"));
-		pairing.rememberSecret("ABC234", MEMBER, SECRET);
+		pairing.join(JoinCode.parse("ABC234"), pairing.serverUrl());
+		pairing.rememberSecret(pairing.serverUrl(), "ABC234", MEMBER, SECRET);
 
 		/** The map issues one per member and a member is one character: the alt waits for its own. */
 		assertNull(pairing.secret("member-2"));
@@ -180,14 +180,14 @@ public class PairingTest
 	{
 		FakeStore store = new FakeStore();
 		Pairing pairing = new Pairing(store, gson);
-		pairing.join(JoinCode.parse("ABC234"));
+		pairing.join(JoinCode.parse("ABC234"), pairing.serverUrl());
 
 		/** Too short, and the wrong alphabet: a reply this build cannot read leaves nothing behind. */
-		pairing.rememberSecret("ABC234", MEMBER, "K7PQ2M3X");
-		pairing.rememberSecret("ABC234", MEMBER, "k7pq2m3xabcdefghjkmnpqrstvwxyz23");
+		pairing.rememberSecret(pairing.serverUrl(), "ABC234", MEMBER, "K7PQ2M3X");
+		pairing.rememberSecret(pairing.serverUrl(), "ABC234", MEMBER, "k7pq2m3xabcdefghjkmnpqrstvwxyz23");
 		assertNull(pairing.secret(MEMBER));
 
-		pairing.rememberSecret("ABC234", MEMBER, SECRET);
+		pairing.rememberSecret(pairing.serverUrl(), "ABC234", MEMBER, SECRET);
 		assertEquals(SECRET, pairing.secret(MEMBER));
 
 		/** And it is a config key, so it can be edited into something that is not one. */
@@ -210,7 +210,7 @@ public class PairingTest
 		Pairing pairing = new Pairing(store, gson);
 		store.set(MapCompanionConfig.KEY_PAIRING_CODE, "abc234");
 
-		pairing.rememberSecret("abc234", MEMBER, SECRET);
+		pairing.rememberSecret(pairing.serverUrl(), "abc234", MEMBER, SECRET);
 
 		assertEquals(SECRET, pairing.secret(MEMBER));
 	}
@@ -225,8 +225,8 @@ public class PairingTest
 		 */
 		FakeStore store = new FakeStore();
 		Pairing pairing = new Pairing(store, gson);
-		pairing.join(JoinCode.parse("AAA222"));
-		pairing.rememberSecret("AAA222", MEMBER, SECRET);
+		pairing.join(JoinCode.parse("AAA222"), pairing.serverUrl());
+		pairing.rememberSecret(pairing.serverUrl(), "AAA222", MEMBER, SECRET);
 
 		String[] rest =
 		{
@@ -234,12 +234,12 @@ public class PairingTest
 		};
 		for (String code : rest)
 		{
-			pairing.join(JoinCode.parse(code));
-			pairing.rememberSecret(code, MEMBER, SECRET);
+			pairing.join(JoinCode.parse(code), pairing.serverUrl());
+			pairing.rememberSecret(pairing.serverUrl(), code, MEMBER, SECRET);
 		}
 
 		assertFalse(pairing.knownCodes().contains("AAA222"));
-		pairing.join(JoinCode.parse("AAA222"));
+		pairing.join(JoinCode.parse("AAA222"), pairing.serverUrl());
 		assertNull("a group nobody can press a button to reach keeps no credential", pairing.secret(MEMBER));
 	}
 
@@ -253,14 +253,14 @@ public class PairingTest
 		 */
 		FakeStore store = new FakeStore();
 		Pairing pairing = new Pairing(store, gson);
-		pairing.join(JoinCode.parse("ABC234"));
-		pairing.rememberSecret("ABC234", MEMBER, SECRET);
-		pairing.join(JoinCode.parse("DEF567"));
-		pairing.rememberSecret("DEF567", MEMBER, SECRET);
+		pairing.join(JoinCode.parse("ABC234"), pairing.serverUrl());
+		pairing.rememberSecret(pairing.serverUrl(), "ABC234", MEMBER, SECRET);
+		pairing.join(JoinCode.parse("DEF567"), pairing.serverUrl());
+		pairing.rememberSecret(pairing.serverUrl(), "DEF567", MEMBER, SECRET);
 
 		pairing.leave();
 
-		pairing.join(JoinCode.parse("ABC234"));
+		pairing.join(JoinCode.parse("ABC234"), pairing.serverUrl());
 		assertNull(pairing.secret(MEMBER));
 	}
 
@@ -270,9 +270,9 @@ public class PairingTest
 		FakeStore store = new FakeStore();
 		Pairing pairing = new Pairing(store, gson);
 
-		pairing.join(JoinCode.parse("ABC234"));
-		pairing.join(JoinCode.parse("DEF567"));
-		pairing.join(JoinCode.parse("GHJ789"));
+		pairing.join(JoinCode.parse("ABC234"), pairing.serverUrl());
+		pairing.join(JoinCode.parse("DEF567"), pairing.serverUrl());
+		pairing.join(JoinCode.parse("GHJ789"), pairing.serverUrl());
 
 		assertEquals(Arrays.asList("GHJ789", "DEF567", "ABC234"), pairing.knownCodes());
 	}
@@ -282,10 +282,10 @@ public class PairingTest
 	{
 		FakeStore store = new FakeStore();
 		Pairing pairing = new Pairing(store, gson);
-		pairing.join(JoinCode.parse("ABC234"));
-		pairing.join(JoinCode.parse("DEF567"));
+		pairing.join(JoinCode.parse("ABC234"), pairing.serverUrl());
+		pairing.join(JoinCode.parse("DEF567"), pairing.serverUrl());
 
-		pairing.join(JoinCode.parse("ABC234"));
+		pairing.join(JoinCode.parse("ABC234"), pairing.serverUrl());
 
 		assertEquals(Arrays.asList("ABC234", "DEF567"), pairing.knownCodes());
 	}
@@ -301,7 +301,7 @@ public class PairingTest
 		};
 		for (String code : codes)
 		{
-			pairing.join(JoinCode.parse(code));
+			pairing.join(JoinCode.parse(code), pairing.serverUrl());
 		}
 
 		assertEquals(Pairing.MAX_KNOWN_CODES, pairing.knownCodes().size());
@@ -315,8 +315,8 @@ public class PairingTest
 	{
 		FakeStore store = new FakeStore();
 		Pairing pairing = new Pairing(store, gson);
-		pairing.join(JoinCode.parse("ABC234"));
-		pairing.join(JoinCode.parse("DEF567-K7PQ2M3X"));
+		pairing.join(JoinCode.parse("ABC234"), pairing.serverUrl());
+		pairing.join(JoinCode.parse("DEF567-K7PQ2M3X"), pairing.serverUrl());
 
 		pairing.leave();
 
@@ -335,12 +335,12 @@ public class PairingTest
 		 */
 		FakeStore store = new FakeStore();
 		Pairing pairing = new Pairing(store, gson);
-		pairing.join(JoinCode.parse("ABC234"));
-		pairing.join(JoinCode.parse("DEF567"));
-		pairing.rememberSecret("DEF567", MEMBER, SECRET);
+		pairing.join(JoinCode.parse("ABC234"), pairing.serverUrl());
+		pairing.join(JoinCode.parse("DEF567"), pairing.serverUrl());
+		pairing.rememberSecret(pairing.serverUrl(), "DEF567", MEMBER, SECRET);
 		pairing.rememberName("DEF567", "Iron buddies");
-		pairing.join(JoinCode.parse("GHJ789"));
-		pairing.rememberSecret("GHJ789", MEMBER, SECRET);
+		pairing.join(JoinCode.parse("GHJ789"), pairing.serverUrl());
+		pairing.rememberSecret(pairing.serverUrl(), "GHJ789", MEMBER, SECRET);
 
 		assertEquals("the groups Leave will cost, before it is pressed",
 			Arrays.asList("GHJ789", "DEF567"), pairing.codesHoldingSecrets());
@@ -376,7 +376,7 @@ public class PairingTest
 		 */
 		FakeStore store = new FakeStore();
 		Pairing pairing = new Pairing(store, gson);
-		pairing.join(JoinCode.parse("ABC234"));
+		pairing.join(JoinCode.parse("ABC234"), pairing.serverUrl());
 		pairing.rememberName("ABC234", "Sunday raids");
 		int writes = store.writes;
 
@@ -395,7 +395,7 @@ public class PairingTest
 	{
 		FakeStore store = new FakeStore();
 		Pairing pairing = new Pairing(store, gson);
-		pairing.join(JoinCode.parse("ABC234"));
+		pairing.join(JoinCode.parse("ABC234"), pairing.serverUrl());
 		pairing.rememberName("ABC234", "Sunday raids");
 
 		/** Nothing, blank, or longer than the map allows: the held name stays. */
@@ -418,9 +418,9 @@ public class PairingTest
 	{
 		FakeStore store = new FakeStore();
 		Pairing pairing = new Pairing(store, gson);
-		pairing.join(JoinCode.parse("ABC234"));
+		pairing.join(JoinCode.parse("ABC234"), pairing.serverUrl());
 		pairing.rememberName("ABC234", "Sunday raids");
-		pairing.join(JoinCode.parse("DEF567"));
+		pairing.join(JoinCode.parse("DEF567"), pairing.serverUrl());
 		pairing.rememberName("DEF567", "Clan hunt");
 
 		pairing.forget("ABC234");
@@ -437,7 +437,7 @@ public class PairingTest
 		/** The list bounds the names as it bounds the secrets, so the object cannot only grow. */
 		FakeStore store = new FakeStore();
 		Pairing pairing = new Pairing(store, gson);
-		pairing.join(JoinCode.parse("AAA222"));
+		pairing.join(JoinCode.parse("AAA222"), pairing.serverUrl());
 		pairing.rememberName("AAA222", "First group");
 
 		String[] rest =
@@ -446,7 +446,7 @@ public class PairingTest
 		};
 		for (String code : rest)
 		{
-			pairing.join(JoinCode.parse(code));
+			pairing.join(JoinCode.parse(code), pairing.serverUrl());
 			pairing.rememberName(code, "Group " + code);
 		}
 

@@ -550,7 +550,7 @@ public final class HarnessMain implements CompanionLoop.Surface
 			keep(outcome, "invite");
 			return;
 		}
-		pairing.join(joined);
+		pairing.join(joined, pairing.serverUrl());
 		pairing.approveServer();
 		Map<String, Object> event = new LinkedHashMap<>();
 		event.put("found", joined.code);
@@ -578,7 +578,7 @@ public final class HarnessMain implements CompanionLoop.Surface
 			emit("joined", event);
 			return;
 		}
-		pairing.join(outcome.joined);
+		pairing.join(outcome.joined, pairing.serverUrl());
 		pairing.approveServer();
 		pairing.rememberName(outcome.joined.code, outcome.name);
 		event.put("found", outcome.joined.code);

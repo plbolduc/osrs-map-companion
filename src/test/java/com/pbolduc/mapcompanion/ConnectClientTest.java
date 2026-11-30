@@ -339,10 +339,10 @@ public class ConnectClientTest
 		values.put(MapCompanionConfig.KEY_RELAY_URL, MAP);
 		Pairing pairing = new Pairing(store, new Gson());
 		assertTrue(pairing.connect(JoinCode.parse("ABC234"), () -> true));
-		pairing.rememberSecret("ABC234", "main", SECRET);
-		pairing.rememberSecret("ABC234", "alt", INSTALLATION);
+		pairing.rememberSecret(pairing.serverUrl(), "ABC234", "main", SECRET);
+		pairing.rememberSecret(pairing.serverUrl(), "ABC234", "alt", INSTALLATION);
 		assertTrue(pairing.connect(JoinCode.parse("DEF567"), () -> true));
-		pairing.rememberSecret("DEF567", "main", SECRET);
+		pairing.rememberSecret(pairing.serverUrl(), "DEF567", "main", SECRET);
 		/* A map this player never approved issued nothing they agreed to tell it about. */
 		pairing.rememberSecret("https://elsewhere.test", "ABC234", "main", SECRET);
 

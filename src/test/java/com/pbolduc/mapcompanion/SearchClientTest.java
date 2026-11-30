@@ -99,7 +99,7 @@ public class SearchClientTest
 			}
 			return reply.build();
 		}).build();
-		return new SearchClient(http, new Gson(), () -> held, (action, delayMs) ->
+		return new SearchClient(http, new Gson(), () -> held, () -> true, (action, delayMs) ->
 		{
 			Object[] entry = {action, delayMs};
 			waiting.add(entry);

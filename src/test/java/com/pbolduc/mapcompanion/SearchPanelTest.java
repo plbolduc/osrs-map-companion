@@ -108,7 +108,7 @@ public class SearchPanelTest
 				.code(status).message("").body(ResponseBody.create(JSON, body)).build();
 		}).build();
 		assertTrue(pairing.connect(JoinCode.parse("ABC234"), () -> true));
-		pairing.rememberSecret(pairing.code(), identity.id(), SECRET);
+		pairing.rememberSecret(pairing.serverUrl(), pairing.code(), identity.id(), SECRET);
 		return new RoutePress(http, new Gson(), RoutePressTest.game(), new ClientThread()
 		{
 			@Override
@@ -132,7 +132,7 @@ public class SearchPanelTest
 			new Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1)
 				.code(200).message("").body(ResponseBody.create(JSON, answer)).build()).build();
 		Pairing.Signed held = new Pairing.Signed("https://osrs-map.com", pairing.code(), identity.id(), SECRET);
-		SearchClient search = new SearchClient(http, new Gson(), () -> held, (action, delayMs) -> () -> { }, swing::add);
+		SearchClient search = new SearchClient(http, new Gson(), () -> held, () -> true, (action, delayMs) -> () -> { }, swing::add);
 		SearchPanel panel = new SearchPanel(search, press, null);
 		panel.box().setText("bank");
 		panel.box().postActionEvent();
@@ -259,7 +259,7 @@ public class SearchPanelTest
 			new Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(429).message("")
 				.header("Retry-After", "20").body(ResponseBody.create(JSON, "{\"reason\":\"busy\"}")).build()).build();
 		Pairing.Signed held = new Pairing.Signed("https://osrs-map.com", pairing.code(), identity.id(), SECRET);
-		SearchClient search = new SearchClient(busy, new Gson(), () -> held, (action, delayMs) -> () -> { }, swing::add);
+		SearchClient search = new SearchClient(busy, new Gson(), () -> held, () -> true, (action, delayMs) -> () -> { }, swing::add);
 		SearchPanel panel = new SearchPanel(search, press, null);
 		panel.box().setText("bank");
 		panel.box().postActionEvent();

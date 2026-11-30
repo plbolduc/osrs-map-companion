@@ -925,12 +925,6 @@ public class MapCompanionPanel extends PluginPanel
 	 * way, which is what makes the difference easy to miss — the text is not obviously broken, just
 	 * quietly missing its right-hand edge.
 	 */
-	static void setWrapped(JLabel label, String text)
-	{
-		setWrapped(label, text, TEXT_WIDTH);
-	}
-
-	/** The same, for a label narrower than the column — inside a card, beside the dot. */
 	static void setWrapped(JLabel label, String text, int width)
 	{
 		String html = html(text, width);

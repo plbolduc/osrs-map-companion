@@ -118,7 +118,7 @@ public class FarmRunClientTest
 	private void connect()
 	{
 		assertTrue(pairing.connect(JoinCode.parse("ABC234"), () -> true));
-		pairing.rememberSecret(pairing.code(), identity.id(), SECRET);
+		pairing.rememberSecret(pairing.serverUrl(), pairing.code(), identity.id(), SECRET);
 		state.bind(identity.id());
 	}
 

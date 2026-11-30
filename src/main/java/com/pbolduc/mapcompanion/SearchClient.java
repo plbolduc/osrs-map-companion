@@ -236,12 +236,6 @@ final class SearchClient
 		this(http, gson, () -> pairing.signed(identity.id()), () -> identity.id() != null, SWING, SwingUtilities::invokeLater);
 	}
 
-	/** A search with a character always there to ask as, for a test that is not about logging in. */
-	SearchClient(OkHttpClient http, Gson gson, Credentials credentials, Debouncer debouncer, Executor swing)
-	{
-		this(http, gson, credentials, () -> true, debouncer, swing);
-	}
-
 	/** @param character whether a character is logged in, a member being a character; see {@link MemberIdentity#id} */
 	SearchClient(OkHttpClient http, Gson gson, Credentials credentials, BooleanSupplier character, Debouncer debouncer,
 		Executor swing)

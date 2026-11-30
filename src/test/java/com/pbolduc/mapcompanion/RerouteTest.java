@@ -118,7 +118,7 @@ public class RerouteTest
 	private void connect()
 	{
 		assertTrue(pairing.connect(JoinCode.parse("ABC234"), () -> true));
-		pairing.rememberSecret(pairing.code(), identity.id(), SECRET);
+		pairing.rememberSecret(pairing.serverUrl(), pairing.code(), identity.id(), SECRET);
 	}
 
 	private void destination()

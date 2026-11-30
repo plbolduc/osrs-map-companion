@@ -225,7 +225,7 @@ public class RefusedGroupTest
 	private void joined(String code)
 	{
 		assertTrue(pairing.connect(JoinCode.parse(code), () -> true));
-		pairing.rememberSecret(pairing.code(), identity.id(), SECRET);
+		pairing.rememberSecret(pairing.serverUrl(), pairing.code(), identity.id(), SECRET);
 	}
 
 	/** The sidebar's own order: the Group tab, then the status card, then the buttons under it. */

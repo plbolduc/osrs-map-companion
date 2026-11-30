@@ -98,7 +98,7 @@ public class SourceCardsTest
 	private void cards(DeathWatcher deaths, int status, String answer, String retryAfter) throws Exception
 	{
 		assertTrue(pairing.connect(JoinCode.parse("ABC234"), () -> true));
-		pairing.rememberSecret(pairing.code(), identity.id(), SECRET);
+		pairing.rememberSecret(pairing.serverUrl(), pairing.code(), identity.id(), SECRET);
 		OkHttpClient http = new OkHttpClient.Builder().addInterceptor(chain ->
 		{
 			sent.add(chain.request());

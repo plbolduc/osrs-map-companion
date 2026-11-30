@@ -111,7 +111,7 @@ public class GroupPanelTest
 	private GroupPanel panel(OkHttpClient meetupHttp)
 	{
 		assertTrue(pairing.connect(JoinCode.parse("ABC234"), () -> true));
-		pairing.rememberSecret(pairing.code(), identity.id(), SECRET);
+		pairing.rememberSecret(pairing.serverUrl(), pairing.code(), identity.id(), SECRET);
 		RoutePress press = new RoutePress(http(RoutePressTest.ANSWER), new Gson(), MeetupClientTest.game(false), now(),
 			pairing, identity, route, destinations, new DestinationMarker(null, null, null, null, null, null)
 			{

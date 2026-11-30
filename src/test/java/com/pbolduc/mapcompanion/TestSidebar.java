@@ -103,7 +103,7 @@ final class TestSidebar
 	{
 		game.login("Example", 444, 3222, 3218, 0);
 		assertTrue(pairing.connect(JoinCode.parse("ABC234"), () -> true));
-		pairing.rememberSecret(pairing.code(), identity.id(), SECRET);
+		pairing.rememberSecret(pairing.serverUrl(), pairing.code(), identity.id(), SECRET);
 		OkHttpClient http = new OkHttpClient.Builder().addInterceptor(chain ->
 		{
 			synchronized (asked)
@@ -131,7 +131,7 @@ final class TestSidebar
 				action.run();
 			}
 		};
-		SearchClient search = new SearchClient(http, gson, () -> pairing.signed(identity.id()), (action, delayMs) ->
+		SearchClient search = new SearchClient(http, gson, () -> pairing.signed(identity.id()), () -> true, (action, delayMs) ->
 		{
 			waiting.add(action);
 			return () -> waiting.remove(action);
