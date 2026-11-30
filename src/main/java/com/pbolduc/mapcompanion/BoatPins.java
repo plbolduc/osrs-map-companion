@@ -28,6 +28,7 @@ package com.pbolduc.mapcompanion;
 import com.google.inject.*;
 import java.util.*;
 import javax.annotation.Nullable;
+import lombok.*;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.ui.overlay.worldmap.WorldMapPointManager;
@@ -57,6 +58,7 @@ import static com.pbolduc.mapcompanion.CompanionSnapshot.Boat;
  * pointed at; a moored boat is somewhere they look for, and five discs round the border would crowd
  * out the one that is.
  */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE, onConstructor_ = @Inject)
 @Singleton
 public class BoatPins
 {
@@ -72,13 +74,6 @@ public class BoatPins
 	private String drawnKey = "";
 	/** Whether any pin is up, for {@link #clear} on another thread: nothing to take down, nothing queued. */
 	private volatile boolean anyDrawn;
-
-	@Inject
-	BoatPins(WorldMapPointManager points, ClientThread clientThread)
-	{
-		this.points = points;
-		this.clientThread = clientThread;
-	}
 
 	/**
 	 * Draw these boats, or none for null. Called on the client thread, each game tick; returns at

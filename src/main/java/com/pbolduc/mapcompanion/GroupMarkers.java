@@ -61,6 +61,7 @@ import static com.pbolduc.mapcompanion.RelayResponse.MemberDot;
  * changes tiles every second and a new picture per step is garbage for nothing. Everything that
  * touches the manager runs on the client thread, which owns the world map's overlay list.
  */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE, onConstructor_ = @Inject)
 @Singleton
 public class GroupMarkers
 {
@@ -80,13 +81,6 @@ public class GroupMarkers
 	/** Queued work applies only while it is still the latest requested state. */
 	private long revision;
 	private boolean anyDrawn;
-
-	@Inject
-	GroupMarkers(WorldMapPointManager points, ClientThread clientThread)
-	{
-		this.points = points;
-		this.clientThread = clientThread;
-	}
 
 	/** Replace what is drawn with these members. Null is "not asked", which changes nothing. */
 	synchronized void show(@Nullable List<MemberDot> members)

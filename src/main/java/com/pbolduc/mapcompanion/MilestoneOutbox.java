@@ -27,6 +27,7 @@ package com.pbolduc.mapcompanion;
 
 import com.google.inject.Singleton;
 import java.util.*;
+import lombok.RequiredArgsConstructor;
 import com.pbolduc.mapcompanion.CompanionSnapshot.*;
 
 /**
@@ -96,6 +97,7 @@ public class MilestoneOutbox
 	static final String KIND_QUEST = "quest";
 	static final String KIND_DIARY = "diary";
 
+	@RequiredArgsConstructor
 	private static final class Pending
 	{
 		final String id = UUID.randomUUID().toString();
@@ -115,13 +117,6 @@ public class MilestoneOutbox
 		String quest;
 		String region;
 		String tier;
-
-		Pending(String kind, int sequence, long atMs)
-		{
-			this.kind = kind;
-			this.sequence = sequence;
-			this.atMs = atMs;
-		}
 	}
 
 	/**

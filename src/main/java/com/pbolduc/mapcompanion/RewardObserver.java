@@ -29,6 +29,7 @@ import java.util.*;
 import java.util.function.*;
 import java.util.regex.Pattern;
 import javax.inject.*;
+import lombok.*;
 import net.runelite.api.*;
 import net.runelite.api.events.*;
 import net.runelite.api.gameval.*;
@@ -60,6 +61,7 @@ import static com.pbolduc.mapcompanion.CollectionItemCatalog.clean;
  * Swing. The public methods share this monitor, which the plugin also holds through outbox enqueue
  * so a reset cannot finish between taking an observation and assigning its delivery identity.
  */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 @Singleton
 public final class RewardObserver
 {
@@ -105,14 +107,6 @@ public final class RewardObserver
 	public RewardObserver(Client client, CollectionItemCatalog catalog, Predicate<Integer> includedItem)
 	{
 		this(client, catalog, includedItem, System::currentTimeMillis);
-	}
-
-	RewardObserver(Client client, CollectionItemCatalog catalog, Predicate<Integer> includedItem, LongSupplier clock)
-	{
-		this.client = client;
-		this.catalog = catalog;
-		this.includedItem = includedItem;
-		this.clock = clock;
 	}
 
 	public synchronized void onNpcLoot(ServerNpcLoot event)

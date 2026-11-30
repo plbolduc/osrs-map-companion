@@ -31,6 +31,7 @@ import com.google.inject.*;
 import java.lang.reflect.Type;
 import java.util.*;
 import java.util.function.IntUnaryOperator;
+import lombok.*;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.*;
 import net.runelite.api.coords.WorldPoint;
@@ -52,6 +53,7 @@ import net.runelite.client.config.ConfigManager;
  * Completion ages and random ids let the map reject an old run without trusting either clock.
  */
 @Slf4j
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 @Singleton
 public class FarmingObserver extends SettlingReader
 {
@@ -75,8 +77,8 @@ public class FarmingObserver extends SettlingReader
 	}
 
 	private final Client client;
-	private final Gson gson;
 	private final ConfigStore store;
+	private final Gson gson;
 	private final Map<String, Observation> observations = new HashMap<>();
 	private final Map<String, LocalReading> local = new HashMap<>();
 	private boolean loaded;
@@ -95,13 +97,6 @@ public class FarmingObserver extends SettlingReader
 	private FarmingObserver(Client client, ConfigManager configManager, Gson gson)
 	{
 		this(client, ConfigStore.forRuneScapeProfile(configManager), gson);
-	}
-
-	FarmingObserver(Client client, ConfigStore store, Gson gson)
-	{
-		this.client = client;
-		this.gson = gson;
-		this.store = store;
 	}
 
 	@Override

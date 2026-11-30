@@ -26,6 +26,7 @@
 package com.pbolduc.mapcompanion;
 
 import java.util.*;
+import lombok.RequiredArgsConstructor;
 
 /**
  * The Stars tab's local view of the map's resolved feed. The server supplies site identities,
@@ -122,19 +123,13 @@ final class StarsModel
 			}
 	}
 
+	@RequiredArgsConstructor
 	static final class Site
 	{
 		final String key, name;
 		final boolean favorite;
 		final List<Star> worlds = new ArrayList<>();
 		boolean hiddenByFilters;
-
-		Site(String key, String name, boolean favorite)
-		{
-			this.key = key;
-			this.name = name;
-			this.favorite = favorite;
-		}
 	}
 
 	/**

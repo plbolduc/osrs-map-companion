@@ -97,6 +97,7 @@ public class DestinationRoute
 	 * boat's port by slot from {@link BoatReader}, or null where it cannot say. Read here whether or
 	 * not the boats are shared, to follow a voyage; nothing of it is sent.
 	 */
+	@AllArgsConstructor
 	static final class Sailing
 	{
 		static final Sailing ASHORE_UNKNOWN = new Sailing(false, null);
@@ -104,12 +105,6 @@ public class DestinationRoute
 		final boolean aboard;
 		@Nullable
 		final Map<Integer, String> moored;
-
-		Sailing(boolean aboard, @Nullable Map<Integer, String> moored)
-		{
-			this.aboard = aboard;
-			this.moored = moored;
-		}
 
 		/** The ports the boats read, by slot; a boat at no dock or with no name is left out. */
 		static Sailing of(boolean aboard, @Nullable List<CompanionSnapshot.Boat> boats)

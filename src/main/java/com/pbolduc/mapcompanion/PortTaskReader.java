@@ -62,6 +62,7 @@ import com.pbolduc.mapcompanion.CompanionSnapshot.*;
  * ({@link CargoHolds}) — nothing else. The names, ports and crate counts in {@link Slot} are read
  * from the client's tables for the sidebar and stay here; the map has the same table.
  */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE, onConstructor_ = @Inject)
 @Singleton
 public class PortTaskReader extends SettlingReader
 {
@@ -168,13 +169,6 @@ public class PortTaskReader extends SettlingReader
 	 */
 	private volatile List<Slot> kept;
 	private volatile Integer keptHold;
-
-	@Inject
-	PortTaskReader(Client client, CargoHolds holds)
-	{
-		this.client = client;
-		this.holds = holds;
-	}
 
 	/** Logged out, another character, or the plugin stopping: forget the reading, the sidebar's copy too. */
 	@Override

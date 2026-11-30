@@ -29,6 +29,7 @@ import com.google.inject.*;
 import java.util.*;
 import java.util.regex.*;
 import javax.annotation.Nullable;
+import lombok.*;
 import net.runelite.api.*;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.events.ChatMessage;
@@ -49,6 +50,7 @@ import static com.pbolduc.mapcompanion.CompanionSnapshot.Assignment;
  * are read from the same variables and Produce catalogue as RuneLite Time Tracking, after the
  * login settling window; no regional patch state is used to infer the current assignment.
  */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE, onConstructor_ = @Inject)
 @Singleton
 public class AssignmentReader extends SettlingReader
 {
@@ -68,13 +70,6 @@ public class AssignmentReader extends SettlingReader
 	private long rumourAt;
 	private long homeAt;
 	private String lastHomeDialog;
-
-	@Inject
-	AssignmentReader(Client client, ConfigStore settings)
-	{
-		this.client = client;
-		this.settings = settings;
-	}
 
 	@Override
 	public void onSessionEnded()

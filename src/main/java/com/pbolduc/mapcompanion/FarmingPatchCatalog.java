@@ -26,6 +26,7 @@
 package com.pbolduc.mapcompanion;
 
 import java.util.*;
+import lombok.AllArgsConstructor;
 import net.runelite.api.coords.WorldPoint;
 import static net.runelite.api.gameval.VarbitID.*;
 
@@ -40,20 +41,13 @@ import static net.runelite.api.gameval.VarbitID.*;
  */
 final class FarmingPatchCatalog
 {
+	@AllArgsConstructor
 	static final class Patch
 	{
 		final String id;
 		final String kind;
 		final int varbit;
 		final int[] regions;
-
-		Patch(String id, String kind, int varbit, int... regions)
-		{
-			this.id = id;
-			this.kind = kind;
-			this.varbit = varbit;
-			this.regions = regions;
-		}
 
 		boolean isLocal(WorldPoint location)
 		{
