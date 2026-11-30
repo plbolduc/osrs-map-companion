@@ -209,9 +209,9 @@ often. A clean run is now 443 tests with no failures or skips.
       With *Drop luck in chat* on, a piece from the chest is announced after so many chests, not kills.
 - [ ] Drop luck at the Doom of Mokhaiotl: claiming a run counts it once, at the delve the loot
       tracker reports (its event's metadata); a run lost to death counts nothing. The kill log's
-      own `ServerNpcLoot` reader does not check for a run's rows, so if the game posts NPC loot for
-      the Doom at each delve, every delve also counts as a whole run: check the count after a run
-      of several delves is one run's worth, not one more for each delve.
+      own `ServerNpcLoot` reader passes over the Doom, so NPC loot the game may post for it at a
+      delve counts nothing: check the count after a run of several delves is one run's worth, and
+      whether the game posts such loot at all.
 - [ ] Drop luck at Araxxor: destroy a corpse, then harvest one. The destroyed kill is not counted;
       the harvested one is, and a noxious piece counts under *Noxious halberd piece*.
 - [ ] Drop luck at the Alchemical Hydra: a ring piece counts under *Brimstone ring piece*, drawn

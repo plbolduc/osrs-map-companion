@@ -930,6 +930,23 @@ public class LootLogDropLuckTest
 	}
 
 	/**
+	 * A Doom run is counted once, where it is claimed, at every delve it went through. Should the
+	 * game also post NPC loot for the Doom at a delve, that is no run of its own: counted, a run of
+	 * three delves would be three whole runs beside the claim, and a cloth in one would be had twice.
+	 */
+	@Test
+	public void npcLootFromTheDoomIsNoRunOfItsOwn()
+	{
+		kill("Doom of Mokhaiotl", BONES);
+		kill("Doom of Mokhaiotl", CLOTH);
+		assertNull("no run before its claim", DropLuckView.find(log.monsters(), "Doom of Mokhaiotl"));
+		log.recordEvent("Doom of Mokhaiotl", Arrays.asList(new ItemStack(CLOTH, 1)), 3, false);
+		kill("Doom of Mokhaiotl", BONES);
+		assertEquals("the claim is the one run", 1, monster("Doom of Mokhaiotl").kills);
+		assertEquals(1, drop("Doom of Mokhaiotl", "Mokhaiotl cloth").obtained);
+	}
+
+	/**
 	 * A Royal Titan is counted only when looted: "Take pages" leaves nothing but pages and clues. In a
 	 * duo the crown counts the player's share of the damage to both titans, whichever is looted.
 	 */

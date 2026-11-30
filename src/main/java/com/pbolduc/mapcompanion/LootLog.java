@@ -830,6 +830,11 @@ public class LootLog
 			return notable;
 		}
 		List<Rate> watched = rates(name);
+		/* A Doom run is counted where it is claimed, worth every delve it went through: see recordEvent. */
+		if (watched.stream().anyMatch(rate -> rate.delves != null))
+		{
+			return with(notable, noteKill(name, watched, emptySet(), tick));
+		}
 		if (anyRow(watched, "unless", "contract") && contractSpent)
 		{
 			/* The fight a contract was spent on: its reward was guaranteed, so the kill is not counted. */
