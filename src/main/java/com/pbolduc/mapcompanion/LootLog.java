@@ -1098,24 +1098,20 @@ public class LootLog
 	}
 
 	/**
-	 * Monsters whose loot can be given up at the kill, and what still falls when it is. Araxxor's
-	 * corpse is harvested for its loot or destroyed for a better chance at the pet; destroyed, it
-	 * rolls none of the drops this log prices, and a kill counted then would be a kill nothing could
-	 * have dropped on. What still falls is the elite clue, the coagulated venom and a Konar key.
+	 * Monsters whose loot can be given up at the kill, and what still falls when it is, from
+	 * loot-forfeits.txt. Araxxor's corpse is harvested for its loot or destroyed for a better chance at
+	 * the pet; destroyed, it rolls none of the drops this log prices, and a kill counted then would be a
+	 * kill nothing could have dropped on. The file says what each monster keeps.
 	 */
 	private static final Map<String, Set<String>> LOOT_FORFEITABLE = new HashMap<>();
 
 	static
 	{
-		LOOT_FORFEITABLE.put("araxxor", new HashSet<>(Arrays.asList("clue scroll (elite)", "coagulated venom", "brimstone key")));
-		/* A Royal Titans fight sacrificed for twice the pet's chance: nothing but a clue, or nothing. */
-		Set<String> clues = new HashSet<>(Arrays.asList("clue scroll (hard)", "clue scroll (elite)"));
-		LOOT_FORFEITABLE.put("royal titans", clues);
-		/* A Royal Titan whose loot was traded for "Take pages": pages and the tertiaries only. */
-		Set<String> pages = new HashSet<>(clues);
-		pages.add("desiccated page");
-		LOOT_FORFEITABLE.put("branda the fire queen", pages);
-		LOOT_FORFEITABLE.put("eldric the ice king", pages);
+		for (String line : Resources.lines("/loot-forfeits.txt"))
+		{
+			String[] row = line.split("\\|");
+			LOOT_FORFEITABLE.put(row[0], new HashSet<>(Arrays.asList(row[1].split(","))));
+		}
 	}
 
 	/**

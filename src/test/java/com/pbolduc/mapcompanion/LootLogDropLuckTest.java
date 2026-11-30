@@ -488,6 +488,48 @@ public class LootLogDropLuckTest
 		assertEquals("an unreadable item is never taken for a destroy", 3, monster("Araxxor").kills);
 	}
 
+	/**
+	 * Every monster whose loot can be given up, by what still falls when it is, in any case: a kill
+	 * that dropped only those things counts nothing, and one that dropped anything else counts. Araxxor
+	 * keeps the elite clue, the venom and the Konar key; a Royal Titans sacrifice a hard or elite clue;
+	 * a titan whose loot went for pages those clues and the pages, which are still the fight's for Bran.
+	 */
+	@Test
+	public void lootGivenUpIsKnownByEveryThingThatStillFalls()
+	{
+		int key = 90_050;
+		int hard = 90_051;
+		game.nameItem(key, "BRIMSTONE KEY");
+		game.nameItem(hard, "Clue scroll (hard)");
+		kill("Araxxor", key);
+		kill("Araxxor", CLUE, VENOM, key);
+		assertNull("a destroyed corpse", DropLuckView.find(log.monsters(), "Araxxor"));
+		kill("Araxxor", hard);
+		kill("Araxxor", PAGES, VENOM);
+		assertEquals("a hard clue or a page is no destroyed corpse's", 2, monster("Araxxor").kills);
+		for (String titan : new String[] {"Branda the Fire Queen", "Eldric the Ice King"})
+		{
+			kill(titan, hard, CLUE, PAGES);
+			game.tick();
+			game.tick();
+			game.tick();
+			assertNull("pages taken at " + titan, DropLuckView.find(log.monsters(), titan));
+		}
+		assertEquals("pages taken are still the fight's", 2, monster("Royal Titans").kills);
+		kill("Branda the Fire Queen", hard);
+		game.tick();
+		game.tick();
+		game.tick();
+		kill("Eldric the Ice King", CLUE);
+		game.tick();
+		game.tick();
+		game.tick();
+		assertEquals("a sacrifice is nobody's", 2, monster("Royal Titans").kills);
+		kill("Eldric the Ice King", hard, VENOM);
+		assertEquals("anything else is a looted titan", 1, monster("Eldric the Ice King").kills);
+		assertEquals(3, monster("Royal Titans").kills);
+	}
+
 	private LootLog.Drop drop(String npc, String item)
 	{
 		return monster(npc).drops.stream().filter(d -> d.item.equals(item)).findFirst().orElse(null);
