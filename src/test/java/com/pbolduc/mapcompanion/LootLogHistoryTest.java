@@ -330,6 +330,29 @@ public class LootLogHistoryTest
 		assertEquals(3, log.snapshot(true).npcs.get(0).kills);
 	}
 
+	/**
+	 * The stored log is rewritten into synced config as often as every thirty seconds while killing,
+	 * so a zero is not written where absent already means zero: a row's shared baselines at its start
+	 * and its last drop are kept only where a kill was shared. The standing reads the same after a
+	 * reload either way.
+	 */
+	@Test
+	public void theStoredLogKeepsNoSharedBaselineOfNothing()
+	{
+		log.record(loot(new ItemStack(995, 1)), null);
+		log.record(loot(new ItemStack(4151, 1)), null);
+		log.record(loot(new ItemStack(995, 1)), null);
+		log.flush();
+		String stored = store.values.get("a:" + LootLog.STORE_KEY);
+		assertFalse(stored, stored.contains("[0.0,0.0]"));
+		CompanionSnapshot.Drop before = whip();
+		log.reload();
+		CompanionSnapshot.Drop after = whip();
+		assertEquals(Arrays.asList(before.obtained, before.killsAtLast, before.trackedSinceKill),
+			Arrays.asList(after.obtained, after.killsAtLast, after.trackedSinceKill));
+		assertEquals(1, after.obtained);
+	}
+
 	@Test
 	public void invalidQuantitiesCannotBecomeDropsOrOverflowTheCount()
 	{

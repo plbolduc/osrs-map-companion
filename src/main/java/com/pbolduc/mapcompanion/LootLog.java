@@ -409,6 +409,24 @@ public class LootLog
 	}
 
 	/**
+	 * A shared baseline set to now, kept only where it is not zeroes, which absent already means: the
+	 * log is rewritten into synced config while killing, and a pair per row was most of it. An old one
+	 * is removed rather than left, or it would come back with the next load.
+	 */
+	private static void shareBaseline(Map<String, double[]> baselines, Tally tally, String item)
+	{
+		double[] now = sharedNow(tally, item);
+		if (now[0] == 0 && now[1] == 0)
+		{
+			baselines.remove(item);
+		}
+		else
+		{
+			baselines.put(item, now);
+		}
+	}
+
+	/**
 	 * The shared kills and the share of them since a baseline, absent being all zeroes: [count, share].
 	 * A baseline past the counters — a hand-edited or corrupt log — comes out negative, which the
 	 * odds' {@link DropOdds.Kills} reads as none.
@@ -1232,7 +1250,7 @@ public class LootLog
 		{
 			tally.boostedAtLast.put(rate.item, boosted(tally, rate));
 		}
-		tally.sharedAtLast.put(rate.item, sharedNow(tally, rate.item));
+		shareBaseline(tally.sharedAtLast, tally, rate.item);
 		return new Notable(npc, rate.item, stack == null ? -1 : stack.getId(), stack == null ? 1 : stack.getQuantity(),
 			rate.oneIn, wait, waitBoosted, boost == null ? null : boost.oneIn, boost == null ? null : boostLabel(boost.when),
 			first, (int) waitShared[0], waitShared[1], unit);
@@ -2068,8 +2086,8 @@ public class LootLog
 		tally.trackedSince.put(item, tally.kills);
 		tally.obtained.put(item, 0);
 		tally.killsAtLast.remove(item);
-		tally.sharedAtLast.put(item, sharedNow(tally, item));
-		tally.sharedAtStart.put(item, sharedNow(tally, item));
+		shareBaseline(tally.sharedAtLast, tally, item);
+		shareBaseline(tally.sharedAtStart, tally, item);
 	}
 
 	/**
