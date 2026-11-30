@@ -104,9 +104,9 @@ final class RecommendedSharing extends JPanel
 	/** Each row's box, in the order drawn, and the fields a tick of it writes. */
 	private final Map<JCheckBox, List<Field>> rows = new LinkedHashMap<>();
 	private final List<Group> groups = new ArrayList<>();
-	private final JLabel where = label(11f, LIGHT_GRAY_COLOR);
+	private final JLabel where = label(LIGHT_GRAY_COLOR);
 	/** The connection under the drawing choices, and in full in the fold under its own heading. */
-	private final JLabel opens = indented(label(11f, LIGHT_GRAY_COLOR));
+	private final JLabel opens = indented(label(LIGHT_GRAY_COLOR));
 	private final JLabel connection = heading("The connection");
 	private final JLabel streamLine = detailLine("recommended.stream", "");
 
@@ -125,10 +125,9 @@ final class RecommendedSharing extends JPanel
 		card.setBorder(new EmptyBorder(7, 8, 8, 8));
 		add(card, BorderLayout.CENTER);
 
-		JLabel title = wrapped("Choose what to share", 12f, Color.WHITE, TEXT);
-		refont(title, Font.BOLD);
+		JLabel title = bold(wrapped("Choose what to share", Color.WHITE, TEXT));
 		card.add(title);
-		card.add(wrapped(INTRO, 11f, LIGHT_GRAY_COLOR, TEXT));
+		card.add(wrapped(INTRO, LIGHT_GRAY_COLOR, TEXT));
 		card.add(gap(6));
 
 		/*
@@ -164,7 +163,7 @@ final class RecommendedSharing extends JPanel
 		card.add(gap(6));
 		JButton share = new JButton("Share what's ticked");
 		share.setName("recommended.share");
-		refont(share, 12f);
+		small(share);
 		orange(share, true);
 		share.setToolTipText(Words.of("share.shareTip"));
 		share.addActionListener(e -> share());
@@ -331,15 +330,14 @@ final class RecommendedSharing extends JPanel
 	/** A row's name in the fold, small and bold, over the line that says what it sends. */
 	private static JLabel heading(String text)
 	{
-		JLabel heading = wrapped(text, 11f, Color.WHITE, TEXT);
-		refont(heading, Font.BOLD);
+		JLabel heading = bold(wrapped(text, Color.WHITE, TEXT));
 		heading.setBorder(new EmptyBorder(4, 0, 0, 0));
 		return heading;
 	}
 
 	private static JLabel detailLine(String name, String text)
 	{
-		JLabel line = wrapped(text, 11f, LIGHT_GRAY_COLOR, TEXT);
+		JLabel line = wrapped(text, LIGHT_GRAY_COLOR, TEXT);
 		line.setName(name);
 		return line;
 	}
@@ -370,7 +368,7 @@ final class RecommendedSharing extends JPanel
 		final SharingFields.Toggle section;
 		final JPanel panel = column();
 		final JCheckBox master;
-		final JLabel summary = label(11f, LIGHT_GRAY_COLOR);
+		final JLabel summary = label(LIGHT_GRAY_COLOR);
 
 		Group(SharingFields.Toggle section, JPanel details)
 		{
@@ -380,20 +378,20 @@ final class RecommendedSharing extends JPanel
 			master = new JCheckBox(section.title);
 			master.setName("recommended.group." + section.id);
 			master.setBackground(BACK);
-			refont(master, Font.BOLD, 12f);
+			bold(master);
 			master.setToolTipText(SharingControls.tip(section.fields));
 			master.getAccessibleContext().setAccessibleDescription("Tick or untick every " + section.title + " field");
 			master.addActionListener(e -> refresh());
 			rows.put(master, section.fields);
 			panel.add(master);
-			panel.add(indented(wrapped(section.note, 11f, LIGHT_GRAY_COLOR, TEXT - INDENT)));
+			panel.add(indented(wrapped(section.note, LIGHT_GRAY_COLOR, TEXT - INDENT)));
 			summary.setName("recommended.summary." + section.id);
 			details.add(heading(section.title));
 			details.add(summary);
 			if (section.fields.containsAll(SharingFields.LOOT.fields))
 			{
 				/* In full beside the loot fields; the row itself says "kept two weeks". */
-				JLabel kept = wrapped(MapCompanionConfig.FEED_KEPT, 11f, LIGHT_GRAY_COLOR, TEXT);
+				JLabel kept = wrapped(MapCompanionConfig.FEED_KEPT, LIGHT_GRAY_COLOR, TEXT);
 				kept.setBorder(new EmptyBorder(0, 0, 2, 0));
 				kept.setName("recommended.kept");
 				details.add(kept);

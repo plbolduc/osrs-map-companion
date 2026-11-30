@@ -74,7 +74,7 @@ final class NowCards extends JPanel
 	private final Runnable refresh;
 	private final Supplier<String> mapUrl;
 
-	private final JLabel destinationName = sized(12f);
+	private final JLabel destinationName = sized();
 	/**
 	 * What the destination leads to, drawn by the row that asked for it: the clue's scroll, the
 	 * search row's sprite or icon, the friend's disc. A slot of fixed size beside the name, so the
@@ -93,7 +93,7 @@ final class NowCards extends JPanel
 	 * action, rather than a line of 11px red. Red here says "error", and nothing has gone wrong
 	 * with the plugin; the map's panel keeps red for refusals and prints this line plainly too.
 	 */
-	private final JLabel deathLabel = sized(12f);
+	private final JLabel deathLabel = sized();
 	/**
 	 * The gravestone's time left, by the game's own timer ({@link DeathWatcher#gravestone}), with a
 	 * bar full at the first reading and draining, as RuneLite's Time Tracking draws one. In the card's
@@ -125,7 +125,7 @@ final class NowCards extends JPanel
 	 * step — a coordinate's dig spot, a map's picture, or words. RuneLite's clue plugin draws the tile
 	 * and the arrow already; what this adds is which teleport.
 	 */
-	private final JLabel clueTitle = sized(12f);
+	private final JLabel clueTitle = sized();
 	private final JLabel clueDetail = detail();
 	private final JButton clueRouteButton = smallButton("Route");
 	private final JLabel clueSaid = new JLabel();
@@ -134,7 +134,7 @@ final class NowCards extends JPanel
 	 * Quest Helper's step, heard as it tells Shortest Path ({@link ShortestPath#questStep}), beside the
 	 * world map's quest-start star. Quest Helper draws the step itself; this adds the map's way there.
 	 */
-	private final JLabel questTitle = sized(12f);
+	private final JLabel questTitle = sized();
 	private final JButton questRouteButton = smallButton("Route");
 	private final JLabel questSaid = new JLabel();
 	private final JComponent questSlot;
@@ -389,18 +389,16 @@ final class NowCards extends JPanel
 		return slot;
 	}
 
-	/** A label in one size and the look and feel's own ink: a card's first line. */
-	private static JLabel sized(float size)
+	/** A label in the small face and the look and feel's own ink: a card's first line. */
+	private static JLabel sized()
 	{
-		JLabel label = new JLabel();
-		refont(label, size);
-		return label;
+		return small(new JLabel());
 	}
 
 	/** The line under a card's first, small and grey. */
 	private static JLabel detail()
 	{
-		JLabel label = sized(11f);
+		JLabel label = sized();
 		label.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
 		return label;
 	}
@@ -408,7 +406,7 @@ final class NowCards extends JPanel
 	/** The line a press's refusal is said in, under the buttons it came from, in the refusal pink. */
 	static JLabel said(JLabel line)
 	{
-		refont(line, 11f);
+		small(line);
 		line.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
 		line.setBorder(new EmptyBorder(4, 0, 0, 0));
 		line.setVisible(false);

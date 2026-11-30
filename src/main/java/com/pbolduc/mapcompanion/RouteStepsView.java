@@ -112,14 +112,14 @@ final class RouteStepsView extends JPanel
 	@Nullable
 	private final GameSprites sprites;
 	private final JPanel strip = column(DARKER_GRAY_COLOR);
-	private final JLabel way = label(11f, AHEAD);
-	private final JLabel cannot = label(11f, UNMET);
-	private final JLabel origin = label(11f, AHEAD);
+	private final JLabel way = label(AHEAD);
+	private final JLabel cannot = label(UNMET);
+	private final JLabel origin = label(AHEAD);
 	private final JPanel steps = column(DARKER_GRAY_COLOR);
-	private final JLabel arrived = label(11f, MapPin.AMBER);
-	private final JLabel message = label(11f, AHEAD);
-	private final JLabel boat = label(11f, UNMET);
-	private final JLabel drawn = label(11f, AHEAD);
+	private final JLabel arrived = label(MapPin.AMBER);
+	private final JLabel message = label(AHEAD);
+	private final JLabel boat = label(UNMET);
+	private final JLabel drawn = label(AHEAD);
 	@Nullable
 	private String said;
 	@Nullable
@@ -274,15 +274,15 @@ final class RouteStepsView extends JPanel
 		@Nullable GameSprites sprites, @Nullable List<Gate> gates)
 	{
 		/* The digit alone, in the amber of the current step's pin on the world map. */
-		JLabel number = label(12f, place == 0 ? MapPin.AMBER : place < 0 ? DONE : AHEAD);
+		JLabel number = label(place == 0 ? MapPin.AMBER : place < 0 ? DONE : AHEAD);
 		number.setText(String.valueOf(index + 1));
 		number.setHorizontalAlignment(SwingConstants.RIGHT);
 		number.setVerticalAlignment(SwingConstants.TOP);
-		JLabel title = label(12f, place == 0 ? Color.WHITE : place < 0 ? DONE : AHEAD);
+		JLabel title = label(place == 0 ? Color.WHITE : place < 0 ? DONE : AHEAD);
 		if (place == 0)
 		{
-			refont(number, Font.BOLD);
-			refont(title, Font.BOLD);
+			bold(number);
+			bold(title);
 			title.setToolTipText("The step you are on");
 		}
 		Dimension column = new Dimension(NUMBER, number.getPreferredSize().height);
@@ -341,7 +341,7 @@ final class RouteStepsView extends JPanel
 	/** A line under a step's title, in its column: its detail, a note, a docking gate. */
 	private static JLabel under(String text, int width)
 	{
-		return wrapped(text, 11f, AHEAD, width);
+		return wrapped(text, AHEAD, width);
 	}
 
 	/**
@@ -420,7 +420,7 @@ final class RouteStepsView extends JPanel
 			picture.setEnabled(!option.blocked);
 			chip.add(picture);
 		}
-		JLabel words = label(11f, on ? Color.WHITE : AHEAD);
+		JLabel words = label(on ? Color.WHITE : AHEAD);
 		/* A name the map sent is drawn as it was typed, never read as markup. */
 		words.putClientProperty("html.disable", true);
 		words.setText(option.face == null ? option.label : option.face);

@@ -244,7 +244,7 @@ final class SlayerPanel extends JPanel
 				order.setRenderer((list, value, index, selected, focused) -> names.getListCellRendererComponent(list,
 					index < 0 && value != null ? "Order: " + value : value, index, selected, focused));
 				order.setSelectedIndex("single".equals(shownOrder) ? 1 : 0);
-				refont(order, 11f);
+				small(order);
 				order.setPreferredSize(new Dimension(WIDTH, order.getPreferredSize().height));
 				order.setName("slayer.order");
 				order.setToolTipText(Words.of("slayer.orderTip"));
@@ -253,7 +253,7 @@ final class SlayerPanel extends JPanel
 				JCheckBox wilderness = new JCheckBox("Hide Wilderness", shownHide);
 				wilderness.setName("slayer.hideWilderness");
 				wilderness.setOpaque(false);
-				refont(wilderness, 11f);
+				small(wilderness);
 				wilderness.addActionListener(e -> choose(config.slayerOrder(), wilderness.isSelected()));
 				body.add(wilderness);
 				body.add(rule());
@@ -305,7 +305,7 @@ final class SlayerPanel extends JPanel
 			if (expanded)
 			{
 				license = linkButton("CC BY-NC-SA 3.0 ↗");
-				refont(license, 10f);
+				small(license);
 				license.setToolTipText(Words.of("slayer.licenceTip"));
 				license.addActionListener(e -> LinkBrowser.browse("https://creativecommons.org/licenses/by-nc-sa/3.0/"));
 			}
@@ -325,8 +325,7 @@ final class SlayerPanel extends JPanel
 		body.add(rule());
 		if (opened)
 		{
-			JLabel title = line("", blocked ? MUTED : Color.WHITE);
-			refont(title, Font.BOLD);
+			JLabel title = bold(line("", blocked ? MUTED : Color.WHITE));
 			title.setText(named(name, title.getFontMetrics(title.getFont())));
 			body.add(title);
 		}
@@ -435,7 +434,7 @@ final class SlayerPanel extends JPanel
 	/** A chip: a few words or a picture on the lighter grey, with what it means as its tip. */
 	private static JLabel pill(String text, Color ink, String tip)
 	{
-		JLabel chip = label(11f, ink);
+		JLabel chip = label(ink);
 		chip.setText(text);
 		chip.setToolTipText(tip);
 		chip.setOpaque(true);
@@ -542,7 +541,7 @@ final class SlayerPanel extends JPanel
 
 	private static JLabel line(String text, Color color)
 	{
-		return wrapped(text, 11f, color, WIDTH);
+		return wrapped(text, color, WIDTH);
 	}
 	private static JPanel column()
 	{

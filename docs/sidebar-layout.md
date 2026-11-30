@@ -1442,3 +1442,65 @@ star to the next it keeps its height until a way lands.
 
 `SidebarPolishShot` paints the two states: `stars-busy-pressed` is a star just pressed, pinned at
 the head with *Planning…*, and `stars-busy-ways` the same star with its way drawn.
+
+## RuneLite's faces at their own size, 30 November 2026
+
+The sidebar's words looked softer than RuneLite's own panels beside them. Part of that is the
+player's display: Windows at 125% scales every RuneLite panel alike, and only RuneLite's own scale
+setting changes it. The rest was the plugin's. RuneLite's three fonts are pixel faces made at 16,
+and the sidebar drew most of its words in the regular one shrunk to 11 or 12. A glyph is a grid of
+whole pixels, and squeezed it comes out uneven: letters at different widths, and *T7 352* on a star
+running into one word at 11. Bold asked for at 11, 12 or 13 was RuneLite's bold squeezed the same
+way; bold asked for at 16 was already RuneLite's own bold face, which Java finds for the regular one.
+
+Built, and painted by the sidebar renderer; not yet seen in a client, which `docs/live-checks.md`
+lists. The sidebar now uses the three as RuneLite's own panels do, each at 16, through
+`MapCompanionPanel.small`, `regular` and `bold`, and its `label` and `wrapped` start in the small
+one. RuneLite 1.13.4's client asks for its small face in 63 places and its bold in 9, a settings
+section's name and a Hub plugin's name among them, and resizes a font in 4, three of them overlays.
+
+| Was | Now | What |
+| --- | --- | --- |
+| Regular at 10, 11 or 12 | Small | Nearly every line, button, box and chip: the words a card says |
+| Regular at 13 to 16 | Regular | Drop luck's monster, its verdict and its counts; *Settings* over its page |
+| Bold at 11, 12 or 13 | Bold | A section's name, a task card's heading, the current step, *This leg*, a star's tier and world, the open Slayer place, the sharing groups |
+| Bold at 11 | Regular | Stars' count of sites and stars: in bold it would need 209 of the row's 205px beside *Updated just now* |
+
+The small face is about 11% wider than the regular one at 11, on the same 12px line, so more lines
+wrap, and a bold heading stands 4px taller than it did. Every scene grows a little or not at all:
+
+| State | Before | After |
+| --- | --- | --- |
+| Home, busy | 1,005px | 1,033px |
+| Home, the three task cards | 877px | 928px |
+| Group | 539px | 559px |
+| Stars, busy | 942px | 945px |
+| Settings | 383px | 409px |
+| The step after Connect | 464px | 481px |
+
+Nothing is cut. A wrapped line is wrapped by its markup at its column's width, and a width measured
+from a neighbour — a chip's, a count's, a fold's — measures the new face, so neither assumed the old
+metrics. Two rows did:
+
+- **Stars' filter row.** The tier picker took the 72px the look and feel gives any box, so the row
+  wanted 217px of 205, and GridBag took the difference from the chips: *P…*, *F…*, *S…*. It was 3px
+  over before, which pushed *⋯* a pixel past the edge. The picker now takes the 49px *T9+* needs,
+  the width its comment always said it kept, and the chips share what is left.
+- **A Drop luck list row's chip.** Five sprites beside a chip was a count that fitted *Very dry now*
+  at 10; in the small face it passed the row's edge onto a line the row has no height for, which
+  `DropLuckPanelTest` caught. The chip now takes its width first and the sprites what is left: five
+  beside *Dry now*, four beside *Very dry now*.
+
+The unit tests lay the sidebar out under Metal with RuneLite's font, where a box has no 72px least,
+so the filter row is held by the renderer rather than a test. A copy of it that reports every label
+or button narrower than its words, or past its row, found the *⋯* in all ten Stars scenes before and
+nothing in any of the 48 scenes after.
+
+### Proposed and not changed
+
+- **The current step stays bold.** *The way there, step by step* set its title bold and white; in
+  the bold face at 16 it is the largest line on its card, as a heading would be.
+- **The world map and the box over the game** keep their own fonts: this is the sidebar's change.
+  The world map's pins already use the small face.
+- **A display at 125%** stays the player's choice in Windows and RuneLite; the plugin cannot draw
+  sharper than the panel it is given.

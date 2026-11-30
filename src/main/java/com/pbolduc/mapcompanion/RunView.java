@@ -79,11 +79,11 @@ final class RunView extends JPanel
 	 * The card's name, its fold's key and the run's keys on the wire stay farmRun. Unused on Port tasks.
 	 */
 	final JLabel heading = new JLabel("Farm run");
-	private final JLabel title = label(12f, Color.WHITE);
-	private final JLabel progress = label(11f, LIGHT_GRAY_COLOR);
+	private final JLabel title = label(Color.WHITE);
+	private final JLabel progress = label(LIGHT_GRAY_COLOR);
 	/** How much of a run is done, as a bar over the count that says it in words. */
 	private final JProgressBar bar = new JProgressBar();
-	private final JLabel changed = label(11f, MapPin.AMBER);
+	private final JLabel changed = label(MapPin.AMBER);
 	private final JButton before = linkButton("▸ Before you leave");
 	private final JPanel bring = column();
 	private final JPanel stops = column();
@@ -114,7 +114,7 @@ final class RunView extends JPanel
 	 * The heading says the leg's length, which the steps' way line said under it in the words of the
 	 * stop's own line just above.
 	 */
-	private final JLabel legHead = label(11f, LIGHT_GRAY_COLOR);
+	private final JLabel legHead = label(LIGHT_GRAY_COLOR);
 	private final RouteStepsView steps;
 	/* And one under them, so the leg's last numbered step does not run on into the next stop's number. */
 	private final JLabel legEnd = new JLabel();
@@ -123,8 +123,8 @@ final class RunView extends JPanel
 	 * back. Without it a detour reads as the run's opposite, the destination above being followed while
 	 * this card offers Follow.
 	 */
-	private final JLabel paused = label(11f, MapPin.AMBER);
-	private final JLabel message = label(11f, LIGHT_GRAY_COLOR);
+	private final JLabel paused = label(MapPin.AMBER);
+	private final JLabel message = label(LIGHT_GRAY_COLOR);
 	private boolean bringOpen;
 	/** The checklist's teleports the client can see are not carried, as of its last rebuild. */
 	private int missing;
@@ -160,7 +160,7 @@ final class RunView extends JPanel
 		paused.setBorder(new EmptyBorder(6, 0, 0, 0));
 		paused.setVisible(false);
 		legHead.setText(legHeading(null));
-		refont(legHead, Font.BOLD);
+		bold(legHead);
 		legHead.setBorder(new CompoundBorder(
 			new EmptyBorder(6, 0, 0, 0),
 			new CompoundBorder(
@@ -499,7 +499,7 @@ final class RunView extends JPanel
 			top.setOpaque(false);
 			top.add(picture, BorderLayout.NORTH);
 			row.add(top, BorderLayout.WEST);
-			row.add(wrapped(words, 11f, absent ? MapPin.AMBER : LIGHT_GRAY_COLOR,
+			row.add(wrapped(words, absent ? MapPin.AMBER : LIGHT_GRAY_COLOR,
 				WIDTH - PICTURE - 4), BorderLayout.CENTER);
 			bring.add(left(row));
 		}
@@ -547,7 +547,7 @@ final class RunView extends JPanel
 			 */
 			if (done || view.visited.contains(stop.n))
 			{
-				JLabel line = label(12f, RouteStepsView.DONE);
+				JLabel line = label(RouteStepsView.DONE);
 				String name = stop.n + ". " + stop.name;
 				/*
 				 * A name too long for the card, a charting task's sentence, is cut to share one line with
@@ -580,12 +580,12 @@ final class RunView extends JPanel
 			 */
 			boolean far = stop.leg != null;
 			int tiles = tiles(stop);
-			JLabel length = label(11f, LIGHT_GRAY_COLOR);
+			JLabel length = label(LIGHT_GRAY_COLOR);
 			length.setText("<html><div align='right'>" + tiles + "t"
 				+ (far ? "<br><font color='#7d7d7d'>" + stop.leg.by + "</font>" : "") + "</div></html>");
 			length.setVerticalAlignment(JLabel.TOP);
 			int beside = pictures ? WIDTH - PICTURE - 4 : WIDTH;
-			JLabel name = label(12f, Color.WHITE);
+			JLabel name = label(Color.WHITE);
 			name.setText(stopName(stop, next != null && stop.n == next.n,
 				tiles < 0 ? WIDTH : (far ? beside : WIDTH) - length.getPreferredSize().width - 4));
 			JPanel method = new JPanel(new BorderLayout(4, 0));
@@ -610,23 +610,23 @@ final class RunView extends JPanel
 			else
 			{
 				row.add(tiles < 0 ? name : left(bar(4, ColorScheme.DARKER_GRAY_COLOR, null, name, length)));
-				method.add(wrapped(stop.method == null ? "Walk" : stop.method, 11f, LIGHT_GRAY_COLOR, beside), BorderLayout.CENTER);
+				method.add(wrapped(stop.method == null ? "Walk" : stop.method, LIGHT_GRAY_COLOR, beside), BorderLayout.CENTER);
 			}
 			row.add(left(method));
 			if (stop.tasks != null)
 			{
 				for (RunTask task : stop.tasks)
 				{
-					row.add(wrapped(task.text, 11f, LIGHT_GRAY_COLOR, WIDTH));
+					row.add(wrapped(task.text, LIGHT_GRAY_COLOR, WIDTH));
 				}
 			}
 			if (!at.isEmpty())
 			{
-				row.add(wrapped(at, 11f, MapPin.AMBER, WIDTH));
+				row.add(wrapped(at, MapPin.AMBER, WIDTH));
 			}
 			if (stop.birdhouseId != null)
 			{
-				row.add(wrapped(BIRDHOUSE_PENDING, 11f, LIGHT_GRAY_COLOR, WIDTH));
+				row.add(wrapped(BIRDHOUSE_PENDING, LIGHT_GRAY_COLOR, WIDTH));
 			}
 			stops.add(left(row));
 			if (next != null && stop.n == next.n)

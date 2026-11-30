@@ -86,7 +86,7 @@ final class SearchPanel extends JPanel
 	private final GameSprites sprites;
 	private final JTextField box = new JTextField();
 	private final JPanel rows = column();
-	private final JLabel status = label(11f, ColorScheme.LIGHT_GRAY_COLOR);
+	private final JLabel status = label(ColorScheme.LIGHT_GRAY_COLOR);
 	/** The list is folded once a pick's answer has filled the destination's card; typing or Enter opens it again. */
 	private boolean folded;
 	/** The rows drawn while a pick would not go, whose tooltip says how long the map's wait has left. */
@@ -202,8 +202,7 @@ final class SearchPanel extends JPanel
 			{
 				if (hit.section != null && !hit.section.equals(section))
 				{
-					JLabel head = wrapped(hit.section, 11f, ColorScheme.LIGHT_GRAY_COLOR, WIDTH);
-					head.setFont(head.getFont().deriveFont(Font.BOLD));
+					JLabel head = bold(wrapped(hit.section, ColorScheme.LIGHT_GRAY_COLOR, WIDTH));
 					head.setBorder(new EmptyBorder(4, 0, 1, 0));
 					rows.add(head);
 				}
@@ -325,11 +324,11 @@ final class SearchPanel extends JPanel
 		JPanel words = column(ColorScheme.DARKER_GRAY_COLOR);
 		words.setOpaque(false);
 		int width = WIDTH - PICTURE - 6;
-		JLabel far = label(11f, ColorScheme.LIGHT_GRAY_COLOR);
+		JLabel far = label(ColorScheme.LIGHT_GRAY_COLOR);
 		far.setName("search.far");
 		far.setText(hit.far);
 		far.setVerticalAlignment(SwingConstants.TOP);
-		JLabel name = wrapped(hit.name, 12f, live ? Color.WHITE : greyed(),
+		JLabel name = wrapped(hit.name, live ? Color.WHITE : greyed(),
 			hit.far == null ? width : width - far.getPreferredSize().width - 4);
 		name.setName("search.name");
 		if (hit.far == null)
@@ -345,7 +344,7 @@ final class SearchPanel extends JPanel
 		}
 		if (!hit.line.isEmpty())
 		{
-			words.add(wrapped(hit.line, 11f, ColorScheme.LIGHT_GRAY_COLOR, width));
+			words.add(wrapped(hit.line, ColorScheme.LIGHT_GRAY_COLOR, width));
 		}
 		JPanel row = bar(6, ColorScheme.DARKER_GRAY_COLOR, picture, words, null);
 		row.setName("search.row");

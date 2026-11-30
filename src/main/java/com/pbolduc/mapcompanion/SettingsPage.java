@@ -119,7 +119,7 @@ final class SettingsPage extends JPanel
 		add(whatsNew);
 		add(gap(4));
 		add(sectionHead("What you share"));
-		add(wrapped(Words.of("settings.shareSub"), 11f, ColorScheme.LIGHT_GRAY_COLOR, CARD_TEXT_WIDTH + 16));
+		add(wrapped(Words.of("settings.shareSub"), ColorScheme.LIGHT_GRAY_COLOR, CARD_TEXT_WIDTH + 16));
 		add(sharingControls);
 		/*
 		 * The foot: the three presses that are about trust or about leaving, none a setting. The map

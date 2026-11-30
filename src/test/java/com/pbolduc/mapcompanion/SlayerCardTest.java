@@ -382,8 +382,9 @@ public class SlayerCardTest
 	@Test
 	public void aLongNameBreaksBeforeItsLastTwoWords()
 	{
-		JLabel label = new JLabel();
-		java.awt.FontMetrics metrics = label.getFontMetrics(label.getFont().deriveFont(11f));
+		/* Measured in the face a closed place's name is drawn in, RuneLite's small one. */
+		JLabel label = MapCompanionPanel.small(new JLabel());
+		java.awt.FontMetrics metrics = label.getFontMetrics(label.getFont());
 		String wrapped = SlayerPanel.named("▸ 2. Morytania Spider Cave eastern room and a great deal more of it", metrics);
 		assertTrue(wrapped, wrapped.contains("more<br>of it"));
 		assertFalse(SlayerPanel.named("1. Slayer Tower (roof)", metrics).contains("<br>"));

@@ -159,7 +159,7 @@ final class GroupPanel extends JPanel
 	private final JLabel formSaid = new JLabel();
 	private final JButton make = smallButton("Make meetup");
 	/** Says where the meetup will be: where the player stands, or the spot picked on the world map. */
-	private final JLabel heading = label(11f, LIGHT_GRAY_COLOR);
+	private final JLabel heading = label(LIGHT_GRAY_COLOR);
 	@Nullable
 	private WorldPoint spot;
 	private boolean formOpen;
@@ -246,9 +246,9 @@ final class GroupPanel extends JPanel
 		day.setName("group.meetDay");
 		hour.setName("group.meetHour");
 		minute.setName("group.meetMinute");
-		refont(day, 11f);
-		refont(hour, 11f);
-		refont(minute, 11f);
+		small(day);
+		small(hour);
+		small(minute);
 		form.add(fill(day));
 		form.add(gap(4));
 		form.add(fill(actions(hour, minute)));
@@ -554,7 +554,7 @@ final class GroupPanel extends JPanel
 	{
 		JPanel card = card();
 		card.setName("group.alone");
-		card.add(wrapped(ALONE, 11f, LIGHT_GRAY_COLOR, WIDTH));
+		card.add(wrapped(ALONE, LIGHT_GRAY_COLOR, WIDTH));
 		return slot(card);
 	}
 
@@ -662,7 +662,7 @@ final class GroupPanel extends JPanel
 		 */
 		JButton[] buttons = present(route, map);
 		int room = WIDTH - Arrays.stream(buttons).mapToInt(button -> button.getPreferredSize().width + 4).max().orElse(0);
-		JLabel name = label(12f, Color.WHITE);
+		JLabel name = label(Color.WHITE);
 		/*
 		 * With nobody logged in the roster is the last frame the map sent, kept so the tab is not
 		 * emptied, and nothing is refreshing it. The friend, their world and where they were stay;
@@ -679,14 +679,14 @@ final class GroupPanel extends JPanel
 		if (where != null)
 		{
 			/* The world leads, so it is read in one place down the rows, and is green on the player's own. */
-			JLabel line = label(11f, LIGHT_GRAY_COLOR);
+			JLabel line = label(LIGHT_GRAY_COLOR);
 			line.setText(markup(where, onWorld(row.world) ? "W" + row.world : null, HERE, room));
 			top.add(left(line));
 		}
 		card.add(left(buttons.length == 0 ? top : beside(top, buttons)));
 		if (row.news != null)
 		{
-			JLabel news = label(11f, LIGHT_GRAY_COLOR);
+			JLabel news = label(LIGHT_GRAY_COLOR);
 			news.setName("group.news." + row.id);
 			/*
 			 * The news's own picture, as the website's friend rows draw it: the item a drop or reward
@@ -811,17 +811,17 @@ final class GroupPanel extends JPanel
 		 * Route beside the title rather than on a row of its own over the answers: a meetup was three
 		 * rows of buttons, and the title's line had room for one.
 		 */
-		JLabel name = label(12f, Color.WHITE);
+		JLabel name = label(Color.WHITE);
 		setWrapped(name, meetup.title, WIDTH - route.getPreferredSize().width - 4);
 		card.add(left(beside(name, route)));
-		JLabel when = label(11f, LIGHT_GRAY_COLOR);
+		JLabel when = label(LIGHT_GRAY_COLOR);
 		ticking.add(at -> setWhen(when, when(meetup.startsAtMs, at, ZoneId.systemDefault(),
 			Locale.getDefault(Locale.Category.FORMAT)), meetup.startsAtMs, at, WIDTH));
 		card.add(when);
 		String where = meetupWhere(meetup);
 		if (!where.isEmpty())
 		{
-			JLabel line = label(11f, LIGHT_GRAY_COLOR);
+			JLabel line = label(LIGHT_GRAY_COLOR);
 			setMarkup(line, markup(where, onWorld(meetup.world) ? "W" + meetup.world : null, HERE, WIDTH));
 			card.add(line);
 		}
@@ -1293,7 +1293,7 @@ final class GroupPanel extends JPanel
 			int y = 0;
 			for (Map.Entry<String, List<MeetupAnswer>> answer : rollUp(who).entrySet())
 			{
-				JLabel word = label(11f, LIGHT_GRAY_COLOR);
+				JLabel word = label(LIGHT_GRAY_COLOR);
 				word.setText(answer.getKey());
 				word.setToolTipText(answer.getKey() + ": " + names(answer.getValue()));
 				Dimension size = word.getPreferredSize();

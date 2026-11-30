@@ -62,7 +62,7 @@ final class FarmRunPanel extends JPanel
 	/* A button under the picker, the picker's width: it acts, and a link is a fold's own opener. */
 	private final JButton start = smallButton("Start run");
 	/* Under Start run while the kind chosen plans from a sharing choice that is off. */
-	private final JLabel needs = label(11f, ColorScheme.LIGHT_GRAY_COLOR);
+	private final JLabel needs = label(ColorScheme.LIGHT_GRAY_COLOR);
 	/** Connected and free to press, as of the last refresh: a new pick of kind is offered by it. EDT. */
 	private boolean ready;
 	/** The wait every Route shares, as that refresh found it: what Start run says while it is greyed. EDT. */
@@ -76,7 +76,7 @@ final class FarmRunPanel extends JPanel
 	 */
 	private final JPanel picker = new JPanel(new BorderLayout(0, 4));
 	/* Where the picker was while the Port tasks card's run is going, so its absence is explained. */
-	private final JLabel waiting = wrapped(AFTER_PORT_RUN, 11f, ColorScheme.LIGHT_GRAY_COLOR,
+	private final JLabel waiting = wrapped(AFTER_PORT_RUN, ColorScheme.LIGHT_GRAY_COLOR,
 		CARD_TEXT_WIDTH);
 	private final RunView run;
 
@@ -94,7 +94,7 @@ final class FarmRunPanel extends JPanel
 		{
 			kind.addItem(choice.split("\\|")[1]);
 		}
-		refont(kind, 11f);
+		small(kind);
 		kind.setToolTipText(Words.of("farm.kindTip"));
 		/* Closed, the picker names what it picks: "Ready now" alone reads as a status. The list stays plain. */
 		ListCellRenderer<? super String> rows = kind.getRenderer();

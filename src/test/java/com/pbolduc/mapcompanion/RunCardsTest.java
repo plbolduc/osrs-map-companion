@@ -1375,9 +1375,18 @@ public class RunCardsTest
 		assertTrue(words.toString(), words.contains(RunView.BIRDHOUSE_PENDING));
 		assertTrue(words.toString(), words.contains("Explorer's ring 2 · 2 legs"));
 		assertTrue(words.toString(), words.contains("Catherby tablet"));
-		float[] size = new float[1];
-		SwingUtilities.invokeAndWait(() -> size[0] = label(farm, RunView.BIRDHOUSE_PENDING).getFont().getSize2D());
-		assertEquals("as large as the lines around it", 11f, size[0], 0f);
+		/*
+		 * Once 10px under lines of 11. The card's lines are all RuneLite's small face at its own size now,
+		 * so this asks for the face of the line beside it rather than for a size, which said 11 until
+		 * the sidebar stopped shrinking RuneLite's fonts.
+		 */
+		java.awt.Font[] fonts = new java.awt.Font[2];
+		SwingUtilities.invokeAndWait(() ->
+		{
+			fonts[0] = label(farm, RunView.BIRDHOUSE_PENDING).getFont();
+			fonts[1] = label(farm, "Explorer's ring 2 · 2 legs").getFont();
+		});
+		assertEquals("as large as the lines around it", fonts[1], fonts[0]);
 	}
 
 	/**
