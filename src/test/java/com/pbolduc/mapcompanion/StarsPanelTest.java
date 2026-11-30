@@ -154,6 +154,29 @@ public class StarsPanelTest
 	}
 
 	/**
+	 * The card prints its world, its place and its time left, so hovering it shows no tip. A screen
+	 * reader has no card to read, so the card's name says all of it, how long ago the star was
+	 * reported, and what a press does where a press pins.
+	 */
+	@Test
+	public void aCardHasNoTipAndItsNameIsTheWholeSentence() throws Exception
+	{
+		SwingUtilities.invokeAndWait(() ->
+		{
+			Tab tab = new Tab();
+			JComponent rimmington = (JComponent) named(tab.stars, RIMMINGTON);
+			assertNull(rimmington.getToolTipText());
+			assertEquals("W302 at Rimmington mine, reported 3m ago" + Words.of("stars.pressTip"),
+				rimmington.getAccessibleContext().getAccessibleName());
+
+			JComponent guild = (JComponent) named(tab.stars, GUILD);
+			assertNull(guild.getToolTipText());
+			assertEquals("a guess is not pinned by a press, so its name does not say it is",
+				"W416 at Mining Guild, reported 5m ago", guild.getAccessibleContext().getAccessibleName());
+		});
+	}
+
+	/**
 	 * A folded card names its first world alone, so folding it lets go of a pick of another: the card
 	 * never opens on a world it is not showing. A pick of the first world stays.
 	 *
