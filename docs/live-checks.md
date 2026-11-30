@@ -211,6 +211,8 @@ often. A clean run is now 443 tests with no failures or skips.
       Every fight alone, looted at either titan or for its pages, is one kill of *Royal Titans* for
       Bran; a sacrifice hands over nothing or only a clue and is not counted. Unseen: whether a
       sacrifice posts a loot event at all, and whether the pet's line comes before or after it.
+      After a few fights looted at one titan, with nothing being killed, the card opens on that
+      titan and her crown, not on *Royal Titans* and its Bran row.
 - [ ] Drop luck at Barrows: a chest after all six brothers counts; one after five does not. The
       six killed varbits must still be set when the chest's reward appears; no build has seen it.
       With *Drop luck in chat* on, a piece from the chest is announced after so many chests, not kills.
@@ -219,6 +221,7 @@ often. A clean run is now 443 tests with no failures or skips.
       own `ServerNpcLoot` reader passes over the Doom, so NPC loot the game may post for it at a
       delve counts nothing: check the count after a run of several delves is one run's worth, and
       whether the game posts such loot at all.
+      With *Drop luck in chat* on, a unique is announced after so many runs, not kills.
 - [ ] Drop luck at Araxxor: destroy a corpse, then harvest one. The destroyed kill is not counted;
       the harvested one is, and a noxious piece counts under *Noxious halberd piece*.
 - [ ] Drop luck at the Alchemical Hydra: a ring piece counts under *Brimstone ring piece*, drawn
@@ -393,6 +396,7 @@ The website plan's second session, once the routes in the game are built: a memb
       (Lumbridge Home Teleport) shows each one's picture before its number, at 16px, as the
       card's sprite for that row: the item's sprite from the item cache and the spell's icon from
       the sprite cache. A walk's row has none. The renderer used the website's copies of the art.
+      A desert amulet 2's teleport, the newest the map sends, draws that amulet (item 13134).
 - [ ] **A teleport moves the mark on.** Take the first step's teleport. The landing is within four
       tiles of the step's tile and the next step is marked; note any landing that scatters further.
 - [ ] **A floor is its own.** On a route with a staircase, the climb is marked done only upstairs,
@@ -884,6 +888,30 @@ client or against the production map.
       the card keeps the finished task's *Complete* and takes the new one's name and count only
       when the next snapshot is built. Note whether the game sets the count and the task id on
       the same tick when a task is assigned; a count that rose under the old id would wait too.
+- [ ] **A map address typed without https://.** In RuneLite's settings for the plugin, set *Map
+      address* to `localhost:3000` with a local map running: Connect reaches it as it does
+      `http://localhost:3000`, and asks its one question about another map. Set it to
+      `osrs-map.com`: Connect asks nothing, as for the address it ships with. A plain `http://`
+      address that is not this machine is still refused as invalid.
+- [ ] **A run the planner refuses in words.** Against a local map, press Start run on a run it
+      will not plan and says why, a port-task run whose courier task needs more crates than the
+      boat's hold carries: the card says the map's reason, and Start run and Route can be pressed
+      again five seconds later, not half a minute. With the map stopped, the half minute stands.
+- [ ] **A long drop table folds.** Under Drop luck, open Barrows after a few chests: the card shows
+      its first eight rows, the selected and pinned ones wherever they sit, the verdict and *Next
+      100 chests*, then a *Show all … more drops* line. Press it: every piece is drawn and the line
+      reads *Show fewer*; press that and the rest folds away. Pin a piece past the eighth: it stays
+      drawn while folded. With Barrows shown in full, open another monster with more than ten rows:
+      it opens folded, and showing all of it folds Barrows again. A card of ten rows or fewer, Nex's,
+      has no line. Only `DropLuckPanelTest` has drawn this; no picture or client has.
+- [ ] **Dry now on Any unique.** Under **All monsters**, a monster whose card leads with a dry
+      *Any unique* (Barrows long after its last piece is the likely one) carries the *Dry now*
+      chip, outlining the picture of its commonest unique, and **Driest** sorts it among the dry.
+      Say if the outlined picture is empty or another item.
+- [ ] **Any unique for drakes on a task.** Kill drakes on a Slayer task and then off one: the
+      card's *Any unique* gives 1 in 204 on task and 1 in 1,019 off, and its wait holds the kills of
+      both. This settles only as well as the Slayer task's reading does (*Slayer task name*, in the
+      members session above).
 
 ## Farming procedure
 
