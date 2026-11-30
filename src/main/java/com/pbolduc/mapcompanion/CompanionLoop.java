@@ -638,8 +638,10 @@ class CompanionLoop
 		 * The task counter, so a kill can be matched to the counter it moved — see TaskKills — and the
 		 * collection vocabulary's retry, which drop luck needs whether or not rewards are shared.
 		 */
-		int tickCount = client.getTickCount();
-		lootLog.onTick(tickCount, client.getVarpValue(VarPlayerIds.SLAYER_TARGET), client.getVarpValue(VarPlayerIds.SLAYER_COUNT));
+		int tickCount = client.getTickCount(), task = client.getVarpValue(VarPlayerIds.SLAYER_TARGET), kills = client.getVarpValue(VarPlayerIds.SLAYER_COUNT);
+		lootLog.onTick(tickCount, task, kills);
+		/* And the Slayer card's count, which would otherwise move only when a snapshot is built. */
+		slayerState.count(task, kills, questReader.settled(now));
 		collectionItems.onGameTick(tickCount);
 
 		if (suffixClaimed)

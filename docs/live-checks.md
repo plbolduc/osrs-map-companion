@@ -868,6 +868,12 @@ client or against the production map.
       both characters on its next frame rather than keeping them grey. Rejoin with a new invite:
       listed once. Stop the local map first and leave again: the sidebar leaves just as fast, and
       nothing is retried when the map comes back. The group's feed keeps what it already had.
+- [ ] **The Slayer card's count while posts fail.** With a task shared, stop the local map and keep
+      killing: the card's *N left* falls on each kill's tick, as Drop luck's task line does, not
+      every half minute. Finish the task, get a new one and kill once, still with the map down:
+      the card keeps the finished task's *Complete* and takes the new one's name and count only
+      when the next snapshot is built. Note whether the game sets the count and the task id on
+      the same tick when a task is assigned; a count that rose under the old id would wait too.
 
 ## Farming procedure
 

@@ -68,6 +68,8 @@ final class SlayerState
 	private boolean settled;
 	/** Through a hop's unsettled window, the last settled reading; display only. */
 	private Reading kept;
+	/** The task id the last tick read, and the one the settled reading was taken under; see {@link #count}. */
+	private int target, readUnder;
 
 	/** One reading of the assignment, as the card shows it. */
 	@AllArgsConstructor
@@ -104,9 +106,28 @@ final class SlayerState
 	synchronized void local(@Nullable String incomingMember, @Nullable Slayer local, String incomingOrder, boolean hide)
 	{
 		read(incomingMember, local, incomingOrder, hide);
+		/* The build reads the task in the tick that just gave its id to count. */
+		readUnder = target;
 		settled = true;
 		kept = null;
 		dropPlacesOfAnotherTask();
+	}
+
+	/**
+	 * The task's id and count as the tick reads them, so the card's count follows each kill and not
+	 * only each snapshot, which waits out a failing post and never comes under a refusal. Nothing
+	 * else moves: no place is hidden and nothing is sent, so a count goes in only where the next
+	 * build would read the same. That is a fall of the count the reading was taken under, in a
+	 * settled session. A rise is a new assignment and another id another task, whose name only a
+	 * build reads; for a moment after a login or hop every varp reads zero. Client thread.
+	 */
+	synchronized void count(int task, int kills, boolean settledNow)
+	{
+		target = task;
+		if (settledNow && task == readUnder && remaining != null && kills >= 0 && kills < remaining)
+		{
+			remaining = kills;
+		}
 	}
 
 	/**
