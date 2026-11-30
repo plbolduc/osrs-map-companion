@@ -36,8 +36,8 @@ import net.runelite.api.coords.WorldPoint;
 import net.runelite.client.ui.laf.RuneLiteLAF;
 
 /**
- * The real {@link RouteStepsView} on the reply fixture's voyage, painted at 225px with RuneLite
- * 1.13.4's look and feel by {@link SidebarPolishShot#shoot}: boarding current, sailing with an unmet
+ * The real {@link RouteStepsView} on the reply fixture's voyage, painted at the 189px a card leaves it
+ * with RuneLite 1.13.4's look and feel by {@link SidebarPolishShot#shoot}: boarding current, sailing with an unmet
  * docking gate, and the boat read at another port since the route was planned.
  * <p>Reproduce from the plugin root after {@code ./gradlew harnessJar}, as the polish shot's class
  * comment does, compiling this file beside {@code sidebar-polish-2026-10-29/*.java}, then
@@ -102,7 +102,7 @@ public class VoyageShot
 			{
 				for (Map.Entry<String, RouteStepsView> shot : shots.entrySet())
 				{
-					SidebarPolishShot.shoot(shot.getValue(), shot.getKey());
+					SidebarPolishShot.shoot(shot.getValue(), shot.getKey(), SidebarPolishShot.IN_CARD);
 				}
 			}
 			catch (Exception e)

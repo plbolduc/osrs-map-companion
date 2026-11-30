@@ -37,7 +37,7 @@ says how long ago it was sent, so a star's time left is not read as new.
 Shortest Path draws the walks.
 
 <p>
-  <img src="docs/mockups/sidebar-quest-step.png" width="225" alt="The Quest Helper step card on Home after Route: the two ways as chips, Lumbridge Home Teleport filled in orange, then 52 tiles, casting Lumbridge Home Teleport, walking to the castle staircase and climbing to the bank, a boot beside each walk, with Pause, Reroute and Dismiss">
+  <img src="docs/mockups/sidebar-quest-step.png" width="205" alt="The Quest Helper step card on Home after Route: the two ways as chips, Lumbridge Home Teleport filled in orange, then 52 tiles, casting Lumbridge Home Teleport, walking to the castle staircase and climbing to the bank, a boot beside each walk, with Pause, Reroute and Dismiss">
 </p>
 
 **Works with Quest Helper.** With Quest Helper's *Use 'Shortest Path' plugin* setting on, Home shows
@@ -47,7 +47,7 @@ Shortest Path does not say which plugin sent it, so another plugin's path can sh
 ## Search for a place or item
 
 <p>
-  <img src="docs/mockups/sidebar-search.png" width="300" alt="Searching for whip: Abyssal demon and Abyssal Sire under Dropped by, each with how far away it is at the right of its row, and under Items the Abyssal whip, dropped by 3 monsters">
+  <img src="docs/mockups/sidebar-search.png" width="273" alt="Searching for whip: Abyssal demon and Abyssal Sire under Dropped by, each with how far away it is at the right of its row, and under Items the Abyssal whip, dropped by 3 monsters">
 </p>
 
 Once connected, search banks, shops, NPCs, monsters and items from **Home**. An item shows the
@@ -58,7 +58,7 @@ monsters that drop it and the shops that sell it; pick one to plan the way there
 ## Slayer in RuneLite
 
 <p>
-  <img src="docs/mockups/sidebar-slayer.png" width="225" alt="The RuneLite Slayer card: remaining task count, the best usable place open with a small picture for each of its labels, the Slayer level it asks with a green tick, and Route or Pin actions, and the link to every place">
+  <img src="docs/mockups/sidebar-slayer.png" width="205" alt="The RuneLite Slayer card: remaining task count, the best usable place open with a small picture for each of its labels, the Slayer level it asks with a green tick, and Route or Pin actions, and the link to every place">
 </p>
 
 With **Your account** shared, Home ranks the places to do your Slayer task, keeps the ones you
@@ -69,7 +69,7 @@ heading.
 ## Farm runs in RuneLite
 
 <p>
-  <img src="docs/mockups/sidebar-farm-run.png" width="300" alt="A farm run's card in the sidebar: a bar two thirds full over 2 of 3 tracked done and 29 tiles left, Before you leave counting one teleport not on you, Falador done and folded to one line, Catherby next with its number in amber, its 29 tiles at the right and This leg's steps under it, the birdhouse done and the bank visited, and Pause, Reroute and End run">
+  <img src="docs/mockups/sidebar-farm-run.png" width="273" alt="A farm run's card in the sidebar: a bar two thirds full over 2 of 3 tracked done and 29 tiles left, Before you leave counting one teleport not on you, Falador done and folded to one line, Catherby next with its number in amber, its 29 tiles at the right and This leg's steps under it, the birdhouse done and the bank visited, and Pause, Reroute and End run">
 </p>
 
 Once connected, start a run from **Ready now**, **Birdhouses** or your farming contract, or build
@@ -82,7 +82,7 @@ collected today when **Dailies collected** is on.
 ## Sailing
 
 <p>
-  <img src="docs/mockups/sidebar-voyage.png" width="300" alt="A voyage in the plugin sidebar: the walk to Port Sarim and boarding your boat done, Sail to Catherby current with its number in amber and its Sailing level marked unmet, then Dock at Catherby, each step with a boot or a boat beside it">
+  <img src="docs/mockups/sidebar-voyage.png" width="252" alt="A voyage in the plugin sidebar: the walk to Port Sarim and boarding your boat done, Sail to Catherby current with its number in amber and its Sailing level marked unmet, then Dock at Catherby, each step with a boot or a boat beside it">
 </p>
 
 Once connected, a voyage in your own boat is its own steps, board, sail and dock, starting where
@@ -91,7 +91,7 @@ They tick off as you go, and the sail is drawn on the world map. Each of your bo
 the world map at the port where it is moored, with nothing sent and no Connect needed.
 
 <p>
-  <img src="docs/mockups/sidebar-port-tasks.png" width="225" alt="A port-task run in the RuneLite Port tasks card: a bar a quarter full over 1 of 4 stops done and 326 tiles left, Port Khazard done and folded to one line, Ardougne next with its crates to deliver and its sail of 108 tiles at the right, This leg's steps under it each with a boot or a boat, from the walk to the boat to the ledger table, then the osprey hunt and Brimhaven's task board with their sails in the same column">
+  <img src="docs/mockups/sidebar-port-tasks.png" width="205" alt="A port-task run in the RuneLite Port tasks card: a bar a quarter full over 1 of 4 stops done and 326 tiles left, Port Khazard done and folded to one line, Ardougne next with its crates to deliver and its sail of 108 tiles at the right, This leg's steps under it each with a boot or a boat, from the walk to the boat to the ledger table, then the osprey hunt and Brimhaven's task board with their sails in the same column">
 </p>
 
 With **Your account** shared, Home lists the port tasks you hold, and **Start run** turns them into
@@ -99,7 +99,7 @@ one trip: every crate in the order your hold allows, then each bounty out to its
 Each stop shows how far its sail is, and a bar how much of the run is done.
 
 <p>
-  <img src="docs/mockups/sidebar-chart-run.png" width="225" alt="A sea charting run in the sidebar, the card headed Charting run: Charting: Kharidian Sea, a bar one eighth full, 1 of 8 charted and 270 tiles left, Chartin' Charles's spyglass in the cave cut to one struck line as Charted, the spyglass view from the cave entrance next with its 20-tile walk and Skip this stop under it, then each task with its tool's picture, a captain's log, a current duck, a fishbowl helmet or a crowbar, and the length of its sail in a column at the right">
+  <img src="docs/mockups/sidebar-chart-run.png" width="205" alt="A sea charting run in the sidebar, the card headed Charting run: Charting: Kharidian Sea, a bar one eighth full, 1 of 8 charted and 270 tiles left, Chartin' Charles's spyglass in the cave cut to one struck line as Charted, the spyglass view from the cave entrance next with its 20-tile walk and Skip this stop under it, then each task with its tool's picture, a captain's log, a current duck, a fishbowl helmet or a crowbar, and the length of its sail in a column at the right">
 </p>
 
 **Sea charting run**, started from the Farm run card, sails your boat through the nearest seas

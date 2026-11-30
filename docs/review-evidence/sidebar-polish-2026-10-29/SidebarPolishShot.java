@@ -46,7 +46,8 @@ import okhttp3.OkHttpClient;
  * search answering "bank" and "whip", the death and clue cards, a meetup, and Drop luck alone.
  * The README's pictures are route, search-whip-card, farm-count, group, stars-route, dropluck-boss-card,
  * slayer-card, settings-closed, port-run and chart-run, with VoyageShot's voyage-sail; the card scenes
- * paint the real sections without the panel's surrounding controls. The tasks scenes are Home with
+ * paint the real sections without the panel's surrounding controls, at the 205px the panel's insets
+ * leave them. The tasks scenes are Home with
  * all three task cards, open and folded; {@code -Dslayer.options=<file>} gives any Slayer scene
  * another list, and {@code -Dchart.run=<file>} gives chart-run another run.
  * Synthetic local state and made-up names; no game account and no network — the map address is a
@@ -90,15 +91,19 @@ public class SidebarPolishShot
 			SwingUtilities.invokeAndWait(() -> call(() -> after(state, panel[0])));
 			SwingUtilities.invokeAndWait(() -> call(() -> refresh(panel[0])));
 			SwingUtilities.invokeAndWait(() -> { });
-			SwingUtilities.invokeAndWait(() -> call(() -> shoot(state.endsWith("-card") && state.startsWith("dropluck")
-				? (JComponent) get(panel[0], "drySection") : state.equals("search-whip-card")
-				? (JComponent) get(panel[0], "searchPanel") : state.equals("farm-card") || state.equals("farm-bring") || state.equals("farm-count")
-				|| state.equals("chart-run")
-				? (JComponent) get(panel[0], "farmRunPanel") : state.equals("slayer-card") || state.equals("slayer-open")
-				? (JComponent) get(panel[0], "slayerPanel") : state.equals("quest-route")
-				? (JComponent) get(get(panel[0], "nowCards"), "destinationSlot") : state.equals("slayer-blocked")
-				? (JComponent) get(panel[0], "slayerPanel") : state.equals("port-tasks-card") || state.equals("port-tasks-unread") || state.startsWith("port-run")
-				? (JComponent) get(panel[0], "portTasksPanel") : panel[0], args[0] + "/" + state + ".png", width(state))));
+			SwingUtilities.invokeAndWait(() -> call(() ->
+			{
+				JComponent shot = state.endsWith("-card") && state.startsWith("dropluck")
+					? (JComponent) get(panel[0], "drySection") : state.equals("search-whip-card")
+					? (JComponent) get(panel[0], "searchPanel") : state.equals("farm-card") || state.equals("farm-bring") || state.equals("farm-count")
+					|| state.equals("chart-run")
+					? (JComponent) get(panel[0], "farmRunPanel") : state.equals("slayer-card") || state.equals("slayer-open")
+					? (JComponent) get(panel[0], "slayerPanel") : state.equals("quest-route")
+					? (JComponent) get(get(panel[0], "nowCards"), "destinationSlot") : state.equals("slayer-blocked")
+					? (JComponent) get(panel[0], "slayerPanel") : state.equals("port-tasks-card") || state.equals("port-tasks-unread") || state.startsWith("port-run")
+					? (JComponent) get(panel[0], "portTasksPanel") : panel[0];
+				shoot(shot, args[0] + "/" + state + ".png", shot == panel[0] ? PANEL : SECTION);
+			}));
 		}
 		System.exit(0);
 	}
@@ -957,19 +962,19 @@ public class SidebarPolishShot
 	/* ---- Painting ---- */
 
 	/**
-	 * The width a scene is painted at. The whole panel is the sidebar's 225px, its own 10px insets
-	 * included; a section alone sits inside those insets, 205px. Only the Drop luck card is painted at
-	 * that so far: the other section scenes still paint at 225px, 20px wider than the game gives them,
-	 * until their pictures are painted again and looked at.
+	 * The widths a scene is painted at, each the one the game gives it. The whole panel is the
+	 * sidebar's 225px, its own 10px insets included; a section alone sits inside those insets, 205px,
+	 * and a route's steps alone inside a card's 8px insets as well, 189px. Painted wider, a card's
+	 * buttons and right-hand column stand where the game never draws them, and a row that would not
+	 * fit in the game looks as if it does.
 	 */
-	static int width(String state)
-	{
-		return state.equals("dropluck-boss-card") ? net.runelite.client.ui.PluginPanel.PANEL_WIDTH - 20 : 225;
-	}
+	static final int PANEL = net.runelite.client.ui.PluginPanel.PANEL_WIDTH;
+	static final int SECTION = PANEL - 20;
+	static final int IN_CARD = SECTION - 16;
 
 	static void shoot(JComponent panel, String path) throws Exception
 	{
-		shoot(panel, path, 225);
+		shoot(panel, path, PANEL);
 	}
 
 	static void shoot(JComponent panel, String path, int width) throws Exception
