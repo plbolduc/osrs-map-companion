@@ -225,4 +225,4 @@ steps.planning=Planning from where you stand…
 
 # UpdateNotice: the one chat line an update says, on the first login after it. Every release writes
 # it again for what that release changed, and moves CompanionVersion.LINE_VERSION with it.
-update.line=A charting run can skip a stop you cannot do yet, a place sent from the map says how long ago it was sent, and Leave group now takes you off your friends' lists. Drop luck folds to its verdict and keeps Any unique through table updates.
+update.line=The sidebar's words are sharper, drawn in RuneLite's own fonts at the size they were made for, and a star's card no longer covers the list with a tooltip.
