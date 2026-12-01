@@ -289,9 +289,15 @@ screenshot tools are outside `src/main`. Bundled third-party notices accompany t
 ## Changes since the approved submission
 
 What the next Hub update brings. Its description names each in a few words; the detail here is for
-answering a reviewer. Since 1.11.0 (`6ce97a5`), the release on the Hub: nothing is listed yet. The
-next update's notes are written here when it is prepared, from `git log 6ce97a5..`, in place of the
-last release's, which its commit and its Hub pull request keep.
+answering a reviewer. Since 1.11.0 (`6ce97a5`):
+
+- **Sidebar fonts:** every label is drawn in RuneLite's three fonts at 16, the size they were made
+  for, where it shrank them to 11 or 12. A section's heading is RuneLite's bold rather than a bold
+  made from the regular face.
+- **Stars:** a star's card no longer shows a tooltip; its accessible name keeps the whole sentence.
+- **Build:** Gradle 9.9.3 for local builds; the Hub's own build is unaffected.
+
+No request, setting or warning is added.
 
 ## Before submission
 
