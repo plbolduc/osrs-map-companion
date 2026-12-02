@@ -13,9 +13,10 @@ on 9 November, to 1.8.0 (`e70b06a`) in
 [runelite/plugin-hub#20477](https://github.com/runelite/plugin-hub/pull/20477) on 11 November, to
 1.9.0 (`cdc324a`) in [runelite/plugin-hub#20581](https://github.com/runelite/plugin-hub/pull/20581)
 on 12 November, to 1.10.0 (`bc1338d`) in
-[runelite/plugin-hub#20645](https://github.com/runelite/plugin-hub/pull/20645) on 15 November, and to
+[runelite/plugin-hub#20645](https://github.com/runelite/plugin-hub/pull/20645) on 15 November, to
 1.11.0 (`6ce97a5`) in [runelite/plugin-hub#21610](https://github.com/runelite/plugin-hub/pull/21610)
-on 30 November. RuneLite's review bot approved and merged each update to 1.9.0 itself. 1.10.0 was
+on 30 November, and to 1.12.0 (`3ed0a39`) in
+[runelite/plugin-hub#21638](https://github.com/runelite/plugin-hub/pull/21638) on 1 December. RuneLite's review bot approved and merged each update to 1.9.0 itself. 1.10.0 was
 first measured at 202k tokens and sent to a person; `bc1338d` is the commit under the 200k limit
 that the Hub serves, and `SourceSizeTest` keeps the room that release lacked. The steps below are
 how it was submitted; a release after that is a merged plugin
@@ -289,15 +290,9 @@ screenshot tools are outside `src/main`. Bundled third-party notices accompany t
 ## Changes since the approved submission
 
 What the next Hub update brings. Its description names each in a few words; the detail here is for
-answering a reviewer. Since 1.11.0 (`6ce97a5`):
-
-- **Sidebar fonts:** every label is drawn in RuneLite's three fonts at 16, the size they were made
-  for, where it shrank them to 11 or 12. A section's heading is RuneLite's bold rather than a bold
-  made from the regular face.
-- **Stars:** a star's card no longer shows a tooltip; its accessible name keeps the whole sentence.
-- **Build:** Gradle 9.9.3 for local builds; the Hub's own build is unaffected.
-
-No request, setting or warning is added.
+answering a reviewer. Since 1.12.0 (`3ed0a39`), the release on the Hub: nothing is listed yet. The
+next update's notes are written here when it is prepared, from `git log 3ed0a39..`, in place of the
+last release's, which its commit and its Hub pull request keep.
 
 ## Before submission
 
