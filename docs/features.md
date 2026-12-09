@@ -17,7 +17,8 @@ you follow the route, that item is outlined in your inventory or worn items, and
 your spellbook.
 Each step gets a numbered pin on the game's world map, and the step you are on is numbered in amber
 in both; the game's arrow points at it when it is in the loaded area. Drag the world map away from
-that step and its pin stays on the map's edge, pointing the way and naming the step.
+that step and its pin stays on the map's edge, pointing the way and naming the step, with the
+destination's own beside it wherever the two do not overlap.
 
 Press **Follow** to show the step you're on in a small box over the game, with how far through
 the route it is, such as 2/3, and its notes, such as a warning that it lands in the

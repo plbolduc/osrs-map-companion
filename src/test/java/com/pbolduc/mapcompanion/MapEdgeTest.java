@@ -25,12 +25,15 @@
  */
 package com.pbolduc.mapcompanion;
 
+import java.awt.Rectangle;
+import java.awt.image.BufferedImage;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 /**
- * Which way a held pin points, as plain numbers: a view four hundred pixels by three hundred, a
+ * Which way a held pin points and where it is drawn, as plain numbers: a view four hundred pixels by three hundred, a
  * place so many pixels from its middle. Angles are the screen's, clockwise from east, so south is
  * a quarter turn and north three.
  */
@@ -58,6 +61,37 @@ public class MapEdgeTest
 	{
 		assertEquals("as far past the corner down as across", 135, degrees(-300, 250), 1e-9);
 		assertEquals("far below and a little left is nearly straight down", 90, degrees(-210, 4150), 1);
+	}
+
+	/** The view as a rectangle on the screen: the same four hundred by three hundred, at the origin. */
+	private static final Rectangle VIEW = new Rectangle(0, 0, 400, 300);
+
+	/** Where a held picture {@code width} by {@code height} is drawn for a place at {@code x, y} on the screen. */
+	private static Rectangle held(double x, double y, int width, int height)
+	{
+		return MapEdge.held(new double[]{x, y}, VIEW, new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB));
+	}
+
+	@Test
+	public void aHeldPictureIsDrawnInByItsOwnSize()
+	{
+		assertEquals("a bare head off the left, against the edge at the place's height",
+			new Rectangle(0, 134, 32, 32), held(-500, 150, 32, 32));
+		assertEquals("a labelled one is drawn in by half its width, so it too touches the edge",
+			new Rectangle(0, 134, 140, 32), held(-500, 150, 140, 32));
+		assertEquals("off the top, under the edge at the place's column",
+			new Rectangle(150, 0, 100, 48), held(200, -50, 100, 48));
+		assertEquals("past a corner, in the corner",
+			new Rectangle(368, 268, 32, 32), held(900, 900, 32, 32));
+	}
+
+	@Test
+	public void twoHeadsOnOneEdgeMeetOnlyWhenTheyAreCloserThanAHead()
+	{
+		Rectangle step = held(-500, 150, 140, 32);
+		assertTrue("twenty pixels apart up the edge", step.intersects(held(-900, 170, 120, 32)));
+		assertFalse("forty apart", step.intersects(held(-900, 190, 120, 32)));
+		assertFalse("on opposite edges", step.intersects(held(900, 150, 120, 32)));
 	}
 
 	@Test
