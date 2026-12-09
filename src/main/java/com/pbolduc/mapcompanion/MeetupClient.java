@@ -80,6 +80,7 @@ final class MeetupClient
 	static final String MADE_NO_LINK = "Meetup made.";
 
 	/** What the last write said, for the sidebar. */
+	@AllArgsConstructor
 	static final class Said
 	{
 		/** {@code answer:<id>} or {@code meet}. */
@@ -89,16 +90,7 @@ final class MeetupClient
 		final String message;
 		final long generation;
 		/** When it was said, so a confirmation is drawn only while it is news; see {@link #shown}. */
-		final long atMs;
-
-		Said(String source, boolean sending, @Nullable String message, long generation)
-		{
-			this.source = source;
-			this.sending = sending;
-			this.message = message;
-			this.generation = generation;
-			this.atMs = System.currentTimeMillis();
-		}
+		final long atMs = System.currentTimeMillis();
 
 		/** A meetup made: the one thing a write says that is done rather than still asking something of the player. */
 		boolean confirms()

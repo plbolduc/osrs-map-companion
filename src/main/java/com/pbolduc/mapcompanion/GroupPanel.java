@@ -40,15 +40,10 @@ import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.gameval.SpriteID;
-import net.runelite.client.ui.ColorScheme;
 import static com.pbolduc.mapcompanion.MapCompanionPanel.*;
 import static com.pbolduc.mapcompanion.MeetupClient.Said;
-import static com.pbolduc.mapcompanion.RelayResponse.Meetup;
-import static com.pbolduc.mapcompanion.RelayResponse.MeetupAnswer;
-import static com.pbolduc.mapcompanion.RelayResponse.RosterRow;
-import static net.runelite.client.ui.ColorScheme.DARKER_GRAY_COLOR;
-import static net.runelite.client.ui.ColorScheme.DARK_GRAY_COLOR;
-import static net.runelite.client.ui.ColorScheme.LIGHT_GRAY_COLOR;
+import static com.pbolduc.mapcompanion.RelayResponse.*;
+import static net.runelite.client.ui.ColorScheme.*;
 
 /**
  * The group in the sidebar: each friend's row, the week's meetups, and <i>Meet here</i>.
@@ -208,7 +203,7 @@ final class GroupPanel extends JPanel
 		add(line(logIn));
 		setWrapped(logIn, Words.of("group.logIn"), WIDTH + 16);
 		meetHere.setName("group.meetHere");
-		meetHere.setForeground(ColorScheme.BRAND_ORANGE);
+		meetHere.setForeground(BRAND_ORANGE);
 		meetHere.setHorizontalAlignment(SwingConstants.RIGHT);
 		meetHere.addActionListener(e -> openForm(!formOpen));
 		JPanel head = bar(0, DARK_GRAY_COLOR, meetupsHead, null, meetHere);

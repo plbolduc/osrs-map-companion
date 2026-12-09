@@ -185,10 +185,8 @@ public interface MapCompanionConfig extends Config
 	@ConfigItem(
 		keyName = KEY_SHARE_NAME,
 		name = "Character name",
-		description =
-			"Send the display name of the character you are logged in as, so your group sees who each "
-			+ "dot is. Only ever the name — nothing is looked up by it, and nothing is sent while you "
-			+ "are logged out. Leave it off and they see your Name to show instead, or Member.",
+		description = "Share only your logged-in display name. No lookup. While off, show Name to show or "
+			+ "Member instead.",
 		position = 0,
 		section = sharingSection
 	)
@@ -276,9 +274,7 @@ public interface MapCompanionConfig extends Config
 	@ConfigItem(
 		keyName = "shareDeath",
 		name = "Where you died",
-		description =
-			"Send the tile of your most recent death so the map can offer a route back to it. Forgotten "
-			+ "after an hour.",
+		description = "Share your latest death tile for a route back. It expires after an hour.",
 		position = 6,
 		section = sharingSection
 	)
@@ -290,10 +286,8 @@ public interface MapCompanionConfig extends Config
 	@ConfigItem(
 		keyName = "showDestination",
 		name = "Destinations and meetups",
-		description =
-			"The places your group sends you and the group's meetups: a destination's card, pin and line in "
-			+ "the chat box, the meetups in the sidebar, and their reminder. "
-			+ "Nothing is ever clicked or walked for you.",
+		description = "Show group destinations on a card, pin and chat line, plus meetups and reminders. You "
+			+ "walk and click.",
 		position = 30,
 		section = clientSection
 	)
@@ -305,10 +299,8 @@ public interface MapCompanionConfig extends Config
 	@ConfigItem(
 		keyName = "showGroupOnWorldMap",
 		name = "Group on the world map",
-		description =
-			"Draw the other members of your group on the game's world map, in the colours the map gives "
-			+ "them. Only members who share their position with the group appear. Nothing about you is sent "
-			+ "for this; it receives what the group already shares.",
+		description = "Show group members who share their position in their map colours. Sends "
+			+ "nothing about you.",
 		position = 34,
 		section = clientSection
 	)
@@ -320,9 +312,7 @@ public interface MapCompanionConfig extends Config
 	@ConfigItem(
 		keyName = "showBoatsOnWorldMap",
 		name = "Your boats on the world map",
-		description =
-			"Pin each of your boats on the game's world map, at the port where it is moored. Read from "
-			+ "your own client and not sent anywhere; works without Connect.",
+		description = "Mark your boats at their ports. Local only, even without Connect.",
 		position = 35,
 		section = clientSection
 	)
@@ -334,9 +324,7 @@ public interface MapCompanionConfig extends Config
 	@ConfigItem(
 		keyName = "destinationHintArrow",
 		name = "Hint arrow to a destination",
-		description =
-			"When a destination is in the area the game has loaded, point the game's own hint arrow at it, "
-			+ "as RuneLite's clue plugin does. Never replaces an arrow the game or another plugin set.",
+		description = "Point to nearby destinations unless the game or a plugin already set an arrow.",
 		position = 36,
 		section = clientSection
 	)
@@ -348,9 +336,7 @@ public interface MapCompanionConfig extends Config
 	@ConfigItem(
 		keyName = KEY_SHORTEST_PATH,
 		name = "Draw paths with Shortest Path",
-		description =
-			"When you follow a route the map sent, have the Shortest Path plugin, if you have it, draw each "
-			+ "walking step. A destination somebody sends never changes its path until you press Follow or Reroute.",
+		description = "Let Shortest Path draw each walk. Sent destinations wait for Follow or Reroute.",
 		position = 37,
 		section = clientSection
 	)
@@ -362,10 +348,8 @@ public interface MapCompanionConfig extends Config
 	@ConfigItem(
 		keyName = "routeHereOnWorldMap",
 		name = "Route here on the world map",
-		description =
-			"Add Route here to a right-click of the game's world map, below Cancel, and Meet here beside it while "
-			+ "the group shows in RuneLite. Route here asks the map for the way to that spot and sends that spot and "
-			+ "where you stand, as Route does; Meet here opens the sidebar's form for a meetup at that spot.",
+		description = "Right-click below Cancel. Route here sends your tile and the chosen tile to the map. In a "
+			+ "group, Meet here opens a meetup form.",
 		position = 38,
 		section = clientSection
 	)
@@ -377,9 +361,7 @@ public interface MapCompanionConfig extends Config
 	@ConfigItem(
 		keyName = "showStepOnScreen",
 		name = "Step on screen",
-		description =
-			"While you follow a route, show the step you are on in a small box over the game, so the sidebar "
-			+ "can stay closed. Hidden inside instances. Nothing leaves this computer.",
+		description = "Show the current step over the game outside instances. Local only.",
 		position = 39,
 		section = clientSection
 	)
@@ -391,10 +373,8 @@ public interface MapCompanionConfig extends Config
 	@ConfigItem(
 		keyName = "outlineStepTeleport",
 		name = "Step's teleport outlined",
-		description =
-			"While you follow a route, outline the item a teleport step uses in your inventory or worn items, "
-			+ "and its spell in your spellbook while you can cast it. Nothing is clicked, and nothing leaves "
-			+ "this computer.",
+		description = "Highlight the next teleport item in your pack or gear and its castable spell. Local "
+			+ "only. You click.",
 		position = 40,
 		section = clientSection
 	)
@@ -406,10 +386,8 @@ public interface MapCompanionConfig extends Config
 	@ConfigItem(
 		keyName = "rerouteHotkey",
 		name = "Reroute key",
-		description =
-			"A key that presses Reroute on the run or route you follow, as the sidebar's button would, with "
-			+ "its same wait between presses. Unset until you choose one; pick one with Ctrl, Alt or Shift so "
-			+ "typing in chat does not press it.",
+		description = "Reroute with the sidebar cooldown. Unset by default. Include Ctrl, Alt or Shift "
+			+ "to avoid chat.",
 		position = 41,
 		section = clientSection
 	)
@@ -421,9 +399,7 @@ public interface MapCompanionConfig extends Config
 	@ConfigItem(
 		keyName = "followHotkey",
 		name = "Follow and pause key",
-		description =
-			"A key that presses Follow, or Pause while you follow, on the run or route the sidebar shows, "
-			+ "where the card offers it. Unset until you choose one.",
+		description = "Follow or pause when the card offers it. Unset by default.",
 		position = 42,
 		section = clientSection
 	)
@@ -435,9 +411,8 @@ public interface MapCompanionConfig extends Config
 	@ConfigItem(
 		keyName = "markFarmRunInBank",
 		name = "Farm run teleports in the bank",
-		description =
-			"While a farm run is going, outline in your bank the teleports its Before you leave list names "
-			+ "that you are not carrying. Nothing in the bank moves, and nothing leaves this computer.",
+		description = "Highlight missing teleports from Before you leave in your bank. Local only. "
+			+ "Nothing moves.",
 		position = 43,
 		section = clientSection
 	)
@@ -454,12 +429,8 @@ public interface MapCompanionConfig extends Config
 	@ConfigItem(
 		keyName = "notifyMeetups",
 		name = "Meetup reminder",
-		description =
-			"Raise a RuneLite notification before each of your group's meetups starts, as many minutes "
-			+ "ahead as the setting below says, so one does not pass while the sidebar is closed. RuneLite "
-			+ "holds notifications while its window is focused unless they are sent when focused. Turned on "
-			+ "in the sidebar, this one is, and otherwise arrives as your other notifications do; the cog "
-			+ "beside this box changes how.",
+		description = "Notify before group meetups, even with the sidebar closed. Use the lead time below and the "
+			+ "cog for focus settings. Sidebar reminders also show while focused.",
 		position = 31,
 		section = clientSection
 	)

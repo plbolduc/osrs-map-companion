@@ -126,7 +126,9 @@ interface ConfigStore
 			@Override
 			public String scopeKey()
 			{
-				return configManager.getRSProfileKey();
+				/* The empty scope is reserved for ordinary settings, never a character. */
+				String key = configManager.getRSProfileKey();
+				return key == null || key.isEmpty() ? null : key;
 			}
 
 			@Override

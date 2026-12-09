@@ -62,12 +62,14 @@ final class FarmRunClient
 	private Ticket active;
 	private volatile Said said;
 
+	@AllArgsConstructor
 	static final class Said
 	{
 		/** How long a confirmation is news; a refusal stays until the next press. */
 		static final long CONFIRMATION_MS = 10_000L;
 
 		final boolean planning;
+		@Nullable
 		final String message;
 		final long lifetime;
 		final long runGeneration;
@@ -75,18 +77,7 @@ final class FarmRunClient
 		final boolean port;
 		/** A press that did what it asked, "Run ended.": said for a moment, then left out. */
 		final boolean confirms;
-		final long atMs;
-
-		Said(boolean planning, @Nullable String message, long lifetime, long runGeneration, boolean port, boolean confirms)
-		{
-			this.port = port;
-			this.runGeneration = runGeneration;
-			this.planning = planning;
-			this.message = message;
-			this.lifetime = lifetime;
-			this.confirms = confirms;
-			this.atMs = System.currentTimeMillis();
-		}
+		final long atMs = System.currentTimeMillis();
 
 		/**
 		 * Whether there are words to draw at {@code now}. A line on the card says what is true now: a

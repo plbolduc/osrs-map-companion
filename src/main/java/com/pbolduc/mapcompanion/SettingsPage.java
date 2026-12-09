@@ -81,7 +81,6 @@ final class SettingsPage extends JPanel
 	private final JPanel foot = row(DARK_GRAY_COLOR);
 	private List<JButton> shownFoot = new ArrayList<>();
 	private final JButton leaveButton = smallButton("Leave group");
-	/** Only ever present once there is a log to forget. A log you cannot clear is one you cannot trust. */
 
 	SettingsPage(MapCompanionConfig config, DestinationState destinationState,
 		SnapshotBuilder snapshotBuilder, ClientThread clientThread, ConfigStore settings, MemberIdentity identity,
