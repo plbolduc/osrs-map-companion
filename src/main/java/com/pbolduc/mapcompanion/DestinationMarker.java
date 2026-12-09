@@ -53,11 +53,13 @@ import com.pbolduc.mapcompanion.RelayResponse.*;
  * asks for it rather than once: "Meetup in 12m" has to keep counting.
  *
  * <p>When the destination came with its route, each step's end has a numbered pin too, with the
- * number the sidebar and the website give that step. Only the current step's pin holds the map's
- * edge: a row of discs round the border would say nothing about which way to go. The destination's
- * own pin leaves the edge to it, and holds it again when no step's pin is current, as on the last
- * step. The steps behind it fade, and the last step's pin is left out where it would sit on the
- * destination's own.
+ * number the sidebar and the website give that step. Of the steps, only the current one's pin holds
+ * the map's edge: a row of discs round the border would say nothing about which way to go. The
+ * destination's own pin holds it too, so a player panned away sees both the way to go now and the
+ * place it ends, each head saying which it is. Where the two heads would lie over each other, as
+ * when the step and the place lie the same way off the map, the destination draws nothing and the
+ * step holds that stretch alone, since a covered label says neither. The steps
+ * behind fade, and the last step's pin is left out where it would sit on the destination's own.
  *
  * <p>While Route here plans, the spot it was pressed on has the destination's pin, faded, so the
  * press shows it took on the map it was made on. It does not hold the edge, being where the player
@@ -89,6 +91,9 @@ public class DestinationMarker
 	private String meetupKey;
 	private final List<MapPin> steps = new ArrayList<>();
 	private String stepsKey;
+	/** The current step's pin, the one holding the edge, or null. Client thread, as the map draws there. */
+	@Nullable
+	private MapPin leading;
 	/** Route here's spot while its press plans, and the destinations' generation it was pressed in. */
 	private WorldPoint planningSpot;
 	private long planningGeneration;
@@ -122,10 +127,9 @@ public class DestinationMarker
 
 	private void syncNow()
 	{
-		List<StepPin> shown = shownSteps();
-		syncDestination(shown.stream().anyMatch(pin -> pin.place == 0));
+		syncDestination();
 		syncMeetup();
-		syncSteps(shown);
+		syncSteps(shownSteps());
 		syncFarmStops();
 		syncPlanning();
 	}
@@ -147,8 +151,7 @@ public class DestinationMarker
 		points.add(planning);
 	}
 
-	/** @param stepLeads whether the current step's pin is drawn, holding the map's edge */
-	private void syncDestination(boolean stepLeads)
+	private void syncDestination()
 	{
 		Destination destination =
 			config.showDestination() || state.hasLocalDestination() ? state.getDestination() : null;
@@ -162,7 +165,7 @@ public class DestinationMarker
 		String tooltip = destination.world == null
 						 ? destination.name
 						 : destination.name + " (W" + destination.world + ")";
-		String key = where + "|" + tooltip + "|" + stepLeads;
+		String key = where + "|" + tooltip;
 		if (current != null && key.equals(currentKey))
 		{
 			return;
@@ -170,13 +173,18 @@ public class DestinationMarker
 
 		removeDestination();
 		current = new MapPin(where, MapPin.AMBER, "", false, "Destination", () -> tooltip).atEdge(edge, destination.name);
-		/*
-		 * Rebuilt rather than switched when this changes: a point let go of while held at the edge
-		 * keeps the edge's disc for a picture, because RuneLite only swaps it back while it snaps.
-		 */
-		current.setSnapToEdge(!stepLeads);
+		current.yields = this::coversStep;
 		currentKey = key;
 		points.add(current);
+	}
+
+	/**
+	 * Whether the destination's held head would lie over the current step's held head. Asked by the
+	 * destination's pin as the map draws it, each frame, because panning or zooming moves both.
+	 */
+	private boolean coversStep()
+	{
+		return edge != null && leading != null && leading.isCurrentlyEdgeSnapped() && edge.meet(current, leading);
 	}
 
 	/**
@@ -261,6 +269,10 @@ public class DestinationMarker
 		MapPin drawn = new MapPin(pin.where, pin.place == 0 ? MapPin.AMBER : STEP, number, pin.place < 0,
 			"Step " + number, () -> tooltip).atEdge(edge, pin.title);
 		drawn.setSnapToEdge(pin.place == 0);
+		if (pin.place == 0)
+		{
+			leading = drawn;
+		}
 		steps.add(drawn);
 		points.add(drawn);
 	}
@@ -408,6 +420,7 @@ public class DestinationMarker
 			points.remove(pin);
 		}
 		steps.clear();
+		leading = null;
 		stepsKey = null;
 	}
 

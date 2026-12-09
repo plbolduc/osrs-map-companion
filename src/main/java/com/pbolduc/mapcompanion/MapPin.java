@@ -96,6 +96,12 @@ class MapPin extends WorldMapPoint
 	/** The website draws a quiet member's disc at this opacity; the same number reads the same. */
 	private static final float FADED = 0.55f;
 	private static final int MAX_LABEL = 40;
+	/**
+	 * A yielding pin's picture: a pixel of nothing, not null. RuneLite skips a point with no picture
+	 * before it decides whether the point is held, so a null would leave it held after its place came
+	 * back into view.
+	 */
+	private static final BufferedImage NOTHING = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB);
 
 	private final Color fill;
 	private final Color rim;
@@ -111,6 +117,13 @@ class MapPin extends WorldMapPoint
 	@Nullable
 	private ToDoubleFunction<WorldPoint> way;
 	private String says = "";
+	/**
+	 * While this says so, the pin is held at the edge with no picture, another holding that stretch,
+	 * and its head is back the frame it stops. It is never let go of meanwhile, since RuneLite swaps a
+	 * held picture back only while the point snaps. Set once, as the pin is made; client thread.
+	 */
+	@Nullable
+	BooleanSupplier yields;
 
 	/**
 	 * @param text one or two letters on the head, or empty for the dot of a place with none
@@ -184,7 +197,7 @@ class MapPin extends WorldMapPoint
 	{
 		if (isCurrentlyEdgeSnapped())
 		{
-			setImage(heldPicture());
+			setImage(yields != null && yields.getAsBoolean() ? NOTHING : heldPicture());
 		}
 		return super.getImage();
 	}
@@ -203,7 +216,7 @@ class MapPin extends WorldMapPoint
 	 * lets go only once the place is one and a half pictures inside the edge, and a wide label
 	 * would hold a place in plain view at the border for most of the map.
 	 */
-	private BufferedImage heldPicture()
+	BufferedImage heldPicture()
 	{
 		double to = way == null ? Double.NaN : way.applyAsDouble(getWorldPoint());
 		boolean known = !Double.isNaN(to);

@@ -105,7 +105,7 @@ public class RouteStepPinsTest
 	}
 
 	@Test
-	public void onlyTheCurrentStepHoldsTheMapsEdgeAndAllGoWithTheDestination()
+	public void ofTheStepsOnlyTheCurrentOneHoldsTheMapsEdgeAndAllGoWithTheDestination()
 	{
 		routed();
 		markers.sync();
@@ -127,20 +127,22 @@ public class RouteStepPinsTest
 	}
 
 	/**
-	 * The edge shows one amber disc, the way to go now: while the current step's pin holds it, the
-	 * destination's own pin lets go. On the last step, whose pin is the destination's, and with no
-	 * route at all, the destination holds the edge itself.
+	 * Panned away, the edge shows the way to go now and the place it ends, each head saying which it
+	 * is. This asserted that the destination let go of the edge while a step held it, from when an
+	 * edge head was a bare disc: two of them a few pixels apart said nothing about which was which.
+	 * Held heads have named themselves since, so the destination holds the edge beside the step, and
+	 * yields only where the two would lie over each other (the test below).
 	 */
 	@Test
-	public void theDestinationLeavesTheEdgeToTheCurrentStep()
+	public void theDestinationHoldsTheEdgeBesideTheCurrentStep()
 	{
 		routed();
 		markers.sync();
-		assertEquals("[1. Ring of dueling]", edge());
+		assertEquals("[Al Kharid bank, 1. Ring of dueling]", edge());
 		route.advance(new WorldPoint(3293, 3184, 0), DestinationRoute.Sailing.ASHORE_UNKNOWN);
 		route.advance(new WorldPoint(3300, 3190, 0), DestinationRoute.Sailing.ASHORE_UNKNOWN);
 		markers.sync();
-		assertEquals("[2. Climb the staircase]", edge());
+		assertEquals("[Al Kharid bank, 2. Climb the staircase]", edge());
 
 		route.advance(new WorldPoint(3300, 3191, 1), DestinationRoute.Sailing.ASHORE_UNKNOWN);
 		markers.sync();
@@ -150,6 +152,48 @@ public class RouteStepPinsTest
 		route.sync(state.getDestination(), null);
 		markers.sync();
 		assertEquals("a destination with no route", "[Al Kharid counter]", edge());
+	}
+
+	/**
+	 * Where both are held and their heads would meet, the destination draws nothing and the step
+	 * holds that stretch alone; apart, or with the step in view, the destination's head is drawn.
+	 * Whether two heads meet is {@link MapEdgeTest}'s, in pixels; here the map only answers it.
+	 */
+	@Test
+	public void theDestinationYieldsWhereItsHeadWouldCoverTheStepsHead()
+	{
+		boolean[] meeting = {true};
+		List<String> asked = new ArrayList<>();
+		markers.edge = new MapEdge(null)
+		{
+			@Override
+			public double applyAsDouble(WorldPoint place)
+			{
+				return Math.PI;
+			}
+
+			@Override
+			boolean meet(MapPin a, MapPin b)
+			{
+				asked.add(a.getTooltip() + " / " + b.getTooltip());
+				return meeting[0];
+			}
+		};
+		routed();
+		markers.sync();
+		WorldMapPoint destination = drawn.get(0);
+		WorldMapPoint step = drawn.get(3);
+		destination.setCurrentlyEdgeSnapped(true);
+		step.setCurrentlyEdgeSnapped(true);
+		assertEquals("over the step's head: nothing", 1, destination.getImage().getWidth());
+		assertEquals("asked of the destination and the current step", "[Al Kharid bank / 1. Ring of dueling]", asked.toString());
+
+		meeting[0] = false;
+		assertTrue("apart: its own head and name", destination.getImage().getWidth() > 1);
+
+		meeting[0] = true;
+		step.setCurrentlyEdgeSnapped(false);
+		assertTrue("the step in view holds nothing to cover", destination.getImage().getWidth() > 1);
 	}
 
 	/** What holds the map's edge, by tooltip. */

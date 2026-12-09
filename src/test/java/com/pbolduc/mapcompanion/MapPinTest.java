@@ -149,6 +149,28 @@ public class MapPinTest
 		assertSame(west, pin.getImage());
 	}
 
+	/**
+	 * A pin that yields stays held and draws nothing, and its head is back the frame it stops
+	 * yielding: it is never let go of, because RuneLite swaps a held picture back only while it snaps.
+	 */
+	@Test
+	public void aYieldingPinIsHeldWithNothingDrawnUntilItStopsYielding()
+	{
+		boolean[] yields = {true};
+		MapPin pin = new MapPin(AT, MapPin.AMBER, "", false, "Destination", null);
+		pin.yields = () -> yields[0];
+		BufferedImage hidden = held(pin, 180, "Al Kharid bank");
+		assertEquals("a pixel, and that one clear", 1, hidden.getWidth() * hidden.getHeight());
+		assertEquals(0, alpha(hidden, 0, 0));
+		assertTrue("still held", pin.isCurrentlyEdgeSnapped());
+		yields[0] = false;
+		assertTrue("the labelled head again", pin.getImage().getWidth() > MapPin.HEAD);
+		yields[0] = true;
+		pin.setCurrentlyEdgeSnapped(false);
+		pin.onEdgeUnsnap();
+		assertTrue("in view it stands on its tile whatever it yields to", pin.getImage().getHeight() > 1);
+	}
+
 	@Test
 	public void whatYouAskedAboutSaysWhatItIsOnTheSideAwayFromTheEdge()
 	{
