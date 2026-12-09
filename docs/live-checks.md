@@ -419,10 +419,12 @@ The website plan's second session, once the routes in the game are built: a memb
       Stand at a star's tile on another world: the pin stays and names the world; hop there and it
       goes. A farm run's stop is not taken down this way; the run moves on by its own rules.
 - [ ] **Step pins.** The world map shows a numbered pin at each step's end, with the sidebar's
-      numbers; only the current one holds the map's edge when panned away, the ones behind it fade,
-      and the last step leaves the destination's own pin uncovered. All go with Dismiss.
-      Panned away from a followed route, the edge shows one amber head, the current step's; on the
-      last step it is the destination's.
+      numbers; of the steps only the current one holds the map's edge when panned away, the ones
+      behind it fade, and the last step leaves the destination's own pin uncovered. All go with
+      Dismiss. Panned away from a followed route, the edge shows two amber heads, the current
+      step's and the destination's, each named; drag so the step and the place lie the same way and
+      the destination's goes, leaving the step's alone, and comes back as they part. On the last
+      step there is the destination's alone.
 - [ ] **A pin held at the map's edge points the way (`MapEdge`, built and tested, not yet seen
       live).** Follow a route and drag the world map until the current step is off the left of it:
       its head sits on the left edge with its point out through the edge and the step's words
