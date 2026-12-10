@@ -1,6 +1,7 @@
 {
   "itemsByLabel": {
     "ardougne cloak: ardougne farm": ["Ardougne cloak 2", 13122, "ARDY_CAPE_MEDIUM"],
+    "ghommal's hilt: mor ul rek": ["Ghommal's hilt 4", 25932, "CA_OFFHAND_ELITE"],
     "morytania legs: burgh de rott": ["Morytania legs 3", 13114, "MORYTANIA_LEGS_HARD"],
     "rada's blessing: mount karuulm": ["Rada's blessing 3", 22945, "ZEAH_BLESSING_HARD"]
   },
@@ -59,6 +60,7 @@
     "fishing guild tablet": ["Fishing guild teleport", 24959, "LUNAR_TABLET_FISHING_GUILD_TELEPORT"],
     "fremennik sea boots": ["Fremennik sea boots 1", 13129, "FREMENNIK_BOOTS_EASY"],
     "games necklace": ["Games necklace(8)", 3853, "NECKLACE_OF_MINIGAMES_8"],
+    "ghommal's hilt": ["Ghommal's hilt 1", 25926, "CA_OFFHAND_EASY"],
     "ghorrock tablet": ["Ghorrock teleport", 12778, "TABLET_GHORROCK"],
     "giantsoul amulet": ["Giantsoul amulet", 30638, "GIANTSOUL_AMULET_CHARGED"],
     "goblin village sphere": ["Goblin village sphere", 11060, "SLICE_TELEPORT_ARTIFACT"],
