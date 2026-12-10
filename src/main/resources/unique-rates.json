@@ -810,6 +810,111 @@
       "unique": true
     },
     {
+      "npc": "Chambers of Xeric",
+      "item": "Ancestral hat",
+      "oneIn": 150,
+      "page": "Ancient chest",
+      "unit": "raid"
+    },
+    {
+      "npc": "Chambers of Xeric",
+      "item": "Ancestral robe bottom",
+      "oneIn": 150,
+      "page": "Ancient chest",
+      "unit": "raid"
+    },
+    {
+      "npc": "Chambers of Xeric",
+      "item": "Ancestral robe top",
+      "oneIn": 150,
+      "page": "Ancient chest",
+      "unit": "raid"
+    },
+    {
+      "npc": "Chambers of Xeric",
+      "item": "Any unique",
+      "oneIn": 10,
+      "page": "Ancient chest",
+      "pieces": [
+        "Twisted bow",
+        "Kodai insignia",
+        "Elder maul",
+        "Dragon claws",
+        "Dinh's bulwark",
+        "Ancestral hat",
+        "Ancestral robe top",
+        "Ancestral robe bottom",
+        "Dragon hunter crossbow",
+        "Twisted buckler",
+        "Arcane prayer scroll",
+        "Dexterous prayer scroll"
+      ],
+      "unit": "raid"
+    },
+    {
+      "npc": "Chambers of Xeric",
+      "item": "Arcane prayer scroll",
+      "oneIn": 42.857142857142854,
+      "page": "Ancient chest",
+      "unit": "raid"
+    },
+    {
+      "npc": "Chambers of Xeric",
+      "item": "Dexterous prayer scroll",
+      "oneIn": 42.857142857142854,
+      "page": "Ancient chest",
+      "unit": "raid"
+    },
+    {
+      "npc": "Chambers of Xeric",
+      "item": "Dinh's bulwark",
+      "oneIn": 200,
+      "page": "Ancient chest",
+      "unit": "raid"
+    },
+    {
+      "npc": "Chambers of Xeric",
+      "item": "Dragon claws",
+      "oneIn": 200,
+      "page": "Ancient chest",
+      "unit": "raid"
+    },
+    {
+      "npc": "Chambers of Xeric",
+      "item": "Dragon hunter crossbow",
+      "oneIn": 150,
+      "page": "Ancient chest",
+      "unit": "raid"
+    },
+    {
+      "npc": "Chambers of Xeric",
+      "item": "Elder maul",
+      "oneIn": 300,
+      "page": "Ancient chest",
+      "unit": "raid"
+    },
+    {
+      "npc": "Chambers of Xeric",
+      "item": "Kodai insignia",
+      "oneIn": 300,
+      "page": "Ancient chest",
+      "unit": "raid"
+    },
+    {
+      "npc": "Chambers of Xeric",
+      "item": "Twisted bow",
+      "oneIn": 300,
+      "page": "Ancient chest",
+      "unit": "raid"
+    },
+    {
+      "npc": "Chambers of Xeric",
+      "item": "Twisted buckler",
+      "oneIn": 150,
+      "page": "Ancient chest",
+      "unit": "raid"
+    },
+    {
       "npc": "Chaos Elemental",
       "item": "Dragon pickaxe",
       "oneIn": 256,
@@ -960,6 +1065,27 @@
       "unique": true
     },
     {
+      "npc": "Corrupted Hunllef",
+      "item": "Crystal armour seed",
+      "oneIn": 50,
+      "page": "Reward Chest (The Gauntlet)",
+      "unique": true
+    },
+    {
+      "npc": "Corrupted Hunllef",
+      "item": "Crystal weapon seed",
+      "oneIn": 50,
+      "page": "Reward Chest (The Gauntlet)",
+      "unique": true
+    },
+    {
+      "npc": "Corrupted Hunllef",
+      "item": "Enhanced crystal weapon seed",
+      "oneIn": 400,
+      "page": "Reward Chest (The Gauntlet)",
+      "unique": true
+    },
+    {
       "npc": "Crawling Hand",
       "item": "Crawling hand (item)",
       "oneIn": 500,
@@ -976,6 +1102,27 @@
       "item": "Odium shard 2",
       "oneIn": 256,
       "page": "Crazy archaeologist"
+    },
+    {
+      "npc": "Crystalline Hunllef",
+      "item": "Crystal armour seed",
+      "oneIn": 120,
+      "page": "Reward Chest (The Gauntlet)",
+      "unique": true
+    },
+    {
+      "npc": "Crystalline Hunllef",
+      "item": "Crystal weapon seed",
+      "oneIn": 120,
+      "page": "Reward Chest (The Gauntlet)",
+      "unique": true
+    },
+    {
+      "npc": "Crystalline Hunllef",
+      "item": "Enhanced crystal weapon seed",
+      "oneIn": 2000,
+      "page": "Reward Chest (The Gauntlet)",
+      "unique": true
     },
     {
       "npc": "Cyclops",
@@ -1672,6 +1819,72 @@
       "oneIn": 5012.5,
       "page": "Gorak",
       "tertiary": true
+    },
+    {
+      "npc": "Grotesque Guardians",
+      "item": "Black tourmaline core",
+      "oneIn": 500.250125062538,
+      "page": "Grotesque Guardians",
+      "rolls": 2,
+      "perRollOneIn": 1000,
+      "loot": "Dusk",
+      "unique": true
+    },
+    {
+      "npc": "Grotesque Guardians",
+      "item": "Granite gloves",
+      "oneIn": 250.25025025025028,
+      "page": "Grotesque Guardians",
+      "rolls": 2,
+      "perRollOneIn": 500,
+      "loot": "Dusk",
+      "unique": true
+    },
+    {
+      "npc": "Grotesque Guardians",
+      "item": "Granite hammer",
+      "oneIn": 375.2501667778605,
+      "page": "Grotesque Guardians",
+      "rolls": 2,
+      "perRollOneIn": 750,
+      "loot": "Dusk",
+      "unique": true
+    },
+    {
+      "npc": "Grotesque Guardians",
+      "item": "Granite maul",
+      "oneIn": 125.25050100200414,
+      "page": "Grotesque Guardians",
+      "rolls": 2,
+      "perRollOneIn": 250,
+      "loot": "Dusk",
+      "unique": true
+    },
+    {
+      "npc": "Grotesque Guardians",
+      "item": "Granite ring",
+      "oneIn": 250.25025025025028,
+      "page": "Grotesque Guardians",
+      "rolls": 2,
+      "perRollOneIn": 500,
+      "loot": "Dusk",
+      "unique": true
+    },
+    {
+      "npc": "Grotesque Guardians",
+      "item": "Jar of Stone",
+      "oneIn": 5000,
+      "page": "Grotesque Guardians",
+      "loot": "Dusk",
+      "tertiary": true
+    },
+    {
+      "npc": "Grotesque Guardians",
+      "item": "Noon",
+      "oneIn": 3000,
+      "page": "Grotesque Guardians",
+      "loot": "Dusk",
+      "pet": true
     },
     {
       "npc": "Growler",
@@ -2835,6 +3048,38 @@
       "page": "Taloned Wyvern"
     },
     {
+      "npc": "Tempoross",
+      "item": "Big harpoonfish",
+      "oneIn": 1600,
+      "page": "Tempoross",
+      "unit": "search",
+      "unique": true
+    },
+    {
+      "npc": "Tempoross",
+      "item": "Dragon harpoon",
+      "oneIn": 8000,
+      "page": "Tempoross",
+      "unit": "search",
+      "unique": true
+    },
+    {
+      "npc": "Tempoross",
+      "item": "Tiny tempor",
+      "oneIn": 8000,
+      "page": "Tempoross",
+      "unit": "search",
+      "pet": true
+    },
+    {
+      "npc": "Tempoross",
+      "item": "Tome of Water (empty)",
+      "oneIn": 1600,
+      "page": "Tempoross",
+      "unit": "search",
+      "unique": true
+    },
+    {
       "npc": "The Hueycoatl",
       "item": "Dragon hunter wand",
       "oneIn": 105,
@@ -3228,6 +3473,71 @@
       "oneIn": 5012.5,
       "page": "Thrower Troll",
       "tertiary": true
+    },
+    {
+      "npc": "Tombs of Amascut",
+      "item": "Any unique",
+      "oneIn": 10,
+      "page": "Chest (Tombs of Amascut)",
+      "pieces": [
+        "Tumeken's shadow (uncharged)",
+        "Osmumten's fang",
+        "Lightbearer",
+        "Elidinis' ward",
+        "Masori mask",
+        "Masori body",
+        "Masori chaps"
+      ],
+      "unit": "raid"
+    },
+    {
+      "npc": "Tombs of Amascut",
+      "item": "Elidinis' ward",
+      "oneIn": 80,
+      "page": "Chest (Tombs of Amascut)",
+      "unit": "raid"
+    },
+    {
+      "npc": "Tombs of Amascut",
+      "item": "Lightbearer",
+      "oneIn": 34.285714285714285,
+      "page": "Chest (Tombs of Amascut)",
+      "unit": "raid"
+    },
+    {
+      "npc": "Tombs of Amascut",
+      "item": "Masori body",
+      "oneIn": 120,
+      "page": "Chest (Tombs of Amascut)",
+      "unit": "raid"
+    },
+    {
+      "npc": "Tombs of Amascut",
+      "item": "Masori chaps",
+      "oneIn": 120,
+      "page": "Chest (Tombs of Amascut)",
+      "unit": "raid"
+    },
+    {
+      "npc": "Tombs of Amascut",
+      "item": "Masori mask",
+      "oneIn": 120,
+      "page": "Chest (Tombs of Amascut)",
+      "unit": "raid"
+    },
+    {
+      "npc": "Tombs of Amascut",
+      "item": "Osmumten's fang",
+      "oneIn": 34.285714285714285,
+      "page": "Chest (Tombs of Amascut)",
+      "unit": "raid"
+    },
+    {
+      "npc": "Tombs of Amascut",
+      "item": "Tumeken's shadow (uncharged)",
+      "oneIn": 240,
+      "page": "Chest (Tombs of Amascut)",
+      "unit": "raid"
     },
     {
       "npc": "Tormented Demon",
@@ -3826,6 +4136,36 @@
       "item": "Godsword shard 3",
       "oneIn": 1524,
       "page": "Wingman Skree",
+      "unique": true
+    },
+    {
+      "npc": "Wintertodt",
+      "item": "Dragon axe",
+      "oneIn": 10002.000400080016,
+      "page": "Reward Cart",
+      "unit": "search",
+      "unique": true
+    },
+    {
+      "npc": "Wintertodt",
+      "item": "Pyromancer outfit",
+      "oneIn": 152.21801398266132,
+      "page": "Reward Cart",
+      "unit": "search",
+      "unique": true,
+      "pieces": [
+        "Pyromancer hood",
+        "Pyromancer garb",
+        "Pyromancer robe",
+        "Pyromancer boots"
+      ]
+    },
+    {
+      "npc": "Wintertodt",
+      "item": "Tome of Fire (empty)",
+      "oneIn": 1000.3000700150029,
+      "page": "Reward Cart",
+      "unit": "search",
       "unique": true
     },
     {
