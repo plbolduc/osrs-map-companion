@@ -56,6 +56,11 @@ public class TravelUnlockReader extends SettlingReader
 	/** Barbarian Assault's tutorial, finished at 11; gameval's {@code BARBASSAULT_ARENANEWB}. */
 	static final int BA_TUTORIAL_VARBIT = 3264;
 	static final int HOUSE_LOCATION_VARBIT = 2187;
+	/**
+	 * Mor Ul Rek's inner city: 0 is no access, 1 a fire cape shown to the guard, 2 one sacrificed to the
+	 * Inferno, which also keeps the city open. Gameval's {@code INFERNO_SACRIFICED_FIRECAPE} names only the last.
+	 */
+	static final int MOR_UL_REK_ACCESS_VARBIT = 5646;
 
 	@Inject
 	TravelUnlockReader(Client client)
@@ -104,6 +109,11 @@ public class TravelUnlockReader extends SettlingReader
 		if (tutorial >= 0 && tutorial <= 11)
 		{
 			out.put("barbarian-assault-tutorial", tutorial == 11);
+		}
+		int city = bit(MOR_UL_REK_ACCESS_VARBIT);
+		if (city >= 0 && city <= 2)
+		{
+			out.put("mor-ul-rek-inner-city", city > 0);
 		}
 		return out;
 	}

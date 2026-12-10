@@ -131,6 +131,7 @@ public class GameIdsTest
 		assertEquals(VarPlayerID.QUETZALS_UNLOCKED, TravelUnlockReader.QUETZALS_UNLOCKED_VARP);
 		assertEquals(VarbitID.COLOSSEUM_HIGHEST_WAVE, TravelUnlockReader.COLOSSEUM_GLORY_VARBIT);
 		assertEquals(VarbitID.BARBASSAULT_ARENANEWB, TravelUnlockReader.BA_TUTORIAL_VARBIT);
+		assertEquals(VarbitID.INFERNO_SACRIFICED_FIRECAPE, TravelUnlockReader.MOR_UL_REK_ACCESS_VARBIT);
 		assertEquals(VarbitID.POH_HOUSE_LOCATION, TravelUnlockReader.HOUSE_LOCATION_VARBIT);
 	}
 
