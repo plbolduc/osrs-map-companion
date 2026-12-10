@@ -75,6 +75,34 @@ public class TravelUnlockReaderTest
 		assertNotNull(reader.read(215_000));
 	}
 
+	/** Showing a fire cape and sacrificing one both keep the inner city open; a value past them says nothing. */
+	@Test
+	public void readsTheInnerCityOpenFromEitherWayOfShowingAFireCape()
+	{
+		for (int[] c : new int[][] {{0, 0}, {1, 1}, {2, 1}, {3, -1}})
+		{
+			Map<Integer, Integer> bits = new HashMap<>();
+			bits.put(TravelUnlockReader.MOR_UL_REK_ACCESS_VARBIT, c[0]);
+			Client client = (Client) Proxy.newProxyInstance(Client.class.getClassLoader(), new Class<?>[] {Client.class},
+				(proxy, method, args) ->
+				{
+					if (method.getName().equals("getVarbitValue"))
+					{
+						Integer value = bits.get((Integer) args[0]);
+						if (value == null) throw new IllegalStateException("unreadable");
+						return value;
+					}
+					if (method.getName().equals("getVarpValue")) return 0;
+					throw new UnsupportedOperationException(method.getName());
+				});
+			TravelUnlockReader reader = new TravelUnlockReader(client);
+			reader.onSessionResumed(0);
+			Map<String, Boolean> states = reader.read(60_000);
+			if (c[1] < 0) assertFalse(String.valueOf(c[0]), states.containsKey("mor-ul-rek-inner-city"));
+			else assertEquals(String.valueOf(c[0]), c[1] == 1, states.get("mor-ul-rek-inner-city"));
+		}
+	}
+
 	@Test
 	public void houseNumbersFollowTheGameRatherThanTheSettingsMenuOrder()
 	{
