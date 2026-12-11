@@ -81,6 +81,47 @@ final class RouteWire
 	{
 	}
 
+	/**
+	 * The number each step wears, as the map numbers them: what the player does, a teleport, a ride, a
+	 * climb, is counted, and a walk between two of those is the thread between them and wears 0. A way
+	 * that is only walking still counts its walk. The sidebar, the step pins and the step box all read
+	 * this, so a number means one step everywhere, on the website too ({@code stepOrdinals} there).
+	 */
+	static int[] numbers(List<RouteStep> steps)
+	{
+		boolean walks = steps.stream().allMatch(s -> s.walk);
+		int[] out = new int[steps.size()];
+		int n = 0;
+		for (int i = 0; i < out.length; i++)
+		{
+			out[i] = !walks && steps.get(i).walk ? 0 : ++n;
+		}
+		return out;
+	}
+
+	/**
+	 * The number a step's pin wears: its own, or a walk's the step it walks to, so the pin where a ride
+	 * is boarded wears the ride's. A walk after the last numbered step takes the one before it.
+	 */
+	static int pin(int[] numbers, int i)
+	{
+		for (int at = i; at < numbers.length; at++)
+		{
+			if (numbers[at] > 0)
+			{
+				return numbers[at];
+			}
+		}
+		for (int at = i - 1; at >= 0; at--)
+		{
+			if (numbers[at] > 0)
+			{
+				return numbers[at];
+			}
+		}
+		return i + 1;
+	}
+
 	/** A route made safe to keep and to draw, or null when nothing in it is a way. */
 	@Nullable
 	static Route normalize(@Nullable Route route)

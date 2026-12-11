@@ -209,4 +209,25 @@ public class RouteWireTest
 		assertEquals("", SearchClient.fold(null));
 		assertEquals("Lumbridge", DestinationSceneOverlay.name("<col=ff0000>Lumbridge</col>\u0000 ", 40));
 	}
+	/**
+	 * Numbered as the map numbers them: what the player does is counted, and a walk between two of those
+	 * is their thread and wears none; a way of nothing but walking still counts its walk. A walk's pin
+	 * wears the step it walks to, or the last one before it.
+	 */
+	@Test
+	public void numbersWhatThePlayerDoesAndPinsAWalkToTheStepItWalksTo()
+	{
+		int[] numbers = RouteWire.numbers(java.util.Arrays.asList(step(false), step(true), step(false), step(true)));
+		assertEquals("[1, 0, 2, 0]", java.util.Arrays.toString(numbers));
+		assertEquals("[1, 2, 2, 2]", java.util.Arrays.toString(new int[] {RouteWire.pin(numbers, 0), RouteWire.pin(numbers, 1),
+			RouteWire.pin(numbers, 2), RouteWire.pin(numbers, 3)}));
+		assertEquals("[1]", java.util.Arrays.toString(RouteWire.numbers(java.util.Collections.singletonList(step(true)))));
+	}
+
+	private static RelayResponse.RouteStep step(boolean walk)
+	{
+		RelayResponse.RouteStep step = new RelayResponse.RouteStep();
+		step.walk = walk;
+		return step;
+	}
 }

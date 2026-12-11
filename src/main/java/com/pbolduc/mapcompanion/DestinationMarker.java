@@ -275,13 +275,11 @@ public class DestinationMarker
 		/** Negative for a step done, zero for the current one, positive ahead. */
 		final int place;
 
-		/** The last step this pin stands for: the next pin's number follows it. */
+		/**
+		 * The place in the list, from 1, of the last step this pin stands for: a step ending on its tile
+		 * right after it shares it. Not its number, which a walk between numbered steps does not have.
+		 */
 		final int lastStep;
-
-		StepPin(int number, WorldPoint where, String title, int place)
-		{
-			this(number, where, title, place, number);
-		}
 
 		@Override
 		public String toString()
@@ -292,7 +290,8 @@ public class DestinationMarker
 
 	/**
 	 * A pin for each step of the way being shown that names where it ends, numbered as the sidebar
-	 * numbers it — none once arrived, and none on the destination's own tile, where its pin is.
+	 * numbers it, a walk's pin with the step it walks to ({@link RouteWire#pin}) — none once arrived,
+	 * and none on the destination's own tile, where its pin is.
 	 *
 	 * <p>Steps that end on the same tile one after another share one pin: a voyage's walk to the
 	 * mooring and its boarding both end at the mooring, and two numbers stacked there would hide each
@@ -307,6 +306,7 @@ public class DestinationMarker
 			return pins;
 		}
 		List<RouteStep> list = view.steps();
+		int[] numbers = RouteWire.numbers(list);
 		for (int i = 0; i < list.size(); i++)
 		{
 			RouteTile at = list.get(i).at;
@@ -324,7 +324,7 @@ public class DestinationMarker
 			{
 				if (i == view.step)
 				{
-					pins.set(pins.size() - 1, new StepPin(i + 1, where, list.get(i).title, 0));
+					pins.set(pins.size() - 1, new StepPin(RouteWire.pin(numbers, i), where, list.get(i).title, 0, i + 1));
 				}
 				else
 				{
@@ -332,7 +332,7 @@ public class DestinationMarker
 				}
 				continue;
 			}
-			pins.add(new StepPin(i + 1, where, list.get(i).title, Integer.compare(i, view.step)));
+			pins.add(new StepPin(RouteWire.pin(numbers, i), where, list.get(i).title, Integer.compare(i, view.step), i + 1));
 		}
 		return pins;
 	}

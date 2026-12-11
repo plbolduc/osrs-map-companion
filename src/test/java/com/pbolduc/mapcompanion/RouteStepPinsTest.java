@@ -84,7 +84,11 @@ public class RouteStepPinsTest
 	public void numbersEachStepAndLeavesTheDestinationsOwnTileToItsPin()
 	{
 		routed();
-		assertEquals("[1@3293,3184,0*, 2@3300,3190,0+, 3@3300,3191,1+]",
+		/*
+		 * Ring of dueling is step 1 and the climb step 2; the walk to the stairs between them has no number
+		 * of its own, so its pin, at the foot of the stairs, wears the climb's, as the map's does.
+		 */
+		assertEquals("[1@3293,3184,0*, 2@3300,3190,0+, 2@3300,3191,1+]",
 			DestinationMarker.stepPins(route.view()).toString());
 	}
 
@@ -94,7 +98,7 @@ public class RouteStepPinsTest
 		routed();
 		route.advance(new WorldPoint(3293, 3184, 0), DestinationRoute.Sailing.ASHORE_UNKNOWN);
 		route.advance(new WorldPoint(3300, 3190, 0), DestinationRoute.Sailing.ASHORE_UNKNOWN);
-		assertEquals("[1@3293,3184,0-, 2@3300,3190,0-, 3@3300,3191,1*]",
+		assertEquals("[1@3293,3184,0-, 2@3300,3190,0-, 2@3300,3191,1*]",
 			DestinationMarker.stepPins(route.view()).toString());
 		route.advance(new WorldPoint(3310, 3200, 1), DestinationRoute.Sailing.ASHORE_UNKNOWN);
 		assertTrue(DestinationMarker.stepPins(route.view()).isEmpty());
@@ -136,7 +140,7 @@ public class RouteStepPinsTest
 		route.advance(new WorldPoint(3293, 3184, 0), DestinationRoute.Sailing.ASHORE_UNKNOWN);
 		route.advance(new WorldPoint(3300, 3190, 0), DestinationRoute.Sailing.ASHORE_UNKNOWN);
 		markers.sync();
-		assertEquals("[3. Climb the staircase]", edge());
+		assertEquals("[2. Climb the staircase]", edge());
 
 		route.advance(new WorldPoint(3300, 3191, 1), DestinationRoute.Sailing.ASHORE_UNKNOWN);
 		markers.sync();
