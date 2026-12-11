@@ -355,6 +355,9 @@ steps wait on these readings (`osrs-stars-map/docs/plan-where-to-go-for-a-task.m
       shortest-path reads as 0 no access, 1 a fire cape shown and 2 one sacrificed to the Inferno; the
       client names it `INFERNO_SACRIFICED_FIRECAPE`. Note its value on an account that has shown a cape
       and on one that has not: the map's profile should tick *Mor Ul Rek inner city* for the first only.
+- [ ] **Places visited once.** The plugin reads four visited flags: Port Roberts (18152), Deepfin
+      Point (19566), Grimstone (19564) and Laguna Aurorae (19573). Note each on an account that has
+      been there and one that has not: the map's profile should tick only the places visited.
 - [ ] **Farming.** The farming items above, and a herb patch replanted while the map's farm run
       is open: the stop should tick.
 - [ ] **A quest and a diary tier announced.** With *Loot and milestones* and
