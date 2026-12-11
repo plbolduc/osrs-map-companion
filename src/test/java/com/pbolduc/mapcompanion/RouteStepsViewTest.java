@@ -116,7 +116,7 @@ public class RouteStepsViewTest
 		receive();
 		assertEquals(
 			"Lumbridge Home Teleport | Walk | Lumbridge Castle | Docking point | 52 tiles | 1 | Lumbridge Home Teleport"
-			+ " | Standard spellbook | Ten seconds to cast, and a combat hit stops it | 2 | Walk 12 tiles to the bank",
+			+ " | Standard spellbook | Ten seconds to cast, and a combat hit stops it | Walk 12 tiles to the bank",
 			shown());
 		/* Colours, not weights: the test's look and feel draws every label bold already. */
 		JLabel one = label("1");
@@ -125,7 +125,8 @@ public class RouteStepsViewTest
 		JLabel title = label("Lumbridge Home Teleport");
 		assertEquals(Color.WHITE, title.getForeground());
 		assertEquals("The step you are on", title.getToolTipText());
-		assertEquals(ColorScheme.LIGHT_GRAY_COLOR, label("2").getForeground());
+		/* The walk after the teleport is its thread, as the map draws it: no number of its own. */
+		assertEquals(ColorScheme.LIGHT_GRAY_COLOR, label("Walk 12 tiles to the bank").getForeground());
 		assertSame("a step's detail and notes start under its title's first letter",
 			title.getParent(), label("Standard spellbook").getParent());
 	}
@@ -144,11 +145,12 @@ public class RouteStepsViewTest
 		view.show(route.view(), null);
 		/* A step behind is its title alone, so the step being walked is the first bright line. */
 		assertEquals("Lumbridge Home Teleport | Walk | Lumbridge Castle | Docking point | 52 tiles | 1"
-			+ " | Lumbridge Home Teleport | 2 | Walk 12 tiles to the bank", shown());
+			+ " | Lumbridge Home Teleport | Walk 12 tiles to the bank", shown());
 		/* Dimmed, but read: RuneLite's MEDIUM_GRAY was 2:1 on the card, and a struck stop's Done barely read. */
 		assertEquals(RouteStepsView.DONE, label("1").getForeground());
 		assertTrue(contrast(RouteStepsView.DONE, ColorScheme.DARKER_GRAY_COLOR) >= 4.5);
-		assertEquals(MapPin.AMBER, label("2").getForeground());
+		/* The walk being walked has no number to light; its words are the bright line. */
+		assertEquals(Color.WHITE, label("Walk 12 tiles to the bank").getForeground());
 		List<JLabel> places = named("route.step.picture");
 		assertFalse("the passed teleport's picture fades, as its pin does", places.get(0).isEnabled());
 		assertTrue(places.get(1).isEnabled());
@@ -260,7 +262,7 @@ public class RouteStepsViewTest
 		assertEquals(ColorScheme.LIGHT_GRAY_COLOR, name(chips().get(0)).getForeground());
 		assertTrue("and the steps are the pressed way's: " + shown(),
 			shown().endsWith("Docking point | 58 tiles · 6 more than best | 1 | Use Lumbridge tablet | Lumbridge Castle"
-				+ " | 2 | Walk 13 tiles to the bank"));
+				+ " | Walk 13 tiles to the bank"));
 
 		chips().get(2).doClick();
 		assertEquals("the chip of the way being followed is no press", Arrays.asList(2), pressed);
@@ -370,7 +372,7 @@ public class RouteStepsViewTest
 		route.sync(DestinationRouteTest.destination("Al Kharid bank", one), null);
 		view.show(route.view(), null);
 		assertTrue(chips().isEmpty());
-		assertTrue(shown(), shown().startsWith("80 tiles | 1 | Ring of dueling | 2 | Walk 9 tiles to the stairs"));
+		assertTrue(shown(), shown().startsWith("80 tiles | 1 | Ring of dueling | Walk 9 tiles to the stairs | 2 | Climb the staircase"));
 	}
 
 	/**
@@ -733,14 +735,19 @@ public class RouteStepsViewTest
 		}
 	}
 
-	/** The fixture's voyage: its three rows, and the docking mooring's gate under the one that sails. */
+	/**
+	 * The fixture's voyage: its three rows, numbered 1 to 3 after the walk to the pier, which is their
+	 * thread rather than a step, and the docking mooring's gate under the one that sails.
+	 */
 	@Test
 	public void aVoyageSaysItsGateUnderTheSail() throws IOException
 	{
 		receive();
 		pick("Docking point");
-		assertTrue(shown(), shown().contains("2 | Board your boat at Port Sarim | 3 | Sail to Catherby | About 650 tiles"
-			+ " | ✓ 20 Sailing | 4 | Dock at Catherby | Your boat stays there"));
+		/* The walk to the pier is one line, its title and where it goes, as the map draws it. */
+		assertTrue(shown(), shown().contains("Walk 12t north-west to Port Sarim | 1 | Board your boat"));
+		assertTrue(shown(), shown().contains("1 | Board your boat at Port Sarim | 2 | Sail to Catherby | About 650 tiles"
+			+ " | ✓ 20 Sailing | 3 | Dock at Catherby | Your boat stays there"));
 	}
 
 	/**
@@ -758,7 +765,7 @@ public class RouteStepsViewTest
 		route.advance(new WorldPoint(2800, 3410, 0), new DestinationRoute.Sailing(true, null));
 		view.show(route.view(), null);
 		assertEquals("the sail is behind, the dock is the step being walked", 3, route.view().step);
-		assertTrue(shown(), shown().contains("3 | Sail to Catherby | 4 | Dock at Catherby | Your boat stays there"));
+		assertTrue(shown(), shown().contains("2 | Sail to Catherby | 3 | Dock at Catherby | Your boat stays there"));
 		assertFalse(shown(), shown().contains("20 Sailing"));
 	}
 

@@ -76,13 +76,15 @@ public class RouteStepOverlayTest
 		assertEquals("Lumbridge", box.title);
 		/* The step's number left its words for the count at the right, where it says how many there are too. */
 		assertEquals("Lumbridge Home Teleport", box.step);
-		assertEquals("1/2", box.count);
+		/* One numbered step: the walk after the teleport is its thread, numbered as the list and the map number it. */
+		assertEquals("1/1", box.count);
 		assertEquals("Standard spellbook", box.detail);
 
 		route.advance(new WorldPoint(3222, 3218, 0), DestinationRoute.Sailing.ASHORE_UNKNOWN);
 		box = RouteStepOverlay.box(route.view(), destination.name);
 		assertEquals("Walk 12 tiles to the bank", box.step);
-		assertEquals("2/2", box.count);
+		/* A walk after the last numbered step is still that step's: its pin and the list say 1 too. */
+		assertEquals("1/1", box.count);
 		assertNull("a walk with no detail has no second line", box.detail);
 
 		route.advance(new WorldPoint(3208, 3220, 2), DestinationRoute.Sailing.ASHORE_UNKNOWN);
@@ -154,7 +156,7 @@ public class RouteStepOverlayTest
 		RouteStepOverlay.Box box = RouteStepOverlay.box(route.view(), destinations.getDestination().name);
 		assertEquals("1. Falador farm", box.title);
 		assertEquals("Use Explorer's ring 2: Teleport", box.step);
-		assertEquals("the leg's first step of its two", "1/2", box.count);
+		assertEquals("the leg's one numbered step, the walk after it its thread", "1/1", box.count);
 
 		/* A place picked instead of the run's next stop: its steps are counted the same way. */
 		RelayResponse.Destination place = received();
@@ -162,7 +164,7 @@ public class RouteStepOverlayTest
 		route.follow(true);
 		box = RouteStepOverlay.box(route.view(), destinations.getDestination().name);
 		assertEquals("Lumbridge Home Teleport", box.step);
-		assertEquals("1/2", box.count);
+		assertEquals("1/1", box.count);
 	}
 
 	/**

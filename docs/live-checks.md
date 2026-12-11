@@ -418,6 +418,10 @@ The website plan's second session, once the routes in the game are built: a memb
       Pin a star while standing beside it: the pin stays, and goes after you walk off and come back.
       Stand at a star's tile on another world: the pin stays and names the world; hop there and it
       goes. A farm run's stop is not taken down this way; the run moves on by its own rules.
+- [ ] **Walks between steps.** A route with a teleport, a walk and a ride lists the walk as one line
+      with a boot and no number, between *1* and *2*, and the pin where the walk ends wears *2*.
+      Following it, the step box counts *1/2* on the teleport, *2/2* on the walk and the ride, and
+      Shortest Path's line names step 2 while it draws the walk.
 - [ ] **Step pins.** The world map shows a numbered pin at each step's end, with the sidebar's
       numbers; only the current one holds the map's edge when panned away, the ones behind it fade,
       and the last step leaves the destination's own pin uncovered. All go with Dismiss.

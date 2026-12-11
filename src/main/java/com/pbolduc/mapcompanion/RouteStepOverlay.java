@@ -275,7 +275,9 @@ class RouteStepOverlay extends OverlayPanel
 				notes.add(said);
 			}
 		}
-		return new Box(title, Text.removeTags(step.title), (view.step + 1) + "/" + view.steps().size(), said(step.detail),
+		/* The step's number as its pin wears it, a walk's the step it walks to, of the numbered steps. */
+		int[] numbers = RouteWire.numbers(view.steps());
+		return new Box(title, Text.removeTags(step.title), RouteWire.pin(numbers, view.step) + "/" + Arrays.stream(numbers).max().orElse(0), said(step.detail),
 			notes, step.itemId, step.spriteId);
 	}
 

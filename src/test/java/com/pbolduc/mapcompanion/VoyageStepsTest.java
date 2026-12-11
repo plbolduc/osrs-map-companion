@@ -331,14 +331,18 @@ public class VoyageStepsTest
 	public void theWalkToTheBoatAndBoardingShareOnePin()
 	{
 		DestinationRoute route = following(0);
-		assertEquals("[1@3051,3192,0*, 3@2797,3412,0+]", DestinationMarker.stepPins(route.view()).toString());
+		/*
+		 * Board is step 1, the sail 2, the dock 3; the walk to the boat has no number of its own and its pin
+		 * wears boarding's, so the shared pin at the mooring is 1 whichever of the two is current.
+		 */
+		assertEquals("[1@3051,3192,0*, 2@2797,3412,0+]", DestinationMarker.stepPins(route.view()).toString());
 		route.advance(PORT_SARIM_PIER, ashore("Port Sarim"));
 		assertEquals("the shared pin takes the current step's number",
-			"[2@3051,3192,0*, 3@2797,3412,0+]", DestinationMarker.stepPins(route.view()).toString());
+			"[1@3051,3192,0*, 2@2797,3412,0+]", DestinationMarker.stepPins(route.view()).toString());
 		route.advance(PORT_SARIM_PIER, aboard());
-		assertEquals("[1@3051,3192,0-, 3@2797,3412,0*]", DestinationMarker.stepPins(route.view()).toString());
+		assertEquals("[1@3051,3192,0-, 2@2797,3412,0*]", DestinationMarker.stepPins(route.view()).toString());
 		route.advance(OFF_CATHERBY, aboard());
-		assertEquals("[1@3051,3192,0-, 4@2797,3412,0*]", DestinationMarker.stepPins(route.view()).toString());
+		assertEquals("[1@3051,3192,0-, 3@2797,3412,0*]", DestinationMarker.stepPins(route.view()).toString());
 	}
 
 	@Test

@@ -228,10 +228,11 @@ final class RouteStepsView extends JPanel
 		{
 			slot |= sprites != null && (step.itemId != null || step.spriteId != null || way(step) != 0);
 		}
+		int[] numbers = RouteWire.numbers(list);
 		for (int i = 0; i < list.size(); i++)
 		{
 			int place = i < view.step ? -1 : i == view.step ? 0 : 1;
-			steps.add(step(i, list.get(i), place, slot, sprites, i == sails ? current.voyage.gates : null));
+			steps.add(step(numbers[i], list.get(i), place, slot, sprites, i == sails ? current.voyage.gates : null));
 		}
 
 		showLine(boat, view.boatAway == null ? null : boatAwayLine(view.boatAway), WIDTH);
@@ -266,29 +267,34 @@ final class RouteStepsView extends JPanel
 	 * letter. A step behind the current one is its title alone: what is done stops pushing the step
 	 * being walked down the card.
 	 *
+	 * <p>A walk between two numbered steps has no number, and its title and detail are one line, as the
+	 * map draws it: <i>Walk 23t east to the cart</i>, the thread between <i>1</i> and <i>2 Take the
+	 * cart</i> rather than a step of its own. It is still the step the box and the arrow follow.
+	 *
+	 * @param number the step's number, or 0 for a walk between numbered steps; see {@link RouteWire#numbers}
 	 * @param place negative behind the current step, zero for it, positive ahead of it
 	 * @param slot whether every step of the way keeps a picture's place
 	 * @param gates a voyage's docking gates, under the row that sails, or null
 	 */
-	private static JComponent step(int index, RouteStep step, int place, boolean slot,
+	private static JComponent step(int number, RouteStep step, int place, boolean slot,
 		@Nullable GameSprites sprites, @Nullable List<Gate> gates)
 	{
 		/* The digit alone, in the amber of the current step's pin on the world map. */
-		JLabel number = label(place == 0 ? MapPin.AMBER : place < 0 ? DONE : AHEAD);
-		number.setText(String.valueOf(index + 1));
-		number.setHorizontalAlignment(SwingConstants.RIGHT);
-		number.setVerticalAlignment(SwingConstants.TOP);
+		JLabel ordinal = label(place == 0 ? MapPin.AMBER : place < 0 ? DONE : AHEAD);
+		ordinal.setText(number > 0 ? String.valueOf(number) : "");
+		ordinal.setHorizontalAlignment(SwingConstants.RIGHT);
+		ordinal.setVerticalAlignment(SwingConstants.TOP);
 		JLabel title = label(place == 0 ? Color.WHITE : place < 0 ? DONE : AHEAD);
 		if (place == 0)
 		{
-			bold(number);
+			bold(ordinal);
 			bold(title);
 			title.setToolTipText("The step you are on");
 		}
-		Dimension column = new Dimension(NUMBER, number.getPreferredSize().height);
-		number.setPreferredSize(column);
-		number.setMinimumSize(column);
-		JComponent lead = number;
+		Dimension column = new Dimension(NUMBER, ordinal.getPreferredSize().height);
+		ordinal.setPreferredSize(column);
+		ordinal.setMinimumSize(column);
+		JComponent lead = ordinal;
 		if (slot)
 		{
 			JLabel picture = pictureSlot();
@@ -304,13 +310,14 @@ final class RouteStepsView extends JPanel
 			}
 			/* Faded behind the current step, as the world map fades the pins of steps done. */
 			picture.setEnabled(place >= 0);
-			lead = bar(PICTURE_GAP, DARKER_GRAY_COLOR, number, picture, null);
+			lead = bar(PICTURE_GAP, DARKER_GRAY_COLOR, ordinal, picture, null);
 		}
 		int width = WIDTH - NUMBER - PICTURE_GAP - (slot ? PICTURE + PICTURE_GAP : 0);
 		JPanel words = column(DARKER_GRAY_COLOR);
-		setWrapped(title, step.title, width);
+		boolean thread = number == 0 && step.detail != null;
+		setWrapped(title, thread ? step.title + " " + Character.toLowerCase(step.detail.charAt(0)) + step.detail.substring(1) : step.title, width);
 		words.add(title);
-		if (place >= 0 && step.detail != null)
+		if (place >= 0 && step.detail != null && !thread)
 		{
 			words.add(under(step.detail, width));
 		}
@@ -615,7 +622,8 @@ final class RouteStepsView extends JPanel
 		}
 		if (drawing == view.step + 1)
 		{
-			return Words.of("steps.drawing") + " " + drawing + ".";
+			/* The walk has no number of its own: the step it walks to is the one the list and the pin show. */
+			return Words.of("steps.drawing") + " " + RouteWire.pin(RouteWire.numbers(view.steps()), view.step) + ".";
 		}
 		return Words.of("steps.drawsEach");
 	}

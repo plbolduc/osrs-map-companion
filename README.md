@@ -17,7 +17,7 @@ quests, route to them, and plan meetups.
 ## Routes in RuneLite
 
 <p>
-  <img src="docs/mockups/sidebar-route.png" width="300" alt="Home in the plugin sidebar with a route to Lumbridge Castle bank: the two ways there as chips over the steps, Lumbridge Home Teleport filled in orange and a ring of dueling to Ferox Enclave under it, then 52 tiles and the numbered steps, the current one, casting Lumbridge Home Teleport, with its number in amber beside the spell's icon, a walking boot beside each walk, and Follow, Reroute and Dismiss; under Tasks, the Farm run and Slayer cards">
+  <img src="docs/mockups/sidebar-route.png" width="300" alt="Home in the plugin sidebar with a route to Lumbridge Castle bank: the two ways there as chips over the steps, Lumbridge Home Teleport filled in orange and a ring of dueling to Ferox Enclave under it, then 52 tiles and the steps, the current one, casting Lumbridge Home Teleport, with its number in amber beside the spell's icon, and the walks after it as lines with a walking boot and no number, and Follow, Reroute and Dismiss; under Tasks, the Farm run and Slayer cards">
 </p>
 
 Once connected, pick a place, a search result or a task, and the sidebar lists the way there step by
@@ -142,7 +142,7 @@ Once connected, **Open the map** opens the website as you, for a bigger map on a
 and your friends as you play, your meetups, and your task, clue, farm patches and birdhouses.
 
 <p>
-  <img src="docs/mockups/website-route.jpg" width="600" alt="A route to Ynysdail drawn on the website's map: five numbered steps, the Sailors' amulet to Deepfin Point, the ship to Prifddinas, a walk to the boat and the boat to the island, each with a numbered pin on the map">
+  <img src="docs/mockups/website-route.jpg" width="600" alt="A route to Ynysdail drawn on the website's map: three numbered steps, the Sailors' amulet to Deepfin Point, the ship to Prifddinas and the boat to the island, with the walks between them as small lines, and the numbered pins on the map">
 </p>
 
 Any place on the map has its fastest ways there, teleports and rides included, drawn as numbered
