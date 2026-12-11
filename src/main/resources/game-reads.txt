@@ -57,6 +57,12 @@ travel|rowboat-tear-of-the-soul|AMENITY_ROWBOAT_SOUL_TEAR=18356
 travel|rowboat-ynysdail|AMENITY_ROWBOAT_YNYSDAIL=18370
 travel|rowboat-buccaneers-haven|AMENITY_ROWBOAT_BUCCANEERS=18371
 travel|necropolis-obelisk|PHARAOHS_SCEPTRE_NECROPOLIS=13839
+# The game's own visited flags, which upstream gates on at a05ee875 and the wiki names as each trip's
+# requirement: two charter stops, fairy ring DLP and the Laguna Aurorae spirit tree.
+travel|visited-port-roberts|PORT_ROBERTS_VISITED=18152
+travel|visited-deepfin-point|DEEPFIN_POINT_VISITED=19566
+travel|visited-grimstone|GRIMSTONE_VISITED=19564
+travel|visited-laguna-aurorae|LAGUNA_AURORAE_VISITED=19573
 #
 # quetzal|the map's landing id|its bit in the QUETZALS_UNLOCKED varp (4182), set once it is unlocked
 quetzal|quetzal-fortis-colosseum|256
