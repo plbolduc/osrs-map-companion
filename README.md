@@ -21,7 +21,7 @@ quests, route to them, and plan meetups.
 </p>
 
 Once connected, pick a place, a search result or a task, and the sidebar lists the way there step by
-step: which teleport to use, which ride to take, where to walk. A teleport step shows the item or
+step. It shows which teleport to use, which ride to take and where to walk. A teleport step shows the item or
 spell and outlines it in your inventory or spellbook while you follow. Rides use the pictures from
 the website. Walks between numbered actions turn white when you reach them. A walk on its own
 keeps its boot. Pins use the same numbers on the game's world map. You can right-click that map
@@ -44,7 +44,7 @@ Press **Follow** to keep the step you are on in a small box over the game. **Rer
 again from where you stand. A place sent from the website, by you or a friend,
 says how long ago it was sent, so a star's time left is not read as new.
 
-**Works with Shortest Path.** Map Companion tells you where to go and which teleport to use;
+**Works with Shortest Path.** Map Companion tells you where to go and which teleport to use.
 Shortest Path draws the walks.
 
 <p>
