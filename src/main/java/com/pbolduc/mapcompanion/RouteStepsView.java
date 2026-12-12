@@ -29,6 +29,8 @@ import java.awt.*;
 import java.util.*;
 import java.util.List;
 import java.util.function.IntConsumer;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 import javax.annotation.Nullable;
 import javax.swing.*;
 import javax.swing.border.*;
@@ -49,21 +51,10 @@ import static net.runelite.client.ui.ColorScheme.DARKER_GRAY_COLOR;
  * colour its pin has on the world map, and its title bright; a step behind it is its title alone, in
  * grey; the ones ahead stay as they are. A ▸ or ▾ is only ever a fold.
  *
- * <p>When the map offered more than one way, a strip of chips comes first, one for every way and the
- * one being followed among them, so the ways are compared in one place and picked in one place. A
- * chip is drawn as the website draws its own: the picture of its first step that has one, as the
- * website's route chip leads with its teleport, or else a boat for a voyage and its first step's
- * kind for any other, a boot for a walk; then the name the website's chip wears, where the teleport
- * lands. The chosen chip is filled with the website's orange, and a press on another shows that
- * way's steps instead. The order never follows the choice: the ways the account can take in the
- * map's order, then the ones it cannot yet, their pictures faded and their lines grey, which still
- * show their steps when pressed. A chip that moved when it was pressed would put another way under
- * the pointer. The strip starts a new row before a chip would pass the card's edge.
- *
- * <p>The chips name the ways, so the line under them is the chosen way's length and how many tiles
- * more than the best it is; that a way is the best is in its chip's tip, beside its whole label. A
- * way the account cannot take yet says so on a line of its own, in the refusal pink. A route with
- * one way has no strip, and its line leaves the name out where the first step already says it.
+ * <p>{@link RouteChoicesView} owns ranked destinations. Looking at a requirement leaves the
+ * current directions in place, even when the locked way is faster. Only the selected way with
+ * usable steps can be followed. Runs and older answers without ranks keep the smaller chip strip,
+ * with the cost and the difference from the fastest way on a separate line.
  *
  * <p>Arriving changes the shape rather than greying a route still drawn: the strip, the way and its
  * steps go, and one amber line, <i>Arrived</i>, takes the way line's place, in the colour a run
@@ -113,6 +104,7 @@ final class RouteStepsView extends JPanel
 	@Nullable
 	private final GameSprites sprites;
 	private final JPanel strip = column(DARKER_GRAY_COLOR);
+	private final RouteChoicesView choices;
 	private final JLabel way = label(AHEAD);
 	private final JLabel cannot = label(UNMET);
 	private final JLabel origin = label(AHEAD);
@@ -132,6 +124,13 @@ final class RouteStepsView extends JPanel
 	 */
 	RouteStepsView(IntConsumer choose, @Nullable GameSprites sprites)
 	{
+		this(choose, sprites, (view, id) -> {}, prefer -> {});
+	}
+
+	RouteStepsView(IntConsumer choose, @Nullable GameSprites sprites, BiConsumer<View, String> directions,
+		Consumer<Boolean> prefer)
+	{
+		choices = new RouteChoicesView(strip, choose, sprites, directions, prefer);
 		this.choose = choose;
 		this.sprites = sprites;
 		column(this, DARKER_GRAY_COLOR);
@@ -201,25 +200,30 @@ final class RouteStepsView extends JPanel
 		RouteOption current = view.way();
 		/* Arrived: the route has done its work, and one line in the way's place says so. */
 		boolean there = view.arrived();
-		boolean many = view.ways.size() > 1 && !there;
+		boolean ranked = RouteChoicesView.ranked(view);
+		boolean many = (ranked || view.ways.size() > 1) && !there;
 		strip.setVisible(many);
 		strip.removeAll();
-		if (many)
+		if (many && ranked)
+		{
+			choices.show(view);
+		}
+		else if (many)
 		{
 			chips(view);
 		}
-		String line = many ? chosenWayLine(view.ways, current) : currentWayLine(current, view.steps());
+		String line = ranked || !view.canFollow() ? "" : many ? chosenWayLine(view.ways, current) : currentWayLine(current, view.steps());
 		way.setVisible(!there && !line.isEmpty());
 		setWrapped(way, line, WIDTH);
 		/* Every way blocked is said once, in the map card's words, and none is best; else the shown way's. */
-		boolean stuck = !there && view.ways.stream().allMatch(w -> w.blocked);
+		boolean stuck = !there && view.comparison.all.stream().allMatch(w -> w.blocked);
 		showLine(cannot, stuck ? Words.of("steps.allBlocked") : many && current.blocked ? Words.of("steps.blocked") : null, WIDTH);
 
-		boolean nowhere = view.origin == null && !view.rerouted;
+		boolean nowhere = view.canFollow() && view.origin == null && !view.rerouted;
 		origin.setVisible(nowhere && !there);
 		setWrapped(origin, Words.of("steps.noOrigin"), WIDTH);
 
-		steps.setVisible(!there);
+		steps.setVisible(!there && view.canFollow());
 		steps.removeAll();
 		List<RouteStep> list = view.steps();
 		int sails = sailingRow(current);
@@ -371,7 +375,7 @@ final class RouteStepsView extends JPanel
 				{
 					continue;
 				}
-				JButton chip = chip(i, option, i == view.chosen);
+				JButton chip = chip(i, option, i == view.chosen && !option.blocked);
 				used += CHIP_GAP + chip.getPreferredSize().width;
 				if (row == null || used > WIDTH)
 				{
@@ -447,7 +451,19 @@ final class RouteStepsView extends JPanel
 		if (!on)
 		{
 			chip.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-			chip.addActionListener(e -> choose.accept(index));
+			/* Older maps supplied no requirements. Keep a lock informational there too. */
+			chip.addActionListener(e ->
+			{
+				if (option.blocked)
+				{
+					showLine(cannot, shown != null && shown.canFollow() ? Words.of("steps.blocked") : Words.of("steps.allBlocked"), WIDTH);
+					revalidate();
+				}
+				else
+				{
+					choose.accept(index);
+				}
+			});
 		}
 		return chip;
 	}
@@ -471,7 +487,7 @@ final class RouteStepsView extends JPanel
 	 * fills it when the client's cache answers. Its picture is centred, as a sprite smaller than the
 	 * square is drawn at its own size.
 	 */
-	private static JLabel pictureSlot()
+	static JLabel pictureSlot()
 	{
 		JLabel slot = new JLabel();
 		slot.setHorizontalAlignment(SwingConstants.CENTER);
@@ -524,7 +540,7 @@ final class RouteStepsView extends JPanel
 		}
 	}
 
-	private static boolean pictured(RouteStep step)
+	static boolean pictured(RouteStep step)
 	{
 		return step.itemId != null || step.spriteId != null || step.rideIcon != null;
 	}
@@ -608,7 +624,7 @@ final class RouteStepsView extends JPanel
 	}
 
 	/** A way, with its length where the map priced one. */
-	static String wayLine(@Nullable RouteOption way)
+	static String wayLine(@Nullable RouteSummary way)
 	{
 		if (way == null)
 		{
@@ -657,9 +673,16 @@ final class RouteStepsView extends JPanel
 		StringBuilder sb = new StringBuilder(view.key).append('|').append(view.chosen).append('|').append(view.step)
 			.append('|').append(view.origin).append('|').append(view.rerouted).append('|').append(view.rerouting)
 			.append('|').append(view.message).append('|').append(view.refused).append('|').append(view.boatAway)
-			.append('|');
-		for (RouteOption option : view.ways)
+			.append('|').append(view.comparison.prefer).append('|').append(view.revision);
+		for (RouteSummary row : view.comparison.all)
 		{
+			sb.append(row.rank).append('|').append(row.needs).append('|').append(view.comparison.missing(row)).append('|');
+			if (row instanceof RoutePreview)
+			{
+				sb.append(row.id).append('|').append(row.label).append('|').append(row.blocked).append('|');
+				continue;
+			}
+			RouteOption option = (RouteOption) row;
 			sb.append(option.id).append(';').append(option.label).append(';').append(option.face).append(option.tiles).append(option.best)
 				.append(option.blocked).append(option.steps.size()).append(';');
 			for (RouteStep step : option.steps)

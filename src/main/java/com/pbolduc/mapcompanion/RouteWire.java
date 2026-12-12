@@ -43,7 +43,7 @@ import com.pbolduc.mapcompanion.RelayResponse.*;
  * <p>Then it is bounded, the way the map bounds it before sending: every string folded and cut,
  * a step without a kind or words dropped, a way without steps dropped, a tile off the map or on no
  * floor dropped while its words stay, at most {@link #MAX_WAYS} ways of at most
- * {@link #MAX_STEPS} steps, and exactly one way marked best. The map already does this, and does
+ * {@link #MAX_STEPS} steps, and at most one usable way marked best. The map already does this, and does
  * it again here because the text is typed by somebody in the group and drawn by this client.
  *
  * <p>A step's kind is any short lowercase word rather than a list of the ones known today, as on
@@ -54,6 +54,7 @@ import com.pbolduc.mapcompanion.RelayResponse.*;
 final class RouteWire
 {
 	static final int MAX_WAYS = 4;
+	static final int MAX_RANK = 9;
 	static final int MAX_STEPS = 10;
 	private static final int MAX_NOTES = 4;
 	private static final int MAX_ID = 160;
@@ -135,13 +136,20 @@ final class RouteWire
 		{
 			return null;
 		}
-		int bestAt = 0;
-		for (int i = 0; i < kept.size(); i++)
+		/* Replace a recommendation lost in cleaning only when there was one.
+		 * Descent instructions alone make no promise of reaching their entrance. */
+		boolean ranked = route.options.stream().anyMatch(way -> way != null && way.best);
+		int bestAt = -1;
+		for (int i = 0; ranked && i < kept.size(); i++)
 		{
-			if (kept.get(i).best)
+			RouteOption way = kept.get(i);
+			if (!way.blocked && (bestAt < 0 || way.best))
 			{
 				bestAt = i;
-				break;
+				if (way.best)
+				{
+					break;
+				}
 			}
 		}
 		List<RouteOption> ways = new ArrayList<>();
@@ -159,6 +167,33 @@ final class RouteWire
 		Route clean = new Route();
 		clean.origin = "shared".equals(route.origin) || "request".equals(route.origin) ? route.origin : null;
 		clean.options = ways;
+		Set<String> ids = new HashSet<>();
+		Set<Integer> ranks = new HashSet<>();
+		for (RouteOption way : ways)
+		{
+			ids.add(way.id);
+			if (!ranks.add(rankSlot(way)))
+			{
+				way.rank = null;
+			}
+		}
+		List<RoutePreview> more = new ArrayList<>();
+		for (RoutePreview raw : first(route.compare, MAX_RANK))
+		{
+			RoutePreview way = summary(raw, new RoutePreview());
+			if (way == null || way.rank == null || way.tiles == null || ids.size() >= MAX_RANK
+				|| ids.contains(way.id) || !ranks.add(rankSlot(way)))
+			{
+				continue;
+			}
+			way.itemId = gameId(raw.itemId);
+			way.spriteId = way.itemId == null ? gameId(raw.spriteId) : null;
+			way.rideIcon = way.itemId == null && way.spriteId == null ? RideIcons.known(raw.rideIcon) : null;
+			ids.add(way.id);
+			more.add(way);
+		}
+		more.sort(Comparator.comparingInt(RouteWire::rankSlot));
+		clean.compare = more.isEmpty() ? null : Collections.unmodifiableList(more);
 		return clean;
 	}
 
@@ -192,7 +227,33 @@ final class RouteWire
 	@Nullable
 	private static RouteOption option(@Nullable RouteOption option)
 	{
-		if (option == null || option.steps == null)
+		RouteOption clean = summary(option, new RouteOption());
+		if (clean == null || option.steps == null)
+		{
+			return null;
+		}
+		clean.steps = cleaned(option.steps, MAX_STEPS, RouteWire::step);
+		if (clean.steps.isEmpty())
+		{
+			return null;
+		}
+		clean.best = option.best && !option.blocked;
+		clean.voyage = voyage(option.voyage);
+		return clean;
+	}
+
+	/** The network and garden share one rank. Keep their order and refuse
+	 * another copy of either one, even when the garden's steps arrive first. */
+	static int rankSlot(RouteSummary way)
+	{
+		return way.rank == null ? Integer.MAX_VALUE : way.rank * 2 + (way.viaHouse ? 1 : 0);
+	}
+
+	/** A comparison can never supply directions, a voyage or a recommendation. */
+	@Nullable
+	private static <T extends RouteSummary> T summary(@Nullable T option, T clean)
+	{
+		if (option == null)
 		{
 			return null;
 		}
@@ -206,20 +267,18 @@ final class RouteWire
 		{
 			return null;
 		}
-		List<RouteStep> steps = cleaned(option.steps, MAX_STEPS, RouteWire::step);
-		if (steps.isEmpty())
-		{
-			return null;
-		}
-		RouteOption clean = new RouteOption();
 		clean.id = id;
 		clean.label = label;
 		clean.face = text(option.face, MAX_LABEL);
-		clean.best = option.best;
 		clean.blocked = option.blocked;
 		clean.tiles = option.tiles != null && option.tiles >= 0 ? option.tiles : null;
-		clean.steps = steps;
-		clean.voyage = voyage(option.voyage);
+		clean.rank = option.rank != null && option.rank >= 1 && option.rank <= MAX_RANK ? option.rank : null;
+		clean.viaHouse = clean.rank != null && option.viaHouse
+			&& (id.startsWith("house:fairy-ring:") || id.startsWith("house:spirit-tree:"));
+		clean.avoid = option.avoid;
+		clean.needs = option.blocked ? cleaned(first(option.needs, MAX_GATES), MAX_GATES, line -> text(line, MAX_GATE))
+			: Collections.emptyList();
+		clean.pack = cleaned(first(option.pack, MAX_GATES), MAX_GATES, CapabilityEvaluator::knownFlag);
 		return clean;
 	}
 

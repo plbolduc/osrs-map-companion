@@ -201,7 +201,11 @@ final class NowCards extends JPanel
 		{
 			destinationRoute.choose(way);
 			refresh.run();
-		}, sprites);
+		}, sprites, (view, way) -> routePress.directions(view, way), prefer ->
+		{
+			destinationRoute.preferCarried(prefer);
+			refresh.run();
+		});
 		column(this, ColorScheme.DARK_GRAY_COLOR);
 
 		/*
@@ -573,14 +577,14 @@ final class NowCards extends JPanel
 		DestinationRoute.View route = destinationRoute.view();
 		boolean steps = destination != null && route != null && route.hasRoute()
 			&& route.key.equals(DestinationRoute.keyOf(destination));
-		boolean drawable = steps && config.drawWithShortestPath() && shortestPath.installed() && !route.arrived();
+		boolean drawable = steps && route.canFollow() && config.drawWithShortestPath() && shortestPath.installed() && !route.arrived();
 		/*
 		 * Following puts the step in the box over the game as well as drawing in Shortest Path, so
 		 * Follow is offered for either. A route pressed here is followed from the start, and without
 		 * Shortest Path the box it put up had no button to take it down.
 		 */
 		boolean box = config.showStepOnScreen();
-		boolean followable = steps && !route.arrived() && (drawable || box);
+		boolean followable = steps && route.canFollow() && !route.arrived() && (drawable || box);
 		routeSteps.show(steps ? route : null,
 			steps ? RouteStepsView.shortestPathLine(route, drawable, shortestPath.drawing()) : null);
 		List<JButton> destinationRow = new ArrayList<>();

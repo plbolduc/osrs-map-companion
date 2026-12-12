@@ -559,7 +559,7 @@ class CompanionLoop
 	}
 
 	/**
-	 * What a run's player carries and wears, for its bring list, worked out when it can have changed
+	 * What the run's bring list and the destination's comparison need, read only when it can change
 	 * and not on every tick of the run: each time it matches every carried item's name against every
 	 * teleport the map knows. It can have changed when a container did, when the run is another one,
 	 * whose flags start unknown, and while the inventory has not arrived, which reads as null. Once
@@ -568,13 +568,30 @@ class CompanionLoop
 	 */
 	void readCarried()
 	{
+		boolean compare = destinationRoute.looksAtPack() && settings.on("shareCapabilities")
+			&& client.getGameState() == GameState.LOGGED_IN;
+		if (!compare)
+		{
+			destinationRoute.carried(null);
+			if (!farmRunState.active())
+			{
+				return;
+			}
+		}
 		long run = farmRunState.generation();
-		if (carriedStale || run != carriedRun || client.getTickCount() % 100 == 0)
+		if (carriedStale || run != carriedRun || compare && destinationRoute.packUnknown() || client.getTickCount() % 100 == 0)
 		{
 			List<String> flags = capabilityEvaluator.evaluate();
 			carriedStale = flags == null;
 			carriedRun = run;
-			farmRunState.carried(flags);
+			if (farmRunState.active())
+			{
+				farmRunState.carried(flags);
+			}
+			if (compare)
+			{
+				destinationRoute.carried(flags);
+			}
 		}
 	}
 
@@ -604,7 +621,6 @@ class CompanionLoop
 		announceCompletions(now);
 		if (farmRunState.active())
 		{
-			readCarried();
 			farmRunState.observe(farmingObserver.observations(now), birdhouseReader.read(now), standing(client), now);
 			/* A port-task run's stops tick by the slots read this tick, and by nothing else. */
 			farmRunState.observePorts(settings.on("sharePortTasks") ? portTaskReader.latest() : null);
@@ -617,6 +633,7 @@ class CompanionLoop
 		RelayResponse.Destination shown = DestinationSceneOverlay.shown(config, destinationState);
 		/* This client's member, asked only of a destination that names one: see DestinationRoute.sync. */
 		destinationRoute.sync(shown, shown != null && shown.targetMemberId != null ? identity.id() : null);
+		readCarried();
 		if (destinationRoute.hasRoute())
 		{
 			/* A voyage's rows are ticked by the deck and the boats' ports, read here, for a way that sails, and never sent. */

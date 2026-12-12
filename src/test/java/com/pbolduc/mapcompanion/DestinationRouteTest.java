@@ -345,6 +345,24 @@ public class DestinationRouteTest
 		assertEquals(0, route.view().step);
 	}
 
+	@Test
+	public void onlyLocksMeansRequirementsWithoutDirectionsOrAFalseArrival()
+	{
+		DestinationRoute route = new DestinationRoute();
+		RelayResponse.Route blocked = homeOrRing();
+		blocked.options.forEach(way -> way.blocked = true);
+		route.adoptPressed(destination("Al Kharid bank", blocked));
+		route.follow(true);
+		assertFalse(route.view().following);
+		assertNull(route.view().current());
+		assertNull(route.view().next());
+		assertTrue(route.view().steps().isEmpty());
+		assertFalse(route.view().arrived());
+		assertFalse(route.advance(new WorldPoint(3222, 3218, 0), DestinationRoute.Sailing.ASHORE_UNKNOWN));
+		route.sync(destination("Al Kharid bank", homeOrRing()), null);
+		assertNotNull("an unlock alone changes the answer", route.view().current());
+	}
+
 	/** A pick the answer no longer offers, or offers as a way the account cannot take, is not kept. */
 	@Test
 	public void aPickTheAnswerCannotHonourGivesWayToTheBest()
@@ -357,6 +375,10 @@ public class DestinationRouteTest
 		reroute(route, blocked);
 		assertEquals("the ring is there, and cannot be taken", "spell:home-teleport", route.view().way().id);
 
+		// A press on a lock opens its requirements in place. It cannot change the route.
+		route.choose(1);
+		assertEquals("spell:home-teleport", route.view().way().id);
+		reroute(route, homeOrRing());
 		route.choose(1);
 		assertEquals("item:ring-of-dueling", route.view().way().id);
 		RelayResponse.Route gone = homeOrRing();

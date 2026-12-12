@@ -512,25 +512,17 @@ public class RouteStepsViewTest
 		assertEquals("a picture, then its name", 2, chips().get(1).getComponentCount());
 	}
 
-	/**
-	 * A way not open yet comes after the ways that are, whatever its place in the map's list, its
-	 * picture faded and its outline the card's own grey, its name as readable as any way's not
-	 * chosen, and pressing it still shows its steps. Followed, it says on a
-	 * line of its own that it cannot be taken yet, in the refusal pink.
-	 *
-	 * <p>This asserted the table's line "You can't take these yet:" over a group of rows. A strip has
-	 * no room for a heading, so the chip is faded, its tip says why, and the sentence is under the way
-	 * line once the way is the one shown.
-	 */
+	/** Older maps have no unlock text. Pressing a faded chip can explain the lock
+	 * but cannot switch the player to a way they cannot take. */
 	@Test
-	public void aWayNotOpenYetIsLastAndFadedAndStillShowsItsSteps() throws IOException
+	public void aLegacyLockStaysLastAndFadedAndLeavesTheCurrentJourneyAlone() throws IOException
 	{
 		RelayResponse.Destination fixture = fixture();
 		fixture.route.options.get(2).blocked = true;
 		route.sync(fixture, null);
 		view.show(route.view(), null);
 		List<String> ways = Arrays.asList("Lumbridge Home Teleport · 52 tiles · best", "Walk", "Docking point · 1340 tiles",
-			"Lumbridge tablet · 58 tiles. You can't take this way yet. Press to see its steps.");
+			"Lumbridge tablet · 58 tiles. You can't take this way yet. Press to check the requirements.");
 		assertEquals("the ways that can be taken, then the one that cannot", ways, tips());
 		JButton tablet = chips().get(3);
 		assertFalse("its picture faded", tablet.getComponent(0).isEnabled());
@@ -539,12 +531,15 @@ public class RouteStepsViewTest
 		assertTrue("a way that can be taken keeps its picture", chips().get(2).getComponent(0).isEnabled());
 		assertFalse("nothing says it cannot be taken while another way is shown: " + shown(), shown().contains("You can't"));
 
+		String before = route.view().way().id;
+		List<Boolean> selected = filled();
 		pick("Lumbridge tablet");
 		assertEquals(ways, tips());
-		assertEquals("chosen, it is filled as any chosen way is", Arrays.asList(false, false, false, true), filled());
+		assertEquals(before, route.view().way().id);
+		assertEquals(selected, filled());
 		assertFalse("and still faded", chips().get(3).getComponent(0).isEnabled());
-		assertTrue(shown(), shown().contains(
-			"58 tiles · 6 more than best | You can't take this way yet. | 1 | Use Lumbridge tablet"));
+		assertTrue(shown(), shown().contains("You can't take this way yet."));
+		assertFalse(shown(), shown().contains("Use Lumbridge tablet"));
 		assertEquals(MapCompanionPanel.REFUSED, label("You can't take this way yet.").getForeground());
 	}
 

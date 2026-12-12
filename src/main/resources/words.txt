@@ -200,12 +200,24 @@ run.unfollowTip=Keep this run and stop following it until you press Follow
 run.skipTip=Move this task to the end of the run and plan the rest from where you are
 
 # RouteStepsView, ShortestPath, SearchPanel and SearchClient: a route's steps, Shortest Path and Search.
+choices.fewer=Fewer routes
+choices.compare=Compare all
+choices.carry=Prefer carried
+choices.carryTip=Move routes with a missing item down the short list. The full ranking keeps its order.
+choices.needs=Needs
+choices.locked=Locked
+choices.get=Get steps
+choices.saves=saves
+choices.missing=Not on you
+choices.shorter=shorter
+choices.longer=longer
+choices.getTip=Get steps sends your current tile, destination and selected way to the map once, even with position sharing off.
 steps.noOrigin=Planned without your position. Reroute plans from where you stand.
 steps.drawing=Shortest Path is drawing the walk for step
 steps.drawsEach=Shortest Path draws each walk when you reach it.
 steps.blocked=You can't take this way yet.
 steps.allBlocked=Every way here needs something you don't have yet.
-steps.blockedTip=You can't take this way yet. Press to see its steps.
+steps.blockedTip=You can't take this way yet. Press to check the requirements.
 path.takenOver=Shortest Path was given another path, so this route stopped drawing there. Follow draws it again.
 search.held=The map plans one route at a time, a few seconds apart. Pick again in a moment.
 search.failed=The map could not search just now.

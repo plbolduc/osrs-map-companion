@@ -17,7 +17,7 @@ quests, route to them, and plan meetups.
 ## Routes in RuneLite
 
 <p>
-  <img src="docs/mockups/sidebar-route.png" width="300" alt="Home in the plugin sidebar with a route to Lumbridge Castle bank: the two ways there as chips over the steps, Lumbridge Home Teleport filled in orange and a ring of dueling to Ferox Enclave under it, then 52 tiles and the steps, the current one, casting Lumbridge Home Teleport, with its number in amber beside the spell's icon, and the quiet walk to the staircase and step 2 to climb, and Follow, Reroute and Dismiss; under Tasks, the Farm run and Slayer cards">
+  <img src="docs/mockups/sidebar-route.png" width="300" alt="Home with Prefer carried checked. The 72-tile minecart is selected and the 12-tile talisman is marked Not on you. Below the choices are Rada's blessing, a walk to the cart, the ride and the last walk to Chambers of Xeric bank.">
 </p>
 
 Once connected, pick a place, a search result or a task, and the sidebar lists the way there step by
@@ -25,13 +25,19 @@ step: which teleport to use, which ride to take, where to walk. A teleport step 
 spell and outlines it in your inventory or spellbook while you follow. Rides use the pictures from
 the website. Walks between numbered actions turn white when you reach them. A walk on its own
 keeps its boot. Pins use the same numbers on the game's world map. You can right-click that map
-and choose **Route here** to go anywhere. When there is more than one way, each is a chip above the
-steps with its teleport's picture and the name osrs-map.com gives it: press one to take it instead.
-A Reroute before you set off keeps it.
+and choose **Route here** to go anywhere.
+
+**Compare all** shows the full ranking in the sidebar. A faster locked shortcut can appear
+beside your usual choices. Press a lock to see what you need without leaving your route.
+Pick a way to switch to it. **Get steps** asks for directions to a way that only has a preview.
+A reroute before you set off keeps your pick if you can still use it.
+
+With **Your account** shared, the map checks your quests, diaries and unlocks. **Not on you**
+means a travel item is missing from your inventory and equipment. Your bank stays unknown.
+**Prefer carried** moves those trips down the short list and leaves the full ranking in order.
 
 Press **Follow** to keep the step you are on in a small box over the game. **Reroute** plans
-again from where you stand. Share **Your account** and routes use only the quests,
-diaries, items and unlocks your account has. A place sent from the website, by you or a friend,
+again from where you stand. A place sent from the website, by you or a friend,
 says how long ago it was sent, so a star's time left is not read as new.
 
 **Works with Shortest Path.** Map Companion tells you where to go and which teleport to use;
@@ -264,7 +270,9 @@ adds that browser to your group as you. **Rename group…** sends the new name, 
 **Reroute**, under the steps of a destination the map sent, sends the tile you are standing on,
 once per press and whatever you share, so the map can plan the way from there; on a clue's way,
 until its STASH unit is behind you, it sends the clue again as **Route** did. The map plans with
-them and does not keep them.
+them and does not keep them. **Get steps** sends the same request with the chosen route's identifier
+once per press, even with position sharing off. Comparing, inspecting unlocks and changing
+**Prefer carried** stay in RuneLite.
 
 **Search**, at the top of Home once you are connected, sends what you type to the map, which
 answers with places and keeps nothing. Picking a result sends the tile you are standing on, as

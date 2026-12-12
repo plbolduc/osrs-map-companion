@@ -7,11 +7,19 @@ lines. This is the rest: every control and rule a player might ask about, in the
 
 Send a place from the website or pick a search result, and the sidebar lists the way there; a
 place sent from the website says so in the chat box.
-When the map offers more than one way, each is a chip above the steps: the picture of what it
-uses, then where its teleport lands or the way's name, with the one you are on filled in orange.
-Press another chip to see that way's steps instead; the line under the chips says how long the
-chosen way is and how many tiles more than the best. A way your account cannot take yet comes
-last, faded, and still shows its steps.
+The short list shows up to four ways, including the fastest locked shortcut if it would
+save travel. **Compare all** puts the locks in their ranked places. A ring or tree in your
+house can appear under its network landing. Press a lock to see what would open it.
+**Fewer routes** preserves your choice. With every way locked, the list shows requirements
+and there are no steps to follow.
+
+Distances include the trip to the boat, ring or other departure point. **Not on you** means
+a recognised item is missing from inventory and equipment. **Prefer carried** starts off.
+Checking it moves trips with missing items down the short list and keeps your Wilderness
+preference. RuneLite remembers this choice separately from the website. Neither checks
+your bank. A route marked **Get steps** needs one request from where you stand. A failed
+request leaves your previous steps in place.
+
 A teleport step shows what to click: the item's sprite or the spell's icon, from the game. While
 you follow the route, that item is outlined in your inventory or worn items, and that spell in
 your spellbook.

@@ -1,0 +1,188 @@
+{
+  "origin": "shared",
+  "options": [
+    {
+      "id": "teleport_item:1254,3560,0",
+      "label": "Xeric's talisman: 5. Xeric's Honour",
+      "tiles": 12,
+      "blocked": false,
+      "face": "5: Xeric's Honour",
+      "rank": 1,
+      "pack": [
+        "xericsTalisman"
+      ],
+      "best": true,
+      "steps": [
+        {
+          "slot": "method",
+          "title": "Use Xeric's talisman",
+          "detail": "5: Xeric's Honour",
+          "itemId": 13393,
+          "at": {
+            "x": 1254,
+            "y": 3560
+          }
+        },
+        {
+          "slot": "arrival-walk",
+          "title": "Walk 4t north-east",
+          "detail": "To Chambers of Xeric bank",
+          "walk": true,
+          "at": {
+            "x": 1258,
+            "y": 3564,
+            "plane": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "minecart:1255,3548,0#1",
+      "label": "8: Mount Quidamortem",
+      "tiles": 72,
+      "blocked": false,
+      "rank": 2,
+      "pack": [
+        "radasBlessing"
+      ],
+      "best": false,
+      "steps": [
+        {
+          "slot": "via",
+          "title": "Use Rada's blessing",
+          "detail": "Kourend Woodland",
+          "itemId": 22941,
+          "at": {
+            "x": 1554,
+            "y": 3461
+          }
+        },
+        {
+          "slot": "boarding-walk",
+          "title": "Walk 23t east",
+          "detail": "To the cart",
+          "walk": true,
+          "at": {
+            "x": 1572,
+            "y": 3466
+          }
+        },
+        {
+          "slot": "method",
+          "title": "Take the cart",
+          "detail": "To 8: Mount Quidamortem",
+          "rideIcon": "minecart",
+          "at": {
+            "x": 1255,
+            "y": 3548
+          }
+        },
+        {
+          "slot": "arrival-walk",
+          "title": "Walk 31t north",
+          "detail": "To Chambers of Xeric bank",
+          "walk": true,
+          "at": {
+            "x": 1258,
+            "y": 3564,
+            "plane": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "mountain_guide:1275,3559,0",
+      "label": "1: Mount Quidamortem",
+      "tiles": 143,
+      "blocked": false,
+      "rank": 3,
+      "pack": [
+        "kharedstMemoirs"
+      ],
+      "best": false,
+      "steps": [
+        {
+          "slot": "via",
+          "title": "Use Kharedst's memoirs",
+          "detail": "History and Hearsay",
+          "itemId": 21760,
+          "at": {
+            "x": 1478,
+            "y": 3576
+          }
+        },
+        {
+          "slot": "boarding-walk",
+          "title": "Walk 102t south-west",
+          "detail": "To The Shayzien Outpost",
+          "walk": true,
+          "at": {
+            "x": 1401,
+            "y": 3536
+          }
+        },
+        {
+          "slot": "method",
+          "title": "Take the guide",
+          "detail": "The Shayzien Outpost → 1: Mount Quidamortem",
+          "rideIcon": "mountain_guide",
+          "at": {
+            "x": 1275,
+            "y": 3559
+          }
+        },
+        {
+          "slot": "arrival-walk",
+          "title": "Walk 19t west",
+          "detail": "To Chambers of Xeric bank",
+          "walk": true,
+          "at": {
+            "x": 1258,
+            "y": 3564,
+            "plane": 0
+          }
+        }
+      ]
+    }
+  ],
+  "compare": [
+    {
+      "id": "fairy_ring:1295,3493,0#1",
+      "label": "B L S",
+      "tiles": 173,
+      "blocked": true,
+      "rank": 4,
+      "needs": [
+        "Fairytale I - Growing Pains",
+        "Fairytale II - Cure a Queen (partial)"
+      ],
+      "pack": [
+        "dramenStaff"
+      ],
+      "rideIcon": "fairy_ring"
+    },
+    {
+      "id": "boat:1229,3469,0",
+      "label": "Boat: Mount Quidamortem",
+      "tiles": 243,
+      "blocked": false,
+      "face": "Mount Quidamortem",
+      "rank": 5,
+      "pack": [
+        "ringOfShadows"
+      ],
+      "rideIcon": "rowboat"
+    },
+    {
+      "id": "mountain_guide:1272,3475,0",
+      "label": "2: South of Quidamortem",
+      "tiles": 249,
+      "blocked": false,
+      "rank": 6,
+      "pack": [
+        "kharedstMemoirs"
+      ],
+      "rideIcon": "mountain_guide"
+    }
+  ]
+}

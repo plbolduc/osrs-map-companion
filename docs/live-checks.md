@@ -332,25 +332,26 @@ steps wait on these readings (`osrs-stars-map/docs/plan-where-to-go-for-a-task.m
 The website plan's second session, once the routes in the game are built: a members character,
 `./gradlew runClient`, and a local map whose card can *Send to RuneLite* with its steps.
 
-- [ ] **The steps arrive.** Send a destination from a card with a route. The steps appear under
-      the destination's card in the card's own words, the first one marked. With more than one
-      way, a strip of chips sits over the steps, one for every way: its picture, then its name,
-      which is where a teleport lands when the website's chip says that, and the chosen chip is
-      filled orange. Press another chip, once on its picture and once on its name: that way's
-      steps show, the fill moves to it, and no chip changes place. The line under the strip is
-      the chosen way's length, ending *N more than best* on any way but the best. Hovering a chip,
-      over its picture and over its name, gives the way's whole label and length, with *best* on
-      the best. Ways the account cannot take yet come last with their pictures faded and their
-      names still readable; pressed, one shows its steps under *You can't take this way yet.* in
-      pink. A route with one way, a farm run's leg and an arrived route have no strip.
-- [ ] **The chips keep their place.** On a route with four ways or more, on Home and under a
-      pinned star on Stars: the strip starts a second row inside the card rather than running
-      past its edge, and a name wider than the card is cut, whole in its tooltip. Watch the strip
-      as the route arrives: each chip's picture lands in its place a moment after the chip, and
-      no chip or row moves when it does. A voyage's chip is a boat and a walk's a boot.
+- [ ] **Compare on Home and Stars.** At Chambers of Xeric bank, compare the same account and
+      starting point on the two screens. With the Kourend easy reward claimed, put on Rada's
+      blessing and bank the talisman. Compare their costs, check *Prefer carried*, bring the
+      talisman back, then turn account sharing off. The label updates on each container change
+      and clears on opt-out. An unknown pack makes no claim about the bank.
+- [ ] **Keep the route.** While following a walk, open *Compare all*, inspect a lock and press
+      *Fewer routes*. Confirm the selected way, numbered step, edge pin, next target and Shortest
+      Path stay put. With every way locked, verify there is no Follow action or step marker.
+      Pick *Get steps* once. The new directions should be for that way. Try during a wait,
+      then change destinations during a request and check that a late answer leaves it alone.
+- [ ] **House and rides.** With a garden ring or tree set, ask for Feldip Hills or Gnome
+      Stronghold. Check the house entry and dial or tree destination share one step, with a
+      single pin at the landing. On Ynysdail check the charter and last boat have different
+      pictures. In each case confirm only actionable items or spells receive outlines.
+- [ ] **Column width.** Check the journey on Home and a pinned star on Stars. Hover long
+      labels to read the full name. Check prices and every button stay inside the card
+      as the pictures load. A voyage is a boat and a walk on its own keeps the boot.
 - [ ] **A pick outlasts Reroute until you set off.** On a route with two ways you can take,
-      press the chip that is not the best, then Reroute before moving: the same chip is still
-      filled, its steps are the ones shown, and the box over the game names its first step. Take that
+      choose an alternative and press Reroute before moving. The same row is still
+      selected, its steps are the ones shown, and the box over the game names its first step. Take that
       way's first step, then Reroute: the best way from where you now stand is chosen. Pick a
       way, then send the same place from the website again: the pick stays while its first step
       is the current one. Pin another place: it starts on its best way.

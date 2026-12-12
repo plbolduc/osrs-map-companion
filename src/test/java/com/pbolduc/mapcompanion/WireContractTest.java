@@ -109,6 +109,7 @@ public class WireContractTest
 		String committed = new String(Files.readAllBytes(REPLY), StandardCharsets.UTF_8);
 		RelayResponse reply = new Gson().fromJson(committed, RelayResponse.class);
 		withPortTaskStops(reply.directive.run);
+		withComparisons(reply.directive.destination.route);
 		assertEveryFieldSet("RelayResponse", reply);
 		assertTrue(reply.claimed);
 		assertEquals("Sunday hunt", reply.groupName);
@@ -214,6 +215,7 @@ public class WireContractTest
 		String committed = new String(Files.readAllBytes(STREAM), StandardCharsets.UTF_8);
 		RelayResponse.StreamDirective frame = new Gson().fromJson(committed, RelayResponse.StreamDirective.class);
 		withPortTaskStops(frame.run);
+		withComparisons(frame.destination.route);
 		assertEveryFieldSet("StreamDirective", frame);
 		assertEquals("Big Rob", frame.members.get(0).name);
 		assertEquals(Integer.valueOf(302), frame.members.get(0).world);
@@ -521,6 +523,31 @@ public class WireContractTest
 		Path charting = PORT_TASK_RUN.resolveSibling("sea-chart-run.json");
 		stops.addAll(new Gson().fromJson(new String(Files.readAllBytes(charting), StandardCharsets.UTF_8), RelayResponse.FarmRun.class).stops);
 		run.stops = stops;
+	}
+
+	/** As with the stop kinds above, one real journey cannot exercise every
+	 * picture, unmet requirement and combination of ways. The website holds all
+	 * three examples to actual route output, including the cap on directions. */
+	private static void withComparisons(RelayResponse.Route route) throws IOException
+	{
+		Gson gson = new Gson();
+		List<RelayResponse.RouteOption> options = new ArrayList<>(route.options);
+		List<RelayResponse.RoutePreview> previews = new ArrayList<>();
+		if (route.compare != null)
+		{
+			previews.addAll(route.compare);
+		}
+		List<RelayResponse.Route> examples = new ArrayList<>();
+		examples.add(gson.fromJson(Files.readString(REPLY.resolveSibling("route-comparison.json")), RelayResponse.Route.class));
+		examples.addAll(Arrays.asList(gson.fromJson(Files.readString(REPLY.resolveSibling("route-extras.json")), RelayResponse.Route[].class)));
+		for (RelayResponse.Route example : examples)
+		{
+			RelayResponse.Route clean = RouteWire.normalize(example);
+			options.addAll(clean.options);
+			previews.addAll(clean.compare);
+		}
+		route.options = options;
+		route.compare = previews;
 	}
 
 	private static void assertEveryFieldSet(String path, Object value)

@@ -169,6 +169,12 @@ flight at a time, and none before the wait the map last asked for: its `Retry-Af
 five seconds between presses that reached it. A Reroute key or the step box's Reroute pressed
 inside that wait sends nothing; with the sidebar not showing it says the wait in the chat box,
 by this client alone. The map plans with both tiles and keeps neither.
+**Get steps** uses this same paired request and wait. A press includes one extra field,
+`way`, the transport identifier from the comparison. A route with that field is never
+cached. Comparing ways and checking an unlock are local. **Prefer carried** changes
+the short list using the travel flags already read with sharing enabled. Changing the
+preference and opening the list send nothing.
+
 On the way a clue's Route made, Reroute sends the clue as that Route did, in place of the
 destination's tile, until the way's STASH unit is behind: the tile is the emote spot or the dig,
 and a way to it alone would leave out the unit and the clue's notes.

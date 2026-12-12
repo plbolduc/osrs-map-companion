@@ -82,6 +82,13 @@ public class CapabilityEvaluator
 		.map(f -> new Capability(f[0], f[1], "ringOfTheElements".equals(f[0]) ? ItemID.RING_OF_ELEMENTS_CHARGED : 0))
 		.collect(Collectors.toList()));
 
+	/** Unknown names may be from a newer map. They say nothing about this inventory. */
+	@Nullable
+	static String knownFlag(@Nullable String flag)
+	{
+		return flag != null && CAPABILITIES.stream().anyMatch(c -> c.flag.equals(flag)) ? flag : null;
+	}
+
 	private final Client client;
 
 	/** A bank-list name that unambiguously names a known travel flag; spells and unknown items abstain. */

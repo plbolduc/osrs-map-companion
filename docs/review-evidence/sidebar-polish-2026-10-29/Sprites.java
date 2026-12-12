@@ -60,6 +60,15 @@ final class Sprites
 		CHIPS.put(net.runelite.api.gameval.ItemID.SAILING_CHARTING_WEATHER_STATION_EMPTY, "portable-weather-station");
 		SPELLS.put(net.runelite.api.gameval.SpriteID.Magicon2.LUMBRIDGE_HOME_TELEPORT, "home-teleport");
 		SPELLS.put(net.runelite.api.gameval.SpriteID.MagicNecroOn.DRAYNOR_MANOR_TELEPORT, "draynor-manor-teleport");
+		CHIPS.put(11745, "teleport-tab-brimhaven");
+		CHIPS.put(11978, "amulet-of-glory");
+		CHIPS.put(19476, "achievement-diary-cape");
+		CHIPS.put(9813, "quest-cape");
+		CHIPS.put(12403, "digsite-teleport");
+		CHIPS.put(9948, "hunter-cape");
+		CHIPS.put(12404, "feldip-hills-teleport");
+		CHIPS.put(13393, "xerics-talisman");
+		CHIPS.put(22941, "radas-blessing");
 		CHIPS.put(net.runelite.api.gameval.ItemID.NZONE_TELETAB_RIMMINGTON, "teleport-tab-rimmington");
 	}
 
