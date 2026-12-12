@@ -40,6 +40,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 import javax.annotation.Nullable;
+import javax.swing.AbstractButton;
 import javax.swing.SwingUtilities;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
@@ -75,6 +76,7 @@ public class StarsHopTest
 
 	private final AtomicReference<GameState> game = new AtomicReference<>(GameState.LOGGED_IN);
 	private final List<String> sent = new CopyOnWriteArrayList<>();
+	private int reads;
 
 	@Test
 	public void aHopAndALoadingScreenKeepTheListAndThePickAndAskNothing() throws Exception
@@ -112,6 +114,36 @@ public class StarsHopTest
 			assertFalse(stars.eligible());
 		});
 		assertEquals("and asks nothing either", asked, sent.size());
+	}
+
+	@Test
+	public void severalFilterChangesDoNotAskTheGameOrTheServerForAnotherReading() throws Exception
+	{
+		StarsClient service = client(null);
+		SwingUtilities.invokeAndWait(() -> service.active(true));
+		until(() -> service.model.feed != null);
+		SwingUtilities.invokeAndWait(() ->
+		{
+			StarsPanel panel = new StarsPanelTest.Tab(service).stars;
+			panel.active(true);
+			panel.selected(true);
+			SwingUtilities.invokeLater(() -> service.nextFeed = 0);
+			// Read the count after the regular refresh. A local filter must schedule no client work.
+			int before = reads;
+			for (String key : new String[]{"free", "safe", "members", "free", "safe"})
+			{
+				((AbstractButton) StarsPanelTest.named(panel, "stars." + key)).doClick(0);
+			}
+			assertEquals("only a scheduled refresh reads game state", before, reads);
+			assertTrue(service.model.preferences.filters.showMembers);
+			assertFalse(service.model.preferences.filters.showFreeToPlay);
+			assertFalse(service.model.preferences.filters.safe());
+		});
+		SwingUtilities.invokeAndWait(() -> assertEquals("the next feed is still due", 0L, service.nextFeed));
+		assertEquals(Collections.singletonList("/api/companion/stars"), sent);
+		tick(service);
+		until(() -> sent.size() == 2);
+		assertEquals("the regular refresh still works", "/api/companion/stars", sent.get(1));
 	}
 
 	@Test
@@ -165,6 +197,7 @@ public class StarsHopTest
 				switch (method.getName())
 				{
 					case "getGameState":
+						reads++;
 						return game.get();
 					case "getRealSkillLevel":
 						return 72;

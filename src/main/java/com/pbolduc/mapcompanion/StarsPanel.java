@@ -156,6 +156,9 @@ final class StarsPanel extends JPanel
 	private String rendered;
 	/** The feed the rows were drawn from: its stars are the ones the rows and their {@link #clocks} hold. */
 	private Feed drawn;
+	/* One card per site in the current feed. Several presses on the same list can hide and
+	 * restore a site without rebuilding every Swing button or asking for its pictures again. */
+	private final Map<String, SiteCard> cards = new HashMap<>();
 	/**
 	 * Route beside Unpin and the line the map's last answer left, while they are drawn: a wait counts
 	 * down in them on every refresh, where rebuilding the list each second would eat a press.
@@ -331,7 +334,9 @@ final class StarsPanel extends JPanel
 		if (updating) return;
 		change.run();
 		service.changed();
-		redraw();
+		/* Save and show every choice now, including the mutually dependent world buttons.
+		 * Filtering a held list requires neither another client read nor a feed check. */
+		draw();
 	}
 
 	/** Draws the list again even where nothing it is drawn from has changed. */
@@ -344,6 +349,11 @@ final class StarsPanel extends JPanel
 	void refresh()
 	{
 		if (active && selected) service.tick();
+		draw();
+	}
+
+	private void draw()
+	{
 		StarsModel model = service.model;
 		RelayResponse.Destination destination = destinations.getDestination();
 		Star pinned = null;
@@ -369,7 +379,8 @@ final class StarsPanel extends JPanel
 		}
 		Filters f = model.preferences.filters;
 		updating = true;
-		tier.setSelectedIndex(Math.max(0, Math.min(8, f.minTier - 1)));
+		int index = Math.max(0, Math.min(8, f.minTier - 1));
+		if (tier.getSelectedIndex() != index) tier.setSelectedIndex(index);
 		members.setSelected(f.showMembers);
 		free.setSelected(f.showFreeToPlay);
 		safe.setSelected(f.safe());
@@ -439,6 +450,9 @@ final class StarsPanel extends JPanel
 			countDown(said);
 			return;
 		}
+		/* A press that explicitly asked to redraw, or an incoming feed, replaces the listeners
+		 * too. Equal-looking stars from different snapshots have different clocks. */
+		if (rendered == null || drawn != model.feed) cards.clear();
 		rendered = signature.toString();
 		drawn = model.feed;
 		rows.removeAll();
@@ -473,7 +487,19 @@ final class StarsPanel extends JPanel
 				rows.add(gap(6));
 				restHeading = true;
 			}
-			rows.add(site(site, elapsed, pinned));
+			SiteCard card = cards.get(site.key);
+			if (card == null || !card.matches(site, elapsed, pinned))
+			{
+				card = new SiteCard(site, elapsed, pinned);
+				cards.put(site.key, card);
+			}
+			else
+			{
+				/* Hidden cards have no running clocks. Catch up once before showing one again. */
+				for (LongConsumer time : card.times) clock(time, elapsed);
+				if (card.picked != null) pickedCard = card.picked;
+			}
+			rows.add(card.row);
 			rows.add(gap(4));
 		}
 		/* An hour with no stars at all, or none in the player's game, is not the player's filters, and says so. */
@@ -537,6 +563,53 @@ final class StarsPanel extends JPanel
 	{
 		JButton own = routed ? homeButton.apply(rerouting) : null;
 		return own == null ? "|" : "|" + own.getText() + own.isEnabled();
+	}
+
+	private final class SiteCard
+	{
+		private final Site site;
+		private final long then;
+		private final boolean open;
+		@Nullable
+		private final Star pin;
+		@Nullable
+		private final String selectedId = service.model.selected;
+		@Nullable
+		private final Integer world = service.model.playerWorld;
+		private final JComponent row;
+		@Nullable
+		private final JComponent picked;
+		private final List<LongConsumer> times;
+
+		SiteCard(Site site, long elapsed, @Nullable Star pinned)
+		{
+			this.site = site;
+			then = elapsed;
+			open = expanded.contains(site.key);
+			pin = pinned;
+			int from = clocks.size();
+			JComponent before = pickedCard;
+			row = site(site, elapsed, pinned);
+			picked = pickedCard == before ? null : pickedCard;
+			times = new ArrayList<>(clocks.subList(from, clocks.size()));
+		}
+
+		boolean matches(Site next, long elapsed, @Nullable Star pinned)
+		{
+			if (pin != pinned || !Objects.equals(selectedId, service.model.selected)
+				|| !Objects.equals(world, service.model.playerWorld) || open != expanded.contains(next.key)
+				|| site.favorite != next.favorite || site.hiddenByFilters != next.hiddenByFilters
+				|| !site.name.equals(next.name) || !site.worlds.equals(next.worlds))
+			{
+				return false;
+			}
+			/* Ages update in place. A tier or a press becoming unavailable changes the row itself. */
+			for (Star star : site.worlds)
+			{
+				if (star.tier(then) != star.tier(elapsed) || (star.left(then) > 0) != (star.left(elapsed) > 0)) return false;
+			}
+			return true;
+		}
 	}
 
 	private JComponent site(Site site, long elapsed, @Nullable Star pinned)

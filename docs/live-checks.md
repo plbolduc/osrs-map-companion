@@ -881,7 +881,10 @@ Painted by the sidebar renderer with RuneLite 1.13.4's look and feel; not yet se
       and Pin stay unavailable until the matching answer. Folding the options keeps the notice
       in view. Check that each action works again after the answer.
 - [ ] **The Stars filter row.** *T1+*, *P2P* with its gold star, *F2P* with its silver one, *Safe*
-      and *⋯* sit on one line with no word cut short.
+      and *⋯* sit on one line with no word cut short. Switch between P2P, F2P, Safe and the
+      tier quickly. Each change shows immediately, with no extra requests. A picked world
+      returns when the filters allow it again. The pinned route stays above the list. Close
+      and reopen the client and check the final choices are still set on this character.
 
 ## Farming procedure
 
