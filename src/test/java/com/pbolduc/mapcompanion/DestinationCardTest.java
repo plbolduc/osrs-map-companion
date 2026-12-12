@@ -185,6 +185,22 @@ public class DestinationCardTest
 		refresh();
 		assertEquals(Arrays.asList("Follow", "Reroute", "Dismiss"), actions());
 		assertEquals("Show the step you're on in a box over the game", button("Follow").getToolTipText());
+		SwingUtilities.invokeAndWait(() ->
+		{
+			java.awt.Component row = button("Follow").getParent();
+			java.awt.Container card = row.getParent();
+			int steps = -1;
+			for (java.awt.Component part : card.getComponents())
+			{
+				if (part instanceof RouteStepsView)
+				{
+					steps = card.getComponentZOrder(part);
+				}
+			}
+			/* Keep the same reading order as a pinned route on Stars, even when Home offers Follow. */
+			assertTrue("The destination shows the route steps", steps >= 0);
+			assertTrue("Home and Stars both put the controls below the steps", steps < card.getComponentZOrder(row));
+		});
 		assertSame("the Follow key presses it too", button("Follow"), cards.actButton(MapCompanionPanel.Act.FOLLOW));
 		assertNull("a route that merely arrived is not followed", RouteStepOverlay.box(route.view(), NAME));
 
