@@ -406,16 +406,8 @@ public class RouteStepsViewTest
 	}
 
 	/**
-	 * The spell's icon on its step, the tablet's sprite on its own, and the walking boot on a walk.
-	 * Every step keeps the picture's place once one has a picture, so the words start at one x; the
-	 * place was the teleport row's alone, and its words began 21 pixels right of the walk's.
-	 *
-	 * <p>A walk's row was left as words, and this asserted that only the teleport's picture was asked
-	 * for. A step the map names no picture for now gets one by its kind, so the boot is asked too.
-	 *
-	 * <p>The other ways' pictures were asked for only once their fold was opened. Every way has a chip
-	 * from the start, so each chip's picture is asked for before the steps': the spell, the walk's
-	 * boot, the tablet, and the boat of the voyage, which starts with a walk and is still a voyage.
+	 * Walking is a choice in its own right. Within a trip the walk keeps its column for alignment,
+	 * but only the action gets a picture, even while walking to it.
 	 */
 	@Test
 	public void drawsTheGamesPictureOfWhatToClick() throws IOException
@@ -425,14 +417,17 @@ public class RouteStepsViewTest
 		String spell = "sprite 356 at " + RouteStepsView.PICTURE;
 		String tablet = "item 8008 at " + RouteStepsView.PICTURE;
 		String boat = "sprite " + net.runelite.api.gameval.SpriteID.IconSailingBoats35x35._1 + " at " + RouteStepsView.PICTURE;
-		assertEquals(Arrays.asList(spell, boot, tablet, boat, spell, boot), asked);
+		assertEquals(Arrays.asList(spell, boot, tablet, boat, spell), asked);
 		List<JLabel> places = named("route.step.picture");
 		assertEquals("a place for the picture on the teleport's row and on the walk's", 2, places.size());
 
 		asked.clear();
 		pick("Lumbridge tablet");
-		/* The four chips again, then the tablet's own step and its walk's boot. */
-		assertEquals(Arrays.asList(spell, boot, tablet, boat, tablet, boot), asked);
+		assertEquals(Arrays.asList(spell, boot, tablet, boat, tablet), asked);
+		org.junit.Assert.assertNull("the walk has an empty column", named("route.step.picture").get(1).getIcon());
+		asked.clear();
+		pick("Walk");
+		assertEquals("a walking trip still has its own boot", Arrays.asList(spell, boot, tablet, boat, boot), asked);
 	}
 
 	/**

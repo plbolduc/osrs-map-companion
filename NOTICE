@@ -3,7 +3,16 @@ Third-party notices
 
 This plugin is BSD 2-Clause licensed; see LICENSE. Its farming definitions and crop decoder
 derive from RuneLite's source, and its assignment name lists from two Plugin Hub plugins; each
-carries its authors' notice. Its drop rates come from the OSRS Wiki under CC BY-NC-SA 3.0.
+carries its authors' notice.
+
+
+Old School RuneScape — travel icons
+-----------------------------------
+
+The 16px pictures in src/main/resources/rides are © Jagex Ltd. They are the travel
+icons used by OSRS Map, sourced from the game cache and the Old School RuneScape Wiki.
+See https://osrs-map.com/ and https://oldschool.runescape.wiki/ for these sprites.
+RuneScape is a trademark of Jagex Ltd.
 
 
 RuneLite — farming patch regions and slots

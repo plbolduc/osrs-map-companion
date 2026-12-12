@@ -73,7 +73,8 @@ import static net.runelite.client.ui.ColorScheme.DARKER_GRAY_COLOR;
  * <p>A teleport step carries the game's own picture of what to click, as the website's card hangs its
  * sprite on the same row: the item's sprite from {@link GameSprites#item}, the spell's icon from
  * {@link GameSprites#sprite}, by the id the map sent. Both come from this client's cache, never from
- * the map; a step the map names no id for is drawn by its kind, see {@link #way}.
+ * the map. A ride has a local picture from {@link RideIcons}. A walk between actions keeps the
+ * column empty so the player can pick out each action at a glance.
  *
  * <p>When Shortest Path is drawing a step's walk for this route, a line under the steps says so, so
  * the line on the ground is never taken for this plugin's own drawing.
@@ -101,7 +102,7 @@ final class RouteStepsView extends JPanel
 	private static final String BEST = " · best";
 	/**
 	 * A step behind the player, and a run's stop behind it: dimmed, but read at 4.5:1 on the card,
-	 * as Drop luck's quiet words are. RuneLite's MEDIUM_GRAY was 2:1, and its Done and Charted barely read.
+	 * where RuneLite's MEDIUM_GRAY would have only 2:1 contrast.
 	 */
 	static final Color DONE = new Color(0x8a8a8a);
 	private static final Color AHEAD = ColorScheme.LIGHT_GRAY_COLOR;
@@ -226,7 +227,7 @@ final class RouteStepsView extends JPanel
 		boolean slot = false;
 		for (RouteStep step : list)
 		{
-			slot |= sprites != null && (step.itemId != null || step.spriteId != null || way(step) != 0);
+			slot |= sprites != null && (pictured(step) || way(step) != 0);
 		}
 		int[] numbers = RouteWire.numbers(list);
 		for (int i = 0; i < list.size(); i++)
@@ -300,11 +301,11 @@ final class RouteStepsView extends JPanel
 			JLabel picture = pictureSlot();
 			picture.setName("route.step.picture");
 			picture.setVerticalAlignment(SwingConstants.TOP);
-			if (sprites != null && (step.itemId != null || step.spriteId != null))
+			if (number > 0 && sprites != null && pictured(step))
 			{
 				draw(picture, step, sprites);
 			}
-			else if (sprites != null && way(step) != 0)
+			else if (number > 0 && sprites != null && way(step) != 0)
 			{
 				sprites.sprite(picture, way(step), PICTURE);
 			}
@@ -457,7 +458,7 @@ final class RouteStepsView extends JPanel
 	{
 		for (RouteStep step : steps)
 		{
-			if (step.itemId != null || step.spriteId != null)
+			if (pictured(step))
 			{
 				return step;
 			}
@@ -506,17 +507,26 @@ final class RouteStepsView extends JPanel
 			: "descend".equals(step.slot) ? SpriteID.Arrows25._2 : 0;
 	}
 
-	/** A step's own picture: its item's sprite, or its spell's icon. */
+	/** Draw the action or ride named by the map. The transport picture is already at chip size. */
 	static void draw(JLabel slot, RouteStep step, GameSprites sprites)
 	{
 		if (step.itemId != null)
 		{
 			sprites.item(slot, step.itemId, PICTURE);
 		}
-		else
+		else if (step.spriteId != null)
 		{
 			sprites.sprite(slot, step.spriteId, PICTURE);
 		}
+		else if (step.rideIcon != null)
+		{
+			slot.setIcon(new ImageIcon(RideIcons.image(step.rideIcon)));
+		}
+	}
+
+	private static boolean pictured(RouteStep step)
+	{
+		return step.itemId != null || step.spriteId != null || step.rideIcon != null;
 	}
 
 	/**
@@ -654,7 +664,8 @@ final class RouteStepsView extends JPanel
 				.append(option.blocked).append(option.steps.size()).append(';');
 			for (RouteStep step : option.steps)
 			{
-				sb.append(step.title).append(';').append(step.itemId).append(';').append(step.spriteId).append(';');
+				sb.append(step.title).append(';').append(step.detail).append(';').append(step.notes).append(';')
+					.append(step.itemId).append(';').append(step.spriteId).append(';').append(step.rideIcon).append(';');
 			}
 			if (option.voyage != null && option.voyage.gates != null)
 			{
