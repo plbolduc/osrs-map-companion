@@ -74,7 +74,14 @@ public class RouteComparisonTest
 		List<String> requested = new ArrayList<>();
 		RouteStepsView view = new RouteStepsView(route::choose, null, (v, way) -> requested.add(way), route::preferCarried);
 		view.show(route.view(), null);
-		assertTrue(button(view, "routes.rank.1").getAccessibleContext().getAccessibleName().contains("Not on you"));
+		// Inventory can sort the list without adding a warning to each row.
+		assertTrue(route.view().comparison.missing(ways.options.get(0)));
+		assertFalse(button(view, "routes.rank.1").getAccessibleContext().getAccessibleName().contains("Not on you"));
+		assertTrue(text(view), text(view).contains("Rada's blessing > Cart 8"));
+		assertTrue(button(view, "routes.rank.2").getAccessibleContext().getAccessibleName().contains("Rada's blessing → Minecart 8"));
+		assertTrue(text(view), text(view).contains("Memoirs > Guide 1"));
+		assertTrue(text(view), text(view).contains("Ring of shadows > Boat"));
+		assertTrue(button(view, "routes.rank.2").getToolTipText().contains("8: Mount Quidamortem"));
 		assertFalse(button(view, "routes.prefer").isSelected());
 		button(view, "routes.prefer").doClick(0);
 		view.show(route.view(), null);
@@ -88,7 +95,7 @@ public class RouteComparisonTest
 		button(view, "routes.rank.4").doClick(0);
 		assertTrue(text(view), text(view).contains("Growing Pains"));
 		assertTrue(text(view), text(view).contains("Cure a Queen"));
-		assertTrue(text(view), text(view).contains("Not on you"));
+		assertFalse(text(view), text(view).contains("Not on you"));
 		assertTrue(text(view), text(view).contains("101 tiles longer"));
 		button(view, "routes.compare").doClick(0);
 		assertNull(find(view, "routes.rank.4"));
@@ -169,7 +176,10 @@ public class RouteComparisonTest
 		view.show(route.view(), null);
 		assertNull(find(view, "routes.prefer"));
 		button(view, "routes.compare").doClick(0);
-		assertTrue(button(view, "routes.rank.4").getAccessibleContext().getAccessibleName().contains("Not on you"));
+		assertTrue(route.view().comparison.missing(ways.compare.get(0)));
+		String lock = button(view, "routes.rank.4").getAccessibleContext().getAccessibleName();
+		assertTrue(lock, lock.contains(Words.of("choices.locked")));
+		assertFalse(lock, lock.contains("Not on you"));
 		route.carried(Collections.singletonList("radasBlessing"));
 		view.show(route.view(), null);
 		assertNotNull(find(view, "routes.prefer"));

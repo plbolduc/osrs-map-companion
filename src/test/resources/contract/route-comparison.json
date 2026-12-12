@@ -41,6 +41,7 @@
       "label": "8: Mount Quidamortem",
       "tiles": 72,
       "blocked": false,
+      "face": "Rada's blessing → Minecart 8",
       "rank": 2,
       "pack": [
         "radasBlessing"
@@ -95,6 +96,7 @@
       "label": "1: Mount Quidamortem",
       "tiles": 143,
       "blocked": false,
+      "face": "Memoirs → Guide 1",
       "rank": 3,
       "pack": [
         "kharedstMemoirs"
@@ -166,7 +168,7 @@
       "label": "Boat: Mount Quidamortem",
       "tiles": 243,
       "blocked": false,
-      "face": "Mount Quidamortem",
+      "face": "Ring of shadows → Boat",
       "rank": 5,
       "pack": [
         "ringOfShadows"

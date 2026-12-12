@@ -79,7 +79,7 @@ final class RouteChoicesView
 	{
 		List<RouteSummary> rows = view.comparison.all;
 		return rows.stream().anyMatch(w -> w.rank != null)
-			&& (rows.size() > 1 || rows.get(0).blocked || view.comparison.missing(rows.get(0)));
+			&& (rows.size() > 1 || rows.get(0).blocked);
 	}
 
 	void show(View view)
@@ -145,31 +145,29 @@ final class RouteChoicesView
 		button.setContentAreaFilled(false);
 		button.setOpaque(true);
 		button.setBorder(new CompoundBorder(new LineBorder(picked ? MapPin.AMBER : opened ? LINK : ground),
-			new EmptyBorder(2, 2, 2, 2)));
+			new EmptyBorder(2, 1, 2, 1)));
 
 		JLabel price = word(way.tiles == null ? "" : way.tiles + "t", ink);
-		JLabel name = word(way.face == null ? way.label : way.face, picked ? Color.WHITE : ink);
+		// The RuneLite font gives a single arrow 19 pixels. Leave room for the menu number
+		// even with the rank and cost visible. The full name stays in the tooltip and speech.
+		String face = way.face == null ? way.label : way.face.replace(" → Minecart ", " > Cart ").replace(" → ", " > ");
+		JLabel name = word(face, picked ? Color.WHITE : ink);
 		JLabel art = picture(way);
 		JLabel rank = expanded && way.rank != null ? word(way.viaHouse ? "·" : way.rank.toString(), ink) : null;
-		JPanel leading = bar(3, ground, rank, art, null);
-		JPanel header = bar(3, ground, leading, name, price);
+		JPanel leading = bar(2, ground, rank, art, null);
+		JPanel header = bar(2, ground, leading, name, price);
 		/* Swing clips just the label and leaves the price legible at sidebar width. */
-		int width = CARD_TEXT_WIDTH - 6;
+		int width = CARD_TEXT_WIDTH - button.getInsets().left - button.getInsets().right;
 		header.setPreferredSize(new Dimension(width, header.getPreferredSize().height));
 		button.add(header, BorderLayout.NORTH);
 
 		JPanel extra = column(ground);
-		extra.setBorder(new EmptyBorder(0, leading.getPreferredSize().width + 3, 0, 0));
-		boolean missing = view.comparison.missing(way);
+		extra.setBorder(new EmptyBorder(0, leading.getPreferredSize().width + 2, 0, 0));
 		String note = way.blocked ? opened ? Words.of("choices.needs") : Words.of("choices.locked") : remote ? Words.of("choices.get") : "";
 		Integer taken = view.canFollow() ? view.way().tiles : null;
 		if (way.blocked && !opened && !expanded && taken != null && way.tiles != null && taken > way.tiles)
 		{
 			note += " · " + Words.of("choices.saves") + " " + (taken - way.tiles) + "t";
-		}
-		if (missing)
-		{
-			note += (note.isEmpty() ? "" : " · ") + Words.of("choices.missing");
 		}
 		if (!note.isEmpty())
 		{
@@ -200,6 +198,10 @@ final class RouteChoicesView
 			button.add(extra, BorderLayout.CENTER);
 		}
 		String tip = RouteStepsView.wayLine(way);
+		if (way.face != null && !face.equals(way.face))
+		{
+			tip = way.face + " · " + tip;
+		}
 		if (way.blocked)
 		{
 			tip += ". " + Words.of("steps.blockedTip");
@@ -209,7 +211,9 @@ final class RouteChoicesView
 			tip += ". " + Words.of("choices.getTip");
 		}
 		button.setToolTipText("<html>" + escape(tip));
-		button.getAccessibleContext().setAccessibleName(way.label + " " + price.getText() + " " + note);
+		// A short name can give the approach and menu key. Keep the full stop for speech too.
+		String spoken = way.face == null || way.label.equals(way.face) ? way.label : way.face + ", " + way.label;
+		button.getAccessibleContext().setAccessibleName((spoken + " " + price.getText() + " " + note).trim());
 		button.addActionListener(e ->
 		{
 			if (way.blocked)

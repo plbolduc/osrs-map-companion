@@ -81,7 +81,7 @@ final class RouteComparison
 				}
 			}
 		}
-		// A missing item still labels a locked shortcut, but cannot change the order of usable trips.
+		// Only usable routes can make the preference worth showing.
 		canPrefer = usable.stream().anyMatch(this::missing) && usable.stream().anyMatch(w -> !missing(w));
 		fastest = usable.isEmpty() ? null : usable.get(0);
 		RouteSummary shortcut = null;

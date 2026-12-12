@@ -13,8 +13,9 @@ house can appear under its network landing. Press a lock to see what would open 
 **Fewer routes** preserves your choice. With every way locked, the list shows requirements
 and there are no steps to follow.
 
-Distances include the trip to the boat, ring or other departure point. **Not on you** means
-a recognised item is missing from inventory and equipment. **Prefer carried** starts off.
+Distances include the trip to the boat, ring or other departure point. When rides share a
+numbered stop, the list pairs each ride with the item used to get there. The directions keep
+the full stop name. **Prefer carried** starts off and checks your inventory and equipment.
 Checking it moves trips with missing items down the short list and keeps your Wilderness
 preference. RuneLite remembers this choice separately from the website. Neither checks
 your bank. A route marked **Get steps** needs one request from where you stand. A failed
