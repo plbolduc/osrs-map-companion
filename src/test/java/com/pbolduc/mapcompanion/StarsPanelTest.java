@@ -48,6 +48,7 @@ import okhttp3.OkHttpClient;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
@@ -336,6 +337,58 @@ public class StarsPanelTest
 			/* The same nine stars at the same tiers, ten minutes on as the map counts them. */
 			tab.accept(30_000L - 600_000L);
 			assertEquals("~37m left", left(tab));
+		});
+	}
+
+	@Test
+	public void rapidFiltersKeepTheCardsThatStillMatchAndTheirClocks() throws Exception
+	{
+		SwingUtilities.invokeAndWait(() ->
+		{
+			Tab tab = new Tab();
+			tab.accept(30_000L);
+			StarsPanel panel = tab.stars;
+			((AbstractButton) named(panel, GUILD)).doClick(0);
+			Component card = named(panel, RIMMINGTON);
+			Component open = named(panel, "stars.open");
+			assertNotNull(open);
+			assertEquals("~47m left", left(tab));
+			JToggleButton safe = (JToggleButton) named(panel, "stars.safe");
+			JToggleButton free = (JToggleButton) named(panel, "stars.free");
+			JToggleButton members = (JToggleButton) named(panel, "stars.members");
+			for (int i = 0; i < 4; i++)
+			{
+				safe.doClick(0);
+				free.doClick(0);
+				assertSame("a filter that changes other sites should leave this card alone", card, named(panel, RIMMINGTON));
+				assertSame("the picked world's action still works", open, named(panel, "stars.open"));
+			}
+			/* The last members-only press turns Free on for us. The guess is still picked. */
+			members.doClick(0);
+			assertTrue(free.isSelected());
+			assertNull(named(panel, GUILD));
+			assertEquals("416|mining guild", tab.service.model.selected);
+			members.doClick(0);
+			free.doClick(0);
+			assertNotNull(named(panel, "stars.open"));
+			tab.later(45_000L);
+			panel.refresh();
+			assertSame("a changed minute is written into the same card", card, named(panel, RIMMINGTON));
+			assertEquals("~46m left", left(tab));
+			/* At exactly fourteen minutes W444 drops a tier. This changes the card itself. */
+			tab.later(15_000L);
+			panel.refresh();
+			Component aged = named(panel, RIMMINGTON);
+			assertNotSame("a tier changed", card, aged);
+			assertEquals("~46m left", left(tab));
+			((JComboBox<?>) named(panel, "stars.tier")).setSelectedIndex(6);
+			assertNull(named(panel, "stars.open"));
+			assertNull("only one world still qualifies", named(panel, "stars.expand.tile:2974,3241"));
+			Component high = named(panel, RIMMINGTON);
+			assertNotNull(high);
+			assertNotSame("a card losing its lower worlds must be rebuilt", aged, high);
+			tab.accept(30_000L);
+			assertNotSame("a fresh feed must never reuse listeners from an old one", high, named(panel, RIMMINGTON));
 		});
 	}
 
@@ -822,7 +875,7 @@ public class StarsPanelTest
 	 * The tab over the website's own feed with a real destination and route, and two buttons standing
 	 * in for the destination card's Follow and Reroute, which Home offers as {@link #offer} says.
 	 */
-	private static final class Tab
+	static final class Tab
 	{
 		final DestinationState destinations = new DestinationState(new Gson());
 		final DestinationRoute route = new DestinationRoute();
@@ -838,10 +891,15 @@ public class StarsPanelTest
 
 		Tab()
 		{
+			this(null);
+		}
+
+		Tab(StarsClient connected)
+		{
 			HarnessStore store = new HarnessStore();
 			Pairing pairing = new Pairing(store, new Gson());
 			MemberIdentity identity = new MemberIdentity(store);
-			service = new StarsClient(new OkHttpClient(), new Gson(), null, new ClientThread(),
+			service = connected != null ? connected : new StarsClient(new OkHttpClient(), new Gson(), null, new ClientThread(),
 				new HarnessConfig(store, MapCompanionConfig.DEFAULT_MAP_URL), pairing, identity, store);
 			press = new RoutePress(new OkHttpClient(), new Gson(), null, new ClientThread(), pairing, identity,
 				route, destinations, new TestDestinationMarker());
@@ -857,8 +915,11 @@ public class StarsPanelTest
 				dwells.add(action);
 				return () -> dwells.remove(action);
 			};
-			service.model.accept(feed());
-			service.model.miningLevel = 72;
+			if (connected == null)
+			{
+				service.model.accept(feed());
+				service.model.miningLevel = 72;
+			}
 			stars.refresh();
 		}
 
@@ -1054,7 +1115,7 @@ public class StarsPanelTest
 		return true;
 	}
 
-	private static Component named(Container parent, String name)
+	static Component named(Container parent, String name)
 	{
 		for (Component child : parent.getComponents())
 		{
