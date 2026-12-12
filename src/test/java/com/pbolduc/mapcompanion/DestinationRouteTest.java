@@ -151,6 +151,19 @@ public class DestinationRouteTest
 	}
 
 	@Test
+	public void sameStepsCanStopBeingTheRecommendedWay()
+	{
+		DestinationRoute current = new DestinationRoute();
+		current.sync(destination("Al Kharid bank", route("ring", alKharid())), null);
+		RelayResponse.Route changed = route("ring", alKharid());
+		changed.options.get(0).blocked = true;
+		changed.options.get(0).best = false;
+		current.sync(destination("Al Kharid bank", changed), null);
+		assertTrue(current.view().ways.get(0).blocked);
+		assertFalse(current.view().ways.get(0).best);
+	}
+
+	@Test
 	public void aPlaceGainingItsRouteKeepsItsPlaceAndANewPlaceStartsOver()
 	{
 		DestinationRoute route = new DestinationRoute();

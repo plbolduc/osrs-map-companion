@@ -91,6 +91,31 @@ public class RouteWireTest
 	}
 
 	@Test
+	public void blockedWaysCanBeInspectedButNeverRecommended()
+	{
+		String blocked = "{\"id\":\"gloves\",\"label\":\"Karamja gloves\",\"blocked\":true,\"steps\":[" + STEP + "]}";
+		String marked = blocked.replace("\"blocked\"", "\"best\":true,\"blocked\"");
+		String usable = "{\"id\":\"walk\",\"label\":\"Walk\",\"steps\":[" + STEP + "]}";
+		for (String options : new String[]{blocked, marked + "," + blocked})
+		{
+			RelayResponse.Route read = gson.fromJson(reply("{\"options\":[" + options + "]}"), RelayResponse.class).directive.destination.route;
+			assertEquals("gloves", read.options.get(0).id);
+			assertFalse(read.options.stream().anyMatch(way -> way.best));
+		}
+		RelayResponse.Route mixed = gson.fromJson(reply("{\"options\":[" + marked + "," + usable + "]}"), RelayResponse.class).directive.destination.route;
+		assertFalse(mixed.options.get(0).best);
+		assertTrue(mixed.options.get(1).best);
+	}
+
+	@Test
+	public void aDescentOnItsOwnIsNotARecommendation()
+	{
+		String descent = "{\"options\":[{\"id\":\"approach\",\"label\":\"Enter\",\"steps\":[{\"slot\":\"inside\",\"title\":\"Continue inside\"}]}]}";
+		RelayResponse.Route read = gson.fromJson(reply(descent), RelayResponse.class).directive.destination.route;
+		assertFalse(read.options.get(0).best);
+	}
+
+	@Test
 	public void dropsWhatItCannotDrawAndKeepsTheRest()
 	{
 		String route = "{\"options\":["
