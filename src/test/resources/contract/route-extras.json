@@ -382,5 +382,370 @@
         "itemId": 33104
       }
     ]
+  },
+  {
+    "origin": null,
+    "options": [
+      {
+        "id": "boat:2227,3469,0",
+        "label": "Ynysdail boat",
+        "tiles": 165,
+        "blocked": false,
+        "rank": 1,
+        "best": true,
+        "steps": [
+          {
+            "slot": "via",
+            "title": "Use Sailors' amulet",
+            "detail": "Deepfin Point",
+            "itemId": 32399,
+            "at": {
+              "x": 1943,
+              "y": 2757
+            }
+          },
+          {
+            "slot": "chain-ride",
+            "title": "Take the ship",
+            "detail": "Deepfin Point → Prifddinas",
+            "rideIcon": "boat",
+            "at": {
+              "x": 2157,
+              "y": 3330
+            }
+          },
+          {
+            "slot": "boarding-walk",
+            "title": "Walk 124t north-east",
+            "detail": "To the dock",
+            "walk": true,
+            "at": {
+              "x": 2218,
+              "y": 3424
+            }
+          },
+          {
+            "slot": "method",
+            "title": "Take the ship",
+            "detail": "To Ynysdail",
+            "rideIcon": "rowboat",
+            "at": {
+              "x": 2227,
+              "y": 3469
+            }
+          },
+          {
+            "slot": "arrival-walk",
+            "title": "Walk 11t north-west",
+            "detail": "To Ynysdail",
+            "walk": true,
+            "at": {
+              "x": 2220,
+              "y": 3475,
+              "plane": 0
+            }
+          }
+        ]
+      },
+      {
+        "id": "docking_point:2223,3466,0",
+        "label": "Docking point",
+        "tiles": 396,
+        "blocked": false,
+        "rank": 2,
+        "best": false,
+        "steps": [
+          {
+            "slot": "reach-boarding",
+            "title": "Reach Drumstick Isle",
+            "detail": "189t or more to reach one",
+            "at": {
+              "x": 2151,
+              "y": 3530
+            }
+          },
+          {
+            "slot": "method",
+            "title": "Take your ship",
+            "detail": "Drumstick Isle → Ynysdail · 99t sailing",
+            "rideIcon": "mooring",
+            "at": {
+              "x": 2223,
+              "y": 3466
+            }
+          },
+          {
+            "slot": "dock",
+            "title": "Dock at Ynysdail",
+            "detail": "Your boat stays there",
+            "at": {
+              "x": 2223,
+              "y": 3466
+            }
+          },
+          {
+            "slot": "arrival-walk",
+            "title": "Walk 9t north-west",
+            "detail": "To Ynysdail",
+            "walk": true,
+            "at": {
+              "x": 2220,
+              "y": 3475,
+              "plane": 0
+            }
+          }
+        ],
+        "voyage": {
+          "from": "Drumstick Isle",
+          "to": "Ynysdail",
+          "line": [
+            [
+              2151,
+              3530
+            ],
+            [
+              2148,
+              3527
+            ],
+            [
+              2151,
+              3523
+            ],
+            [
+              2163,
+              3523
+            ],
+            [
+              2171,
+              3514
+            ],
+            [
+              2173,
+              3514
+            ],
+            [
+              2173,
+              3507
+            ],
+            [
+              2175,
+              3503
+            ],
+            [
+              2184,
+              3494
+            ],
+            [
+              2184,
+              3485
+            ],
+            [
+              2198,
+              3471
+            ],
+            [
+              2199,
+              3466
+            ],
+            [
+              2207,
+              3458
+            ],
+            [
+              2217,
+              3458
+            ],
+            [
+              2223,
+              3466
+            ]
+          ],
+          "gates": [
+            {
+              "text": "73 Sailing",
+              "tier": "unknown"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "origin": null,
+    "options": [
+      {
+        "id": "teleport_item:2840,9387,0",
+        "label": "Karamja gloves: Gem Mine",
+        "tiles": 11,
+        "blocked": true,
+        "face": "Gem Mine",
+        "rank": 1,
+        "needs": [
+          "Karamja hard diary"
+        ],
+        "best": false,
+        "steps": [
+          {
+            "slot": "method",
+            "title": "Use Karamja gloves",
+            "detail": "Gem Mine",
+            "itemId": 11140
+          },
+          {
+            "slot": "surfacing",
+            "title": "2t to the way out",
+            "at": {
+              "x": 2826,
+              "y": 2998
+            }
+          },
+          {
+            "slot": "walk-leg",
+            "title": "Walk 1t to it",
+            "walk": true
+          }
+        ]
+      },
+      {
+        "id": "teleport_item:2862,2996,1",
+        "label": "Achievement diary cape: 7. Karamja (Shilo)",
+        "tiles": 49,
+        "blocked": true,
+        "face": "7: Karamja (Shilo)",
+        "rank": 2,
+        "needs": [
+          "Every diary elite"
+        ],
+        "best": false,
+        "steps": [
+          {
+            "slot": "method",
+            "title": "Use Achievement diary cape",
+            "detail": "7: Karamja (Shilo)",
+            "itemId": 19476
+          },
+          {
+            "slot": "climb",
+            "title": "Climb down the ladder",
+            "detail": "3t from the landing",
+            "at": {
+              "x": 2861,
+              "y": 2998
+            }
+          },
+          {
+            "slot": "arrival-walk",
+            "title": "Walk 34t west",
+            "detail": "To Shilo Village gem mine",
+            "walk": true,
+            "at": {
+              "x": 2827,
+              "y": 2999,
+              "plane": 0
+            }
+          }
+        ]
+      },
+      {
+        "id": "teleport_item:2869,2982,1",
+        "label": "Karamja gloves 4: Slayer Master",
+        "tiles": 84,
+        "blocked": true,
+        "face": "Slayer Master",
+        "rank": 3,
+        "needs": [
+          "Karamja elite diary"
+        ],
+        "best": false,
+        "steps": [
+          {
+            "slot": "method",
+            "title": "Use Karamja gloves 4",
+            "detail": "Slayer Master",
+            "itemId": 13103
+          },
+          {
+            "slot": "climb",
+            "title": "Climb down the ladder",
+            "detail": "11t from the landing",
+            "at": {
+              "x": 2870,
+              "y": 2971
+            }
+          },
+          {
+            "slot": "arrival-walk",
+            "title": "Walk 61t north-west",
+            "detail": "To Shilo Village gem mine, via Cross Stepping stone",
+            "walk": true,
+            "at": {
+              "x": 2827,
+              "y": 2999,
+              "plane": 0
+            }
+          }
+        ]
+      }
+    ],
+    "compare": [
+      {
+        "id": "travel_cart:2834,2951,0",
+        "label": "Travel cart: Shilo Village",
+        "tiles": 110,
+        "blocked": true,
+        "face": "Shilo Village",
+        "rank": 4,
+        "needs": [
+          "Shilo Village"
+        ],
+        "rideIcon": "transport_node"
+      },
+      {
+        "id": "fairy_ring:2801,3003,0#1",
+        "label": "C K R",
+        "tiles": 144,
+        "blocked": true,
+        "rank": 5,
+        "needs": [
+          "Fairytale I - Growing Pains",
+          "Fairytale II - Cure a Queen (partial)"
+        ],
+        "rideIcon": "fairy_ring"
+      },
+      {
+        "id": "teleport_item:2789,3066,0",
+        "label": "Tai bwo wannai teleport",
+        "tiles": 158,
+        "blocked": true,
+        "rank": 6,
+        "needs": [
+          "Tai Bwo Wannai Trio"
+        ],
+        "itemId": 12409
+      },
+      {
+        "id": "fairy_ring:2900,3111,0#1",
+        "label": "D K P",
+        "tiles": 197,
+        "blocked": true,
+        "rank": 7,
+        "needs": [
+          "Fairytale I - Growing Pains",
+          "Fairytale II - Cure a Queen (partial)"
+        ],
+        "rideIcon": "fairy_ring"
+      },
+      {
+        "id": "gnome_glider:2969,2973,0",
+        "label": "Gnome glider",
+        "tiles": 211,
+        "blocked": true,
+        "rank": 8,
+        "needs": [
+          "The Grand Tree"
+        ],
+        "rideIcon": "gnome_glider"
+      }
+    ]
   }
 ]

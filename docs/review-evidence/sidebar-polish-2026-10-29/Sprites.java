@@ -60,6 +60,12 @@ final class Sprites
 		CHIPS.put(net.runelite.api.gameval.ItemID.SAILING_CHARTING_WEATHER_STATION_EMPTY, "portable-weather-station");
 		SPELLS.put(net.runelite.api.gameval.SpriteID.Magicon2.LUMBRIDGE_HOME_TELEPORT, "home-teleport");
 		SPELLS.put(net.runelite.api.gameval.SpriteID.MagicNecroOn.DRAYNOR_MANOR_TELEPORT, "draynor-manor-teleport");
+		CHIPS.put(32399, "sailors-amulet");
+		CHIPS.put(11140, "karamja-gloves");
+		CHIPS.put(13103, "karamja-gloves");
+		CHIPS.put(11866, "slayer-ring");
+		CHIPS.put(12642, "lumberyard-teleport");
+		CHIPS.put(12409, "tai-bwo-wannai-teleport");
 		CHIPS.put(11745, "teleport-tab-brimhaven");
 		CHIPS.put(11978, "amulet-of-glory");
 		CHIPS.put(19476, "achievement-diary-cape");
