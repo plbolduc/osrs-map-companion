@@ -290,10 +290,25 @@ screenshot tools are outside `src/main`. Bundled third-party notices accompany t
 
 ## Changes since the approved submission
 
-What the next Hub update brings. Its description names each in a few words; the detail here is for
-answering a reviewer. Since 1.12.0 (`3ed0a39`), the release on the Hub: nothing is listed yet. The
-next update's notes are written here when it is prepared, from `git log 3ed0a39..`, in place of the
-last release's, which its commit and its Hub pull request keep.
+The Hub carries 1.12.0 (`3ed0a39`). Hold the following changes until players can install
+[Drop Luck](https://github.com/runelite/plugin-hub/pull/22172). The existing release keeps
+counting kills in the meantime.
+
+- **Route choices.** Compare the ranked ways in the sidebar and inspect a lock without
+  changing the step or pin. Prefer carried uses the travel item flags already available
+  with account sharing. Only pressing Get steps for a preview adds `way` to the existing
+  paired route request. See [Network requests](network.md) for the fields and limits.
+- **Following a route.** Number actions, highlight the walk in progress, put the destination
+  at the map edge when it is off screen and use bundled pictures for rides. Ghommal’s hilt and
+  the Sailing cape use the game's own item pictures.
+- **Travel unlocks.** *Permanent travel and house* covers access to Mor Ul Rek’s inner city
+  and visits to Port Roberts, Deepfin Point, Grimstone and Laguna Aurorae.
+- **Tasks.** Slayer marks places waiting for a new ranking. Stars reuses the current calls
+  when filters change.
+- **Drop Luck.** The separate plugin owns the kill log. Companion leaves the original
+  character history available for import and receives totals through RuneLite’s event bus.
+  Existing loot and pet permissions still govern what reaches the map. See the
+  [bridge agreement](https://github.com/plbolduc/osrs-map-drop-luck/blob/master/docs/companion-bridge.md).
 
 ## Before submission
 
