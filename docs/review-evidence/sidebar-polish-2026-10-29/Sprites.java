@@ -75,6 +75,9 @@ final class Sprites
 		CHIPS.put(12404, "feldip-hills-teleport");
 		CHIPS.put(13393, "xerics-talisman");
 		CHIPS.put(22941, "radas-blessing");
+		// The website uses one book for both forms. RuneLite looks up the actual item.
+		CHIPS.put(net.runelite.api.gameval.ItemID.VEOS_KHAREDSTS_MEMOIRS, "book-of-the-dead");
+		CHIPS.put(net.runelite.api.gameval.ItemID.RING_OF_SHADOWS, "ring-of-shadows");
 		CHIPS.put(net.runelite.api.gameval.ItemID.NZONE_TELETAB_RIMMINGTON, "teleport-tab-rimmington");
 	}
 

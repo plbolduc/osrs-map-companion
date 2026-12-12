@@ -186,8 +186,6 @@ final class RouteWire
 			{
 				continue;
 			}
-			way.itemId = gameId(raw.itemId);
-			way.spriteId = way.itemId == null ? gameId(raw.spriteId) : null;
 			way.rideIcon = way.itemId == null && way.spriteId == null ? RideIcons.known(raw.rideIcon) : null;
 			ids.add(way.id);
 			more.add(way);
@@ -270,6 +268,8 @@ final class RouteWire
 		clean.id = id;
 		clean.label = label;
 		clean.face = text(option.face, MAX_LABEL);
+		clean.itemId = gameId(option.itemId);
+		clean.spriteId = clean.itemId == null ? gameId(option.spriteId) : null;
 		clean.blocked = option.blocked;
 		clean.tiles = option.tiles != null && option.tiles >= 0 ? option.tiles : null;
 		clean.rank = option.rank != null && option.rank >= 1 && option.rank <= MAX_RANK ? option.rank : null;

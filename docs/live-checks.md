@@ -337,8 +337,10 @@ The website plan's second session, once the routes in the game are built: a memb
       blessing and bank the talisman. Compare their costs, check *Prefer carried*, bring the
       talisman back, then turn account sharing off. Before following or picking a route,
       the cart should lead with only the blessing, then yield to the faster talisman. Check
-      the whole cart number fits beside the blessing and the cost. Opting out hides the
-      checkbox. No row should claim to know the contents of the bank.
+      the blessing picture and cart number fit beside the cost. The cart step should still
+      show a cart. At Kourend Woodland, reroute beside the cart and check that the row
+      also shows a cart. Check the ring of shadows before and after *Get steps* for the boat.
+      Opting out hides the checkbox. No row should claim to know the contents of the bank.
 - [ ] **Keep the route.** While following a walk, open *Compare all*, inspect a lock and press
       *Fewer routes*. Confirm the selected way, numbered step, edge pin, next target and Shortest
       Path stay put. With every way locked, verify there is no Follow action or step marker.

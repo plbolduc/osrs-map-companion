@@ -676,7 +676,8 @@ final class RouteStepsView extends JPanel
 			.append('|').append(view.comparison.prefer).append('|').append(view.revision);
 		for (RouteSummary row : view.comparison.all)
 		{
-			sb.append(row.rank).append('|').append(row.needs).append('|').append(view.comparison.missing(row)).append('|');
+			sb.append(row.rank).append('|').append(row.needs).append('|').append(view.comparison.missing(row)).append('|')
+				.append(row.itemId).append('|').append(row.spriteId).append('|');
 			if (row instanceof RoutePreview)
 			{
 				sb.append(row.id).append('|').append(row.label).append('|').append(row.blocked).append('|');

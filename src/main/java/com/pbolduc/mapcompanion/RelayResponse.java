@@ -436,14 +436,14 @@ public class RelayResponse
 		/** Recognised travel flags to check locally. The map never guesses the contents of the bank. */
 		public List<String> pack;
 		public boolean avoid;
+		/** The first named item or spell decorates the choice. Only steps can outline it in game. */
+		public Integer itemId;
+		public Integer spriteId;
 	}
 
 	/** A preview cannot supply a pin, a voyage or a step to follow. */
 	public static class RoutePreview extends RouteSummary
 	{
-		/** The summary picture is decorative. Only a real step can outline a spell or item. */
-		public Integer itemId;
-		public Integer spriteId;
 		public String rideIcon;
 	}
 

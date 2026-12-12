@@ -959,7 +959,7 @@ public class DestinationRoute
 			route.compare.forEach(way ->
 			{
 				describe(sb, way);
-				sb.append(way.itemId).append('|').append(way.rideIcon).append('|').append(way.spriteId).append('|');
+				sb.append(way.rideIcon).append('|');
 			});
 		}
 		return sb.toString();
@@ -970,6 +970,7 @@ public class DestinationRoute
 		sb.append(way.id).append('|').append(way.label).append('|').append(way.face).append('|')
 			.append(way.blocked).append('|').append(way.rank).append('|')
 			.append(way.tiles).append('|').append(way.needs).append('|').append(way.pack).append('|')
-			.append(way.avoid).append('|').append(way.viaHouse).append('|');
+			.append(way.avoid).append('|').append(way.viaHouse).append('|')
+			.append(way.itemId).append('|').append(way.spriteId).append('|');
 	}
 }

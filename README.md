@@ -17,7 +17,7 @@ quests, route to them, and plan meetups.
 ## Routes in RuneLite
 
 <p>
-  <img src="docs/mockups/sidebar-route.png" width="300" alt="Home with Prefer carried checked. Rada’s blessing to cart 8 is selected at 72 tiles. The 12-tile talisman is still available. Below the choices are Rada's blessing, a walk to the cart, the ride and the last walk to Chambers of Xeric bank.">
+  <img src="docs/mockups/sidebar-route.png" width="300" alt="Home with Prefer carried checked. The blessing icon marks the selected 72-tile trip via cart 8. The 12-tile talisman is still available. Below the choices are Rada's blessing, a walk to the cart, the ride and the last walk to Chambers of Xeric bank.">
 </p>
 
 Once connected, pick a place, a search result or a task, and the sidebar lists the way there step by
@@ -33,10 +33,11 @@ Pick a way to switch to it. **Get steps** asks for directions to a way that only
 A reroute before you set off keeps your pick if you can still use it.
 
 With **Your account** shared, the map checks your quests, diaries and unlocks.
-Tick **Prefer carried** to put trips you have the items for first. For the minecart trip
-above, it checks for Rada’s blessing in your inventory or equipment. Pick 8 on the cart
-menu for Mount Quidamortem. Your bank stays unknown, so the fastest route stays in sight
-in case you want to fetch an item. **Compare all** keeps the speed ranking.
+Tick **Prefer carried** to put trips you have the items for first. For the trip above,
+the blessing icon shows what to use first. RuneLite checks for it in your inventory or
+equipment. The cart icon marks the ride in the steps. Pick 8 for Mount Quidamortem.
+Your bank stays unknown, so the fastest route stays in sight in case you want to fetch
+an item. **Compare all** keeps the speed ranking.
 
 Press **Follow** to keep the step you are on in a small box over the game. **Reroute** plans
 again from where you stand. A place sent from the website, by you or a friend,

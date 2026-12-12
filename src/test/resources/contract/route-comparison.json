@@ -46,6 +46,7 @@
       "pack": [
         "radasBlessing"
       ],
+      "itemId": 22941,
       "best": false,
       "steps": [
         {
@@ -101,6 +102,7 @@
       "pack": [
         "kharedstMemoirs"
       ],
+      "itemId": 21760,
       "best": false,
       "steps": [
         {
@@ -173,7 +175,7 @@
       "pack": [
         "ringOfShadows"
       ],
-      "rideIcon": "rowboat"
+      "itemId": 28327
     },
     {
       "id": "mountain_guide:1272,3475,0",

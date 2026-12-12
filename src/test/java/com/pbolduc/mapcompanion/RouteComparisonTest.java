@@ -34,6 +34,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 import javax.swing.*;
 import net.runelite.api.coords.WorldPoint;
+import net.runelite.api.gameval.ItemID;
 import com.pbolduc.mapcompanion.RelayResponse.Route;
 import com.pbolduc.mapcompanion.RelayResponse.RoutePreview;
 import com.pbolduc.mapcompanion.RelayResponse.RouteSummary;
@@ -60,6 +61,24 @@ public class RouteComparisonTest
 	private static List<Integer> ranks(List<RouteSummary> ways)
 	{
 		return ways.stream().map(w -> w.rank).collect(Collectors.toList());
+	}
+
+	@Test
+	public void theFirstNamedItemBelongsToTheChoiceAndTheCartStillBelongsToItsStep() throws Exception
+	{
+		Route ways = chambers();
+		RelayResponse.RouteOption cart = ways.options.get(1);
+		assertEquals(Integer.valueOf(ItemID.ZEAH_BLESSING_EASY), RouteChoicesView.choicePicture(cart).itemId);
+		assertEquals(Integer.valueOf(ItemID.VEOS_KHAREDSTS_MEMOIRS), RouteChoicesView.choicePicture(ways.options.get(2)).itemId);
+		assertEquals(Integer.valueOf(ItemID.RING_OF_SHADOWS), RouteChoicesView.choicePicture(ways.compare.get(1)).itemId);
+		assertEquals("mountain_guide", RouteChoicesView.choicePicture(ways.compare.get(2)).rideIcon);
+		assertEquals("minecart", cart.steps.get(2).rideIcon);
+
+		// Starting at the station has no approach to picture.
+		cart.itemId = null;
+		cart.face = "Minecart 8";
+		cart.steps = cart.steps.subList(2, cart.steps.size());
+		assertEquals("minecart", RouteChoicesView.choicePicture(cart).rideIcon);
 	}
 
 	@Test

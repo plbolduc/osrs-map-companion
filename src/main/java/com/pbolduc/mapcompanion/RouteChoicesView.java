@@ -244,31 +244,33 @@ final class RouteChoicesView
 		return word;
 	}
 
-	/** A cart reached with a teleport is still the cart in the comparison.
-	 * Only the first line of its directions should wear the teleport's icon. */
+	/** A named approach keeps its picture when Get steps replaces a preview.
+	 * A plain stop still needs the ride's picture, even if the directions start elsewhere. */
+	@Nullable
+	static RouteStep choicePicture(RouteSummary way)
+	{
+		if (way.itemId != null || way.spriteId != null || way instanceof RoutePreview)
+		{
+			RouteStep picture = new RouteStep();
+			picture.itemId = way.itemId;
+			picture.spriteId = way.spriteId;
+			picture.rideIcon = way instanceof RoutePreview ? ((RoutePreview) way).rideIcon : null;
+			return picture;
+		}
+		List<RouteStep> steps = ((RouteOption) way).steps;
+		return steps.stream().filter(s -> "method".equals(s.slot) && RouteStepsView.pictured(s))
+			.findFirst().orElseGet(() -> RouteStepsView.firstPictured(steps));
+	}
+
 	private JLabel picture(RouteSummary way)
 	{
 		JLabel icon = RouteStepsView.pictureSlot();
 		if (sprites != null)
 		{
-			RouteStep method;
-			if (way instanceof RoutePreview)
+			RouteStep picture = choicePicture(way);
+			if (picture != null)
 			{
-				RoutePreview preview = (RoutePreview) way;
-				method = new RouteStep();
-				method.itemId = preview.itemId;
-				method.spriteId = preview.spriteId;
-				method.rideIcon = preview.rideIcon;
-			}
-			else
-			{
-				List<RouteStep> steps = ((RouteOption) way).steps;
-				method = steps.stream().filter(s -> "method".equals(s.slot) && RouteStepsView.pictured(s))
-					.findFirst().orElseGet(() -> RouteStepsView.firstPictured(steps));
-			}
-			if (method != null)
-			{
-				RouteStepsView.draw(icon, method, sprites);
+				RouteStepsView.draw(icon, picture, sprites);
 			}
 			else if (way instanceof RouteOption && !((RouteOption) way).steps.isEmpty())
 			{
