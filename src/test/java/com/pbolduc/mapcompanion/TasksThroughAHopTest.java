@@ -184,7 +184,7 @@ public class TasksThroughAHopTest
 		SwingUtilities.invokeAndWait(() ->
 		{
 			/* No choice is pressed here; the store is where the Slayer field is read. */
-			slayerCard = new SlayerPanel(slayer, config, store, routes, destinations, marker, thread, sprites);
+			slayerCard = new SlayerPanel(slayer, store, routes, destinations, marker, thread, sprites);
 			portCard = new PortTasksPanel(ports, config, store, sprites, runs, press, new FarmRunRoute(runs, destinations, route, thread),
 				route, new ShortestPath(message -> { }));
 		});

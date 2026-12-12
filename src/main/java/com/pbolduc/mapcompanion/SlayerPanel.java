@@ -54,7 +54,6 @@ final class SlayerPanel extends JPanel
 	static final String NEXT_TASK = Words.of("slayer.nextTask");
 	static final String NONE_OPEN = Words.of("slayer.noneOpen");
 	private final SlayerState state;
-	private final MapCompanionConfig config;
 	private final ConfigStore settings;
 	private final RoutePress routes;
 	private final DestinationState destinations;
@@ -70,6 +69,31 @@ final class SlayerPanel extends JPanel
 	private SlayerOptions shown;
 	/* Whether the places drawn are the ones a new choice hid, waiting for the map to rank again. */
 	private boolean shownWaiting;
+	/* Dim the old list as a whole, including skill pictures that may arrive after the choice.
+	 * Repaint through this panel even for a single incoming icon. The controls stay at full
+	 * contrast, in the same place, for a second change before the answer comes back. */
+	private final JPanel results = MapCompanionPanel.column(new JPanel()
+	{
+		@Override
+		protected boolean isPaintingOrigin()
+		{
+			return shownWaiting;
+		}
+
+		@Override
+		protected void paintChildren(Graphics g)
+		{
+			super.paintChildren(g);
+			if (shownWaiting)
+			{
+				Graphics2D shade = (Graphics2D) g.create();
+				shade.setComposite(AlphaComposite.SrcOver.derive(0.38f));
+				shade.setColor(getBackground());
+				shade.fillRect(0, 0, getWidth(), getHeight());
+				shade.dispose();
+			}
+		}
+	}, ColorScheme.DARKER_GRAY_COLOR);
 	/* The choice the picker and the Wilderness box were drawn with: the state's, not the drawn list's. */
 	private String shownOrder;
 	private boolean shownHide;
@@ -83,11 +107,10 @@ final class SlayerPanel extends JPanel
 	private boolean loggedIn = true;
 
 	@Inject
-	SlayerPanel(SlayerState state, MapCompanionConfig config, ConfigStore settings, RoutePress routes,
+	SlayerPanel(SlayerState state, ConfigStore settings, RoutePress routes,
 				DestinationState destinations, DestinationMarker marker, ClientThread clientThread, GameSprites sprites)
 	{
 		this.state = state;
-		this.config = config;
 		this.settings = settings;
 		this.routes = routes;
 		this.destinations = destinations;
@@ -139,7 +162,7 @@ final class SlayerPanel extends JPanel
 		boolean finished = reading.task != null && reading.remaining != null && reading.remaining == 0;
 		String message = reading.task == null ? reading.settled ? GET_ONE : Words.of("slayer.settling")
 						 : finished ? NEXT_TASK
-						 : waiting ? rankingAgain(view.previous, view.order, view.hideWilderness)
+						 : waiting ? expanded ? reading.area : rankingAgain(view.previous, view.order, view.hideWilderness)
 						 : view.options == null ? Words.of("slayer.waiting") : view.stale ? Words.of("slayer.stale") : reading.area;
 		showLine(status, message, WIDTH);
 		if (!Objects.equals(shownTask, reading.task))
@@ -183,14 +206,16 @@ final class SlayerPanel extends JPanel
 	private void render()
 	{
 		body.removeAll();
+		results.removeAll();
 		routeButtons.clear();
 		pinButtons.clear();
 		routeMessages.clear();
 		if (shown != null)
 		{
+			body.add(results);
 			if (shown.note != null)
 			{
-				body.add(line(shown.note, MUTED));
+				results.add(line(shown.note, MUTED));
 			}
 			int count = 1;
 			for (int i = 0; i < shown.rows.size(); i++)
@@ -202,7 +227,7 @@ final class SlayerPanel extends JPanel
 			/* Best for you is the first place not asking for something unmet; with none, say why the list stops. */
 			if (!shown.rows.isEmpty() && shown.rows.stream().noneMatch(row -> row.bestForYou))
 			{
-				body.add(line(NONE_OPEN, MUTED));
+				results.add(line(NONE_OPEN, MUTED));
 			}
 			int visible = expanded ? shown.rows.size() : Math.min(count, shown.rows.size());
 			/*
@@ -223,14 +248,14 @@ final class SlayerPanel extends JPanel
 			 * Under a hairline of their own: what the list leaves out, the task's notes, the fold and the
 			 * options it opens are about the whole list, not its last place.
 			 */
-			body.add(rule());
+			results.add(rule());
 			if (shown.hiddenWilderness > 0)
 			{
-				body.add(line(shown.hiddenWilderness + (shown.hiddenWilderness == 1 ? " Wilderness place hidden" : " Wilderness places hidden"), MUTED));
+				results.add(line(shown.hiddenWilderness + (shown.hiddenWilderness == 1 ? " Wilderness place hidden" : " Wilderness places hidden"), MUTED));
 			}
 			for (String note : shown.notes)
 			{
-				body.add(line(note, MUTED));
+				results.add(line(note, MUTED));
 			}
 			JButton more = linkButton(expanded ? "▾ Show less" : "▸ " + (shown.rows.size() > visible ? "All " + shown.rows.size() + " places & options" : "Options & what counts"));
 			more.setName("slayer.expand");
@@ -248,14 +273,18 @@ final class SlayerPanel extends JPanel
 				order.setPreferredSize(new Dimension(WIDTH, order.getPreferredSize().height));
 				order.setName("slayer.order");
 				order.setToolTipText(Words.of("slayer.orderTip"));
-				order.addActionListener(e -> choose(order.getSelectedIndex() == 1 ? "single" : "best", config.slayerHideWilderness()));
+				order.addActionListener(e -> choose(order.getSelectedIndex() == 1 ? "single" : "best", shownHide));
 				body.add(left(order));
 				JCheckBox wilderness = new JCheckBox("Hide Wilderness", shownHide);
 				wilderness.setName("slayer.hideWilderness");
 				wilderness.setOpaque(false);
 				small(wilderness);
-				wilderness.addActionListener(e -> choose(config.slayerOrder(), wilderness.isSelected()));
+				wilderness.addActionListener(e -> choose(shownOrder, wilderness.isSelected()));
 				body.add(wilderness);
+				if (shownWaiting)
+				{
+					body.add(line(rankingAgain(shown, shownOrder, shownHide), GOLD));
+				}
 				body.add(rule());
 				JButton kinds = linkButton((kindsOpen ? "▾ " : "▸ ") + shown.kinds.size() + (shown.kinds.size() == 1 ? " kind counts" : " kinds count"));
 				kinds.setName("slayer.kinds");
@@ -284,7 +313,7 @@ final class SlayerPanel extends JPanel
 						body.add(line(boss.name + (boss.where == null ? "" : " · " + boss.where), Color.WHITE));
 						if (boss.entrance != null)
 						{
-							actions("slayer:boss:" + boss.name, null, boss.entrance, boss.name);
+							actions(body, "slayer:boss:" + boss.name, null, boss.entrance, boss.name);
 						}
 					}
 				}
@@ -322,12 +351,12 @@ final class SlayerPanel extends JPanel
 		boolean blocked = "unmet".equals(spot.tier);
 		boolean opened = spot.id.equals(open);
 		String name = spot.rank + ". " + spot.name;
-		body.add(rule());
+		results.add(rule());
 		if (opened)
 		{
 			JLabel title = bold(line("", blocked ? MUTED : Color.WHITE));
 			title.setText(named(name, title.getFontMetrics(title.getFont())));
-			body.add(title);
+			results.add(title);
 		}
 		else
 		{
@@ -337,15 +366,15 @@ final class SlayerPanel extends JPanel
 			title.setForeground(blocked ? MUTED : Color.WHITE);
 			title.setBorder(BorderFactory.createEmptyBorder());
 			title.addActionListener(e -> { open = spot.id; render(); refresh(connected); });
-			body.add(title);
+			results.add(title);
 		}
 		if (spot.bestForYou)
 		{
-			body.add(line("Best for you", GOLD));
+			results.add(line("Best for you", GOLD));
 		}
 		if (opened && !spot.kinds.isEmpty())
 		{
-			body.add(line(String.join(" · ", spot.kinds), MUTED));
+			results.add(line(String.join(" · ", spot.kinds), MUTED));
 		}
 		Box row = chips(spot.labels);
 		/*
@@ -378,12 +407,12 @@ final class SlayerPanel extends JPanel
 		}
 		if (row.getComponentCount() > 1)
 		{
-			body.add(left(row));
+			results.add(left(row));
 		}
-		lines.forEach(body::add);
+		lines.forEach(results::add);
 		if (opened)
 		{
-			actions(spot.id, spot.id, spot.target, spot.name);
+			actions(results, spot.id, spot.id, spot.target, spot.name);
 		}
 	}
 
@@ -466,7 +495,7 @@ final class SlayerPanel extends JPanel
 		return capped(ruled(new JLabel(), 6, 4));
 	}
 
-	private void actions(String source, String id, RouteTile tile, String name)
+	private void actions(JPanel parent, String source, String id, RouteTile tile, String name)
 	{
 		/*
 		 * Route and Pin side by side, as on a friend's card: they act, so they are buttons. Pin does
@@ -494,11 +523,11 @@ final class SlayerPanel extends JPanel
 		pinButtons.add(pin);
 		actions.add(pin);
 		capped(actions);
-		body.add(left(actions));
+		parent.add(left(actions));
 		JLabel feedback = line("", MUTED);
 		feedback.setName(source);
 		feedback.setVisible(false);
-		body.add(feedback);
+		parent.add(feedback);
 		routeMessages.add(feedback);
 	}
 
@@ -518,7 +547,7 @@ final class SlayerPanel extends JPanel
 	{
 		if (!Objects.equals(previous.order, order))
 		{
-			return "single".equals(order) ? Words.of("slayer.rankingSingle") : "Ranking again for best spot…";
+			return "single".equals(order) ? Words.of("slayer.rankingSingle") : Words.of("slayer.rankingBest");
 		}
 		if (previous.hideWilderness != hide)
 		{
