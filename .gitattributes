@@ -2,3 +2,5 @@
 # SPDX-License-Identifier: BSD-2-Clause
 *.java text eol=lf
 *.gradle text eol=lf
+# Both repositories compare the shared feed fixture byte for byte on every OS.
+src/test/resources/companion-stars.sample.json text eol=lf
