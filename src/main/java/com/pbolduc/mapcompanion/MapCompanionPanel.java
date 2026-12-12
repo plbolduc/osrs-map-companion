@@ -731,11 +731,13 @@ public class MapCompanionPanel extends PluginPanel
 		/* Redraws only when its words change, so a click or a search is never painted over. */
 		boolean paused = LootLog.PAUSED.equals(lootLog.summary());
 		dropLuck.refresh();
-		dropLuckPaused.setVisible(paused);
+		String issue = lootLog.warning();
+		setWrapped(dropLuckPaused, issue == null ? LootLog.PAUSED : issue, TEXT_WIDTH);
+		dropLuckPaused.setVisible(paused || issue != null);
 		boolean headed = !paused && dropLuck.namesItself();
 		dryHeading.setVisible(!headed);
 		dryHeadingGap.setVisible(!headed);
-		drySection.setVisible(paused || dropLuck.hasContent());
+		drySection.setVisible(dropLuckPaused.isVisible() || dropLuck.hasContent());
 
 		/*
 		 * The group. In one: its invite beside the groups menu, which also joins another, over the

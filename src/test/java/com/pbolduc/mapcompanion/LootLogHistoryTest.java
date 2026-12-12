@@ -45,6 +45,7 @@ public class LootLogHistoryTest
 	{
 		String profile = "a";
 		boolean switchBeforeScopedOperation;
+		int readFailures, writeFailures, attempts;
 		final Map<String, String> values = new HashMap<>();
 		@Override
 		public String scopeKey()
@@ -77,6 +78,11 @@ public class LootLogHistoryTest
 			{
 				profile = "b";
 			}
+			if (key.equals(LootLog.STORE_KEY) && readFailures > 0)
+			{
+				readFailures--;
+				throw new IllegalStateException("test read");
+			}
 			return values.get(scope + ":" + key);
 		}
 
@@ -86,6 +92,15 @@ public class LootLogHistoryTest
 			if (switchBeforeScopedOperation)
 			{
 				profile = "b";
+			}
+			if (key.equals(LootLog.STORE_KEY))
+			{
+				attempts++;
+				if (writeFailures > 0)
+				{
+					writeFailures--;
+					throw new IllegalStateException("test write");
+				}
 			}
 			values.put(scope + ":" + key, value);
 		}
@@ -529,5 +544,137 @@ public class LootLogHistoryTest
 		assertEquals("100", DropOdds.percent(DropOddsTestSupport.stillWaiting(1, 0)));
 		assertEquals(Long.toString(Math.round(Math.pow(1 - 1 / 12.5, 15) * 100)),
 					 DropOdds.percent(DropOddsTestSupport.stillWaiting(12.5, 15)));
+	}
+
+	@Test
+	public void aTransientReadErrorCannotTurnAnExistingLogIntoAnEmptyOne()
+	{
+		log.record(loot(new ItemStack(4151, 1)), null);
+		log.reload();
+		store.readFailures = 1;
+		log.record(loot(new ItemStack(995, 1)), null);
+		log.reload();
+		assertEquals(2, log.snapshot(true).npcs.get(0).kills);
+		assertEquals(1, whip().obtained);
+	}
+
+	@Test
+	public void aFailedWriteStaysPendingUntilTheNextFlush()
+	{
+		store.writeFailures = 1;
+		log.record(loot(new ItemStack(995, 1)), null);
+		log.saveIfDue();
+		assertEquals("no tight retry loop", 1, store.attempts);
+		log.flush();
+		assertEquals(2, store.attempts);
+		log.reload();
+		assertTrue(log.hasLog());
+	}
+
+	@Test
+	public void aQuietCharacterStillRetriesThePreviousCharactersPendingSave()
+	{
+		store.writeFailures = 2;
+		log.record(loot(new ItemStack(4151, 1)), null);
+		store.profile = "b";
+		assertFalse(log.hasLog());
+		assertNotNull(log.warning());
+		log.saveIfDue();
+		assertEquals(2, store.attempts);
+		log.saveIfDue(System.currentTimeMillis() + LootLog.SAVE_INTERVAL_MS);
+		assertEquals(3, store.attempts);
+		assertNull(log.warning());
+		assertNull(store.get(LootLog.STORE_KEY));
+		store.profile = "a";
+		assertTrue(store.get(LootLog.STORE_KEY).contains("Abyssal whip"));
+	}
+
+	@Test
+	public void failedWritesStayWithTheirOwnerAcrossCharacterChanges()
+	{
+		store.writeFailures = 2;
+		log.record(loot(new ItemStack(4151, 1)), null);
+		store.profile = "b";
+		assertFalse(log.hasLog());
+		log.record(loot(new ItemStack(995, 1)), null);
+		log.flush();
+		assertEquals(0, whip().obtained);
+		store.profile = "a";
+		assertTrue(log.hasLog());
+		assertEquals(1, whip().obtained);
+		log.flush();
+		assertTrue(store.get(LootLog.STORE_KEY).contains("Abyssal whip"));
+	}
+
+	@Test
+	public void unreadableHistorySurvivesAKillAndShutdown()
+	{
+		store.set(LootLog.STORE_KEY, "{broken");
+		log.record(loot(new ItemStack(995, 1)), null);
+		log.flush();
+		log.reload();
+		assertEquals("{broken", store.get(LootLog.STORE_KEY));
+	}
+
+	@Test
+	public void interruptedStorageCanRecoverWithoutReplacingOrDuplicatingHistory()
+	{
+		log.record(loot(new ItemStack(4151, 1)), null);
+		log.reload();
+		store.readFailures = 2;
+		log.record(loot(new ItemStack(995, 1)), null);
+		assertNotNull(log.warning());
+		assertFalse("cannot forget an unavailable log", log.forget(() -> true));
+		log.reload();
+		assertEquals(1, log.snapshot(true).npcs.get(0).kills);
+		assertEquals(1, whip().obtained);
+		assertNull(log.warning());
+	}
+
+	@Test
+	public void resetKeepsACopyOfUnreadableHistoryAndRejectsAChangedValue()
+	{
+		store.set(LootLog.STORE_KEY, "{broken");
+		assertTrue(log.hasLog());
+		assertFalse(log.forget(() -> false));
+		assertEquals("{broken", store.get(LootLog.STORE_KEY));
+		assertFalse(log.forget(() -> { store.set(LootLog.STORE_KEY, "{changed"); return true; }));
+		assertEquals("{changed", store.get(LootLog.STORE_KEY));
+		assertTrue(log.hasLog());
+		assertTrue(log.forget(() -> true));
+		assertNull(store.get(LootLog.STORE_KEY));
+		assertEquals("{changed", store.get(LootLog.STORE_KEY + "Recovery"));
+		assertFalse(log.hasLog());
+	}
+
+	@Test
+	public void cancelOrLogoutLeavesAllKeysAloneAndConfirmationClearsThem()
+	{
+		log.record(loot(new ItemStack(4151, 1)), null);
+		log.pin("Abyssal demon", "Abyssal whip");
+		store.set(LootLog.KOUREND_EASY_KEY, "true");
+		Map<String, String> before = new HashMap<>(store.values);
+		assertFalse(log.forget(() -> false));
+		assertFalse(log.forget(() -> { store.profile = null; return true; }));
+		assertEquals(before, store.values);
+		assertNotNull(log.warning());
+		store.profile = "a";
+		assertTrue(log.forget(() -> true));
+		assertTrue(store.values.isEmpty());
+		assertNull(log.warning());
+	}
+
+	@Test
+	public void aChangeDuringConfirmationCancelsForgetForBothCharacters()
+	{
+		log.record(loot(new ItemStack(4151, 1)), null);
+		log.pin("Abyssal demon", "Abyssal whip");
+		store.profile = "b";
+		log.record(loot(new ItemStack(995, 1)), null);
+		store.profile = "a";
+		assertTrue(log.hasLog());
+		Map<String, String> before = new HashMap<>(store.values);
+		assertFalse(SettingsPage.forgetKillLog(log, () -> { store.profile = "b"; return true; }));
+		assertEquals(before, store.values);
 	}
 }

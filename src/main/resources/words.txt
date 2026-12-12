@@ -226,3 +226,9 @@ steps.planning=Planning from where you stand…
 # UpdateNotice: the one chat line an update says, on the first login after it. Every release writes
 # it again for what that release changed, and moves CompanionVersion.LINE_VERSION with it.
 update.line=The sidebar's words are sharper, drawn in RuneLite's own fonts at the size they were made for, and a star's card no longer covers the list with a tooltip.
+
+# Kill history is private, so a storage warning never names the character or any loot.
+luck.switched=Character changed. Nothing was forgotten.
+luck.unreadable=Kill log unavailable. Counting paused while we retry.
+luck.unsaved=Kill log not saved yet. Retrying.
+luck.clearFailed=Could not clear the kill log. Try again.
