@@ -824,7 +824,8 @@ public class DestinationRoute
 		StringBuilder sb = new StringBuilder();
 		for (RouteOption option : route.options)
 		{
-			sb.append(option.id).append('|').append(option.label).append('|');
+			sb.append(option.id).append('|').append(option.label).append('|')
+				.append(option.best).append('|').append(option.blocked).append('|');
 			for (RouteStep step : option.steps)
 			{
 				sb.append(step.title).append('|');

@@ -43,7 +43,7 @@ import com.pbolduc.mapcompanion.RelayResponse.*;
  * <p>Then it is bounded, the way the map bounds it before sending: every string folded and cut,
  * a step without a kind or words dropped, a way without steps dropped, a tile off the map or on no
  * floor dropped while its words stay, at most {@link #MAX_WAYS} ways of at most
- * {@link #MAX_STEPS} steps, and exactly one way marked best. The map already does this, and does
+ * {@link #MAX_STEPS} steps, and at most one usable way marked best. The map already does this, and does
  * it again here because the text is typed by somebody in the group and drawn by this client.
  *
  * <p>A step's kind is any short lowercase word rather than a list of the ones known today, as on
@@ -94,26 +94,22 @@ final class RouteWire
 		{
 			return null;
 		}
-		int bestAt = 0;
-		for (int i = 0; i < kept.size(); i++)
+		/* Only replace a recommendation lost in cleaning. An unranked descent may be the
+		 * only directions the map has, and cannot promise a way to its entrance. */
+		RouteOption best = kept.stream().filter(w -> w.best && !w.blocked).findFirst().orElse(null);
+		if (best == null && route.options.stream().anyMatch(w -> w != null && w.best))
 		{
-			if (kept.get(i).best)
-			{
-				bestAt = i;
-				break;
-			}
+			best = kept.stream().filter(w -> !w.blocked).findFirst().orElse(null);
 		}
-		List<RouteOption> ways = new ArrayList<>();
-		for (int i = 0; i < kept.size(); i++)
+		/* Reserve the last slot for a recommendation that would otherwise fall off the list. */
+		List<RouteOption> ways = new ArrayList<>(first(kept, MAX_WAYS));
+		if (best != null && !ways.contains(best))
 		{
-			RouteOption option = kept.get(i);
-			option.best = i == bestAt;
-			/* The best way is always kept, so until it is reached one place is held for it. */
-			int room = i < bestAt ? MAX_WAYS - 1 : MAX_WAYS;
-			if (option.best || ways.size() < room)
-			{
-				ways.add(option);
-			}
+			ways.set(MAX_WAYS - 1, best);
+		}
+		for (RouteOption way : ways)
+		{
+			way.best = way == best;
 		}
 		Route clean = new Route();
 		clean.origin = "shared".equals(route.origin) || "request".equals(route.origin) ? route.origin : null;
