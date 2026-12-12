@@ -171,6 +171,8 @@ over your next kills. **Any unique** shows how you are doing across the uniques 
 and a chat line says how lucky a rare drop was when it lands. Pets count too, a boss fought in a
 group counts your share of each kill, and an awakened Desert Treasure II boss is its own monster.
 Press the monster's name to fold the card down to its verdict. It works without connecting to the website.
+If you also use standalone Drop Luck, the map shows the log Companion records when you share
+loot. Kills seen only by the standalone plugin stay in its own log.
 
 Every control and rule, feature by feature, is in [docs/features.md](docs/features.md). The
 pictures use made-up characters and stars.
@@ -346,7 +348,8 @@ chat box.
   fights outside the quest, a Royal Titan's crown only kills you loot, its pet Bran every fight you
   loot or take pages from but none you sacrifice, the Barrows chest only with all
   six brothers killed, and the Doom of Mokhaiotl each claimed run by how deep it went. Activity
-  rewards need RuneLite's **Loot Tracker** plugin. **Forget kill log** clears the current character's counts.
+  rewards need RuneLite's **Loot Tracker** plugin. **Forget kill log** clears the current character's
+  counts and pinned drop. Logging out or switching characters cancels the confirmation.
 - Birdhouses need RuneLite's **Time Tracking** plugin. Farm timers are estimates; disease and later
   visits can change them.
 - After logging in, check your hunter rumour with the quetzal whistle again; ask an estate agent

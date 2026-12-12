@@ -82,7 +82,8 @@ final class SettingsPage extends JPanel
 	private final JPanel foot = row(DARK_GRAY_COLOR);
 	private List<JButton> shownFoot = new ArrayList<>();
 	private final JButton leaveButton = smallButton("Leave group");
-	/** Only ever present once there is a log to forget. A log you cannot clear is one you cannot trust. */
+	private final JLabel logNotice = label(ColorScheme.BRAND_ORANGE);
+	/** Only ever present once there is a log to forget. */
 	private final JButton forgetLootButton = smallButton("Forget kill log");
 
 	SettingsPage(MapCompanionConfig config, DestinationState destinationState, LootLog lootLog,
@@ -129,6 +130,7 @@ final class SettingsPage extends JPanel
 		add(hug(previewButton, DARK_GRAY_COLOR));
 		add(gap(8));
 		add(left(foot));
+		add(logNotice);
 
 		previewButton.setToolTipText(Words.of("settings.previewTip"));
 		previewButton.addActionListener(e -> showSnapshotPreview());
@@ -156,6 +158,12 @@ final class SettingsPage extends JPanel
 		}
 		shownFoot = syncRow(foot, footRow, shownFoot);
 		foot.setVisible(!footRow.isEmpty());
+		String issue = lootLog.warning();
+		logNotice.setVisible(issue != null);
+		if (issue != null)
+		{
+			setWrapped(logNotice, issue, CARD_TEXT_WIDTH + 16);
+		}
 	}
 
 	/**
@@ -362,12 +370,7 @@ final class SettingsPage extends JPanel
 	/** Clear the kill log once the player has said yes, and only then. True when it was cleared. */
 	static boolean forgetKillLog(LootLog log, BooleanSupplier confirmed)
 	{
-		if (!confirmed.getAsBoolean())
-		{
-			return false;
-		}
-		log.clear();
-		return true;
+		return log.forget(confirmed);
 	}
 
 	/**

@@ -208,3 +208,14 @@ A vestige counts each of the three steps the game shows — a gold ring, two, th
 one drop of its progress.
 Optional chat lines report your luck when a drop lands. Drop luck also works without connecting
 to the website.
+
+### Keeping your history
+
+If a read fails, the plugin tries again. If it still cannot read the log, it pauses counting
+and shows a warning. Kills during that pause are not reconstructed. It checks again every
+30 seconds. If the stored text is damaged, choosing **Forget kill log** keeps a recovery
+copy of the damaged text in that character's settings before clearing the log. A normal
+reset cannot be undone. Switching characters or logging out cancels an open confirmation.
+
+Failed saves stay in memory under the original character and are retried. Keep the client
+open until the warning clears. An update still unsaved when the process exits can be lost.

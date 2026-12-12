@@ -215,7 +215,27 @@ public class LootLog
 	private final Map<String, Map<Integer, String>> versions = new HashMap<>();
 
 	/** Monster name as the game spells it, to what we have seen. Insertion ordered for the panel. */
-	private final Map<String, Tally> tallies = new LinkedHashMap<>();
+	private Map<String, Tally> tallies = new LinkedHashMap<>();
+	/** A failed final write belongs to its original character, even after another one logs in. */
+	private final Map<String, Map<String, Tally>> pending = new HashMap<>();
+	private boolean unreadable;
+	private String damaged;
+	private String notice;
+	private long noticeUntil;
+
+	private boolean refused(String message)
+	{
+		notice = message;
+		noticeUntil = System.currentTimeMillis() + 10_000L;
+		return false;
+	}
+
+	synchronized String warning()
+	{
+		return unreadable ? Words.of("luck.unreadable")
+			: !pending.isEmpty() ? Words.of("luck.unsaved")
+			: System.currentTimeMillis() < noticeUntil ? notice : null;
+	}
 
 	private boolean loaded = false;
 	private String loadedScope;
@@ -232,7 +252,7 @@ public class LootLog
 
 	/** Tallies changed since the last write, for {@link #loadedScope}. */
 	private boolean unsaved;
-	private long savedAtMs;
+	private long savedAtMs, retryAt;
 	/** Which monsters count towards the slayer task; see {@link TaskKills}. */
 	private final TaskKills tasks = new TaskKills();
 	/** Where the last diary reading is kept for the character; see {@link #kourendEasy}. */
@@ -929,6 +949,11 @@ public class LootLog
 	private List<Notable> countKill(String name, List<Rate> watched, Collection<ItemStack> items,
 		java.util.function.ToDoubleFunction<Rate> worth, @Nullable Boolean kourendEasy, int tick)
 	{
+		/* Never start an empty replacement for a save we haven't read. */
+		if (unreadable || loadedScope == null)
+		{
+			return emptyList();
+		}
 		Tally tally = tallies.get(name);
 		if (tally == null)
 		{
@@ -1813,7 +1838,7 @@ public class LootLog
 	public synchronized void pin(@Nullable String npc, @Nullable String item)
 	{
 		ensureLoaded();
-		if (loadedScope == null)
+		if (loadedScope == null || unreadable)
 		{
 			return;
 		}
@@ -1832,7 +1857,7 @@ public class LootLog
 	public synchronized String[] pin()
 	{
 		ensureLoaded();
-		if (loadedScope == null)
+		if (loadedScope == null || unreadable)
 		{
 			return null;
 		}
@@ -1903,27 +1928,65 @@ public class LootLog
 	public synchronized boolean hasLog()
 	{
 		ensureLoaded();
-		return loadedScope != null && !tallies.isEmpty();
+		return loadedScope != null && (!tallies.isEmpty() || damaged != null);
 	}
 
-	/** Forget everything. Offered because a log the player cannot clear is one they cannot trust. */
-	public synchronized void clear()
+	/** Never hold the store lock across a Swing dialog. A subsequent lookup can name somebody else. */
+	boolean forget(java.util.function.BooleanSupplier confirm)
+	{
+		String scope = store.scopeKey();
+		if (scope == null || !confirm.getAsBoolean())
+		{
+			return false;
+		}
+		synchronized (this)
+		{
+			if (!scope.equals(store.scopeKey()))
+			{
+				return refused(Words.of("luck.switched"));
+			}
+			return clear(scope);
+		}
+	}
+
+	synchronized void clear()
+	{
+		clear(store.scopeKey());
+	}
+
+	private boolean clear(String scope)
 	{
 		ensureLoaded();
-		if (loadedScope == null)
+		if (scope == null || !scope.equals(loadedScope) || unreadable && damaged == null)
 		{
-			/**
-			 * Nothing is addressable without a character. Emptying the in-memory map here would look
-			 * exactly like a successful clear and then hand the log straight back at the next login.
-			 */
-			return;
+			return false;
 		}
+		try
+		{
+			if (damaged != null)
+			{
+				/* A recovery copy is scoped like the original. A changed value needs a fresh review. */
+				if (!damaged.equals(store.getScoped(scope, STORE_KEY)))
+				{
+					reload();
+					return false;
+				}
+				store.setScoped(scope, STORE_KEY + "Recovery", damaged);
+			}
+			store.unsetScoped(scope, PIN_KEY);
+			store.unsetScoped(scope, KOUREND_EASY_KEY);
+			store.unsetScoped(scope, STORE_KEY);
+		}
+		catch (RuntimeException failure)
+		{
+			return refused(Words.of("luck.clearFailed"));
+		}
+		pending.remove(scope);
 		tallies.clear();
-		loaded = true;
-		unsaved = false;
-		store.unsetScoped(loadedScope, STORE_KEY);
-		store.unsetScoped(loadedScope, PIN_KEY);
-		store.unsetScoped(loadedScope, KOUREND_EASY_KEY);
+		unsaved = unreadable = false;
+		damaged = notice = null;
+		noticeUntil = 0;
+		return true;
 	}
 
 	private synchronized void ensureLoaded()
@@ -1935,109 +1998,159 @@ public class LootLog
 			dropTallies();
 			loadedScope = scope;
 		}
-		if (scope == null)
-		{
-			return;
-		}
-		if (loaded)
+		if (scope == null || loaded)
 		{
 			return;
 		}
 		loaded = true;
+		if (pending.containsKey(scope))
+		{
+			tallies = pending.get(scope);
+			unsaved = true;
+			return;
+		}
+		String raw = null;
 		try
 		{
-			String raw = store.getScoped(scope, STORE_KEY);
+			try
+			{
+				raw = store.getScoped(scope, STORE_KEY);
+			}
+			catch (RuntimeException transientFailure)
+			{
+				/* One immediate local retry keeps the triggering receipt. Longer outages pause counting. */
+				raw = store.getScoped(scope, STORE_KEY);
+			}
 			if (raw == null || raw.isEmpty())
 			{
 				return;
 			}
 			Map<String, Tally> stored = gson.fromJson(raw, STORE_TYPE);
-			if (stored != null)
+			Objects.requireNonNull(stored);
+			String before = gson.toJson(stored, STORE_TYPE);
+			stored.forEach((name, tally) ->
 			{
-				String before = gson.toJson(stored, STORE_TYPE);
-				stored.forEach((name, tally) ->
+				if (tally != null && name != null && !name.trim().isEmpty()
+					&& tally.kills >= 0 && tally.kills <= MAX_COUNT)
 				{
-					if (tally != null && name != null && !name.trim().isEmpty()
-						&& tally.kills >= 0 && tally.kills <= MAX_COUNT)
+					/** An older blob may predate a field; empty maps beat null dereferences. */
+					tally.obtained = orEmpty(tally.obtained);
+					tally.killsAtLast = orEmpty(tally.killsAtLast);
+					tally.trackedSince = orEmpty(tally.trackedSince);
+					tally.itemIds = orEmpty(tally.itemIds);
+					if (tally.collection == null)
 					{
-						/** An older blob may predate a field; empty maps beat null dereferences. */
-						tally.obtained = orEmpty(tally.obtained);
-						tally.killsAtLast = orEmpty(tally.killsAtLast);
-						tally.trackedSince = orEmpty(tally.trackedSince);
-						tally.itemIds = orEmpty(tally.itemIds);
-						if (tally.collection == null)
-						{
-							tally.collection = new LinkedHashSet<>();
-						}
-						tally.boostedKills = orEmpty(tally.boostedKills);
-						tally.boostedAtLast = orEmpty(tally.boostedAtLast);
-						tally.boostedAtStart = orEmpty(tally.boostedAtStart);
-						/* The shared counters too, and a pair that is not one: either would throw and lose every monster. */
-						tally.weighted = pairs(tally.weighted);
-						tally.sharedAtLast = pairs(tally.sharedAtLast);
-						tally.sharedAtStart = pairs(tally.sharedAtStart);
-						tally.atWindow = orEmpty(tally.atWindow);
-						if (tally.lastKillMs < 0)
-						{
-							tally.lastKillMs = 0;
-						}
-						if (tally.collectionSince == null || tally.collectionSince < 0 || tally.collectionSince > tally.kills)
-						{
-							tally.collectionSince = tally.kills;
-						}
-						ensureTracked(tally, rates(name));
-						tallies.put(name, tally);
+						tally.collection = new LinkedHashSet<>();
 					}
-				});
-				/* Retired rows cannot survive an unobserved catalog hiatus and later reappear as a
-				 * continuous drought. Store the normalized windows, still only in this character. */
-				if (!before.equals(gson.toJson(tallies, STORE_TYPE)))
-				{
-					save();
+					tally.boostedKills = orEmpty(tally.boostedKills);
+					tally.boostedAtLast = orEmpty(tally.boostedAtLast);
+					tally.boostedAtStart = orEmpty(tally.boostedAtStart);
+					/* The shared counters too, and a pair that is not one: either would throw and lose every monster. */
+					tally.weighted = pairs(tally.weighted);
+					tally.sharedAtLast = pairs(tally.sharedAtLast);
+					tally.sharedAtStart = pairs(tally.sharedAtStart);
+					tally.atWindow = orEmpty(tally.atWindow);
+					if (tally.lastKillMs < 0)
+					{
+						tally.lastKillMs = 0;
+					}
+					if (tally.collectionSince == null || tally.collectionSince < 0 || tally.collectionSince > tally.kills)
+					{
+						tally.collectionSince = tally.kills;
+					}
+					ensureTracked(tally, rates(name));
+					tallies.put(name, tally);
 				}
+			});
+			/* Retired rows cannot survive an unobserved catalog hiatus and later reappear as a
+			 * continuous drought. Store the normalized windows, still only in this character. */
+			if (!before.equals(gson.toJson(tallies, STORE_TYPE)))
+			{
+				save();
 			}
 		}
 		catch (RuntimeException e)
 		{
-			/** A log we cannot read is a log we start again, not a plugin that refuses to load. */
-			log.warn("could not read the stored kill log; starting a new one", e);
+			/* Parsing can fail partway through normalization. Never publish the partial map. */
+			tallies.clear();
+			unreadable = true;
+			damaged = raw;
+			savedAtMs = System.currentTimeMillis();
+			log.warn("Kill log unavailable. Counting paused.");
 		}
 	}
 
-	/** Write what changed if the window has passed. Cheap enough for every tick when nothing has. */
-	public synchronized void saveIfDue()
+	public void saveIfDue()
 	{
-		if (unsaved && System.currentTimeMillis() - savedAtMs >= SAVE_INTERVAL_MS)
+		saveIfDue(System.currentTimeMillis());
+	}
+
+	synchronized void saveIfDue(long now)
+	{
+		if (!pending.isEmpty() && now >= retryAt)
 		{
-			save();
+			retryInactive();
+		}
+		if (now - savedAtMs >= SAVE_INTERVAL_MS)
+		{
+			if (unreadable)
+			{
+				loaded = unreadable = false;
+				damaged = null;
+				ensureLoaded();
+			}
+			else if (unsaved)
+			{
+				save();
+			}
 		}
 	}
 
-	/** Write what changed now: logout, shutdown, and before the tallies are dropped. */
+	/** Keep trying the previous character even if this character never records a kill. */
+	private void retryInactive()
+	{
+		retryAt = System.currentTimeMillis() + SAVE_INTERVAL_MS;
+		pending.entrySet().removeIf(e -> !e.getKey().equals(loadedScope) && write(e.getKey(), e.getValue()));
+	}
+
 	public synchronized void flush()
 	{
+		retryInactive();
 		if (unsaved)
 		{
 			save();
 		}
 	}
 
-	private synchronized void save()
+	private void save()
 	{
-		unsaved = false;
-		savedAtMs = System.currentTimeMillis();
-		if (loadedScope == null)
+		if (loadedScope == null || unreadable)
 		{
-			/* Nothing is addressable without a character; see clear(). */
 			return;
 		}
+		savedAtMs = System.currentTimeMillis();
+		unsaved = !write(loadedScope, tallies);
+		if (unsaved)
+		{
+			pending.put(loadedScope, tallies);
+		}
+		else
+		{
+			pending.remove(loadedScope);
+		}
+	}
+
+	private boolean write(String scope, Map<String, Tally> value)
+	{
 		try
 		{
-			store.setScoped(loadedScope, STORE_KEY, gson.toJson(tallies, STORE_TYPE));
+			store.setScoped(scope, STORE_KEY, gson.toJson(value, STORE_TYPE));
+			return true;
 		}
-		catch (RuntimeException e)
+		catch (RuntimeException failure)
 		{
-			log.debug("could not save the kill log", e);
+			log.warn("Kill log save pending.");
+			return false;
 		}
 	}
 
@@ -2067,8 +2180,9 @@ public class LootLog
 		/* A relog lands here, and a kill still inside the save window belongs to the log it re-reads. */
 		flush();
 		savedAtMs = 0L;
-		tallies.clear();
-		loaded = false;
+		tallies = new LinkedHashMap<>();
+		loadedScope = damaged = null;
+		loaded = unreadable = unsaved = false;
 	}
 
 	/** The rated rows a monster has, none for one the table does not rate. */
