@@ -100,6 +100,13 @@ final class HarnessConfig implements MapCompanionConfig
 	}
 
 	@Override
+	public boolean preferCarried()
+	{
+		String value = store.get("preferCarried");
+		return value == null ? on("preferCarried", MapCompanionConfig.super.preferCarried()) : Boolean.parseBoolean(value);
+	}
+
+	@Override
 	public String slayerOrder()
 	{
 		String value = store.get("slayerOrder");

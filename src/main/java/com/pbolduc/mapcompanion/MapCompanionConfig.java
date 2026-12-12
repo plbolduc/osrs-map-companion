@@ -487,6 +487,17 @@ public interface MapCompanionConfig extends Config
 
 	/** The sidebar's kept ranking choice */
 	@ConfigItem(
+		keyName = "preferCarried",
+		name = "Prefer carried",
+		description = "Move ways with a missing travel item down the short list.",
+		hidden = true
+	)
+	default boolean preferCarried()
+	{
+		return false;
+	}
+
+	@ConfigItem(
 		keyName = "slayerOrder",
 		name = "Slayer order",
 		description = "",

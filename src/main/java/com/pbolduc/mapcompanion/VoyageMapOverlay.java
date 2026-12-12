@@ -128,7 +128,7 @@ public class VoyageMapOverlay extends Overlay
 	@Nullable
 	static int[][] line(@Nullable DestinationRoute.View view, @Nullable String shownKey)
 	{
-		if (view == null || shownKey == null || !view.key.equals(shownKey) || !view.hasRoute() || view.arrived())
+		if (view == null || shownKey == null || !view.key.equals(shownKey) || !view.canFollow() || view.arrived())
 		{
 			return null;
 		}
@@ -139,7 +139,7 @@ public class VoyageMapOverlay extends Overlay
 	/** Whether the step being followed is one of the voyage's, so the line takes the current step's colour. */
 	static boolean sailing(@Nullable DestinationRoute.View view)
 	{
-		RelayResponse.RouteOption way = view == null ? null : view.way();
+		RelayResponse.RouteOption way = view == null || !view.canFollow() ? null : view.way();
 		RelayResponse.RouteStep current = view == null ? null : view.current();
 		if (way == null || current == null || way.voyage == null)
 		{

@@ -181,7 +181,8 @@ Only `RelayClient`, `DirectiveStream`, `StarsClient`, `RoutePress`, `SearchClien
   minute, respecting a longer feed interval. No character/group credentials. The tab's filters,
   favourite sites, Mining level and total stay on this machine.
 - **POST /api/companion/route** — one **Reroute** press, under the steps of a destination the
-  map sent. One in flight, and none before the wait the map last asked for (Retry-After, at least
+  map sent. **Get steps** for an extra route adds its identifier in `way` to this same
+  request. Comparison and the carried preference are local. One in flight, and none before the wait the map last asked for (Retry-After, at least
   five seconds). Headers: `X-Companion-Code`, `X-Companion-Member`, `X-Companion-Member-Secret`.
   JSON is the destination's tile and the player's own tile, sent on the press even with position
   sharing off; the README says so. On a clue's way, until its STASH unit is passed, the target is

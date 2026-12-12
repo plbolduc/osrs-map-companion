@@ -636,6 +636,14 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 		{
 			SharingGroups.changed(key, event.getNewValue(), config, settings());
 		}
+		if (key.equals("preferCarried"))
+		{
+			loop.destinationRoute.readPreference(config.preferCarried());
+		}
+		if (key.equals("shareCapabilities") && !settings().on(key))
+		{
+			loop.destinationRoute.carried(null);
+		}
 		if (key.equals("shareSlayer") && !settings().on("shareSlayer"))
 		{
 			loop.slayerState.clear();

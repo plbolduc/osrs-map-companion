@@ -137,6 +137,20 @@ public class RouteWireTest
 	}
 
 	@Test
+	public void onlyAnUnlockedRankedWayCanBeRecommended()
+	{
+		String ring = "{\"id\":\"ring\",\"label\":\"B L S\",\"best\":true,\"blocked\":true,\"steps\":[" + STEP + "]}";
+		String cart = "{\"id\":\"cart\",\"label\":\"Cart\",\"steps\":[" + STEP + "]}";
+		RelayResponse.Route locked = gson.fromJson(reply("{\"options\":[" + ring + "]}"), RelayResponse.class).directive.destination.route;
+		assertFalse(locked.options.get(0).best);
+		RelayResponse.Route both = gson.fromJson(reply("{\"options\":[" + ring + "," + cart + "]}"), RelayResponse.class).directive.destination.route;
+		assertFalse(both.options.get(0).best);
+		assertTrue(both.options.get(1).best);
+		RelayResponse.Route unranked = gson.fromJson(reply("{\"options\":[" + cart + "]}"), RelayResponse.class).directive.destination.route;
+		assertFalse("descent-only instructions make no recommendation", unranked.options.get(0).best);
+	}
+
+	@Test
 	public void keepsTheBestWayAndAtMostFour()
 	{
 		StringBuilder route = new StringBuilder("{\"options\":[");

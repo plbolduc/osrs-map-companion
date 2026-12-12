@@ -413,20 +413,43 @@ public class RelayResponse
 		public String origin;
 		/** The card's ways in its order, the best of them always among them. */
 		public List<RouteOption> options;
+		/** Comparisons have a rank and price but no directions until the player asks for them. */
+		public List<RoutePreview> compare;
 	}
 
-	public static class RouteOption
+	public static class RouteSummary
 	{
 		/** The transport's id: stable, and what a later press could name. */
 		public String id;
 		public String label;
 		/** The name on the website's chip for this way, sent where it is not the label: where a teleport lands, or a dial. */
 		public String face;
-		public boolean best;
 		/** A way the account cannot take yet, kept in its place as the card keeps it. */
 		public boolean blocked;
 		/** The whole trip in run tiles, a tick worth two, or null where the ranking priced none. */
 		public Integer tiles;
+		public Integer rank;
+		/** An alternative on the same numbered landing, via a ring or tree in the garden. */
+		public boolean viaHouse;
+		/** Short reasons to show when looking at a lock. */
+		public List<String> needs;
+		/** Recognised travel flags to check locally. The map never guesses the contents of the bank. */
+		public List<String> pack;
+		public boolean avoid;
+	}
+
+	/** A preview cannot supply a pin, a voyage or a step to follow. */
+	public static class RoutePreview extends RouteSummary
+	{
+		/** The summary picture is decorative. Only a real step can outline a spell or item. */
+		public Integer itemId;
+		public Integer spriteId;
+		public String rideIcon;
+	}
+
+	public static class RouteOption extends RouteSummary
+	{
+		public boolean best;
 		public List<RouteStep> steps;
 		/**
 		 * The voyage on this way, when it sails one: the moorings it boards and docks at, the sail as

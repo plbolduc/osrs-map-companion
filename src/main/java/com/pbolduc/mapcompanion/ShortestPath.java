@@ -201,7 +201,7 @@ class ShortestPath
 			forget();
 		}
 
-		boolean shown = view != null && view.hasRoute();
+		boolean shown = view != null && view.canFollow();
 		if ((enabled && shown || ours != null) && !awaiting && tick - askedAt >= ASK_EVERY_TICKS)
 		{
 			ask(tick);

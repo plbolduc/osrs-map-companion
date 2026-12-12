@@ -313,7 +313,7 @@ public class DestinationMarker
 	static List<StepPin> stepPins(DestinationRoute.View view)
 	{
 		List<StepPin> pins = new ArrayList<>();
-		if (!view.hasRoute() || view.arrived())
+		if (!view.canFollow() || view.arrived())
 		{
 			return pins;
 		}

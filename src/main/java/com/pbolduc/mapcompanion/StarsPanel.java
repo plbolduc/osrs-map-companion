@@ -209,7 +209,11 @@ final class StarsPanel extends JPanel
 		{
 			route.choose(way);
 			sidebar.run();
-		}, sprites);
+		}, sprites, (view, way) -> press.directions(view, way), prefer ->
+		{
+			route.preferCarried(prefer);
+			sidebar.run();
+		});
 		setName("companionStars");
 		column(this, ColorScheme.DARK_GRAY_COLOR);
 		/* The pinned star first, above the filters: it is the one being walked to. */
@@ -422,7 +426,7 @@ final class StarsPanel extends JPanel
 		 */
 		DestinationRoute.View way = route.view();
 		boolean routed = pinned != null && way != null && way.hasRoute() && way.key.equals(DestinationRoute.keyOf(destination));
-		boolean drawable = routed && config != null && shortestPath != null && config.drawWithShortestPath()
+		boolean drawable = routed && way.canFollow() && config != null && shortestPath != null && config.drawWithShortestPath()
 			&& shortestPath.installed() && !way.arrived();
 		steps.show(routed ? way : null, routed ? RouteStepsView.shortestPathLine(way, drawable, drawable ? shortestPath.drawing() : 0) : null);
 		signature.append(routed).append(routed && way.following).append(offered(routed, false)).append(offered(routed, true));
@@ -483,7 +487,7 @@ final class StarsPanel extends JPanel
 		}
 		if (pinned != null)
 		{
-			pinned(pinned, elapsed, routed, routed && !way.following);
+			pinned(pinned, elapsed, routed, routed && way.canFollow() && !way.following);
 		}
 		countDown(said);
 		revalidate();

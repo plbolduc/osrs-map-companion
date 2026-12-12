@@ -235,6 +235,8 @@ final class RoutePress
 	{
 		Object target;
 		Tile from;
+		@Nullable
+		String way;
 	}
 
 	static final class Tile
@@ -354,7 +356,13 @@ final class RoutePress
 	/** Reroute, pressed under the destination's steps. Any thread, as {@link #press} is. */
 	void reroute()
 	{
-		clientThread.invokeLater(this::startReroute);
+		clientThread.invokeLater(() -> startReroute(null, null));
+	}
+
+	/** Only an explicit press on a step-less comparison can name a way. */
+	void directions(DestinationRoute.View shown, String way)
+	{
+		clientThread.invokeLater(() -> startReroute(shown, way));
 	}
 
 	/**
@@ -448,7 +456,7 @@ final class RoutePress
 	}
 
 	/** Client thread: as a press, but from the tile the player stands on or not at all, and about the destination shown. */
-	private void startReroute()
+	private void startReroute(@Nullable DestinationRoute.View shown, @Nullable String way)
 	{
 		Pairing.Signed signed = signed(route::refuse);
 		if (signed == null)
@@ -461,10 +469,10 @@ final class RoutePress
 			route.refuse(NEEDS_TILE);
 			return;
 		}
-		DestinationRoute.Ticket ticket = route.beginReroute(System.currentTimeMillis());
+		DestinationRoute.Ticket ticket = route.beginReroute(System.currentTimeMillis(), shown, way);
 		if (ticket != null)
 		{
-			send(signed, again(ticket, route.view()), from, rerouted(ticket));
+			send(signed, again(ticket, route.view()), from, ticket.way, rerouted(ticket));
 		}
 	}
 
@@ -501,7 +509,12 @@ final class RoutePress
 
 	private void send(Pairing.Signed signed, Target target, @Nullable WorldPoint from, Landing landing)
 	{
-		CompanionHttp.enqueue(http.newCall(request(signed.server, signed.code, signed.member, signed.secret, target, from)),
+		send(signed, target, from, null, landing);
+	}
+
+	private void send(Pairing.Signed signed, Target target, @Nullable WorldPoint from, @Nullable String way, Landing landing)
+	{
+		CompanionHttp.enqueue(http.newCall(request(signed.server, signed.code, signed.member, signed.secret, target, from, way)),
 			(failed, error) -> landing.land(null, UNREACHABLE, System.currentTimeMillis() + FAILURE_GAP_MS),
 			(completed, response) -> read(response, landing));
 	}
@@ -509,7 +522,14 @@ final class RoutePress
 	/** One question, as the map's {@code POST /api/companion/route} reads it. */
 	Request request(String server, String code, String member, String secret, Target target, @Nullable WorldPoint from)
 	{
+		return request(server, code, member, secret, target, from, null);
+	}
+
+	Request request(String server, String code, String member, String secret, Target target, @Nullable WorldPoint from,
+		@Nullable String way)
+	{
 		Question question = new Question();
+		question.way = way;
 		question.target = target.id != null ? new PlaceId(target.id)
 			: target.clue != null ? new ClueTarget(target.clue)
 			: new Tile(target.tile);

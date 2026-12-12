@@ -167,6 +167,36 @@ public class RerouteTest
 	}
 
 	@Test
+	public void onlyAnExplicitPickAsksForTheNamedWayAndTheNormalWaitStillApplies() throws Exception
+	{
+		connect();
+		RelayResponse.Route choices = DestinationRouteTest.route("ring", DestinationRouteTest.alKharid());
+		RelayResponse.RoutePreview walk = new RelayResponse.RoutePreview();
+		walk.id = "walk";
+		walk.label = "Walk";
+		walk.tiles = 90;
+		walk.rank = 2;
+		choices.compare = java.util.Collections.singletonList(walk);
+		route.sync(DestinationRouteTest.destination("Bank", RouteWire.normalize(choices)), null);
+		RoutePress press = client(200, ANSWER, null);
+		DestinationRoute.View view = route.view();
+		press.directions(view, "unknown");
+		assertTrue(sent.isEmpty());
+		press.directions(view, "walk");
+		settle();
+		assertEquals(1, sent.size());
+		Buffer body = new Buffer();
+		sent.get(0).body().writeTo(body);
+		JsonObject question = new Gson().fromJson(body.readString(StandardCharsets.UTF_8), JsonObject.class);
+		assertEquals("walk", question.get("way").getAsString());
+		assertEquals(3, question.size());
+		assertEquals("walk", route.view().way().id);
+		assertTrue(route.view().following);
+		press.reroute();
+		assertEquals("a comparison uses the same one-at-a-time budget", 1, sent.size());
+	}
+
+	@Test
 	public void sendsNothingBeforeConnect() throws Exception
 	{
 		destination();
@@ -279,7 +309,7 @@ public class RerouteTest
 
 	/**
 	 * The press sends a tile position sharing may have kept back, so the README has to say so, and
-	 * the body has to stay the two tiles the README names.
+	 * the body can name a way only for the extra directions the README describes.
 	 */
 	@Test
 	public void theReadmeSaysWhatAReroutePressSends() throws Exception
@@ -292,9 +322,10 @@ public class RerouteTest
 				fields.add(field.getName());
 			}
 		}
-		assertEquals("[from, target]", fields.toString());
+		assertEquals("[from, target, way]", fields.toString());
 		String readme = new String(Files.readAllBytes(Paths.get("README.md")), StandardCharsets.UTF_8)
 			.replaceAll("\\s+", " ");
+		assertTrue(readme.contains("**Get steps** sends the same request with the chosen route's identifier"));
 		assertTrue("the README's What you share names Reroute's tile",
 			readme.contains("**Reroute**, under the steps of a destination the map sent, sends the tile you are standing on"));
 	}

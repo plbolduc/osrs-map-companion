@@ -70,7 +70,7 @@ import okhttp3.OkHttpClient;
  */
 public class SidebarPolishShot
 {
-	static final List<String> STATES = Arrays.asList("fresh", "connect", "home", "route", "group", "settings", "settings-closed",
+	static final List<String> STATES = Arrays.asList("fresh", "connect", "home", "route", "compare-short", "compare-carried", "compare-unlock", "compare-shortcut", "compare-garden", "group", "settings", "settings-closed",
 		"stars", "stars-filters", "stars-route", "stars-pinned", "stars-refused", "stars-guess", "stars-busy", "stars-busy-pressed", "stars-busy-open", "stars-busy-ways", "search", "search-whip", "search-whip-card", "death", "meetup", "status",
 		"farm", "farm-card", "farm-bring", "farm-count", "slayer", "slayer-card", "slayer-open", "slayer-expanded", "slayer-blocked",
 		"port-tasks", "port-tasks-card", "port-tasks-unread", "port-run", "port-run-changed", "chart-run", "quest-route", "tasks", "tasks-folded");
@@ -350,6 +350,36 @@ public class SidebarPolishShot
 				death(injector, config);
 				social(destinations, false, false);
 			}
+			if (state.startsWith("compare-"))
+			{
+				// Use the actual bounded replies checked by the map's contract suite.
+				boolean garden = state.equals("compare-garden");
+				boolean shortcut = state.equals("compare-shortcut");
+				DestinationRoute route = injector.getInstance(DestinationRoute.class);
+				RelayResponse.Directive directive = new RelayResponse.Directive();
+				directive.destination = new RelayResponse.Destination();
+				directive.destination.name = garden ? "Feldip Hunter area" : shortcut ? "Nature Altar mine" : "Chambers of Xeric bank";
+				directive.destination.x = garden ? 2571 : shortcut ? 2845 : 1258;
+				directive.destination.y = garden ? 2964 : shortcut ? 3037 : 3564;
+				String file = garden ? "route-garden" : shortcut ? "route-extras" : "route-comparison";
+				String json = Files.readString(Paths.get("src/test/resources/contract/" + file + ".json"));
+				RelayResponse.Route data = garden || shortcut
+					? new Gson().fromJson(json, RelayResponse.Route[].class)[garden ? 1 : 0]
+					: new Gson().fromJson(json, RelayResponse.Route.class);
+				directive.destination.route = RouteWire.normalize(data);
+				destinations.accept(directive);
+				route.sync(destinations.getDestination(), null);
+				if (garden)
+				{
+					route.choose(1);
+				}
+				else if (!shortcut)
+				{
+					route.carried(Collections.singletonList("radasBlessing"));
+					route.readPreference(!state.equals("compare-short"));
+				}
+				route.follow(true);
+			}
 			if (state.equals("route"))
 			{
 				/*
@@ -524,6 +554,10 @@ public class SidebarPolishShot
 
 	static void after(String state, MapCompanionPanel panel) throws Exception
 	{
+		if (state.equals("compare-unlock") && (!press(panel, "routes.compare") || !press(panel, "routes.rank.4")))
+		{
+			throw new IllegalStateException("Missing comparison or fairy ring");
+		}
 		if (state.equals("quest-route"))
 		{
 			questRouted(panel);

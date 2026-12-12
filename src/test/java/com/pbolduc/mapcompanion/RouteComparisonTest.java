@@ -1,0 +1,283 @@
+/*
+ * Copyright (c) 2026, pbolduc
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions are met:
+ *
+ * 1. Redistributions of source code must retain the above copyright notice, this
+ *    list of conditions and the following disclaimer.
+ *
+ * 2. Redistributions in binary form must reproduce the above copyright notice,
+ *    this list of conditions and the following disclaimer in the documentation
+ *    and/or other materials provided with the distribution.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+ * AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+ * IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+ * DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+ * FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+ * DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+ * SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+ * CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+ * OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+ * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+package com.pbolduc.mapcompanion;
+
+import com.google.gson.Gson;
+import java.awt.Component;
+import java.awt.Container;
+import java.nio.file.Files;
+import java.nio.file.Paths;
+import java.util.*;
+import java.util.stream.Collectors;
+import javax.swing.*;
+import com.pbolduc.mapcompanion.RelayResponse.Route;
+import com.pbolduc.mapcompanion.RelayResponse.RoutePreview;
+import com.pbolduc.mapcompanion.RelayResponse.RouteSummary;
+import static org.junit.Assert.*;
+import org.junit.Test;
+
+/** Real output from the website, including three ways without steps. Reaching
+ * the party's bank and inspecting a locked fairy ring must be independent. */
+public class RouteComparisonTest
+{
+	static Route chambers() throws Exception
+	{
+		String fixture = Files.readString(Paths.get("src/test/resources/contract/route-comparison.json"));
+		return RouteWire.normalize(new Gson().fromJson(fixture, Route.class));
+	}
+
+	private static DestinationRoute route(Route ways)
+	{
+		DestinationRoute route = new DestinationRoute();
+		route.sync(DestinationRouteTest.destination("Chambers", ways), null);
+		return route;
+	}
+
+	private static List<Integer> ranks(List<RouteSummary> ways)
+	{
+		return ways.stream().map(w -> w.rank).collect(Collectors.toList());
+	}
+
+	@Test
+	public void comparingUnlocksAndFoldingDoNotTouchTheMapOrSendARequest() throws Exception
+	{
+		Route ways = chambers();
+		DestinationRoute route = route(ways);
+		route.follow(true);
+		route.carried(Collections.singletonList("radasBlessing"));
+		assertEquals(Integer.valueOf(12), route.view().way().tiles);
+		assertEquals(Arrays.asList(1, 2, 3, 5), ranks(route.view().comparison.compact));
+		List<String> requested = new ArrayList<>();
+		RouteStepsView view = new RouteStepsView(route::choose, null, (v, way) -> requested.add(way), route::preferCarried);
+		view.show(route.view(), null);
+		assertTrue(button(view, "routes.rank.1").getAccessibleContext().getAccessibleName().contains("Not on you"));
+		assertFalse(button(view, "routes.prefer").isSelected());
+		button(view, "routes.prefer").doClick(0);
+		view.show(route.view(), null);
+		assertEquals(Integer.valueOf(72), route.view().way().tiles);
+		assertEquals("Use Rada's blessing", route.view().current().title);
+		assertEquals(Arrays.asList(2, 1, 3, 5), ranks(route.view().comparison.compact));
+		assertEquals(Arrays.asList(1, 2, 3, 4, 5, 6), ranks(route.view().comparison.all));
+		assertNull(find(view, "routes.rank.4"));
+		long revision = route.view().revision;
+		button(view, "routes.compare").doClick(0);
+		button(view, "routes.rank.4").doClick(0);
+		assertTrue(text(view), text(view).contains("Growing Pains"));
+		assertTrue(text(view), text(view).contains("Cure a Queen"));
+		assertTrue(text(view), text(view).contains("Not on you"));
+		assertTrue(text(view), text(view).contains("101 tiles longer"));
+		button(view, "routes.compare").doClick(0);
+		assertNull(find(view, "routes.rank.4"));
+		assertTrue(route.view().following);
+		assertEquals(revision, route.view().revision);
+		assertEquals(Integer.valueOf(72), route.view().way().tiles);
+		assertTrue(requested.isEmpty());
+		button(view, "routes.rank.5").doClick(0);
+		assertEquals(Collections.singletonList(ways.compare.get(1).id), requested);
+		assertEquals(revision, route.view().revision);
+		button(view, "routes.rank.1").doClick(0);
+		assertEquals("the sorted row still opens its own steps", "Use Xeric's talisman", route.view().current().title);
+	}
+
+	@Test
+	public void unknownAndManualSelectionsNeverMoveForAnInventoryChange() throws Exception
+	{
+		Route ways = chambers();
+		DestinationRoute route = route(ways);
+		HarnessStore store = new HarnessStore();
+		route.configure(store, new HarnessConfig(store, MapCompanionConfig.DEFAULT_MAP_URL));
+		route.preferCarried(true);
+		assertFalse(route.view().comparison.canPrefer);
+		assertFalse(route.view().comparison.missing(ways.options.get(0)));
+		assertEquals(0, route.view().chosen);
+		route.carried(Collections.singletonList("radasBlessing"));
+		assertEquals(1, route.view().chosen);
+		route.choose(0);
+		route.preferCarried(false);
+		route.preferCarried(true);
+		route.carried(null);
+		assertFalse(route.view().comparison.canPrefer);
+		route.carried(Collections.singletonList("radasBlessing"));
+		assertEquals(0, route.view().chosen);
+
+		DestinationRoute later = route(chambers());
+		later.configure(store, new HarnessConfig(store, MapCompanionConfig.DEFAULT_MAP_URL));
+		later.carried(Collections.singletonList("radasBlessing"));
+		assertTrue("the preference survives reload", later.view().comparison.prefer);
+		assertEquals(1, later.view().chosen);
+		later.follow(true);
+		later.carried(Collections.singletonList("xericsTalisman"));
+		assertEquals("using up a charge does not change a followed trip", 1, later.view().chosen);
+	}
+
+	@Test
+	public void bringingTheStaffDoesNotUnlockTheRingAndSafetyComesBeforeTheBag() throws Exception
+	{
+		Route ways = chambers();
+		RoutePreview ring = ways.compare.get(0);
+		ring.rank = 1;
+		ring.tiles = 8;
+		ways.options.get(0).rank = 4;
+		ways.options.get(1).avoid = true;
+		DestinationRoute route = route(ways);
+		route.carried(Arrays.asList("radasBlessing", "dramenStaff"));
+		route.preferCarried(true);
+		assertFalse(route.view().comparison.missing(ring));
+		assertTrue(ring.blocked);
+		assertFalse(route.view().way().avoid);
+		assertFalse(route.view().way().blocked);
+		assertEquals(4, route.view().comparison.compact.size());
+		assertEquals(ring, route.view().comparison.compact.get(3));
+		assertNull(route.beginReroute(0L, route.view(), ring.id));
+	}
+
+	@Test
+	public void directionsThatDisappearedOrArriveAfterANewerPickCannotTakeOver() throws Exception
+	{
+		Route ways = chambers();
+		DestinationRoute route = route(ways);
+		route.choose(1);
+		String wanted = ways.compare.get(1).id;
+		DestinationRoute.View shown = route.view();
+		DestinationRoute.Ticket ticket = route.beginReroute(0L, shown, wanted);
+		route.finishReroute(ticket, ways, null, 0L);
+		assertEquals(1, route.view().chosen);
+		assertTrue(route.view().refused);
+		assertFalse(route.view().rerouting);
+		ticket = route.beginReroute(1L, shown, wanted);
+		route.choose(2);
+		route.finishReroute(ticket, DestinationRouteTest.route(wanted, DestinationRouteTest.alKharid()), null, 0L);
+		assertEquals(2, route.view().chosen);
+		assertNull(route.beginReroute(2L, shown, wanted));
+		assertFalse(route.view().rerouting);
+
+		ticket = route.beginReroute(3L, route.view(), wanted);
+		Route reply = chambers();
+		reply.options.add(DestinationRouteTest.route(wanted, DestinationRouteTest.alKharid()).options.get(0));
+		reply.options.get(3).best = false;
+		route.finishReroute(ticket, RouteWire.normalize(reply), null, 0L);
+		assertEquals(wanted, route.view().way().id);
+		assertEquals(3, route.view().chosen);
+		assertTrue(route.view().following);
+	}
+
+	@Test
+	public void theGardenIsAnAlternativeAtTheSameLandingAndSurvivesFolding() throws Exception
+	{
+		String data = Files.readString(Paths.get("src/test/resources/contract/route-garden.json"));
+		Route[] replies = new Gson().fromJson(data, Route[].class);
+		DestinationRoute route = route(RouteWire.normalize(replies[0]));
+		List<String> requests = new ArrayList<>();
+		RouteStepsView view = new RouteStepsView(route::choose, null, (shown, id) -> requests.add(id), route::preferCarried);
+		view.show(route.view(), null);
+		assertNull(find(view, "routes.house.1"));
+		button(view, "routes.compare").doClick(0);
+		assertNotNull(button(view, "routes.rank.1"));
+		button(view, "routes.house.1").doClick(0);
+		assertEquals(1, requests.size());
+		DestinationRoute.Ticket ticket = route.beginReroute(0L, route.view(), requests.get(0));
+		route.finishReroute(ticket, RouteWire.normalize(replies[1]), null, 0L);
+		view.show(route.view(), null);
+		button(view, "routes.compare").doClick(0);
+		assertNotNull(button(view, "routes.house.1"));
+		assertNull("only one trip to this landing in the short list", find(view, "routes.rank.1"));
+		assertEquals("Teleport to your house", route.view().current().title);
+		assertEquals("Fairy ring · Dial A K S", route.view().current().detail);
+		assertEquals(1, requests.size());
+		assertEquals("Spirit tree → 2: Gnome Stronghold", RouteWire.normalize(replies[2]).options.get(2).steps.get(0).detail);
+	}
+
+	@Test
+	public void aComparisonMayCarryOnlyBoundedPresentationData() throws Exception
+	{
+		Route ways = chambers();
+		RoutePreview ring = ways.compare.get(0);
+		ring.rideIcon = "../../icon";
+		ring.pack = Arrays.asList("notTracked", "dramenStaff", null);
+		ring.needs = Arrays.asList(" Fairytale\nstart ", "x".repeat(120), "three", "four", "five");
+		ways.compare.get(1).rank = 99;
+		ways.compare.get(2).rank = ways.options.get(0).rank;
+		Gson gson = new Gson();
+		String extra = gson.toJson(ways).replace("\"compare\":[{",
+			"\"compare\":[{\"steps\":[{\"title\":\"A pin\"}],\"best\":true,\"voyage\":{\"from\":\"A\"},");
+		Route read = RouteWire.normalize(gson.fromJson(extra, Route.class));
+		assertEquals(1, read.compare.size());
+		RoutePreview clean = read.compare.get(0);
+		String kept = gson.toJson(clean);
+		assertFalse(kept.contains("\"steps\""));
+		assertFalse(kept.contains("\"voyage\""));
+		assertFalse(kept.contains("\"best\""));
+		assertNull(clean.rideIcon);
+		assertEquals(Collections.singletonList("dramenStaff"), clean.pack);
+		assertEquals(4, clean.needs.size());
+		assertEquals("Fairytale start", clean.needs.get(0));
+		assertEquals(80, clean.needs.get(1).length());
+	}
+
+	private static AbstractButton button(Container parent, String key)
+	{
+		AbstractButton button = find(parent, key);
+		assertNotNull(key, button);
+		return button;
+	}
+
+	private static AbstractButton find(Component component, String key)
+	{
+		if (component instanceof AbstractButton && key.equals(component.getName()))
+		{
+			return (AbstractButton) component;
+		}
+		if (component instanceof Container)
+		{
+			for (Component child : ((Container) component).getComponents())
+			{
+				AbstractButton found = find(child, key);
+				if (found != null)
+				{
+					return found;
+				}
+			}
+		}
+		return null;
+	}
+
+	private static String text(Component component)
+	{
+		StringBuilder text = new StringBuilder();
+		if (component instanceof JLabel)
+		{
+			text.append(SidebarWords.plain(((JLabel) component).getText()));
+		}
+		else if (component instanceof Container)
+		{
+			for (Component child : ((Container) component).getComponents())
+			{
+				text.append(text(child)).append(" ");
+			}
+		}
+		return text.toString();
+	}
+}

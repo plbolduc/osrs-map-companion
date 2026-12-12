@@ -25,6 +25,7 @@
  */
 package com.pbolduc.mapcompanion;
 
+import com.google.inject.Inject;
 import com.google.inject.Singleton;
 import java.util.*;
 import javax.annotation.Nullable;
@@ -34,6 +35,7 @@ import net.runelite.api.coords.WorldPoint;
 import static com.pbolduc.mapcompanion.RelayResponse.Destination;
 import static com.pbolduc.mapcompanion.RelayResponse.Route;
 import static com.pbolduc.mapcompanion.RelayResponse.RouteOption;
+import static com.pbolduc.mapcompanion.RelayResponse.RouteSummary;
 import static com.pbolduc.mapcompanion.RelayResponse.RouteStep;
 
 /**
@@ -133,6 +135,21 @@ public class DestinationRoute
 	private String received;
 	private boolean rerouted;
 	private int chosen;
+	private boolean picked;
+	private boolean preferCarried;
+	@Nullable
+	private ConfigStore preferences;
+
+	@Inject
+	void configure(ConfigStore settings, MapCompanionConfig config)
+	{
+		preferences = settings;
+		readPreference(config.preferCarried());
+	}
+
+	@Nullable
+	private Set<String> carried;
+	private RouteComparison comparison = new RouteComparison(null, null, false);
 	private int step;
 	/** Bumped whenever the route stops belonging to what a Reroute in flight asked about. */
 	private long generation;
@@ -181,6 +198,7 @@ public class DestinationRoute
 		/** That destination's own tile, where its own pin already stands. */
 		final WorldPoint target;
 		final List<RouteOption> ways;
+		final RouteComparison comparison;
 		final int chosen;
 		/** The current step of the chosen way; its step count once arrived. */
 		final int step;
@@ -216,12 +234,17 @@ public class DestinationRoute
 		List<RouteStep> steps()
 		{
 			RouteOption way = way();
-			return way == null ? Collections.emptyList() : way.steps;
+			return way == null || way.blocked ? Collections.emptyList() : way.steps;
+		}
+
+		boolean canFollow()
+		{
+			return hasRoute() && !ways.get(chosen).blocked;
 		}
 
 		boolean arrived()
 		{
-			return hasRoute() && step >= steps().size();
+			return canFollow() && step >= steps().size();
 		}
 
 		@Nullable
@@ -256,6 +279,9 @@ public class DestinationRoute
 	{
 		final long generation;
 		final WorldPoint target;
+		@Nullable
+		final String way;
+		final long revision;
 	}
 
 	/** A place as {@link DestinationState} tells places apart: everything but its route. */
@@ -307,7 +333,7 @@ public class DestinationRoute
 	/** Start following a route sent to this member alone, once there is a route to follow. */
 	private void followIfOwed()
 	{
-		if (followWhenRouted && route != null)
+		if (followWhenRouted && usable())
 		{
 			followWhenRouted = false;
 			following = true;
@@ -350,7 +376,7 @@ public class DestinationRoute
 		{
 			return false;
 		}
-		boolean there = onWorld && (route != null && step >= route.options.get(chosen).steps.size()
+		boolean there = onWorld && (usable() && step >= route.options.get(chosen).steps.size()
 			|| where.distanceTo(target) <= REACHED);
 		away |= !there;
 		return there && away;
@@ -359,8 +385,10 @@ public class DestinationRoute
 	private void adopt(@Nullable Route incoming)
 	{
 		revision++;
+		comparison = new RouteComparison(incoming, carried, preferCarried);
 		chosen = kept(incoming);
 		route = incoming;
+		following &= usable();
 		received = incoming == null ? "" : signature(incoming);
 		step = 0;
 		ashore = null;
@@ -376,7 +404,7 @@ public class DestinationRoute
 	 */
 	synchronized boolean advance(@Nullable WorldPoint where, Sailing sailing)
 	{
-		if (route == null)
+		if (!usable())
 		{
 			return false;
 		}
@@ -429,7 +457,7 @@ public class DestinationRoute
 	synchronized void follow(boolean on)
 	{
 		followWhenRouted = false;
-		following = on && route != null;
+		following = on && usable();
 		if (following)
 		{
 			revision++;
@@ -453,9 +481,13 @@ public class DestinationRoute
 	/** Show another of the ways, from its first step. The player's own press. */
 	synchronized void choose(int way)
 	{
-		if (route != null && way >= 0 && way < route.options.size() && way != chosen)
+		// The index refers to the full, step-bearing response. A lock has no journey to follow.
+		if (route != null && way >= 0 && way < route.options.size() && !route.options.get(way).blocked && way != chosen)
 		{
+			picked = true;
 			chosen = way;
+			revision++;
+			ashore = null;
 			step = 0;
 			boatAway = null;
 		}
@@ -469,7 +501,20 @@ public class DestinationRoute
 	@Nullable
 	synchronized Ticket beginReroute(long now)
 	{
+		return beginReroute(now, null, null);
+	}
+
+	/** A row belongs to the destination and revision its button was drawn for.
+	 * A second pin or response between Swing and the game tick invalidates it. */
+	@Nullable
+	synchronized Ticket beginReroute(long now, @Nullable View shown, @Nullable String way)
+	{
 		if (route == null || target == null || rerouting || pressing)
+		{
+			return null;
+		}
+		if (way != null && (shown == null || shown.revision != revision || !shown.key.equals(key)
+			|| route.compare == null || route.compare.stream().noneMatch(w -> way.equals(w.id) && !w.blocked)))
 		{
 			return null;
 		}
@@ -483,7 +528,7 @@ public class DestinationRoute
 		rerouting = true;
 		message = null;
 		refused = false;
-		return new Ticket(generation, target);
+		return new Ticket(generation, target, way, revision);
 	}
 
 	/** A press that never reached the network, with the sentence saying why. */
@@ -505,20 +550,45 @@ public class DestinationRoute
 			return;
 		}
 		rerouting = false;
+		int wanted = -1;
+		if (ticket.way != null)
+		{
+			if (ticket.revision != revision)
+			{
+				return;
+			}
+			if (answer != null)
+			{
+				for (int i = 0; i < answer.options.size(); i++)
+				{
+					RouteOption option = answer.options.get(i);
+					if (!option.blocked && ticket.way.equals(option.id))
+					{
+						wanted = i;
+						break;
+					}
+				}
+				if (wanted < 0)
+				{
+					refuse("That way is no longer available.");
+					return;
+				}
+			}
+		}
 		message = why;
 		refused = why != null;
 		if (answer != null)
 		{
-			revision++;
-			chosen = kept(answer);
-			route = answer;
+			adopt(answer);
+			if (wanted >= 0)
+			{
+				chosen = wanted;
+				picked = true;
+			}
 			rerouted = true;
 			/* Reroute is a press of the player's own, as Follow is. */
 			followWhenRouted = false;
-			following = true;
-			step = 0;
-			ashore = null;
-			boatAway = null;
+			following = usable();
 		}
 	}
 
@@ -593,7 +663,7 @@ public class DestinationRoute
 	{
 		retarget(destination);
 		followWhenRouted = false;
-		following = route != null;
+		following = usable();
 	}
 
 	/** Forget everything: a group left, a lifetime ended. */
@@ -610,6 +680,9 @@ public class DestinationRoute
 		message = null;
 		refused = false;
 		chosen = 0;
+		picked = false;
+		carried = null;
+		comparison = new RouteComparison(null, null, preferCarried);
 		step = 0;
 		ashore = null;
 		boatAway = null;
@@ -624,7 +697,7 @@ public class DestinationRoute
 	/** Whether the way followed sails: only a voyage's rows read the boats, a database look-up a port. */
 	synchronized boolean sails()
 	{
-		return route != null && route.options.get(chosen).voyage != null;
+		return usable() && route.options.get(chosen).voyage != null;
 	}
 
 	/** The route as it stands, or null when the destination being shown has none. */
@@ -638,7 +711,7 @@ public class DestinationRoute
 		List<RouteOption> ways = route == null
 			? Collections.<RouteOption>emptyList()
 			: Collections.unmodifiableList(route.options);
-		return new View(key, target, ways, chosen, step, route == null ? null : route.origin, rerouted, rerouting,
+		return new View(key, target, ways, comparison, chosen, step, route == null ? null : route.origin, rerouted, rerouting,
 			message, refused, nextRerouteMs, following, revision, boatAway);
 	}
 
@@ -790,7 +863,7 @@ public class DestinationRoute
 	 */
 	private int kept(@Nullable Route incoming)
 	{
-		if (route != null && incoming != null && step == 0 && chosen != best(route))
+		if (route != null && incoming != null && step == 0 && picked)
 		{
 			String id = route.options.get(chosen).id;
 			for (int i = 0; i < incoming.options.size(); i++)
@@ -802,32 +875,75 @@ public class DestinationRoute
 				}
 			}
 		}
-		return best(incoming);
+		picked = false;
+		return comparison.initial;
 	}
 
-	private static int best(@Nullable Route route)
+	private boolean usable()
 	{
-		if (route == null)
-		{
-			return 0;
-		}
-		for (int i = 0; i < route.options.size(); i++)
-		{
-			if (route.options.get(i).best)
-			{
-				return i;
-			}
-		}
-		return 0;
+		return route != null && !route.options.get(chosen).blocked;
 	}
 
-	/** Enough of a route to tell a different answer from the same one arriving again. */
+	/** A snapshot that cannot read the containers, or a sharing opt-out, means unknown.
+	 * Once a journey is under way, using up a charge cannot change the route. */
+	synchronized void carried(@Nullable List<String> flags)
+	{
+		Set<String> next = flags == null ? null : new HashSet<>(flags);
+		if (!Objects.equals(next, carried))
+		{
+			boolean firstRead = carried == null;
+			carried = next;
+			reconsider(firstRead || !following);
+		}
+	}
+
+	synchronized boolean looksAtPack()
+	{
+		return comparison.all.stream().anyMatch(way -> way.pack != null && !way.pack.isEmpty());
+	}
+
+	synchronized boolean packUnknown()
+	{
+		return carried == null;
+	}
+
+	void preferCarried(boolean prefer)
+	{
+		readPreference(prefer);
+		if (preferences != null)
+		{
+			preferences.set("preferCarried", Boolean.toString(prefer));
+		}
+	}
+
+	synchronized void readPreference(boolean prefer)
+	{
+		if (preferCarried != prefer)
+		{
+			preferCarried = prefer;
+			reconsider(true);
+		}
+	}
+
+	private void reconsider(boolean allowChange)
+	{
+		comparison = new RouteComparison(route, carried, preferCarried);
+		if (allowChange && !picked && step == 0 && chosen != comparison.initial)
+		{
+			chosen = comparison.initial;
+			revision++;
+			ashore = null;
+			boatAway = null;
+		}
+	}
+
 	private static String signature(Route route)
 	{
 		StringBuilder sb = new StringBuilder();
 		for (RouteOption option : route.options)
 		{
-			sb.append(option.id).append('|').append(option.label).append('|');
+			describe(sb, option);
+			sb.append(option.best).append('|');
 			for (RouteStep step : option.steps)
 			{
 				sb.append(step.title).append('|');
@@ -838,6 +954,22 @@ public class DestinationRoute
 			}
 			sb.append(';');
 		}
+		if (route.compare != null)
+		{
+			route.compare.forEach(way ->
+			{
+				describe(sb, way);
+				sb.append(way.itemId).append('|').append(way.rideIcon).append('|').append(way.spriteId).append('|');
+			});
+		}
 		return sb.toString();
+	}
+
+	private static void describe(StringBuilder sb, RouteSummary way)
+	{
+		sb.append(way.id).append('|').append(way.label).append('|').append(way.face).append('|')
+			.append(way.blocked).append('|').append(way.rank).append('|')
+			.append(way.tiles).append('|').append(way.needs).append('|').append(way.pack).append('|')
+			.append(way.avoid).append('|').append(way.viaHouse).append('|');
 	}
 }
