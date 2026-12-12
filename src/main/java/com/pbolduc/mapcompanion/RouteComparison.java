@@ -45,6 +45,8 @@ final class RouteComparison
 	final int initial;
 	@Nullable
 	private final RouteSummary fastest;
+	/** Compare against the quickest usable trip before inventory or a manual pick moves it. */
+	final int saving;
 	private final Set<String> missing = new HashSet<>();
 
 	RouteComparison(@Nullable Route route, @Nullable Set<String> flags, boolean prefer)
@@ -85,6 +87,7 @@ final class RouteComparison
 		canPrefer = usable.stream().anyMatch(this::missing) && usable.stream().anyMatch(w -> !missing(w));
 		fastest = usable.isEmpty() ? null : usable.get(0);
 		RouteSummary shortcut = null;
+		int gain = 0;
 		if (fastest != null)
 		{
 			RouteSummary top = landings.get(0);
@@ -92,8 +95,10 @@ final class RouteComparison
 			if (top.blocked && top.tiles != null && cost != null && top.tiles < cost)
 			{
 				shortcut = top;
+				gain = cost - top.tiles;
 			}
 		}
+		saving = gain;
 		if (prefer && canPrefer)
 		{
 			/* Safety stays ahead of the pack. A comparison with no steps can

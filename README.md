@@ -27,17 +27,18 @@ the website. Walks between numbered actions turn white when you reach them. A wa
 keeps its boot. Pins use the same numbers on the game's world map. You can right-click that map
 and choose **Route here** to go anywhere.
 
-**Compare all** shows the full ranking in the sidebar. A faster locked shortcut can appear
-beside your usual choices. Press a lock to see what you need without leaving your route.
+**All routes** shows the full ranking. When an unlock would beat your quickest available
+route, the button turns gold and reads **Faster routes**. Press a lock to see what you
+need without leaving your route.
 Pick a way to switch to it. **Get steps** asks for directions to a way that only has a preview.
 A reroute before you set off keeps your pick if you can still use it.
 
 With **Your account** shared, the map checks your quests, diaries and unlocks.
 Tick **Prefer carried** to put trips you have the items for first. For the trip above,
 the blessing icon shows what to use first. RuneLite checks for it in your inventory or
-equipment. The cart icon marks the ride in the steps. Pick 8 for Mount Quidamortem.
+equipment. The cart icon beside it shows the next ride. Pick 8 for Mount Quidamortem.
 Your bank stays unknown, so the fastest route stays in sight in case you want to fetch
-an item. **Compare all** keeps the speed ranking.
+an item. The full list keeps the speed ranking.
 
 Press **Follow** to keep the step you are on in a small box over the game. **Reroute** plans
 again from where you stand. A place sent from the website, by you or a friend,

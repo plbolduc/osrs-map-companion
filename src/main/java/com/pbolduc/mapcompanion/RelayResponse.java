@@ -439,6 +439,8 @@ public class RelayResponse
 		/** The first named item or spell decorates the choice. Only steps can outline it in game. */
 		public Integer itemId;
 		public Integer spriteId;
+		/** Optional local ride art beside the second name on the same row. */
+		public String thenRide;
 	}
 
 	/** A preview cannot supply a pin, a voyage or a step to follow. */

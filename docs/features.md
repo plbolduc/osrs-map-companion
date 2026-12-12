@@ -8,14 +8,15 @@ lines. This is the rest: every control and rule a player might ask about, in the
 Send a place from the website or pick a search result, and the sidebar lists the way there; a
 place sent from the website says so in the chat box.
 The short list shows up to four ways, including the fastest locked shortcut if it would
-save travel. **Compare all** puts the locks in their ranked places. A ring or tree in your
+save travel. **Faster routes** opens the full ranking when a locked way beats the fastest
+unlocked trip. Otherwise the link shows the route count. A ring or tree in your
 house can appear under its network landing. Press a lock to see what would open it.
-**Fewer routes** preserves your choice. With every way locked, the list shows requirements
+**Show fewer** preserves your choice. With every way locked, the list shows requirements
 and there are no steps to follow.
 
 Distances include the trip to the boat, ring or other departure point. When rides share a
-numbered stop, the list pairs each ride with the item used to get there. The picture
-shows the first action named in the row, including on a preview. Start at the station and
+numbered stop, the list pairs each ride with the item used to get there. The two pictures
+show the item and the ride, even on a preview. A long name can hide the second picture. Start at the station and
 you see the ride itself. The directions keep the full stop name.
 
 **Prefer carried** starts off and checks your inventory and equipment.

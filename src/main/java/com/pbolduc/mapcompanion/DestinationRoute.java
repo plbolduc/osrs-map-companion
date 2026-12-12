@@ -971,6 +971,6 @@ public class DestinationRoute
 			.append(way.blocked).append('|').append(way.rank).append('|')
 			.append(way.tiles).append('|').append(way.needs).append('|').append(way.pack).append('|')
 			.append(way.avoid).append('|').append(way.viaHouse).append('|')
-			.append(way.itemId).append('|').append(way.spriteId).append('|');
+			.append(way.itemId).append('|').append(way.spriteId).append('|').append(way.thenRide).append('|');
 	}
 }

@@ -49,6 +49,41 @@ import static net.runelite.client.ui.ColorScheme.DARKER_GRAY_COLOR;
  */
 final class RouteChoicesView
 {
+	// Use four pixels of padding on each side of a route card to leave space for both pictures.
+	private static final int WIDTH = CARD_TEXT_WIDTH + 8;
+
+	static EmptyBorder insets(int top)
+	{
+		return new EmptyBorder(top, 4, 7, 4);
+	}
+
+	// The game font has no padlock. Draw it at label size, with space for the disclosure arrow.
+	private static final Icon LOCK = new Icon()
+	{
+		@Override
+		public int getIconWidth()
+		{
+			return 10;
+		}
+
+		@Override
+		public int getIconHeight()
+		{
+			return 12;
+		}
+
+		@Override
+		public void paintIcon(Component c, Graphics g, int x, int y)
+		{
+			g.setColor(c.getForeground());
+			g.drawRoundRect(x + 1, y + 5, 8, 6, 2, 2);
+			g.drawArc(x + 3, y + 1, 4, 6, 0, 180);
+			g.drawLine(x + 3, y + 4, x + 3, y + 5);
+			g.drawLine(x + 7, y + 4, x + 7, y + 5);
+			g.drawLine(x + 5, y + 7, x + 5, y + 8);
+		}
+	};
+
 	private static final Color CHOSEN = new Color(0x453521);
 	private static final Color INSPECTING = new Color(0x283842);
 	private static final Color LINK = new Color(0x80cfff);
@@ -94,11 +129,22 @@ final class RouteChoicesView
 		panel.removeAll();
 		if (list.all.size() > 1)
 		{
-			JButton fold = small(new JButton(expanded ? Words.of("choices.fewer") : Words.of("choices.compare") + " " + list.all.stream().filter(w -> !w.viaHouse).count()));
+			boolean faster = !expanded && list.saving > 0;
+			long count = list.all.stream().filter(w -> !w.viaHouse && w.rank != null).count();
+			String title = expanded ? Words.of("choices.fewer") : faster ? Words.of("choices.faster")
+				: count > 1 ? String.format(Words.of("choices.compare"), count) : Words.of("choices.more");
+			JButton fold = small(new JButton(title + (expanded ? " ▴" : " ▾")));
+			if (faster)
+			{
+				fold.setIcon(LOCK);
+				fold.setIconTextGap(2);
+				fold.setToolTipText(Words.of("choices.explain"));
+				fold.getAccessibleContext().setAccessibleName(Words.of("choices.explain"));
+			}
 			fold.setName("routes.compare");
 			fold.setBorder(new EmptyBorder(3, 1, 3, 1));
 			fold.setContentAreaFilled(false);
-			fold.setForeground(LINK);
+			fold.setForeground(faster ? MapPin.AMBER : LINK);
 			fold.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 			fold.addActionListener(e ->
 			{
@@ -151,13 +197,13 @@ final class RouteChoicesView
 		// The RuneLite font gives a single arrow 19 pixels. Leave room for the menu number
 		// even with the rank and cost visible. The full name stays in the tooltip and speech.
 		String face = way.face == null ? way.label : way.face.replace(" → Minecart ", " > Cart ").replace(" → ", " > ");
-		JLabel name = word(face, picked ? Color.WHITE : ink);
 		JLabel art = picture(way);
 		JLabel rank = expanded && way.rank != null ? word(way.viaHouse ? "·" : way.rank.toString(), ink) : null;
 		JPanel leading = bar(2, ground, rank, art, null);
+		int width = WIDTH - button.getInsets().left - button.getInsets().right;
+		int roomForName = width - leading.getPreferredSize().width - price.getPreferredSize().width - 4;
+		JComponent name = name(way, face, picked ? Color.WHITE : ink, ground, roomForName);
 		JPanel header = bar(2, ground, leading, name, price);
-		/* Swing clips just the label and leaves the price legible at sidebar width. */
-		int width = CARD_TEXT_WIDTH - button.getInsets().left - button.getInsets().right;
 		header.setPreferredSize(new Dimension(width, header.getPreferredSize().height));
 		button.add(header, BorderLayout.NORTH);
 
@@ -165,9 +211,9 @@ final class RouteChoicesView
 		extra.setBorder(new EmptyBorder(0, leading.getPreferredSize().width + 2, 0, 0));
 		String note = way.blocked ? opened ? Words.of("choices.needs") : Words.of("choices.locked") : remote ? Words.of("choices.get") : "";
 		Integer taken = view.canFollow() ? view.way().tiles : null;
-		if (way.blocked && !opened && !expanded && taken != null && way.tiles != null && taken > way.tiles)
+		if (way.blocked && !opened && !expanded && view.comparison.saving > 0 && !way.viaHouse && way.tiles != null)
 		{
-			note += " · " + Words.of("choices.saves") + " " + (taken - way.tiles) + "t";
+			note += " · " + Words.of("choices.saves") + " " + view.comparison.saving + "t";
 		}
 		if (!note.isEmpty())
 		{
@@ -230,10 +276,44 @@ final class RouteChoicesView
 				choose.accept(index);
 			}
 		});
-		Dimension size = new Dimension(CARD_TEXT_WIDTH, button.getLayout().preferredLayoutSize(button).height);
+		Dimension size = new Dimension(WIDTH, button.getLayout().preferredLayoutSize(button).height);
 		button.setPreferredSize(size);
 		button.setMaximumSize(size);
 		return left(button);
+	}
+
+	/** The landing and the price must survive a long approach. First tighten the gap, then
+	 * drop the second picture, then let Swing clip only the approach. Older replies have
+	 * the same leg names but no second picture. Never infer an icon from a player's text. */
+	private static JComponent name(RouteSummary way, String face, Color ink, Color ground, int room)
+	{
+		int split = face.indexOf(" > ");
+		if (split < 1 || way.thenRide == null)
+		{
+			return word(face, ink);
+		}
+		String first = face.substring(0, split);
+		JLabel item = word(first + " >", ink);
+		JLabel ride = word(face.substring(split + 3), ink);
+		ride.setIcon(new ImageIcon(RideIcons.image(way.thenRide)));
+		ride.setIconTextGap(2);
+		int gap = 2;
+		if (item.getPreferredSize().width + ride.getPreferredSize().width + gap > room)
+		{
+			item.setText(first + ">");
+			ride.setIconTextGap(1);
+			gap = 1;
+		}
+		if (item.getPreferredSize().width + ride.getPreferredSize().width + gap <= room)
+		{
+			return bar(gap, ground, item, ride, null);
+		}
+		JLabel tail = word(face.substring(split), ink);
+		if (tail.getPreferredSize().width + 20 > room)
+		{
+			return word(face, ink);
+		}
+		return bar(0, ground, null, word(first, ink), tail);
 	}
 
 	private static JLabel word(String text, Color ink)

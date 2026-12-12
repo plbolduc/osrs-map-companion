@@ -101,6 +101,10 @@ public class RouteComparisonTest
 		assertTrue(text(view), text(view).contains("Memoirs > Guide 1"));
 		assertTrue(text(view), text(view).contains("Ring of shadows > Boat"));
 		assertTrue(button(view, "routes.rank.2").getToolTipText().contains("8: Mount Quidamortem"));
+		assertEquals("All 6 routes ▾", button(view, "routes.compare").getText());
+		assertEquals("minecart", ways.options.get(1).thenRide);
+		assertEquals("mountain_guide", ways.options.get(2).thenRide);
+		assertEquals("rowboat", ways.compare.get(1).thenRide);
 		assertFalse(button(view, "routes.prefer").isSelected());
 		button(view, "routes.prefer").doClick(0);
 		view.show(route.view(), null);
@@ -294,6 +298,22 @@ public class RouteComparisonTest
 	}
 
 	@Test
+	public void onlyAQuickerUnlockEarnsTheGoldLink() throws Exception
+	{
+		DestinationRoute route = example(0, "Nature Altar mine", 2845, 3037);
+		RouteStepsView view = new RouteStepsView(route::choose, null, (v, way) -> fail("local only"), prefer -> {});
+		route.choose(2);
+		view.show(route.view(), null);
+		AbstractButton link = button(view, "routes.compare");
+		assertEquals("Faster routes ▾", link.getText());
+		assertNotNull(link.getIcon());
+		assertTrue(text(view).contains("saves 92t"));
+		link.doClick(0);
+		assertEquals("Show fewer ▴", button(view, "routes.compare").getText());
+		assertEquals(2, route.view().chosen);
+	}
+
+	@Test
 	public void anAllLockedMineCanBeInspectedButNeverFollowed() throws Exception
 	{
 		DestinationRoute route = example(3, "Shilo Village gem mine", 2827, 2999);
@@ -344,6 +364,7 @@ public class RouteComparisonTest
 		Route ways = chambers();
 		RoutePreview ring = ways.compare.get(0);
 		ring.rideIcon = "../../icon";
+		ways.options.get(1).thenRide = "../../icon";
 		ring.pack = Arrays.asList("notTracked", "dramenStaff", null);
 		ring.needs = Arrays.asList(" Fairytale\nstart ", "x".repeat(120), "three", "four", "five");
 		ways.compare.get(1).rank = 99;
@@ -359,6 +380,7 @@ public class RouteComparisonTest
 		assertFalse(kept.contains("\"voyage\""));
 		assertFalse(kept.contains("\"best\""));
 		assertNull(clean.rideIcon);
+		assertNull(read.options.get(1).thenRide);
 		assertEquals(Collections.singletonList("dramenStaff"), clean.pack);
 		assertEquals(4, clean.needs.size());
 		assertEquals("Fairytale start", clean.needs.get(0));

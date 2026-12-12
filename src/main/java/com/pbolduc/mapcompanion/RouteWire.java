@@ -270,6 +270,8 @@ final class RouteWire
 		clean.face = text(option.face, MAX_LABEL);
 		clean.itemId = gameId(option.itemId);
 		clean.spriteId = clean.itemId == null ? gameId(option.spriteId) : null;
+		clean.thenRide = clean.face != null && (clean.itemId != null || clean.spriteId != null)
+			? RideIcons.known(option.thenRide) : null;
 		clean.blocked = option.blocked;
 		clean.tiles = option.tiles != null && option.tiles >= 0 ? option.tiles : null;
 		clean.rank = option.rank != null && option.rank >= 1 && option.rank <= MAX_RANK ? option.rank : null;

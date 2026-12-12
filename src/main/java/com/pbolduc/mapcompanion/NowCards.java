@@ -383,6 +383,10 @@ final class NowCards extends JPanel
 		JPanel card = card();
 		for (JComponent part : above)
 		{
+			if (part == routeSteps)
+			{
+				card.setBorder(RouteChoicesView.insets(7));
+			}
 			card.add(left(part));
 		}
 		card.add(gap(5, DARKER_GRAY_COLOR));

@@ -391,6 +391,11 @@ public class SidebarPolishShot
 				{
 					route.choose(index);
 				}
+				else if (index == 0)
+				{
+					// Leave room for the gold link even with the inventory control visible.
+					route.carried(Collections.emptyList());
+				}
 				else if (index < 0)
 				{
 					route.carried(state.equals("compare-bank")

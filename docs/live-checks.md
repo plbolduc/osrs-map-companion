@@ -341,8 +341,8 @@ The website plan's second session, once the routes in the game are built: a memb
       show a cart. At Kourend Woodland, reroute beside the cart and check that the row
       also shows a cart. Check the ring of shadows before and after *Get steps* for the boat.
       Opting out hides the checkbox. No row should claim to know the contents of the bank.
-- [ ] **Keep the route.** While following a walk, open *Compare all*, inspect a lock and press
-      *Fewer routes*. Confirm the selected way, numbered step, edge pin, next target and Shortest
+- [ ] **Keep the route.** While following a walk, open the route count or gold *Faster routes* link,
+      inspect a lock and press *Show fewer*. Confirm the selected way, numbered step, edge pin, next target and Shortest
       Path stay put. With every way locked, verify there is no Follow action or step marker.
       Pick *Get steps* once. The new directions should be for that way. Try during a wait,
       then change destinations during a request and check that a late answer leaves it alone.
