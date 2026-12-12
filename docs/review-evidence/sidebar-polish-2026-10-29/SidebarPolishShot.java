@@ -33,18 +33,16 @@ import javax.swing.SwingUtilities;
 import net.runelite.api.Client;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.client.config.ConfigManager;
-import net.runelite.client.events.ServerNpcLoot;
-import net.runelite.client.game.ItemStack;
 import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.ui.laf.RuneLiteLAF;
 import okhttp3.OkHttpClient;
 
 /**
  * Paints the real MapCompanionPanel at 225px with RuneLite 1.13.4's own look and feel, in the states
- * the last polish pass changed: a fresh install with and without a kill log, the step after a first
+ * the last polish pass changed: a fresh install, the step after a first
  * Connect, a busy Home, the Group tab, Settings with Advanced open, Stars with a star pressed, the
- * search answering "bank" and "whip", the death and clue cards, a meetup, and Drop luck alone.
- * The README's pictures are route, search-whip-card, farm-count, group, stars-route, dropluck-boss-card,
+ * search answering "bank" and "whip", the death and clue cards and a meetup.
+ * The README's pictures are route, search-whip-card, farm-count, group, stars-route,
  * slayer-card, settings-closed, port-run and chart-run, with VoyageShot's voyage-sail; the card scenes
  * paint the real sections without the panel's surrounding controls, at the 205px the panel's insets
  * leave them. The tasks scenes are Home with
@@ -72,8 +70,8 @@ import okhttp3.OkHttpClient;
  */
 public class SidebarPolishShot
 {
-	static final List<String> STATES = Arrays.asList("fresh", "fresh-log", "connect", "home", "route", "group", "settings", "settings-closed",
-		"stars", "stars-filters", "stars-route", "stars-pinned", "stars-refused", "stars-guess", "stars-busy", "stars-busy-pressed", "stars-busy-open", "stars-busy-ways", "search", "search-whip", "search-whip-card", "death", "meetup", "dropluck", "dropluck-card", "dropluck-boss-card", "status",
+	static final List<String> STATES = Arrays.asList("fresh", "connect", "home", "route", "group", "settings", "settings-closed",
+		"stars", "stars-filters", "stars-route", "stars-pinned", "stars-refused", "stars-guess", "stars-busy", "stars-busy-pressed", "stars-busy-open", "stars-busy-ways", "search", "search-whip", "search-whip-card", "death", "meetup", "status",
 		"farm", "farm-card", "farm-bring", "farm-count", "slayer", "slayer-card", "slayer-open", "slayer-expanded", "slayer-blocked",
 		"port-tasks", "port-tasks-card", "port-tasks-unread", "port-run", "port-run-changed", "chart-run", "quest-route", "tasks", "tasks-folded");
 
@@ -93,8 +91,7 @@ public class SidebarPolishShot
 			SwingUtilities.invokeAndWait(() -> { });
 			SwingUtilities.invokeAndWait(() -> call(() ->
 			{
-				JComponent shot = state.endsWith("-card") && state.startsWith("dropluck")
-					? (JComponent) get(panel[0], "drySection") : state.equals("search-whip-card")
+				JComponent shot = state.equals("search-whip-card")
 					? (JComponent) get(panel[0], "searchPanel") : state.equals("farm-card") || state.equals("farm-bring") || state.equals("farm-count")
 					|| state.equals("chart-run")
 					? (JComponent) get(panel[0], "farmRunPanel") : state.equals("slayer-card") || state.equals("slayer-open")
@@ -137,38 +134,6 @@ public class SidebarPolishShot
 		ConfigManager configManager = (ConfigManager) allocate(ConfigManager.class);
 		DestinationMarker marker = (DestinationMarker) allocate(DestinationMarker.class);
 		net.runelite.client.game.ItemManager itemManager = (net.runelite.client.game.ItemManager) allocate(net.runelite.client.game.ItemManager.class);
-		/*
-		 * The real client's collection catalog resolves a rated item that has not dropped yet.
-		 * These scenes supply the names they show, the robe and Nex's table, without claiming a
-		 * complete collection catalog.
-		 */
-		LootLog lootLog = new LootLog(game.client(), store, gson, new LootLog.NotableItems()
-		{
-			@Override
-			public boolean ready()
-			{
-				return false;
-			}
-
-			@Override
-			public boolean notable(int itemId)
-			{
-				return false;
-			}
-
-			@Override
-			public boolean pet(int itemId)
-			{
-				return false;
-			}
-
-			@Override
-			public Integer idFor(String name)
-			{
-				return "Mystic robe bottom (dark)".equals(name) ? net.runelite.api.gameval.ItemID.MYSTIC_ROBE_BOTTOM_DARK
-					: Scenes.NEX.get(name);
-			}
-		});
 		Pairing pairing = new Pairing(store, gson, config::relayUrl);
 		Injector injector = Guice.createInjector(new AbstractModule()
 		{
@@ -192,7 +157,6 @@ public class SidebarPolishShot
 				bind(ConfigStore.class).toInstance(store);
 				bind(MemberIdentity.class).toInstance(new MemberIdentity(store));
 				bind(Pairing.class).toInstance(pairing);
-				bind(LootLog.class).toInstance(lootLog);
 				bind(FarmingObserver.class).toInstance(new FarmingObserver(game.client(), store, gson));
 				bind(MapCompanionPlugin.class).toProvider(() -> plugin);
 				bind(ConfigManager.class).toProvider(() -> configManager);
@@ -237,19 +201,15 @@ public class SidebarPolishShot
 				config.set(key, !key.equals("showGroupOnWorldMap"));
 			}
 		}
-		/* A game tick has read which world this is, as one has by the time a player sees the sidebar. */
-		lootLog.onTick(1, 0, 0);
-		Scenes.fill(state, injector, config, lootLog);
+		Scenes.fill(state, injector, config);
 		MapCompanionPanel panel = injector.getInstance(MapCompanionPanel.class);
-		/* Drop luck uses its own picture seam, separate from the other panels' GameSprites. */
-		set(get(panel, "dropLuck"), "pictures", (DropLuckPanel.Pictures) (id, loaded) -> Sprites.itemImage(id));
 		return panel;
 	}
 
 	/** What each state puts in the collaborators before the panel is built. */
 	static final class Scenes
 	{
-		static void fill(String state, Injector injector, HarnessConfig config, LootLog log) throws Exception
+		static void fill(String state, Injector injector, HarnessConfig config) throws Exception
 		{
 			DestinationState destinations = injector.getInstance(DestinationState.class);
 			/* A session long settled, with no Slayer task unless a Slayer scene gives one below. */
@@ -406,14 +366,6 @@ public class SidebarPolishShot
 			{
 				death(injector, config);
 			}
-			if (state.equals("dropluck-boss-card"))
-			{
-				bossLoot(log);
-			}
-			else if (state.equals("home") || state.equals("fresh-log") || state.startsWith("dropluck"))
-			{
-				loot(log);
-			}
 		}
 
 		static void route(Injector injector, DestinationState destinations, WorldPoint standing) throws Exception
@@ -482,55 +434,6 @@ public class SidebarPolishShot
 			destinations.acceptSocial(directive, true);
 		}
 
-		/**
-		 * Nex alone, for the README: three uniques in 212 kills where 5.4 are usual — the platelegs
-		 * at kill 64, the horn at 120, the vambraces at 137 — so each item alone is normal and only
-		 * "Any unique" can say the run is dry.
-		 */
-		static void bossLoot(LootLog log)
-		{
-			game.nameItem(net.runelite.api.gameval.ItemID.BIG_BONES, "Big bones");
-			NEX.forEach((name, id) -> game.nameItem(id, name));
-			Map<Integer, Integer> uniques = new HashMap<>();
-			uniques.put(64, NEX.get("Torva platelegs (damaged)"));
-			uniques.put(120, NEX.get("Nihil horn"));
-			uniques.put(137, NEX.get("Zaryte vambraces"));
-			for (int kill = 1; kill <= 212; kill++)
-			{
-				List<ItemStack> items = new ArrayList<>();
-				items.add(new ItemStack(net.runelite.api.gameval.ItemID.BIG_BONES, 1));
-				if (uniques.containsKey(kill))
-				{
-					items.add(new ItemStack(uniques.get(kill), 1));
-				}
-				log.record(new ServerNpcLoot(game.npc("Nex"), items), null);
-			}
-		}
-
-		/** Nex's table by the names the rate table uses, for the scene's stub catalog. */
-		static final Map<String, Integer> NEX = new LinkedHashMap<>();
-
-		static
-		{
-			NEX.put("Zaryte vambraces", net.runelite.api.gameval.ItemID.ZARYTE_VAMBRACES);
-			NEX.put("Nihil horn", net.runelite.api.gameval.ItemID.NIHIL_HORN);
-			NEX.put("Torva full helm (damaged)", net.runelite.api.gameval.ItemID.BROKEN_TORVA_HELM);
-			NEX.put("Torva platebody (damaged)", net.runelite.api.gameval.ItemID.BROKEN_TORVA_CHEST);
-			NEX.put("Torva platelegs (damaged)", net.runelite.api.gameval.ItemID.BROKEN_TORVA_LEGS);
-			NEX.put("Ancient hilt", net.runelite.api.gameval.ItemID.GODWARS_GODSWORD_HILT_ANCIENT);
-			NEX.put("Nexling", net.runelite.api.gameval.ItemID.NEXPET);
-		}
-
-		static void loot(LootLog log)
-		{
-			game.nameItem(526, "Bones");
-			for (int i = 0; i < 1_300; i++)
-			{
-				List<ItemStack> items = new ArrayList<>();
-				items.add(new ItemStack(526, 1));
-				log.record(new ServerNpcLoot(game.npc("Aberrant spectre"), items), null);
-			}
-		}
 	}
 
 	static RelayResponse.RouteStep step(String slot, String title, String detail, boolean walk, int x, int y, Integer plane, String... notes)

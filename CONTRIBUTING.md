@@ -90,7 +90,7 @@ turns that into silence. `SlayerTaskReaderTest` keeps a fake database whose row 
 its values for that reason.
 
 **Saved state.** RuneLite syncs config and announces every write to every plugin, so large values
-are written in batches: the kill log at most every thirty seconds. Every way a session ends must
+are written in batches. Every way a session ends must
 write what is pending: logout, a character switch, `shutDown`, and `ClientShutdown`, because
 closing RuneLite does not call `shutDown`.
 
@@ -100,7 +100,7 @@ purpose, and say why in the test.
 
 **The map's contract.** The map's tests read this source directly: capability flags from the
 `new Capability("…")` entries in `CapabilityEvaluator`, the snapshot shape from
-`CompanionSnapshot`, and `unique-rates.json`, which must stay identical to the map's copy. A flag
+`CompanionSnapshot`, and the Drop Luck fixture in the harness, which must match its producer. A flag
 the map knows must stay in that list.
 
 **Commits.** The message is an imperative sentence about what changed for the player, with no

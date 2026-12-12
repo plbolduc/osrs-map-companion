@@ -59,9 +59,9 @@ Extra region/floor/boundary tests check slot reuse; the new readers still need a
 visit as listed in [Live checks](live-checks.md#farming-procedure).
 
 OSRS Map Companion shares selected character state with a private group on osrs-map.com, supports
-map destinations and shooting stars, and keeps local drop-luck counts. It reads the local
-character's game state; of other players it reads only how much their hits did to a monster the
-player is fighting too, for Drop luck's share of a kill. Other members' positions come from their
+map destinations and shooting stars, and can relay optional kill totals from Drop Luck on the
+local PluginMessage bus. The same loot, milestone and pet controls gate these fields.
+Companion reads the local character’s game state. Other members' positions come from their
 consenting installations via the map.
 
 Three things reviewers ask about first:

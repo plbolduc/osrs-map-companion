@@ -49,7 +49,6 @@ public class GameReadsTest
 		CLASSES.put("travel", new Class<?>[] {VarbitID.class});
 		CLASSES.put("boat", new Class<?>[] {VarbitID.class});
 		CLASSES.put("port", new Class<?>[] {VarbitID.class});
-		CLASSES.put("barrows", new Class<?>[] {VarbitID.class});
 		CLASSES.put("item", new Class<?>[] {ItemID.class});
 	}
 

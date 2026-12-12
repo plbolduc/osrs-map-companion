@@ -242,7 +242,7 @@ public class NetworkDisclosureTest
 	 *
 	 * <p>Every test above reads {@link SnapshotBuilder}'s own assignments, which was the entire
 	 * protocol while the builder set all of it. It is not any more. A drop's tracking baseline, a
-	 * monster's completeness flag and a reward's type and source are assigned in {@link LootLog} and
+	 * monster's completeness flag and a reward's type and source are assigned in Drop Luck and
 	 * {@link MilestoneOutbox}, so the largest expansion of nested content since this file was
 	 * written went straight past every test in it. None of them failed. None of them could see it,
 	 * and a test that passes because it is looking somewhere else is worse than no test, because it

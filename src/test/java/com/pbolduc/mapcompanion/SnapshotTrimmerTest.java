@@ -178,7 +178,7 @@ public class SnapshotTrimmerTest
 
 	/**
 	 * Barrows' 24 rated rows, then {@code collection} collection rows, most recently had first:
-	 * the order {@code LootLog} sends them in.
+	 * the order Drop Luck sends them in.
 	 */
 	private static CompanionSnapshot barrowsWith(int collection)
 	{
@@ -335,7 +335,7 @@ public class SnapshotTrimmerTest
 		 * of it was missing, and a notice that is always on stops meaning anything on the occasion
 		 * it is true.
 		 *
-		 * <p>{@link LootLog} now sends only rows saying something the bundled rates do not already
+		 * <p>Drop Luck now sends only rows saying something the bundled rates do not already
 		 * imply. This is a generous reading of what that leaves: forty monsters at the map's own
 		 * ceiling, three obtained uniques on each, with names as long as real ones. It has to fit
 		 * untouched. {@link #fitsTheWorstSnapshotThisPluginCanBuild} still covers the case where it

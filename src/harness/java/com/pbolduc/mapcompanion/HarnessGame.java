@@ -57,7 +57,7 @@ import net.runelite.api.WorldType;
  * else.
  *
  * <p><b>What this is for.</b> Every reader in this plugin — the snapshot builder, the quest and
- * diary readers, the farming observer, the kill log — is a read of live game state, so a unit test
+ * diary readers, the farming observer, the reward observer — is a read of live game state, so a unit test
  * can reach very little of them and the whole of that half has only ever been exercised by playing.
  * This is the other way in: a client whose answers are set by a command on stdin, so the real
  * classes can be driven through a real story against a real map. See {@code HarnessMain}.
@@ -141,7 +141,7 @@ final class HarnessGame
 			dbFields.put(row + ":" + nameColumn + ":0", new Object[]{name});
 		}
 	}
-	/** Item ids the story has named, so the kill log can recognise a drop by the name the game gives it. */
+	/** Item ids the story has named, so the reward observer can recognise a drop by the name the game gives it. */
 	private final Map<Integer, String> itemNames = new LinkedHashMap<>();
 
 	private volatile GameState gameState = GameState.LOGIN_SCREEN;
@@ -242,7 +242,7 @@ final class HarnessGame
 	/**
 	 * Name an item id, the way a loaded client would.
 	 *
-	 * <p>The kill log matches drops by name against its bundled table, so a drop nobody has named
+	 * <p>The reward observer matches drops by name against its bundled table, so a drop nobody has named
 	 * is a drop it will not recognise — which is the same thing that happens against a real client
 	 * that has not cached the definition.
 	 */
@@ -254,7 +254,7 @@ final class HarnessGame
 		}
 	}
 
-	/** An NPC composition carrying nothing but a name, which is all {@link LootLog} reads. */
+	/** An NPC composition carrying nothing but a name, which is all {@link RewardObserver} reads. */
 	NPCComposition npc(String name)
 	{
 		Map<String, Function<Object[], Object>> answers = new HashMap<>();

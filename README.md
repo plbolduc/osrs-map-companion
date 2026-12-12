@@ -11,7 +11,7 @@ quests, route to them, and plan meetups.
 [Getting started](#getting-started) · [Search](#search-for-a-place-or-item) ·
 [Slayer](#slayer-in-runelite) · [Farm runs](#farm-runs-in-runelite) · [Sailing](#sailing) ·
 [Shooting stars](#shooting-stars) · [Friends and meetups](#friends-and-meetups) ·
-[Drop luck](#drop-luck) · [What you share](#what-you-share) ·
+[Drop Luck](#drop-luck) · [What you share](#what-you-share) ·
 [What's new](https://osrs-map.com/whats-new)
 
 ## Routes in RuneLite
@@ -159,18 +159,12 @@ offer ranked as soon as you open it, the sea charts you have charted marked on t
 dailies you have collected left out of a dailies run. A world hop does not blank it: your quests,
 boats and tasks stay as they were while the next world loads.
 
-## Drop luck
+## Drop Luck
 
-<p>
-  <img src="docs/mockups/sidebar-drop-luck.png" width="273" alt="Drop luck for Nex after 212 recorded kills, with an arrow beside her name that folds the card: Any unique first, 1 in 43 plus 10% as MVP, three had and marked Dry, then each unique at the wiki's rate, the vambraces, the horn and the platelegs had once and each Normal, and the pet at 1 in 500; under them Dry, overall and now: had 3 where about 5.4 is usual, 75 kills since the last, drier than 86% of players, and a 93% chance in the next 100 kills">
-</p>
-
-See how lucky or dry you are on the monster you are killing, with sourced drop odds and the chance
-over your next kills. **Any unique** shows how you are doing across the uniques a boss's wiki page lists.
-**All monsters** lists everything you have killed, driest first if you like,
-and a chat line says how lucky a rare drop was when it lands. Pets count too, a boss fought in a
-group counts your share of each kill, and an awakened Desert Treasure II boss is its own monster.
-Press the monster's name to fold the card down to its verdict. It works without connecting to the website.
+Install [Drop Luck](https://github.com/plbolduc/osrs-map-drop-luck) from the Plugin Hub for kill
+counts, odds, pins and rare-drop chat. It copies each character’s old Companion log once.
+For the same counts on the map, turn on **Observed kills and drops** under **Loot and milestones**.
+Group announcements still work without Drop Luck.
 
 Every control and rule, feature by feature, is in [docs/features.md](docs/features.md). The
 pictures use made-up characters and stars.
@@ -241,7 +235,7 @@ turns on, or off, everything it can send:
   notable drop counts and observation baselines, a unique's count when a newer unique began to be
   watched, kills since a drop, slayer-task/diary rate conditions, how many of those kills were
   shared with other players and your share of them, the monster currently being killed and your
-  pinned drop. Completeness flags identify
+  pinned drop. These counts come from the optional Drop Luck plugin. Completeness flags identify
   omitted history. It also sends an announcement of a notable reward, a real level gained, or a quest or
   achievement diary tier finished while the plugin watched, with observed item name/id, quantity,
   NPC/activity source and optional pet/collection badge, or the quest's name or the diary's region
@@ -311,7 +305,7 @@ turn this off. See the [privacy policy](https://osrs-map.com/privacy). **Leave g
 each group that gave this RuneLite a credential that you left, once each and with nothing about
 your character, so its members stop seeing you; what its feed already kept stays. It then stops
 sharing, deletes the plugin's saved credentials and forgets any other group you would need a new
-invite to rejoin; your kill log stays on your computer.
+invite to rejoin; Drop Luck keeps your kill log.
 
 Shooting star data comes from Star Miners by way of osrs-map.com. The plugin never contacts Star
 Miners, who do not endorse it.
@@ -326,7 +320,7 @@ Under **In your game**, nothing shares anything about you. **Group in RuneLite**
 destinations, meetups and your friends on the world map, and **Meetup reminder** start off; the
 step after Connect ticks the first for you to confirm. **Step on screen**, which also outlines the
 step's teleport and a farm run's in the bank, **Hint arrow to a destination**, **Draw paths with
-Shortest Path**, **Boats and Route here** and **Drop luck in chat** start on. RuneLite's own
+Shortest Path** and **Boats and Route here** start on. RuneLite's own
 settings for the plugin keep each of these apart, for turning off half of a row.
 **Route here** sends only when you choose it. The keys for
 Reroute and Follow, and how many minutes before a meetup the reminder comes, are in RuneLite's own
@@ -337,16 +331,7 @@ chat box.
 
 ## Good to know
 
-- Drop luck counts the kills the plugin has seen on normal members worlds, not your lifetime kill
-  count, and only drops with a sourced rate get odds. At Callisto, Venenatis, Vet'ion, the
-  Hueycoatl, Nex and Yama, and for the Royal Titans' crowns, a kill shared with others counts as
-  your share of the damage. Their pets, except Nexling and Huberte, count only kills nobody else
-  hit, as every drop does at the Nightmare, Scurrius and Zalcano. A Yama fight you spent a contract
-  on is not counted. Araxxor counts only harvested corpses, the Desert Treasure II bosses only
-  fights outside the quest, a Royal Titan's crown only kills you loot, its pet Bran every fight you
-  loot or take pages from but none you sacrifice, the Barrows chest only with all
-  six brothers killed, and the Doom of Mokhaiotl each claimed run by how deep it went. Activity
-  rewards need RuneLite's **Loot Tracker** plugin. **Forget kill log** clears the current character's counts.
+- Activity rewards need RuneLite’s **Loot Tracker** plugin.
 - Birdhouses need RuneLite's **Time Tracking** plugin. Farm timers are estimates; disease and later
   visits can change them.
 - After logging in, check your hunter rumour with the quetzal whistle again; ask an estate agent
@@ -362,5 +347,3 @@ with what you did and what you expected to happen.
 ## Licence
 
 BSD 2-Clause; see [LICENSE](LICENSE) and [NOTICE](NOTICE) for bundled third-party notices.
-The drop rates in `src/main/resources/unique-rates.json` are transcribed from the OSRS Wiki,
-CC BY-NC-SA 3.0; NOTICE names the sources of every bundled table.

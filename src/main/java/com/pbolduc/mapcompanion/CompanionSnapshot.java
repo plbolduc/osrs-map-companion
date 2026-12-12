@@ -388,7 +388,7 @@ public class CompanionSnapshot
 		public int kills;
 		/** How long ago it was last killed. Relative like every other age on this wire; absent is unknown. */
 		public Long lastKillMsAgo;
-		/** Which rated drops this plugin watches for it; see {@code LootLog.ratedKey}. Absent with none. */
+		/** The rated drops Drop Luck watches for this monster. Absent with none. */
 		public String ratedKey;
 		public List<Drop> drops;
 		/**

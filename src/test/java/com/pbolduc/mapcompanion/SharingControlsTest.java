@@ -89,18 +89,9 @@ public class SharingControlsTest
 				under.add(box.getName());
 			}
 			assertEquals("and every box is over a setting RuneLite's list shows", actual, under);
-			/*
-			 * Sharing's three switches — where you are, your account, loot and milestones — and this
-			 * client's seven rows: the group in RuneLite, which is the two settings that receive from the
-			 * map; the meetup reminder; the followed step's box over the game, with its teleport outlined
-			 * where it is clicked and a farm run's in the bank; the destination's hint arrow; a followed
-			 * route's walks handed to Shortest Path, which is a plugin message inside the client rather
-			 * than anything sent; your boats and Route here on the world map, the second asking the map
-			 * only on a press of its own, as every Route does; and Drop luck's chat line. It was 34 while
-			 * each field had a box, 17 while each of this client's settings had one, and 13 while the
-			 * name, each of RuneLite's four groups and where you died had a switch each.
-			 */
-			assertEquals(10, actual.size());
+			/* Three sharing switches and six local rows. Drop Luck owns the chat preference. */
+			assertEquals(9, actual.size());
+			assertNull(find(controls, "dropLuckChat"));
 			for (SharingFields.Section section : SharingFields.GROUPS)
 			{
 				assertNull("no box of its own, only its switch's: " + section.key, find(controls, section.key));
@@ -134,11 +125,11 @@ public class SharingControlsTest
 		});
 	}
 
-	/** Each of this client's settings, named one by one so that a row that leaves one out is seen. */
+	/** Drop Luck owns its chat control in its own sidebar. Each of this client's settings, named one by one so that a row that leaves one out is seen. */
 	private static final List<SharingFields.Field> CLIENT = Arrays.asList(SharingFields.DESTINATIONS,
 		SharingFields.GROUP_ON_WORLD_MAP, SharingFields.BOATS_ON_WORLD_MAP, SharingFields.HINT_ARROW, SharingFields.STEP_ON_SCREEN,
 		SharingFields.STEP_TELEPORT, SharingFields.SHORTEST_PATH, SharingFields.ROUTE_HERE, SharingFields.NOTIFY_MEETUPS,
-		SharingFields.DROP_LUCK_CHAT, SharingFields.BANK_MARKS);
+		SharingFields.BANK_MARKS);
 
 	/** The sidebar's rows hold every one of this client's settings, each under one box. */
 	@Test
@@ -598,7 +589,8 @@ public class SharingControlsTest
 				assertFalse("choosing data is not permission to connect", pairing.hasServerConsent());
 			}
 			/* Every setting above, each by what it is under: a switch's or a row's box is pressed once for each of its settings. */
-			assertEquals(17, pressed);
+			assertEquals("every remaining setting, with chat now in Drop Luck", 16, pressed);
+			assertNull("the old preference is left intact", store.get("dropLuckChat"));
 			assertNull(store.get(Pairing.KEY_SERVER_CONSENT));
 		});
 	}

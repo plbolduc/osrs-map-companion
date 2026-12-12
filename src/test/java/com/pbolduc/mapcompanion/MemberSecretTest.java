@@ -375,8 +375,7 @@ public class MemberSecretTest
 		String readme = read("docs/network.md").replaceAll("\\s+", " ");
 
 		assertTrue("the network disclosure should name the header", readme.contains(HEADER));
-		/* The button is "Leave group" now, two words so it sits beside "Forget kill log" on one
-		 * row; the note names it as it is printed, or a reader looks for a button that is not there. */
+		/* Name the button exactly as printed in the sidebar. */
 		assertTrue("and say that Leave group deletes it",
 				   readme.contains("**Leave group** deletes every one"));
 	}

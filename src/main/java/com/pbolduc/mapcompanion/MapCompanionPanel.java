@@ -90,7 +90,6 @@ public class MapCompanionPanel extends PluginPanel
 	private final MapCompanionConfig config;
 	private final MapCompanionPlugin plugin;
 	private final DestinationState destinationState;
-	private final LootLog lootLog;
 	private final Pairing pairing;
 
 	/** What is happening now: the destination, a meetup, a death and a clue. See {@link NowCards}. */
@@ -113,14 +112,6 @@ public class MapCompanionPanel extends PluginPanel
 	private final SearchPanel searchPanel;
 	/** Each friend's row, the week's meetups and Meet here: the Group tab. */
 	private final GroupPanel groupPanel;
-
-	/* Drop luck: one monster's card, or every monster tracked. See {@link DropLuckPanel}. */
-	private final JPanel drySection = column();
-	private final DropLuckPanel dropLuck;
-	private final JLabel dropLuckPaused = wrapped(LootLog.PAUSED, ColorScheme.LIGHT_GRAY_COLOR, TEXT_WIDTH);
-	/** Drop luck's heading, given up while the card's own first row says it (see DropLuckPanel.namesItself). */
-	private final JLabel dryHeading = sectionHead(DropLuckPanel.HEADING);
-	private final JPanel dryHeadingGap = gap(3);
 
 	/** The status card, the orange button, the join field and the group's buttons. See {@link ConnectCard}. */
 	private final ConnectCard connectCard;
@@ -158,7 +149,6 @@ public class MapCompanionPanel extends PluginPanel
 		MapCompanionConfig config,
 		MapCompanionPlugin plugin,
 		DestinationState destinationState,
-		LootLog lootLog,
 		DeathWatcher deathWatcher,
 		SnapshotBuilder snapshotBuilder,
 		ClientThread clientThread,
@@ -190,7 +180,6 @@ public class MapCompanionPanel extends PluginPanel
 		this.config = config;
 		this.plugin = plugin;
 		this.destinationState = destinationState;
-		this.lootLog = lootLog;
 		this.pairing = pairing;
 		this.farmRunPanel = farmRunPanel;
 		this.slayerPanel = slayerPanel;
@@ -219,7 +208,6 @@ public class MapCompanionPanel extends PluginPanel
 		this.nowCards = new NowCards(config, destinationState, deathWatcher, destinationMarker, destinationRoute,
 			shortestPath, routePress, clueReader, farmRunRoute, sprites, this::refresh, this::mapUrl);
 		nowCards.world(groupState::world);
-		this.dropLuck = new DropLuckPanel(lootLog, DropLuckPanel.Pictures.of(itemManager), settings);
 		this.starsPanel = new StarsPanel(starsClient, destinationState, clientThread, destinationMarker, routePress, this::mapUrl,
 			destinationRoute, shortestPath, config, sprites,
 			rerouting -> nowCards.actButton(rerouting ? Act.REROUTE : Act.FOLLOW), this::refresh);
@@ -268,21 +256,13 @@ public class MapCompanionPanel extends PluginPanel
 		tasks.add(gap(2));
 		overview.add(tasks);
 
-		/* Drop luck works with no pairing code set, so it sits above everything the group needs. */
-		drySection.add(dryHeading);
-		drySection.add(dryHeadingGap);
-		drySection.add(dropLuckPaused);
-		drySection.add(dropLuck);
-		drySection.add(gap(10));
-		overview.add(drySection);
-
 		JPanel group = column();
 		group.setName("companionGroupView");
 		group.add(groupPanel);
 		views = new CompanionViews(overview, group, starsPanel, starsPanel::selected);
 		body.add(views);
 
-		settingsPage = new SettingsPage(config, destinationState, lootLog, snapshotBuilder, clientThread, settings,
+		settingsPage = new SettingsPage(config, destinationState, snapshotBuilder, clientThread, settings,
 			identity, pairing, gson, farmRunState, farmRunClient, connectCard, this::refresh, this::openSettings, this::mapUrl, shortestPath::installed);
 		pages = new SidebarPages(body, settingsPage);
 
@@ -727,15 +707,6 @@ public class MapCompanionPanel extends PluginPanel
 		nowCards.refresh(paired, ready, loggedIn);
 		/* After Now: under a routed star, Stars offers the destination card's own buttons as they stand. */
 		starsPanel.refresh();
-
-		/* Redraws only when its words change, so a click or a search is never painted over. */
-		boolean paused = LootLog.PAUSED.equals(lootLog.summary());
-		dropLuck.refresh();
-		dropLuckPaused.setVisible(paused);
-		boolean headed = !paused && dropLuck.namesItself();
-		dryHeading.setVisible(!headed);
-		dryHeadingGap.setVisible(!headed);
-		drySection.setVisible(paused || dropLuck.hasContent());
 
 		/*
 		 * The group. In one: its invite beside the groups menu, which also joins another, over the

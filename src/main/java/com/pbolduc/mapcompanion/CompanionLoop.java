@@ -241,7 +241,7 @@ class CompanionLoop
 	Pairing pairing;
 
 	@Inject
-	LootLog lootLog;
+	DropLuckReceiver dropLuck;
 
 	@Inject
 	MilestoneOutbox milestones;
@@ -385,7 +385,6 @@ class CompanionLoop
 		}
 		if (off)
 		{
-			lootLog.flush();
 			relay.reset();
 			stopStream();
 		}
@@ -534,7 +533,7 @@ class CompanionLoop
 	 * Read local game messages for pickpockets and explicitly enabled reward notices.
 	 *
 	 * <p>No chat line travels on the wire. RewardObserver extracts only a local item/pet observation;
-	 * the pickpocket sentence keeps thieving out of the kill log.
+	 * the pickpocket sentence keeps thieving out of the group’s reward announcements.
 	 */
 	void onChatMessage(ChatMessage event)
 	{
@@ -590,8 +589,6 @@ class CompanionLoop
 	{
 		long now = System.currentTimeMillis();
 		flushRewards(now);
-		/* Kills inside the save window; a logout or character change writes them through reload. */
-		lootLog.saveIfDue();
 		surface.begin();
 
 		trackMovement(now);
@@ -634,13 +631,8 @@ class CompanionLoop
 			destinationRoute.sync(null, null);
 		}
 		surface.drawn(now);
-		/*
-		 * The task counter, so a kill can be matched to the counter it moved — see TaskKills — and the
-		 * collection vocabulary's retry, which drop luck needs whether or not rewards are shared.
-		 */
 		int tickCount = client.getTickCount(), task = client.getVarpValue(VarPlayerIds.SLAYER_TARGET), kills = client.getVarpValue(VarPlayerIds.SLAYER_COUNT);
-		lootLog.onTick(tickCount, task, kills);
-		/* And the Slayer card's count, which would otherwise move only when a snapshot is built. */
+		/* The Slayer card's count, which would otherwise move only when a snapshot is built. */
 		slayerState.count(task, kills, questReader.settled(now));
 		collectionItems.onGameTick(tickCount);
 

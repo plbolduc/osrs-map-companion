@@ -98,8 +98,7 @@ public class DeathWatcher extends SettlingReader
 
 	/**
 	 * Written on the client thread (the death event) and read on Swing's, once a second, for as
-	 * long as the sidebar is open. Two threads, so the fields are volatile — the same reason
-	 * {@link LootLog} locks every door. A torn read here would be a marker at the origin or a
+	 * long as the sidebar is open. Two threads, so the fields are volatile. A torn read here would be a marker at the origin or a
 	 * death that aged out a millisecond ago still drawing as fresh.
 	 */
 	private volatile WorldPoint diedAt = null;
@@ -115,7 +114,7 @@ public class DeathWatcher extends SettlingReader
 		this.client = client;
 	}
 
-	/** Called from the plugin, which owns every event subscription. See {@link LootLog#record}. */
+	/** Called from the plugin, which owns every event subscription. */
 	public void record(ActorDeath event)
 	{
 		/**

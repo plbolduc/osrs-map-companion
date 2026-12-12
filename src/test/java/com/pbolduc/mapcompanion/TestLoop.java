@@ -25,6 +25,7 @@
  */
 package com.pbolduc.mapcompanion;
 
+import com.google.gson.Gson;
 import java.lang.reflect.Field;
 import net.runelite.client.callback.ClientThread;
 
@@ -46,6 +47,7 @@ final class TestLoop
 		{
 			plugin.loop = new CompanionLoop();
 			plugin.loop.surface = plugin;
+			plugin.loop.dropLuck = new DropLuckReceiver(new Gson());
 			/* What the plugin hands the client thread runs here and now, as it does when the event is raised on that thread. */
 			put(MapCompanionPlugin.class, plugin, "clientThread", new ClientThread()
 			{
