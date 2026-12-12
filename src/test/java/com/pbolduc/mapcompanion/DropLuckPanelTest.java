@@ -439,7 +439,9 @@ public class DropLuckPanelTest
 		assertTrue(words(), SidebarWords.press(panel, "All monsters ›"));
 		assertFalse(panel.namesItself());
 		String list = words();
-		assertTrue(list, list.contains("Back › | Your monsters | Close"));
+		/* The Now killing bar already returns to the card. Only a list without that bar needs Close. */
+		assertTrue(list, list.contains("Back › | Your monsters"));
+		assertFalse(list, list.contains("Close"));
 		assertFalse(list, list.contains("Drop luck"));
 	}
 
