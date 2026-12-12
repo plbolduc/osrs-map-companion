@@ -29,6 +29,7 @@ import java.lang.reflect.Proxy;
 import java.util.HashMap;
 import java.util.Map;
 import net.runelite.api.Client;
+import net.runelite.api.gameval.VarbitID;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
@@ -100,6 +101,33 @@ public class TravelUnlockReaderTest
 			Map<String, Boolean> states = reader.read(60_000);
 			if (c[1] < 0) assertFalse(String.valueOf(c[0]), states.containsKey("mor-ul-rek-inner-city"));
 			else assertEquals(String.valueOf(c[0]), c[1] == 1, states.get("mor-ul-rek-inner-city"));
+		}
+	}
+
+	/** One visit must never open the other charter stop, the fairy ring or the tree. */
+	@Test
+	public void eachVisitChangesOnlyItsOwnRouteAfterTheAccountSettles()
+	{
+		HarnessGame game = new HarnessGame();
+		TravelUnlockReader reader = new TravelUnlockReader(game.client());
+		int[] bits = {VarbitID.PORT_ROBERTS_VISITED, VarbitID.DEEPFIN_POINT_VISITED,
+			VarbitID.GRIMSTONE_VISITED, VarbitID.LAGUNA_AURORAE_VISITED};
+		String[] keys = {"visited-port-roberts", "visited-deepfin-point", "visited-grimstone", "visited-laguna-aurorae"};
+		reader.onSessionResumed(0);
+		assertNull(reader.read(1_000));
+		for (int current = 0; current < bits.length; current++)
+		{
+			for (int i = 0; i < bits.length; i++)
+			{
+				game.setVarbit(bits[i], i == current ? 1 : 0);
+			}
+			Map<String, Boolean> read = reader.read(60_000);
+			for (int i = 0; i < bits.length; i++)
+			{
+				assertEquals(keys[i], i == current, read.get(keys[i]));
+			}
+			game.setVarbit(bits[current], 2);
+			assertFalse("an unknown value cannot lock or open a route", reader.read(60_000).containsKey(keys[current]));
 		}
 	}
 
