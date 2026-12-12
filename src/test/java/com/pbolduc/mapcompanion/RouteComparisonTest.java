@@ -34,6 +34,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 import javax.swing.*;
 import net.runelite.api.coords.WorldPoint;
+import net.runelite.api.gameval.ItemID;
 import com.pbolduc.mapcompanion.RelayResponse.Route;
 import com.pbolduc.mapcompanion.RelayResponse.RoutePreview;
 import com.pbolduc.mapcompanion.RelayResponse.RouteSummary;
@@ -63,6 +64,24 @@ public class RouteComparisonTest
 	}
 
 	@Test
+	public void theFirstNamedItemBelongsToTheChoiceAndTheCartStillBelongsToItsStep() throws Exception
+	{
+		Route ways = chambers();
+		RelayResponse.RouteOption cart = ways.options.get(1);
+		assertEquals(Integer.valueOf(ItemID.ZEAH_BLESSING_EASY), RouteChoicesView.choicePicture(cart).itemId);
+		assertEquals(Integer.valueOf(ItemID.VEOS_KHAREDSTS_MEMOIRS), RouteChoicesView.choicePicture(ways.options.get(2)).itemId);
+		assertEquals(Integer.valueOf(ItemID.RING_OF_SHADOWS), RouteChoicesView.choicePicture(ways.compare.get(1)).itemId);
+		assertEquals("mountain_guide", RouteChoicesView.choicePicture(ways.compare.get(2)).rideIcon);
+		assertEquals("minecart", cart.steps.get(2).rideIcon);
+
+		// Starting at the station has no approach to picture.
+		cart.itemId = null;
+		cart.face = "Minecart 8";
+		cart.steps = cart.steps.subList(2, cart.steps.size());
+		assertEquals("minecart", RouteChoicesView.choicePicture(cart).rideIcon);
+	}
+
+	@Test
 	public void comparingUnlocksAndFoldingDoNotTouchTheMapOrSendARequest() throws Exception
 	{
 		Route ways = chambers();
@@ -74,7 +93,18 @@ public class RouteComparisonTest
 		List<String> requested = new ArrayList<>();
 		RouteStepsView view = new RouteStepsView(route::choose, null, (v, way) -> requested.add(way), route::preferCarried);
 		view.show(route.view(), null);
-		assertTrue(button(view, "routes.rank.1").getAccessibleContext().getAccessibleName().contains("Not on you"));
+		// Inventory can sort the list without adding a warning to each row.
+		assertTrue(route.view().comparison.missing(ways.options.get(0)));
+		assertFalse(button(view, "routes.rank.1").getAccessibleContext().getAccessibleName().contains("Not on you"));
+		assertTrue(text(view), text(view).contains("Rada's blessing > Cart 8"));
+		assertTrue(button(view, "routes.rank.2").getAccessibleContext().getAccessibleName().contains("Rada's blessing → Minecart 8"));
+		assertTrue(text(view), text(view).contains("Memoirs > Guide 1"));
+		assertTrue(text(view), text(view).contains("Ring of shadows > Boat"));
+		assertTrue(button(view, "routes.rank.2").getToolTipText().contains("8: Mount Quidamortem"));
+		assertEquals("All 6 routes ▾", button(view, "routes.compare").getText());
+		assertEquals("minecart", ways.options.get(1).thenRide);
+		assertEquals("mountain_guide", ways.options.get(2).thenRide);
+		assertEquals("rowboat", ways.compare.get(1).thenRide);
 		assertFalse(button(view, "routes.prefer").isSelected());
 		button(view, "routes.prefer").doClick(0);
 		view.show(route.view(), null);
@@ -88,7 +118,7 @@ public class RouteComparisonTest
 		button(view, "routes.rank.4").doClick(0);
 		assertTrue(text(view), text(view).contains("Growing Pains"));
 		assertTrue(text(view), text(view).contains("Cure a Queen"));
-		assertTrue(text(view), text(view).contains("Not on you"));
+		assertFalse(text(view), text(view).contains("Not on you"));
 		assertTrue(text(view), text(view).contains("101 tiles longer"));
 		button(view, "routes.compare").doClick(0);
 		assertNull(find(view, "routes.rank.4"));
@@ -132,6 +162,50 @@ public class RouteComparisonTest
 		later.follow(true);
 		later.carried(Collections.singletonList("xericsTalisman"));
 		assertEquals("using up a charge does not change a followed trip", 1, later.view().chosen);
+	}
+
+	@Test
+	public void fourCarriedWaysLeaveTheFastestTripInSight() throws Exception
+	{
+		Route ways = chambers();
+		List<String> gear = Arrays.asList("radasBlessing", "kharedstMemoirs", "ringOfShadows");
+		DestinationRoute bank = route(ways);
+		bank.carried(gear);
+		bank.preferCarried(true);
+		assertEquals(Arrays.asList(2, 3, 5, 1), ranks(bank.view().comparison.compact));
+
+		// Add a faster lock and make the last offer a complete way the player can select.
+		ways.compare.get(0).rank = 1;
+		ways.compare.get(0).tiles = 6;
+		ways.options.get(0).rank = 2;
+		ways.options.get(1).rank = 3;
+		ways.options.get(2).rank = 6;
+		ways.compare.get(2).rank = 4;
+		DestinationRoute route = route(ways);
+		route.carried(gear);
+		route.preferCarried(true);
+		assertEquals(Arrays.asList(3, 4, 2, 1), ranks(route.view().comparison.compact));
+		route.choose(2);
+		assertEquals(Arrays.asList(3, 6, 2, 1), ranks(route.view().comparison.shortList(route.view().way())));
+	}
+
+	@Test
+	public void onlyAnUnlockedWayCanMakeTheCarriedPreferenceUseful() throws Exception
+	{
+		Route ways = chambers();
+		DestinationRoute route = route(ways);
+		route.carried(Arrays.asList("xericsTalisman", "radasBlessing", "kharedstMemoirs", "ringOfShadows"));
+		RouteStepsView view = new RouteStepsView(route::choose, null, (v, way) -> fail("inspecting a lock is local"), route::preferCarried);
+		view.show(route.view(), null);
+		assertNull(find(view, "routes.prefer"));
+		button(view, "routes.compare").doClick(0);
+		assertTrue(route.view().comparison.missing(ways.compare.get(0)));
+		String lock = button(view, "routes.rank.4").getAccessibleContext().getAccessibleName();
+		assertTrue(lock, lock.contains(Words.of("choices.locked")));
+		assertFalse(lock, lock.contains("Not on you"));
+		route.carried(Collections.singletonList("radasBlessing"));
+		view.show(route.view(), null);
+		assertNotNull(find(view, "routes.prefer"));
 	}
 
 	@Test
@@ -224,6 +298,22 @@ public class RouteComparisonTest
 	}
 
 	@Test
+	public void onlyAQuickerUnlockEarnsTheGoldLink() throws Exception
+	{
+		DestinationRoute route = example(0, "Nature Altar mine", 2845, 3037);
+		RouteStepsView view = new RouteStepsView(route::choose, null, (v, way) -> fail("local only"), prefer -> {});
+		route.choose(2);
+		view.show(route.view(), null);
+		AbstractButton link = button(view, "routes.compare");
+		assertEquals("Faster routes ▾", link.getText());
+		assertNotNull(link.getIcon());
+		assertTrue(text(view).contains("saves 92t"));
+		link.doClick(0);
+		assertEquals("Show fewer ▴", button(view, "routes.compare").getText());
+		assertEquals(2, route.view().chosen);
+	}
+
+	@Test
 	public void anAllLockedMineCanBeInspectedButNeverFollowed() throws Exception
 	{
 		DestinationRoute route = example(3, "Shilo Village gem mine", 2827, 2999);
@@ -274,6 +364,7 @@ public class RouteComparisonTest
 		Route ways = chambers();
 		RoutePreview ring = ways.compare.get(0);
 		ring.rideIcon = "../../icon";
+		ways.options.get(1).thenRide = "../../icon";
 		ring.pack = Arrays.asList("notTracked", "dramenStaff", null);
 		ring.needs = Arrays.asList(" Fairytale\nstart ", "x".repeat(120), "three", "four", "five");
 		ways.compare.get(1).rank = 99;
@@ -289,6 +380,7 @@ public class RouteComparisonTest
 		assertFalse(kept.contains("\"voyage\""));
 		assertFalse(kept.contains("\"best\""));
 		assertNull(clean.rideIcon);
+		assertNull(read.options.get(1).thenRide);
 		assertEquals(Collections.singletonList("dramenStaff"), clean.pack);
 		assertEquals(4, clean.needs.size());
 		assertEquals("Fairytale start", clean.needs.get(0));

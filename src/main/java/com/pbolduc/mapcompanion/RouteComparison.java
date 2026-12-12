@@ -43,6 +43,10 @@ final class RouteComparison
 	final boolean canPrefer;
 	final boolean prefer;
 	final int initial;
+	@Nullable
+	private final RouteSummary fastest;
+	/** Compare against the quickest usable trip before inventory or a manual pick moves it. */
+	final int saving;
 	private final Set<String> missing = new HashSet<>();
 
 	RouteComparison(@Nullable Route route, @Nullable Set<String> flags, boolean prefer)
@@ -79,17 +83,22 @@ final class RouteComparison
 				}
 			}
 		}
-		canPrefer = !missing.isEmpty() && usable.stream().anyMatch(w -> !missing(w));
+		// Only usable routes can make the preference worth showing.
+		canPrefer = usable.stream().anyMatch(this::missing) && usable.stream().anyMatch(w -> !missing(w));
+		fastest = usable.isEmpty() ? null : usable.get(0);
 		RouteSummary shortcut = null;
-		if (!usable.isEmpty())
+		int gain = 0;
+		if (fastest != null)
 		{
 			RouteSummary top = landings.get(0);
-			Integer cost = usable.get(0).tiles;
+			Integer cost = fastest.tiles;
 			if (top.blocked && top.tiles != null && cost != null && top.tiles < cost)
 			{
 				shortcut = top;
+				gain = cost - top.tiles;
 			}
 		}
+		saving = gain;
 		if (prefer && canPrefer)
 		{
 			/* Safety stays ahead of the pack. A comparison with no steps can
@@ -108,6 +117,11 @@ final class RouteComparison
 		initial = Math.max(0, first);
 		List<RouteSummary> small = new ArrayList<>(RouteWire.first(usable.isEmpty() ? landings : usable,
 			RouteWire.MAX_WAYS - (shortcut == null ? 0 : 1)));
+		// The shortest way may be worth a bank stop even when every other item is on hand.
+		if (fastest != null && small.size() > 1 && !small.contains(fastest))
+		{
+			small.set(small.size() - 1, fastest);
+		}
 		if (shortcut != null)
 		{
 			small.add(shortcut);
@@ -146,7 +160,10 @@ final class RouteComparison
 		}
 		if (visible.size() == RouteWire.MAX_WAYS)
 		{
-			visible.remove(--at);
+			// Keep the quickest trip, the carried recommendation and the faster unlock.
+			int slot = visible.get(at - 1) == fastest ? at - 2 : at - 1;
+			visible.set(slot, current);
+			return visible;
 		}
 		visible.add(at, current);
 		return visible;

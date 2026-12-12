@@ -49,6 +49,41 @@ import static net.runelite.client.ui.ColorScheme.DARKER_GRAY_COLOR;
  */
 final class RouteChoicesView
 {
+	// Use four pixels of padding on each side of a route card to leave space for both pictures.
+	private static final int WIDTH = CARD_TEXT_WIDTH + 8;
+
+	static EmptyBorder insets(int top)
+	{
+		return new EmptyBorder(top, 4, 7, 4);
+	}
+
+	// The game font has no padlock. Draw it at label size, with space for the disclosure arrow.
+	private static final Icon LOCK = new Icon()
+	{
+		@Override
+		public int getIconWidth()
+		{
+			return 10;
+		}
+
+		@Override
+		public int getIconHeight()
+		{
+			return 12;
+		}
+
+		@Override
+		public void paintIcon(Component c, Graphics g, int x, int y)
+		{
+			g.setColor(c.getForeground());
+			g.drawRoundRect(x + 1, y + 5, 8, 6, 2, 2);
+			g.drawArc(x + 3, y + 1, 4, 6, 0, 180);
+			g.drawLine(x + 3, y + 4, x + 3, y + 5);
+			g.drawLine(x + 7, y + 4, x + 7, y + 5);
+			g.drawLine(x + 5, y + 7, x + 5, y + 8);
+		}
+	};
+
 	private static final Color CHOSEN = new Color(0x453521);
 	private static final Color INSPECTING = new Color(0x283842);
 	private static final Color LINK = new Color(0x80cfff);
@@ -79,7 +114,7 @@ final class RouteChoicesView
 	{
 		List<RouteSummary> rows = view.comparison.all;
 		return rows.stream().anyMatch(w -> w.rank != null)
-			&& (rows.size() > 1 || rows.get(0).blocked || view.comparison.missing(rows.get(0)));
+			&& (rows.size() > 1 || rows.get(0).blocked);
 	}
 
 	void show(View view)
@@ -94,11 +129,22 @@ final class RouteChoicesView
 		panel.removeAll();
 		if (list.all.size() > 1)
 		{
-			JButton fold = small(new JButton(expanded ? Words.of("choices.fewer") : Words.of("choices.compare") + " " + list.all.stream().filter(w -> !w.viaHouse).count()));
+			boolean faster = !expanded && list.saving > 0;
+			long count = list.all.stream().filter(w -> !w.viaHouse && w.rank != null).count();
+			String title = expanded ? Words.of("choices.fewer") : faster ? Words.of("choices.faster")
+				: count > 1 ? String.format(Words.of("choices.compare"), count) : Words.of("choices.more");
+			JButton fold = small(new JButton(title + (expanded ? " ▴" : " ▾")));
+			if (faster)
+			{
+				fold.setIcon(LOCK);
+				fold.setIconTextGap(2);
+				fold.setToolTipText(Words.of("choices.explain"));
+				fold.getAccessibleContext().setAccessibleName(Words.of("choices.explain"));
+			}
 			fold.setName("routes.compare");
 			fold.setBorder(new EmptyBorder(3, 1, 3, 1));
 			fold.setContentAreaFilled(false);
-			fold.setForeground(LINK);
+			fold.setForeground(faster ? MapPin.AMBER : LINK);
 			fold.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 			fold.addActionListener(e ->
 			{
@@ -145,31 +191,29 @@ final class RouteChoicesView
 		button.setContentAreaFilled(false);
 		button.setOpaque(true);
 		button.setBorder(new CompoundBorder(new LineBorder(picked ? MapPin.AMBER : opened ? LINK : ground),
-			new EmptyBorder(2, 2, 2, 2)));
+			new EmptyBorder(2, 1, 2, 1)));
 
 		JLabel price = word(way.tiles == null ? "" : way.tiles + "t", ink);
-		JLabel name = word(way.face == null ? way.label : way.face, picked ? Color.WHITE : ink);
+		// The RuneLite font gives a single arrow 19 pixels. Leave room for the menu number
+		// even with the rank and cost visible. The full name stays in the tooltip and speech.
+		String face = way.face == null ? way.label : way.face.replace(" → Minecart ", " > Cart ").replace(" → ", " > ");
 		JLabel art = picture(way);
 		JLabel rank = expanded && way.rank != null ? word(way.viaHouse ? "·" : way.rank.toString(), ink) : null;
-		JPanel leading = bar(3, ground, rank, art, null);
-		JPanel header = bar(3, ground, leading, name, price);
-		/* Swing clips just the label and leaves the price legible at sidebar width. */
-		int width = CARD_TEXT_WIDTH - 6;
+		JPanel leading = bar(2, ground, rank, art, null);
+		int width = WIDTH - button.getInsets().left - button.getInsets().right;
+		int roomForName = width - leading.getPreferredSize().width - price.getPreferredSize().width - 4;
+		JComponent name = name(way, face, picked ? Color.WHITE : ink, ground, roomForName);
+		JPanel header = bar(2, ground, leading, name, price);
 		header.setPreferredSize(new Dimension(width, header.getPreferredSize().height));
 		button.add(header, BorderLayout.NORTH);
 
 		JPanel extra = column(ground);
-		extra.setBorder(new EmptyBorder(0, leading.getPreferredSize().width + 3, 0, 0));
-		boolean missing = view.comparison.missing(way);
+		extra.setBorder(new EmptyBorder(0, leading.getPreferredSize().width + 2, 0, 0));
 		String note = way.blocked ? opened ? Words.of("choices.needs") : Words.of("choices.locked") : remote ? Words.of("choices.get") : "";
 		Integer taken = view.canFollow() ? view.way().tiles : null;
-		if (way.blocked && !opened && !expanded && taken != null && way.tiles != null && taken > way.tiles)
+		if (way.blocked && !opened && !expanded && view.comparison.saving > 0 && !way.viaHouse && way.tiles != null)
 		{
-			note += " · " + Words.of("choices.saves") + " " + (taken - way.tiles) + "t";
-		}
-		if (missing)
-		{
-			note += (note.isEmpty() ? "" : " · ") + Words.of("choices.missing");
+			note += " · " + Words.of("choices.saves") + " " + view.comparison.saving + "t";
 		}
 		if (!note.isEmpty())
 		{
@@ -200,6 +244,10 @@ final class RouteChoicesView
 			button.add(extra, BorderLayout.CENTER);
 		}
 		String tip = RouteStepsView.wayLine(way);
+		if (way.face != null && !face.equals(way.face))
+		{
+			tip = way.face + " · " + tip;
+		}
 		if (way.blocked)
 		{
 			tip += ". " + Words.of("steps.blockedTip");
@@ -209,7 +257,9 @@ final class RouteChoicesView
 			tip += ". " + Words.of("choices.getTip");
 		}
 		button.setToolTipText("<html>" + escape(tip));
-		button.getAccessibleContext().setAccessibleName(way.label + " " + price.getText() + " " + note);
+		// A short name can give the approach and menu key. Keep the full stop for speech too.
+		String spoken = way.face == null || way.label.equals(way.face) ? way.label : way.face + ", " + way.label;
+		button.getAccessibleContext().setAccessibleName((spoken + " " + price.getText() + " " + note).trim());
 		button.addActionListener(e ->
 		{
 			if (way.blocked)
@@ -226,10 +276,44 @@ final class RouteChoicesView
 				choose.accept(index);
 			}
 		});
-		Dimension size = new Dimension(CARD_TEXT_WIDTH, button.getLayout().preferredLayoutSize(button).height);
+		Dimension size = new Dimension(WIDTH, button.getLayout().preferredLayoutSize(button).height);
 		button.setPreferredSize(size);
 		button.setMaximumSize(size);
 		return left(button);
+	}
+
+	/** The landing and the price must survive a long approach. First tighten the gap, then
+	 * drop the second picture, then let Swing clip only the approach. Older replies have
+	 * the same leg names but no second picture. Never infer an icon from a player's text. */
+	private static JComponent name(RouteSummary way, String face, Color ink, Color ground, int room)
+	{
+		int split = face.indexOf(" > ");
+		if (split < 1 || way.thenRide == null)
+		{
+			return word(face, ink);
+		}
+		String first = face.substring(0, split);
+		JLabel item = word(first + " >", ink);
+		JLabel ride = word(face.substring(split + 3), ink);
+		ride.setIcon(new ImageIcon(RideIcons.image(way.thenRide)));
+		ride.setIconTextGap(2);
+		int gap = 2;
+		if (item.getPreferredSize().width + ride.getPreferredSize().width + gap > room)
+		{
+			item.setText(first + ">");
+			ride.setIconTextGap(1);
+			gap = 1;
+		}
+		if (item.getPreferredSize().width + ride.getPreferredSize().width + gap <= room)
+		{
+			return bar(gap, ground, item, ride, null);
+		}
+		JLabel tail = word(face.substring(split), ink);
+		if (tail.getPreferredSize().width + 20 > room)
+		{
+			return word(face, ink);
+		}
+		return bar(0, ground, null, word(first, ink), tail);
 	}
 
 	private static JLabel word(String text, Color ink)
@@ -240,31 +324,33 @@ final class RouteChoicesView
 		return word;
 	}
 
-	/** A cart reached with a teleport is still the cart in the comparison.
-	 * Only the first line of its directions should wear the teleport's icon. */
+	/** A named approach keeps its picture when Get steps replaces a preview.
+	 * A plain stop still needs the ride's picture, even if the directions start elsewhere. */
+	@Nullable
+	static RouteStep choicePicture(RouteSummary way)
+	{
+		if (way.itemId != null || way.spriteId != null || way instanceof RoutePreview)
+		{
+			RouteStep picture = new RouteStep();
+			picture.itemId = way.itemId;
+			picture.spriteId = way.spriteId;
+			picture.rideIcon = way instanceof RoutePreview ? ((RoutePreview) way).rideIcon : null;
+			return picture;
+		}
+		List<RouteStep> steps = ((RouteOption) way).steps;
+		return steps.stream().filter(s -> "method".equals(s.slot) && RouteStepsView.pictured(s))
+			.findFirst().orElseGet(() -> RouteStepsView.firstPictured(steps));
+	}
+
 	private JLabel picture(RouteSummary way)
 	{
 		JLabel icon = RouteStepsView.pictureSlot();
 		if (sprites != null)
 		{
-			RouteStep method;
-			if (way instanceof RoutePreview)
+			RouteStep picture = choicePicture(way);
+			if (picture != null)
 			{
-				RoutePreview preview = (RoutePreview) way;
-				method = new RouteStep();
-				method.itemId = preview.itemId;
-				method.spriteId = preview.spriteId;
-				method.rideIcon = preview.rideIcon;
-			}
-			else
-			{
-				List<RouteStep> steps = ((RouteOption) way).steps;
-				method = steps.stream().filter(s -> "method".equals(s.slot) && RouteStepsView.pictured(s))
-					.findFirst().orElseGet(() -> RouteStepsView.firstPictured(steps));
-			}
-			if (method != null)
-			{
-				RouteStepsView.draw(icon, method, sprites);
+				RouteStepsView.draw(icon, picture, sprites);
 			}
 			else if (way instanceof RouteOption && !((RouteOption) way).steps.isEmpty())
 			{

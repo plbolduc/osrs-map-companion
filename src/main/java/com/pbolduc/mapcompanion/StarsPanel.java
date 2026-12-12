@@ -973,7 +973,7 @@ final class StarsPanel extends JPanel
 			 * here it opens the card, so the card's own is the smaller.
 			 */
 			JPanel way = card();
-			way.setBorder(new EmptyBorder(2, 8, 7, 8));
+			way.setBorder(RouteChoicesView.insets(2));
 			way.add(steps);
 			selection.add(fill(way));
 			selection.add(gap(5));

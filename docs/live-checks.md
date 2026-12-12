@@ -335,10 +335,14 @@ The website plan's second session, once the routes in the game are built: a memb
 - [ ] **Compare on Home and Stars.** At Chambers of Xeric bank, compare the same account and
       starting point on the two screens. With the Kourend easy reward claimed, put on Rada's
       blessing and bank the talisman. Compare their costs, check *Prefer carried*, bring the
-      talisman back, then turn account sharing off. The label updates on each container change
-      and clears on opt-out. An unknown pack makes no claim about the bank.
-- [ ] **Keep the route.** While following a walk, open *Compare all*, inspect a lock and press
-      *Fewer routes*. Confirm the selected way, numbered step, edge pin, next target and Shortest
+      talisman back, then turn account sharing off. Before following or picking a route,
+      the cart should lead with only the blessing, then yield to the faster talisman. Check
+      the blessing picture and cart number fit beside the cost. The cart step should still
+      show a cart. At Kourend Woodland, reroute beside the cart and check that the row
+      also shows a cart. Check the ring of shadows before and after *Get steps* for the boat.
+      Opting out hides the checkbox. No row should claim to know the contents of the bank.
+- [ ] **Keep the route.** While following a walk, open the route count or gold *Faster routes* link,
+      inspect a lock and press *Show fewer*. Confirm the selected way, numbered step, edge pin, next target and Shortest
       Path stay put. With every way locked, verify there is no Follow action or step marker.
       Pick *Get steps* once. The new directions should be for that way. Try during a wait,
       then change destinations during a request and check that a late answer leaves it alone.

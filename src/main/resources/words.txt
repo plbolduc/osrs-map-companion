@@ -201,15 +201,17 @@ run.unfollowTip=Keep this run and stop following it until you press Follow
 run.skipTip=Move this task to the end of the run and plan the rest from where you are
 
 # RouteStepsView, ShortestPath, SearchPanel and SearchClient: a route's steps, Shortest Path and Search.
-choices.fewer=Fewer routes
-choices.compare=Compare all
+choices.fewer=Show fewer
+choices.compare=All %d routes
+choices.faster=Faster routes
+choices.more=More ways
+choices.explain=A faster route is locked. Show the full ranking.
 choices.carry=Prefer carried
-choices.carryTip=Move routes with a missing item down the short list. The full ranking keeps its order.
+choices.carryTip=Favor trips you have the items for, including teleports to a ride. The full list keeps the travel ranking.
 choices.needs=Needs
 choices.locked=Locked
 choices.get=Get steps
 choices.saves=saves
-choices.missing=Not on you
 choices.shorter=shorter
 choices.longer=longer
 choices.getTip=Get steps sends your current tile, destination and selected way to the map once, even with position sharing off.

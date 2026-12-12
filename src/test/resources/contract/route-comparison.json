@@ -41,10 +41,13 @@
       "label": "8: Mount Quidamortem",
       "tiles": 72,
       "blocked": false,
+      "face": "Rada's blessing → Minecart 8",
       "rank": 2,
       "pack": [
         "radasBlessing"
       ],
+      "itemId": 22941,
+      "thenRide": "minecart",
       "best": false,
       "steps": [
         {
@@ -95,10 +98,13 @@
       "label": "1: Mount Quidamortem",
       "tiles": 143,
       "blocked": false,
+      "face": "Memoirs → Guide 1",
       "rank": 3,
       "pack": [
         "kharedstMemoirs"
       ],
+      "itemId": 21760,
+      "thenRide": "mountain_guide",
       "best": false,
       "steps": [
         {
@@ -166,12 +172,13 @@
       "label": "Boat: Mount Quidamortem",
       "tiles": 243,
       "blocked": false,
-      "face": "Mount Quidamortem",
+      "face": "Ring of shadows → Boat",
       "rank": 5,
       "pack": [
         "ringOfShadows"
       ],
-      "rideIcon": "rowboat"
+      "itemId": 28327,
+      "thenRide": "rowboat"
     },
     {
       "id": "mountain_guide:1272,3475,0",
