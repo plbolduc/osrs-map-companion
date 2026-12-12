@@ -461,8 +461,8 @@ public class SidebarPolishShot
 		best.steps = new ArrayList<>(Arrays.asList(
 			Steps.picture(step("method", "Cast Lumbridge Home Teleport", "Standard spellbook", false, 3222, 3218, null,
 				"Ten seconds to cast, and a combat hit stops it"), "spriteId", net.runelite.api.gameval.SpriteID.Magicon2.LUMBRIDGE_HOME_TELEPORT),
-			step("walk-leg", "Walk to the castle's staircase", "18 tiles", true, 3206, 3209, null),
-			step("walk-leg", "Climb to the bank", "2nd floor", true, 3208, 3220, 2)));
+			step("walk-leg", "Walk 18t", "To the castle staircase", true, 3206, 3209, null),
+			step("climb", "Climb to the bank", "2nd floor", false, 3208, 3220, 2)));
 		RelayResponse.RouteOption ring = new RelayResponse.RouteOption();
 		ring.id = "ring-of-dueling";
 		ring.label = "Ring of dueling: Ferox Enclave";

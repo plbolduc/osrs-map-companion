@@ -301,6 +301,7 @@ final class RouteWire
 		/* One picture a step, the item before the spell: decoration, so a bad id costs only itself. */
 		clean.itemId = gameId(step.itemId);
 		clean.spriteId = clean.itemId == null ? gameId(step.spriteId) : null;
+		clean.rideIcon = !clean.walk && clean.itemId == null && clean.spriteId == null ? RideIcons.known(step.rideIcon) : null;
 		clean.at = tile(step.at);
 		return clean;
 	}

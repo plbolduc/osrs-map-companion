@@ -17,13 +17,14 @@ quests, route to them, and plan meetups.
 ## Routes in RuneLite
 
 <p>
-  <img src="docs/mockups/sidebar-route.png" width="300" alt="Home in the plugin sidebar with a route to Lumbridge Castle bank: the two ways there as chips over the steps, Lumbridge Home Teleport filled in orange and a ring of dueling to Ferox Enclave under it, then 52 tiles and the steps, the current one, casting Lumbridge Home Teleport, with its number in amber beside the spell's icon, and the walks after it as lines with a walking boot and no number, and Follow, Reroute and Dismiss; under Tasks, the Farm run and Slayer cards">
+  <img src="docs/mockups/sidebar-route.png" width="300" alt="Home in the plugin sidebar with a route to Lumbridge Castle bank: the two ways there as chips over the steps, Lumbridge Home Teleport filled in orange and a ring of dueling to Ferox Enclave under it, then 52 tiles and the steps, the current one, casting Lumbridge Home Teleport, with its number in amber beside the spell's icon, and the quiet walk to the staircase and step 2 to climb, and Follow, Reroute and Dismiss; under Tasks, the Farm run and Slayer cards">
 </p>
 
 Once connected, pick a place, a search result or a task, and the sidebar lists the way there step by
 step: which teleport to use, which ride to take, where to walk. A teleport step shows the item or
-spell, and outlines it in your inventory or spellbook while you follow; a walk shows a boot and a
-sail a boat. Each step gets a numbered pin on the game's world map, and you can right-click that map
+spell and outlines it in your inventory or spellbook while you follow. Rides use the pictures from
+the website. Walks between numbered actions turn white when you reach them. A walk on its own
+keeps its boot. Pins use the same numbers on the game's world map. You can right-click that map
 and choose **Route here** to go anywhere. When there is more than one way, each is a chip above the
 steps with its teleport's picture and the name osrs-map.com gives it: press one to take it instead.
 A Reroute before you set off keeps it.
@@ -37,7 +38,7 @@ says how long ago it was sent, so a star's time left is not read as new.
 Shortest Path draws the walks.
 
 <p>
-  <img src="docs/mockups/sidebar-quest-step.png" width="205" alt="The Quest Helper step card on Home after Route: the two ways as chips, Lumbridge Home Teleport filled in orange, then 52 tiles, casting Lumbridge Home Teleport, walking to the castle staircase and climbing to the bank, a boot beside each walk, with Pause, Reroute and Dismiss">
+  <img src="docs/mockups/sidebar-quest-step.png" width="205" alt="The Quest Helper step card on Home after Route: the two ways as chips, Lumbridge Home Teleport filled in orange, then 52 tiles, casting Lumbridge Home Teleport, walking to the castle staircase and climbing to the bank, the walk as a line between the two numbered steps, with Pause, Reroute and Dismiss">
 </p>
 
 **Works with Quest Helper.** With Quest Helper's *Use 'Shortest Path' plugin* setting on, Home shows
@@ -82,7 +83,7 @@ collected today when **Dailies collected** is on.
 ## Sailing
 
 <p>
-  <img src="docs/mockups/sidebar-voyage.png" width="252" alt="A voyage in the plugin sidebar: the walk to Port Sarim and boarding your boat done, Sail to Catherby current with its number in amber and its Sailing level marked unmet, then Dock at Catherby, each step with a boot or a boat beside it">
+  <img src="docs/mockups/sidebar-voyage.png" width="252" alt="A voyage in the plugin sidebar: the walk to Port Sarim and boarding your boat done, Sail to Catherby current with its number in amber and its Sailing level marked unmet, then Dock at Catherby, with a boat beside each numbered action">
 </p>
 
 Once connected, a voyage in your own boat is its own steps, board, sail and dock, starting where
@@ -91,7 +92,7 @@ They tick off as you go, and the sail is drawn on the world map. Each of your bo
 the world map at the port where it is moored, with nothing sent and no Connect needed.
 
 <p>
-  <img src="docs/mockups/sidebar-port-tasks.png" width="205" alt="A port-task run in the RuneLite Port tasks card: a bar a quarter full over 1 of 4 stops done and 326 tiles left, Port Khazard done and folded to one line, Ardougne next with its crates to deliver and its sail of 108 tiles at the right, This leg's steps under it each with a boot or a boat, from the walk to the boat to the ledger table, then the osprey hunt and Brimhaven's task board with their sails in the same column">
+  <img src="docs/mockups/sidebar-port-tasks.png" width="205" alt="A port-task run in the RuneLite Port tasks card: a bar a quarter full over 1 of 4 stops done and 326 tiles left, Port Khazard done and folded to one line, Ardougne next with its crates to deliver and its sail of 108 tiles at the right, This leg's numbered actions with a boat beside each, from the walk to the boat to the ledger table, then the osprey hunt and Brimhaven's task board with their sails in the same column">
 </p>
 
 With **Your account** shared, Home lists the port tasks you hold, and **Start run** turns them into
@@ -111,7 +112,7 @@ passes over: it goes to the end and the run plans on from where you are.
 ## Shooting stars
 
 <p>
-  <img src="docs/mockups/stars-tab-list.png" width="300" alt="The Stars tab: a star at Rimmington mine pinned at the top, its tier in pink and its world as a gold members star and a number, green because you are on it, with its route under it, a Rimmington tablet and a walk with its boot, and Reroute and Unpin; then the tier and world filters, and the stars grouped by site, each with its tier in bold in the tier's colour, the world switcher's star beside its world in bold, and its time left, with Data from Star Miners at the foot">
+  <img src="docs/mockups/stars-tab-list.png" width="300" alt="The Stars tab: a star at Rimmington mine pinned at the top, its tier in pink and its world as a gold members star and a number, green because you are on it, with its route under it, a Rimmington tablet and the walk to the mine, and Reroute and Unpin; then the tier and world filters, and the stars grouped by site, each with its tier in bold in the tier's colour, the world switcher's star beside its world in bold, and its time left, with Data from Star Miners at the foot">
 </p>
 
 Once connected, the **Stars** tab lists active stars by site, world, tier and time left, with a star

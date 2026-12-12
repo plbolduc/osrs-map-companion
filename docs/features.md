@@ -16,7 +16,8 @@ A teleport step shows what to click: the item's sprite or the spell's icon, from
 you follow the route, that item is outlined in your inventory or worn items, and that spell in
 your spellbook.
 The numbers count what you do, a teleport, a ride, a climb, as the website numbers them; a walk
-between two of those is one line with a boot and no number, such as *Walk 23t east to the cart*.
+between actions reads as one line, such as *Walk 23t east to the cart*. It turns white when it is
+time to walk. A ride uses the website’s picture on its step. A walking trip keeps its boot.
 Each step gets a numbered pin on the game's world map, a walk's pin the number of the step it walks
 to, and the step you are on is numbered in amber
 in both; the game's arrow points at it when it is in the loaded area. Drag the world map away from

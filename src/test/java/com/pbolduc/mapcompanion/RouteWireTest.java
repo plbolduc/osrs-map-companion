@@ -224,6 +224,44 @@ public class RouteWireTest
 		assertEquals("[1]", java.util.Arrays.toString(RouteWire.numbers(java.util.Collections.singletonList(step(true)))));
 	}
 
+	@Test
+	public void ridesUseOnlyTheLocalPictureForTheirLeg()
+	{
+		RelayResponse.RouteStep ride = step(false);
+		ride.slot = "chain-ride";
+		ride.title = "Take the ship";
+		for (String name : RideIcons.NAMES)
+		{
+			ride.rideIcon = name;
+			RelayResponse.RouteStep clean = RouteWire.step(ride);
+			assertEquals(name, clean.rideIcon);
+			assertNull(clean.itemId);
+			assertNull(clean.spriteId);
+			assertSamePicture(clean);
+		}
+		ride.rideIcon = "../icon";
+		assertNull(RouteWire.step(ride).rideIcon);
+		ride.rideIcon = "boat";
+		ride.walk = true;
+		assertNull(RouteWire.step(ride).rideIcon);
+		ride.walk = false;
+		ride.spriteId = 356;
+		assertNull(RouteWire.step(ride).rideIcon);
+		ride.itemId = 8008;
+		assertNull(RouteWire.step(ride).rideIcon);
+		assertEquals(Integer.valueOf(8008), RouteWire.step(ride).itemId);
+	}
+
+	private static void assertSamePicture(RelayResponse.RouteStep step)
+	{
+		java.awt.image.BufferedImage image = RideIcons.image(step.rideIcon);
+		assertTrue(step.rideIcon, image.getWidth() <= RouteStepsView.PICTURE && image.getHeight() <= RouteStepsView.PICTURE);
+		assertEquals(step, RouteStepsView.firstPictured(java.util.Collections.singletonList(step)));
+		javax.swing.JLabel slot = new javax.swing.JLabel();
+		RouteStepsView.draw(slot, step, null);
+		assertEquals(image, ((javax.swing.ImageIcon) slot.getIcon()).getImage());
+	}
+
 	private static RelayResponse.RouteStep step(boolean walk)
 	{
 		RelayResponse.RouteStep step = new RelayResponse.RouteStep();

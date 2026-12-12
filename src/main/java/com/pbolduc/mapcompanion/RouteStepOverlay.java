@@ -170,7 +170,7 @@ class RouteStepOverlay extends OverlayPanel
 			return null;
 		}
 		menu(leg);
-		boolean pictured = box.itemId != null || box.spriteId != null;
+		boolean pictured = box.itemId != null || box.spriteId != null || box.rideIcon != null;
 		/* Wider by the picture, so the words keep the width they have without one. */
 		panelComponent.setPreferredSize(new Dimension(WIDTH + (pictured ? PICTURE + PICTURE_GAP : 0), 0));
 		/*
@@ -218,6 +218,10 @@ class RouteStepOverlay extends OverlayPanel
 	/** The step's picture once the client has drawn it, centred in its square, or an empty square until then. */
 	private BufferedImage picture(Box box)
 	{
+		if (box.rideIcon != null)
+		{
+			return RideIcons.image(box.rideIcon);
+		}
 		String key = box.itemId != null ? "item " + box.itemId : "sprite " + box.spriteId;
 		if (!pictures.containsKey(key))
 		{
@@ -248,11 +252,13 @@ class RouteStepOverlay extends OverlayPanel
 		final String detail;
 		/** What the sidebar prints under the step: a Wilderness warning, a ride's asks, a note. */
 		final List<String> notes;
-		/** The step's picture by the id the map sent, the item clicked or the spell's icon; both null for words alone. */
+		/** The step's picture by the id the map sent, the item clicked, spell cast or local ride picture. */
 		@Nullable
 		final Integer itemId;
 		@Nullable
 		final Integer spriteId;
+		@Nullable
+		final String rideIcon;
 	}
 
 	/** The box for a route as it stands, a run's leg included, or null when nothing is being followed to a step. */
@@ -278,7 +284,7 @@ class RouteStepOverlay extends OverlayPanel
 		/* The step's number as its pin wears it, a walk's the step it walks to, of the numbered steps. */
 		int[] numbers = RouteWire.numbers(view.steps());
 		return new Box(title, Text.removeTags(step.title), RouteWire.pin(numbers, view.step) + "/" + Arrays.stream(numbers).max().orElse(0), said(step.detail),
-			notes, step.itemId, step.spriteId);
+			notes, step.itemId, step.spriteId, step.rideIcon);
 	}
 
 	/** The step a followed route is on, the one the box says; null when none is followed or it has arrived. */

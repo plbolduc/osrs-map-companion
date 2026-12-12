@@ -31,6 +31,7 @@
         {
           "slot": "board",
           "title": "Board your boat at Port Sarim",
+          "rideIcon": "mooring",
           "at": {
             "x": 3051,
             "y": 3192
@@ -192,6 +193,7 @@
         {
           "slot": "board",
           "title": "Board your boat at The Pandemonium",
+          "rideIcon": "mooring",
           "at": {
             "x": 3070,
             "y": 2986,

@@ -473,10 +473,12 @@ public class RelayResponse
 		/**
 		 * The game's own picture for the step, where the card's sprite is an item or a spell: the item
 		 * clicked, by its item id, or the spell cast, by its icon's sprite id. One at most, and null
-		 * on a walk, a ride or a teleport the map names no id for, which is drawn as words alone.
+		 * where no item or spell can be identified.
 		 */
 		public Integer itemId;
 		public Integer spriteId;
+		/** A decorative picture from this jar, never a target for a teleport outline. */
+		public String rideIcon;
 		/** Where the step ends, or null for a step that has words and no pin. */
 		public RouteTile at;
 	}
