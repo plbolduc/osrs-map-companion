@@ -39,7 +39,7 @@ import static net.runelite.client.ui.ColorScheme.DARK_GRAY_COLOR;
 
 /**
  * Settings, the page behind the gear: What's new, every sharing choice ({@link SharingControls}),
- * then Show what's sent, Leave group and Forget kill log at its foot.
+ * then Show what's sent and Leave group at its foot.
  *
  * <p>A class of its own because it is a page of its own ({@link SidebarPages}), set once and seldom
  * read again, and nothing on it is part of a session. What Leave group did is said on the daily page
@@ -59,7 +59,6 @@ final class SettingsPage extends JPanel
 {
 	private final MapCompanionConfig config;
 	private final DestinationState destinationState;
-	private final LootLog lootLog;
 	private final SnapshotBuilder snapshotBuilder;
 	private final ClientThread clientThread;
 	private final ConfigStore settings;
@@ -83,16 +82,14 @@ final class SettingsPage extends JPanel
 	private List<JButton> shownFoot = new ArrayList<>();
 	private final JButton leaveButton = smallButton("Leave group");
 	/** Only ever present once there is a log to forget. A log you cannot clear is one you cannot trust. */
-	private final JButton forgetLootButton = smallButton("Forget kill log");
 
-	SettingsPage(MapCompanionConfig config, DestinationState destinationState, LootLog lootLog,
+	SettingsPage(MapCompanionConfig config, DestinationState destinationState,
 		SnapshotBuilder snapshotBuilder, ClientThread clientThread, ConfigStore settings, MemberIdentity identity,
 		Pairing pairing, Gson gson, FarmRunState farmRunState, FarmRunClient farmRunClient, ConnectCard connectCard,
 		Runnable refresh, Consumer<Boolean> settingsOpen, Supplier<String> mapUrl, BooleanSupplier paths)
 	{
 		this.config = config;
 		this.destinationState = destinationState;
-		this.lootLog = lootLog;
 		this.snapshotBuilder = snapshotBuilder;
 		this.clientThread = clientThread;
 		this.settings = settings;
@@ -122,7 +119,7 @@ final class SettingsPage extends JPanel
 		add(wrapped(Words.of("settings.shareSub"), ColorScheme.LIGHT_GRAY_COLOR, CARD_TEXT_WIDTH + 16));
 		add(sharingControls);
 		/*
-		 * The foot: the three presses that are about trust or about leaving, none a setting. The map
+		 * The foot: the presses that are about trust or about leaving, none a setting. The map
 		 * address is in RuneLite's own list alone: only somebody running a map of their own changes it.
 		 */
 		add(gap(8));
@@ -133,11 +130,6 @@ final class SettingsPage extends JPanel
 		previewButton.setToolTipText(Words.of("settings.previewTip"));
 		previewButton.addActionListener(e -> showSnapshotPreview());
 		leaveButton.addActionListener(e -> leaveGroup());
-		forgetLootButton.addActionListener(e ->
-		{
-			forgetKillLog(lootLog, this::confirmForgetKillLog);
-			refresh.run();
-		});
 	}
 
 	/** The actual address is editable here; there is no second default or explanatory footnote. */
@@ -149,10 +141,6 @@ final class SettingsPage extends JPanel
 		if (paired)
 		{
 			footRow.add(leaveButton);
-		}
-		if (lootLog.hasLog())
-		{
-			footRow.add(forgetLootButton);
 		}
 		shownFoot = syncRow(foot, footRow, shownFoot);
 		foot.setVisible(!footRow.isEmpty());
@@ -344,30 +332,6 @@ final class SettingsPage extends JPanel
 			: others > 1 ? " Your " + others + Words.of("settings.leaveOthers")
 			: "")
 			+ " Your kill log stays.";
-	}
-
-	/**
-	 * Forget kill log's question, put the way Leave group beside it puts its own: the act on its
-	 * button, and Cancel the default.
-	 *
-	 * <p>Both buttons erase something and sit side by side, so both ask. One press would clear every
-	 * count this character has and its pinned drop, and the plugin keeps no other copy to give back.
-	 */
-	private boolean confirmForgetKillLog()
-	{
-		return confirm(SwingUtilities.getWindowAncestor(this),
-			Words.of("settings.forgetLoot"), "Forget kill log", "Forget kill log");
-	}
-
-	/** Clear the kill log once the player has said yes, and only then. True when it was cleared. */
-	static boolean forgetKillLog(LootLog log, BooleanSupplier confirmed)
-	{
-		if (!confirmed.getAsBoolean())
-		{
-			return false;
-		}
-		log.clear();
-		return true;
 	}
 
 	/**

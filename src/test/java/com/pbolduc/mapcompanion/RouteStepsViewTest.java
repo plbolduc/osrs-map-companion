@@ -909,7 +909,7 @@ public class RouteStepsViewTest
 		assertFalse("a walk already behind you", RouteStepsView.walkLeft(Arrays.asList(walk, sail), 1));
 	}
 
-	/** WCAG's contrast ratio, as DropLuckPanelTest measures its quiet words. */
+	/** WCAG's contrast ratio, for the quiet words. */
 	private static double contrast(Color a, Color b)
 	{
 		double x = luminance(a);

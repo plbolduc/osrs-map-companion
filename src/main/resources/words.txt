@@ -86,7 +86,7 @@ share.groupDetail=Your group's dots on the game's world map, from what they alre
 share.shareTip=Turn on the ticked settings, as the switches in Settings do. Nothing else changes.
 share.skipTip=Share nothing yet. Every choice stays off until you turn it on in Settings.
 
-# SettingsPage: Settings, Show what's sent, Leave group and Forget kill log. Where a line runs on
+# SettingsPage: Settings, Show what's sent, and Leave group. Where a line runs on
 # into a server, a code or a count, the Java puts that after it.
 settings.whatsNewTip=osrs-map.com's What's new page, where every update is written down
 settings.previewTip=Print the exact snapshot this plugin would send right now
@@ -102,7 +102,6 @@ settings.meMeans=\n\n"Me" means you set no name of your own: your group sees
 settings.leaving=Your group stops seeing you, and you stop seeing them. Coming back needs a new invite, and you'll join as a new member.
 settings.leaveOther= Your other group will need a new invite too, so it leaves your list.
 settings.leaveOthers= other groups will need a new invite too, so they leave your list.
-settings.forgetLoot=Forget every kill and drop counted for this character?\n\nDrop luck starts again from zero, and your pinned drop goes with it.\nThis cannot be undone.
 
 # SharingControls: What you share in Settings.
 group.meetStand=A meetup where you stand
@@ -182,14 +181,6 @@ slayer.rankingSingle=Ranking again for one target…
 slayer.rankingSafe=Ranking again without Wilderness places…
 slayer.rankingAll=Ranking again with Wilderness places…
 slayer.waiting=Waiting for places from the map…
-
-# DropLuckPanel, DropLuckView and DropOdds: Drop luck.
-luck.noDrops=No notable drops yet. Kills are counted; a drop gets odds where its rate is on file.
-luck.unpinTip=Unpin: the card goes back to the last monster you killed
-luck.pinTip=Keep this drop on the card when you are not killing anything
-luck.noRate=No drop rate on file, so no odds.
-luck.stillWaiting=% of players would still be waiting too
-luck.paused=Not counted on this world: drop luck counts normal members worlds only.
 
 # FarmRunPanel, PortTasksPanel and RunView: farm and port-task runs.
 farm.afterPortRun=Start a run after the port run ends.

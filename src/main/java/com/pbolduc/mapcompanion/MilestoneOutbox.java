@@ -121,8 +121,7 @@ public class MilestoneOutbox
 
 	/**
 	 * Events arrive on the client thread, are taken on the client thread, and are acknowledged on
-	 * OkHttp's — three doors, so every method here is synchronized. The same reasoning as
-	 * {@link LootLog}: the compound operations are what need to be atomic, not the collection.
+	 * OkHttp's — so each method synchronizes the whole operation.
 	 */
 	private final Deque<Pending> pending = new ArrayDeque<>();
 

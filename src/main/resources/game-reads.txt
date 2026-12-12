@@ -102,8 +102,6 @@ port|taken|PORT_TASK_SLOT_0_CARGO_TAKEN=19575,PORT_TASK_SLOT_1_CARGO_TAKEN=19578
 port|delivered|PORT_TASK_SLOT_0_CARGO_DELIVERED=19576,PORT_TASK_SLOT_1_CARGO_DELIVERED=19579,PORT_TASK_SLOT_2_CARGO_DELIVERED=19582,PORT_TASK_SLOT_3_CARGO_DELIVERED=19585,PORT_TASK_SLOT_4_CARGO_DELIVERED=19588
 port|bounty left|BOUNTY_TASK_ITEM_COUNTER_1=14662,BOUNTY_TASK_ITEM_COUNTER_2=14663,BOUNTY_TASK_ITEM_COUNTER_3=14819,BOUNTY_TASK_ITEM_COUNTER_4=15370,BOUNTY_TASK_ITEM_COUNTER_5=15397
 #
-# barrows|killed|the six brothers' killed flags, which drop luck reads to price a chest opened with all six dead
-barrows|killed|BARROWS_KILLED_AHRIM=457,BARROWS_KILLED_DHAROK=458,BARROWS_KILLED_GUTHAN=459,BARROWS_KILLED_KARIL=460,BARROWS_KILLED_TORAG=461,BARROWS_KILLED_VERAC=462
 #
 # item|a farm or charting run's travel item, as the map names it, lower case|the item it pictures.
 # Diary rings are not in the tradeable price index the sidebar otherwise looks a name up in, the map

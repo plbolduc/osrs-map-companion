@@ -1,8 +1,7 @@
 # Observed rewards and defensible dryness
 
-The plugin separates two questions: which reward is worth announcing, and which repeated trial
-has a supported constant drop probability. Collection membership answers the first. It cannot
-establish a drop rate, a lifetime kill count, or a pet reset.
+Companion observes group rewards. Drop Luck owns repeated trials and their probabilities.
+Collection membership can make a drop worth announcing without establishing a rate or count.
 
 ## What is sent
 
@@ -86,144 +85,16 @@ can be named only with corroborating catalog pet evidence. A trigger without suc
 simply **Pet**. Neither path reads old collection slots or proves complete reward coverage when
 the necessary core observer or game notification setting is disabled.
 
-## Dryness changes
+## Drop Luck
 
-The local V2 log is scoped to the current RuneScape save profile. A compound read, write or delete
-pins that key, so an account switch cannot redirect an operation to another character. The old
-unscoped V1 blob is preserved as a backup and never assigned to the first character that logs in.
+[Drop Luck](https://github.com/plbolduc/osrs-map-drop-luck/blob/master/docs/features.md) owns the
+counter, odds, task attribution and saved log. Companion can receive two totals on the
+[local bridge](https://github.com/plbolduc/osrs-map-drop-luck/blob/master/docs/companion-bridge.md).
+It picks the reading allowed by the player’s sharing choices and keeps collection metadata
+local when trimming the snapshot. See [network and storage](network.md#storage).
 
-Farming patch observations are scoped the same way, under `patchObservationsV4`, so a character
-who has never seen a patch is never told its herbs are ready. Older unscoped blobs record no owner
-and are not read. Reading a patch with no character selected is refused outright.
-
-Each watched item has `trackedSinceKill`, a zero/positive obtained quantity, and a last-drop count
-only when known. New, contradictory or unreadable histories begin a new observation window.
-Retired catalog rows are pruned, so removing and later restoring a rate cannot bridge an
-unobserved interval. A drop is a kill that dropped it: a stack of 150 dragon knives, or two stacks of
-one item in a receipt, is one drop, because the odds it is compared with are per kill. One accepted NPC
-receipt increments the observed loot-kill counter once. The denominator is a `double`, preserving rational probabilities.
-
-Counts are **observed loot kills**, not lifetime game KC. Core does not establish every zero-loot
-outcome. The shared table leaves out trials the client cannot see or does not support. Pets are
-in it, as rated rows counted from the game's own pet line against the kill beside it (see *Drop
-luck*), never from the loot, whose event does not reliably carry a pet. Normal members worlds only
-are supported: F2P cannot roll every member-only reward, and special world modes can change rates.
-Announcements remain available independently of this restriction.
-
-The DTO transmits every history that says something the bundled rates do not already imply: an
-obtained quantity, a last-drop count where one is known, and any tracking baseline other than the
-first kill. The row for "never obtained, watched from the first kill" is **not** sent. One per rate
-made the forty rate-heaviest monsters 16,456 bytes of loot against a 15,872-byte budget for the
-whole snapshot, so the readers with the most history were exactly the ones permanently told part of
-it was missing — and a notice that is always on says nothing on the occasion it is true.
-
-The `dropsComplete` flag is what makes leaving it out safe, because it already asserts the list
-arrived whole: under it, an absent row is that default rather than an unknown. The cap is 32 drops a
-monster, the largest rated table (Barrows, 24) with room for collection rows, on both sides: a cap
-under a table's size cuts an honest log, and the flag it clears turns that monster's rated rows
-into unknowns. A monster's collection rows are cut before its rated ones, and only a rated row cut
-clears the flag, since only a rated row's absence is ever read. Either drop/NPC clipping or
-byte-budget trimming sets `detailsTruncated`. Where the flag is false or absent — every released
-client predates it — readers abstain on an omitted row instead of reading it as zero drops. Local
-waiting odds use the same per-item baseline and print **<1%** for a nonzero probability that rounds
-below one percent.
-
-## Drop luck
-
-How Drop luck counts:
-
-- **Every monster is counted**, not only the 198 with a rate. Beside the rated rows, a monster keeps
-  any collection-log item that actually fell, read from the same cache vocabulary the announcements
-  use; pets are left out, since the loot does not reliably carry them. A collection row is a count
-  of what was seen and never the basis of a probability, so a kill the vocabulary could not judge
-  moves its window rather than restarting its count. The rows' provenance is kept (`collection`),
-  so a rate that leaves the table cannot survive as a collection row and later re-adopt an
-  unwatched history.
-- **The log is bounded by monsters, not by a table**: at most 300, least recently killed first out,
-  never the pinned one. Each monster keeps the wall-clock time of its last kill; the wire sends its
-  age, relative like every other age on it.
-- **The wire adds `current`, `currentOnTask` and `pinned`**, and orders monsters pinned first, then
-  most recently killed, because the forty-monster cap truncates from the end and the grind started
-  today matters more than one from last year. `currentOnTask` is true only where the task's own
-  counter fell with one of the monster's kills (`TaskKills`): task names are categories, and a name
-  join would be wrong for most of them.
-- **The arithmetic and the words moved to `DropOdds`**, mirrored by `lib/drop-luck.ts` on the map
-  with the same pinned cases: overall luck is a binomial tail, the current wait a geometric one, and
-  every threshold reads the printed percentage. `waitingShare` and `driest()` went with How dry.
-- **Two rates, priced by both.** The bundled table now carries Zulrah's twice-rolled uniques folded
-  into one per-kill rate, and a `boost` for drops with a better rate on a slayer task (drakes,
-  wyrms, hydras, basilisk knights) or with the easy Kourend & Kebos diary (lizardmen). Kills under
-  each condition are counted apart, per monster, with each boosted drop's baselines beside its
-  others; a kill whose diary could not be read restarts the drops it boosts. The wire sends the
-  split as `boostedSinceLast` and `boostedWatched`, and `ratedKey` fingerprints which rated drops
-  this table watches, so a map with a newer table reads a missing row as unknown rather than zero.
-  Overall luck is priced over the kills each drop was watched for, not every kill. When a table
-  update starts a unique row on a monster whose other uniques are watched already, each older
-  unique's count at that kill is kept (`atWindow`, with the kill) and sent as `obtainedAtWindow`, so
-  *Any unique*, priced over the newest row's kills, counts an older row's drops inside them rather
-  than abstaining once one has fallen twice.
-- **Shared kills, priced by share.** A row marked `kills: "shared"` counts a kill other players hit
-  too as the player's share of it: their own damage over everyone's, from `HitsplatApplied`
-  (`isMine()` and `isOthers()`, amounts only, per fight; Nex's minions and reavers count towards
-  hers through `fight`). Nex's uniques hold her MVP's bonus (`mvp`), so a shared kill the game did
-  not name the player MVP of ("You were the MVP for this fight", up to two ticks before or after
-  the loot) is worth its share over 1.1. A row at the same boss saying `kills: "solo"`, the pet at
-  Callisto, Venenatis, Vet'ion, Yama and the Royal Titans, is worth nothing on a shared kill. A
-  drop's shared kills and their summed share are kept beside its boost baselines and sent as
-  `sharedSinceLast`/`shareSinceLast` and `sharedWatched`/`shareWatched`, only where there were any.
-  The odds price the share as that many kills: exact for the wait, and as the nearest whole number
-  of kills for the overall tail, which for a rare drop is the same to the printed percent.
-- **Yama's contracts.** A row saying `unless: "contract"` counts no kill after an item named
-  "Contract of …" left the inventory, read from `ItemContainerChanged` by name and count only: a
-  contract is spent on the fight it starts, whose unique is guaranteed. One banked or dropped skips
-  one ordinary kill instead, which errs the safe way.
-- **Two reward events.** RuneLite's loot tracker posts the Barrows chest and the Doom of Mokhaiotl's
-  claimed run as `LootReceived` events, which `LootLog.recordEvent` counts like a kill. A row saying
-  `needs: "all-brothers"` counts a chest only with all six `BARROWS_KILLED_*` varbits set, where the
-  chest rolls seven times. A row with `delves` is worth, for a run claimed at delve L (the event's
-  metadata), every delve from the second to L at that delve's chance, in kills at the row's rate.
-  Kills worth other than one whole kill — a share, a run — are kept per item as a count and a summed
-  worth, beside the boost baselines, and travel as the four `shared…`/`share…` fields; a worth may
-  pass its count for a deep run.
-- **What a review of the build found**, each fixed with a test: a diary reading the game had not
-  yet given (the fifteen seconds after every login and hop) restarted the talisman's count, so the
-  last real reading is now kept per character and stands in; a finished task still counted as "on
-  task", because the game leaves the task's target set at zero kills left; a diary's rate was
-  dropped for the rest of a slayer task; an unreadable item in a receipt left a boosted drop's
-  baselines behind its window; the search box lost focus whenever a kill redrew the list; the
-  sidebar and the map rounded 0.95 differently; and the exact binomial underflowed past about
-  745 expected drops, so past 200 the normal curve takes over, on both sides alike.
-- **One local chat line per rated drop**, "Abyssal whip after 780 kills — drier than 78% of
-  players.", behind *Drop luck in chat* (on by default; nothing leaves the machine).
-- **Pets, sets and kills that do not count.** A pet row (`pet` in the table) is counted from the
-  game's pet line ("You have a funny feeling…"), never from the loot, against the kill this tick or
-  the last, or the next within a tick; a pet with no kill beside it (a skilling pet) counts nothing.
-  A set (`pieces`) counts any of its pieces under the set's name, once a kill, drawn with its first
-  piece until one falls. A monster with rows saying `kills: "solo"` and none saying `"shared"`
-  counts no kill another player hit at any point in the fight. Damage is kept per fight, the
-  player's and everyone else's with the tick of the last hit from anyone, read from
-  `HitsplatApplied` as `isMine()`, `isOthers()` and the amount; a fight ends only after 100 ticks
-  with no hit at all (`LootLog.SHARED_TICKS`), so one hit from a passer-by early in a long fight the
-  player then finishes alone still makes it shared. One whose rows say `where: "outside-instances"`
-  counts no kill in an instance. A name whose rows carry a `level` is counted by the combat level
-  of the NPC whose loot it is, under the row's `npc` at that level — *Vardorvis* at 784,
-  *Vardorvis (awakened)* at 1136 — and not at all at a level no row names, such as the quest's
-  fight; the level is read for those names only. An Araxxor receipt holding only the elite clue,
-  the coagulated venom or a Konar key is a destroyed corpse and not a kill, and a Royal Titan's
-  holding only desiccated pages and clues is "Take pages" and not one either. A row's `fight` names
-  the monsters whose damage pools with its own, so both titans are one fight. A row's `from` names
-  the monsters a kill of its own is: Bran, rolled once a Royal Titans fight at whichever titan is
-  looted, is the row of *Royal Titans*, which counts one kill for every fight no other player hit,
-  looted or with its pages taken, and none for a receipt with nothing but a clue, which may be a
-  "Sacrifice" at twice the pet's rate. That monster is never the one being killed now; the titan is.
-  Nor is it the card's last monster killed while a titan is in the log, since the two share that
-  kill and the fight always has more of them: the card opens on the titan and her crown. None of this sends
-  anything new: the counts travel as every rated row's do, except that a pet row goes only
-  with *Include pet rewards* under *Notable drops and levels*. Without it every pet row stays home,
-  had or not, and the fingerprint is taken over the rows less their pets: the map knows that third
-  shape, reads the pet alone as not shared, and the other rows travel as they would with pets
-  shared, the untouched defaults left out. Sending the list as not whole instead spelled out every
-  untouched row and cost a withheld log about three times the bytes.
+A heartbeat carries no milestone. Only the observer above announces a group reward.
+This keeps a single announcement even with both plugins running.
 
 ## Validation and limits
 
@@ -238,6 +109,3 @@ real outbox/serialization/relay/browser contract, while JUnit separately drives 
 callbacks and production subscriptions using definition-only fake clients. No test opens a real
 account, profile or game. These fixtures do not prove runtime game-event completeness, cache
 availability after a future game update, or accuracy of every source's underlying reward script.
-Two independently running clients writing the same character's log are still not a distributed
-counter; each instance keeps a local cache, so concurrent writers can overwrite each other's
-totals. No account-wide or authoritative lifetime KC is claimed.

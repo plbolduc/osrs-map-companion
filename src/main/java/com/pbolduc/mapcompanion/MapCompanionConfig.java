@@ -508,18 +508,4 @@ public interface MapCompanionConfig extends Config
 	{
 		return true;
 	}
-
-	@ConfigItem(
-		keyName = "dropLuckChat",
-		name = "Drop luck in chat",
-		description =
-			"When a drop with a known rate lands, add one line to the game chat saying how lucky it was: "
-			+ "\"Abyssal whip after 780 kills — drier than 78% of players.\" Nothing leaves this computer.",
-		position = 33,
-		section = clientSection
-	)
-	default boolean dropLuckChat()
-	{
-		return true;
-	}
 }

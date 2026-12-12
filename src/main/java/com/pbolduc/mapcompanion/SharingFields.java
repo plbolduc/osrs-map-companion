@@ -194,7 +194,6 @@ final class SharingFields
 	static final Field SHORTEST_PATH = field(MapCompanionConfig.KEY_SHORTEST_PATH, MapCompanionConfig::drawWithShortestPath);
 	static final Field ROUTE_HERE = field("routeHereOnWorldMap", MapCompanionConfig::routeHereOnWorldMap);
 	static final Field NOTIFY_MEETUPS = new Field("notifyMeetups", config -> config.notifyMeetups().isEnabled(), true);
-	static final Field DROP_LUCK_CHAT = field("dropLuckChat", MapCompanionConfig::dropLuckChat);
 	static final Field BANK_MARKS = field("markFarmRunInBank", MapCompanionConfig::markFarmRunInBank);
 
 	/**
@@ -205,7 +204,7 @@ final class SharingFields
 	 */
 	static final List<List<Field>> CLIENT_ROWS = Arrays.asList(
 		Arrays.asList(DESTINATIONS, GROUP_ON_WORLD_MAP), Arrays.asList(NOTIFY_MEETUPS), Arrays.asList(STEP_ON_SCREEN, STEP_TELEPORT, BANK_MARKS),
-		Arrays.asList(HINT_ARROW), Arrays.asList(SHORTEST_PATH), Arrays.asList(BOATS_ON_WORLD_MAP, ROUTE_HERE), Arrays.asList(DROP_LUCK_CHAT));
+		Arrays.asList(HINT_ARROW), Arrays.asList(SHORTEST_PATH), Arrays.asList(BOATS_ON_WORLD_MAP, ROUTE_HERE));
 
 	/** The step after Connect's one row for this client: the group's places and friends, drawn in the game. */
 	static final Toggle IN_GAME = new Toggle("group", CLIENT_ROWS.get(0));

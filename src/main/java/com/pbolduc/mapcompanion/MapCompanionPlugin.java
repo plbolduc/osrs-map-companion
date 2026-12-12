@@ -27,7 +27,6 @@ package com.pbolduc.mapcompanion;
 
 import com.google.inject.Provides;
 import java.awt.image.BufferedImage;
-import java.util.stream.IntStream;
 import java.util.*;
 import javax.annotation.Nullable;
 import javax.inject.Inject;
@@ -40,6 +39,7 @@ import net.runelite.api.gameval.*;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.chat.*;
 import net.runelite.client.config.*;
+import net.runelite.client.eventbus.EventBus;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.events.*;
 import net.runelite.client.input.KeyManager;
@@ -83,25 +83,23 @@ import static com.pbolduc.mapcompanion.DestinationRoute.standing;
 @Slf4j
 @PluginDescriptor(
 	name = "OSRS Map Companion",
-	description = "Step-by-step routes with teleports, search, farm runs, drop luck and shooting stars from osrs-map.com in your sidebar, "
+	description = "Step-by-step routes with teleports, search, farm runs and shooting stars from osrs-map.com in your sidebar, "
 		+ "with the friends you invite on the world map.",
-	tags = {"map", "routes", "teleport", "navigation", "search", "stars", "farming", "slayer", "clue", "sailing", "group", "friends", "travel", "loot", "drops", "luck", "dry"}
+	tags = {"map", "routes", "teleport", "navigation", "search", "stars", "farming", "slayer", "clue", "sailing", "group", "friends", "travel"}
 )
 public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 {
 	/**
 	 * The settings that decide <em>where</em> snapshots go, and so the only ones worth a reset.
 	 *
-	 * <p>This config group is also where the kill log, the patch observations and the member id are
-	 * stored, and every one of those writes raises a {@code ConfigChanged}. Resetting on all of them
-	 * meant a single tracked kill tore down the stream, reopened it, and cleared a fatal error the
-	 * relay had deliberately set — a reconnect per kill, and a status dot flickering back to
-	 * "Connecting…" in the middle of a slayer task.
+	 * <p>Every patch observation or member id write raises a ConfigChanged too. A reconnect for
+	 * each would tear down the stream and clear a fatal error the relay had deliberately set.
 	 */
 	private static final Set<String> CONNECTION_KEYS = Collections.unmodifiableSet(new HashSet<>(
 			Arrays.asList(MapCompanionConfig.KEY_PAIRING_CODE, MapCompanionConfig.KEY_RELAY_URL)));
-	/** The Barrows brothers' killed flags, from game-reads.txt. */
-	private static final int[] BARROWS = GameReads.ids("barrows", "killed");
+
+	@Inject
+	private EventBus eventBus;
 
 	/**
 	 * Everything a game tick owns: the readers, the relay, what is waiting to be posted. The plugin
@@ -347,7 +345,7 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 		keyManager.registerKeyListener(rerouteKey);
 		keyManager.registerKeyListener(followKey);
 		loop.relay.reset();
-		loop.lootLog.reload();
+		loop.dropLuck.start(eventBus);
 		clientThread.invokeLater(() -> { loop.collectionItems.initialize(); });
 		clientThread.invokeLater(this::restStatus);
 		loop.dirty = true;
@@ -370,15 +368,11 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 		{
 			/*
 			 * Enabled again before this ran: the new lifetime has already reset what it owns, and
-			 * tearing it down now would stop its stream. Only the save the old one owed is kept.
+			 * tearing it down now would stop its stream.
 			 */
 			if (ending == lifetime)
 			{
 				endLifetime();
-			}
-			else
-			{
-				loop.lootLog.flush();
 			}
 		});
 	}
@@ -389,6 +383,7 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 	/** The EDT's half of {@link #shutDown}: the panel, its button and the overlays. */
 	void removeInterface()
 	{
+		loop.dropLuck.stop();
 		/* Stops the sidebar timer even if the panel was never opened, so nothing survives the plugin. */
 		if (panel != null)
 		{
@@ -406,15 +401,11 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 
 	/**
 	 * Closing RuneLite does not call {@link #shutDown}: it posts this, and ConfigManager writes the
-	 * settings to disk in its own handler at a lower priority, after every plugin's. So kills still
-	 * inside the log's save window and a patch's latest sighting are written here or not at all.
-	 * Both writes are cheap and guarded; a farming write that races a final tick is skipped, not
-	 * thrown.
+	 * settings to disk after every plugin’s handler. Flush the last patch observation here.
 	 */
 	@Subscribe
 	public void onClientShutdown(ClientShutdown event)
 	{
-		loop.lootLog.flush();
 		loop.farmingObserver.flush();
 	}
 
@@ -476,52 +467,8 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 			/** Thieving, not a kill. See {@link CompanionLoop#PICKPOCKET_MESSAGE}. */
 			return;
 		}
-		/* Read only for a monster with a drop the diary boosts: most kills need no diary at all. */
-		String npc = event.getComposition() == null ? null : event.getComposition().getName();
-		List<LootLog.Notable> drops = loop.lootLog.record(event,
-			npc != null && loop.lootLog.boosts(npc, LootLog.KOUREND_EASY_DIARY) ? kourendEasyDone() : null);
-		if (config.dropLuckChat())
-		{
-			for (LootLog.Notable drop : drops)
-			{
-				announceDropLuck(drop);
-			}
-		}
 		loop.whileRewarding(() -> loop.rewardObserver.onNpcLoot(event));
 		loop.dirty = true;
-	}
-
-	/**
-	 * Whether the easy Kourend &amp; Kebos diary is done, for the drops it boosts; null where the
-	 * game has not said yet (the login window) or said something this reader cannot vouch for.
-	 */
-	@Nullable
-	private Boolean kourendEasyDone()
-	{
-		Map<String, String> done = loop.diaryReader.readCompleted(System.currentTimeMillis());
-		String tier = done == null ? null : done.get("Kourend & Kebos");
-		if (tier == null || DiaryReader.UNKNOWN.equals(tier))
-		{
-			return null;
-		}
-		return !DiaryReader.NONE.equals(tier);
-	}
-
-	/**
-	 * One local chat line for a rated drop, saying how its wait compares.
-	 *
-	 * <p>The moment a drop lands is the moment anybody wants the number, and it is the one moment
-	 * the sidebar is least likely to be open. Local only: a queued game message is drawn by this
-	 * client and goes nowhere, and an unrated drop gets nothing because the game already prints its
-	 * own collection-log line for it.
-	 */
-	private void announceDropLuck(LootLog.Notable drop)
-	{
-		String line = DropLuckView.chatLine(drop);
-		if (line != null)
-		{
-			say(chatMessageManager, "Drop luck: ", line);
-		}
 	}
 
 	/** This version's one line, on the first login after an update; see {@link UpdateNotice}. */
@@ -576,23 +523,6 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 	public void onLootReceived(LootReceived event)
 	{
 		loop.whileRewarding(() -> loop.rewardObserver.onLootReceived(event));
-		/*
-		 * Drop luck prices two reward events: the Barrows chest with all six brothers dead, read from
-		 * the game's own killed flags, and the Doom's claimed run, whose delve the loot tracker passes.
-		 */
-		boolean barrows = "Barrows".equals(event.getName());
-		if (!barrows && !"Doom of Mokhaiotl".equals(event.getName()))
-		{
-			return;
-		}
-		List<LootLog.Notable> drops = loop.lootLog.recordEvent(event.getName(), event.getItems(),
-			event.getMetadata() instanceof Integer ? (Integer) event.getMetadata() : null,
-			barrows && IntStream.of(BARROWS).allMatch(v -> client.getVarbitValue(v) > 0));
-		if (config.dropLuckChat())
-		{
-			drops.forEach(this::announceDropLuck);
-		}
-		loop.dirty |= !drops.isEmpty();
 	}
 
 	@Subscribe
@@ -606,36 +536,6 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 	public void onChatMessage(ChatMessage event)
 	{
 		loop.onChatMessage(event);
-		/* Read without its tags, as the reward observer reads it, so both see the same line. */
-		String message = CollectionItemCatalog.clean(event.getMessage());
-		if (event.getType() == ChatMessageType.GAMEMESSAGE && message != null && message.contains("You were the MVP for this fight"))
-		{
-			loop.lootLog.onMvpMessage(client.getTickCount());
-		}
-		if (event.getType() == ChatMessageType.GAMEMESSAGE && RewardObserver.isPetMessage(message))
-		{
-			List<LootLog.Notable> pets = loop.lootLog.onPetMessage(client.getTickCount());
-			if (config.dropLuckChat())
-			{
-				pets.forEach(this::announceDropLuck);
-			}
-			loop.dirty |= !pets.isEmpty();
-		}
-	}
-
-	/**
-	 * Whose hits land on a monster, and how hard: a team boss hands its drop out by damage, so a kill
-	 * others shared is the player's share of one; see {@link LootLog#onHitsplat}. Only the monster's
-	 * name, whose hit it was and its amount are read.
-	 */
-	@Subscribe
-	public void onHitsplatApplied(HitsplatApplied event)
-	{
-		if (event.getActor() instanceof NPC && event.getHitsplat() != null)
-		{
-			loop.lootLog.onHitsplat(event.getActor().getName(), event.getHitsplat().isMine(), event.getHitsplat().isOthers(),
-				event.getHitsplat().getAmount(), client.getTickCount());
-		}
 	}
 
 	/**
@@ -671,7 +571,7 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 		 */
 		clientThread.invoke(() ->
 		{
-			loop.lootLog.reload();
+			loop.dropLuck.clear();
 			loop.rewardObserver.reset();
 			String next = event.getNewProfile();
 			loop.lastProfile = rememberedProfile(loop.lastProfile, event.getPreviousProfile());
@@ -693,6 +593,10 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 	public void onPluginMessage(PluginMessage event)
 	{
 		shortestPath.onPluginMessage(event);
+		if (loop.dropLuck.receive(event))
+		{
+			loop.dirty = true;
+		}
 	}
 
 	@Subscribe
@@ -790,6 +694,7 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 	@Subscribe
 	public void onProfileChanged(ProfileChanged event)
 	{
+		loop.dropLuck.clear();
 		settleSharing();
 		loop.dirty = true;
 	}
@@ -887,7 +792,6 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 			&& event.getContainerId() == net.runelite.api.gameval.InventoryID.INV)
 		{
 			loop.clueReader.read();
-			loop.lootLog.onInventory(event.getItemContainer() == null ? null : event.getItemContainer().getItems());
 		}
 	}
 

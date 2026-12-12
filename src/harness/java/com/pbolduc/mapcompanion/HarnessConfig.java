@@ -218,12 +218,6 @@ final class HarnessConfig implements MapCompanionConfig
 	}
 
 	@Override
-	public boolean dropLuckChat()
-	{
-		return on("dropLuckChat", MapCompanionConfig.super.dropLuckChat());
-	}
-
-	@Override
 	public boolean showGroupOnWorldMap()
 	{
 		return on("showGroupOnWorldMap", MapCompanionConfig.super.showGroupOnWorldMap());

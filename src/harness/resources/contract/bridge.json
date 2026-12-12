@@ -1,0 +1,76 @@
+{
+  "withPets": {
+    "npcs": [
+      {
+        "npc": "Abyssal demon",
+        "kills": 1,
+        "lastKillMsAgo": 50,
+        "ratedKey": "b1ae1008",
+        "drops": [
+          {
+            "collection": false,
+            "item": "Abyssal whip",
+            "obtained": 1,
+            "killsAtLast": 1,
+            "trackedSinceKill": 0
+          }
+        ],
+        "dropsComplete": true
+      },
+      {
+        "npc": "Cerberus",
+        "kills": 1,
+        "lastKillMsAgo": 20,
+        "ratedKey": "daa8be3c",
+        "drops": [
+          {
+            "collection": false,
+            "item": "Hellpuppy",
+            "obtained": 1,
+            "killsAtLast": 1,
+            "trackedSinceKill": 0
+          }
+        ],
+        "dropsComplete": true
+      }
+    ],
+    "current": "Cerberus",
+    "pinned": {
+      "npc": "Abyssal demon",
+      "item": "Abyssal whip"
+    }
+  },
+  "withoutPets": {
+    "npcs": [
+      {
+        "npc": "Abyssal demon",
+        "kills": 1,
+        "lastKillMsAgo": 50,
+        "ratedKey": "b1ae1008",
+        "drops": [
+          {
+            "collection": false,
+            "item": "Abyssal whip",
+            "obtained": 1,
+            "killsAtLast": 1,
+            "trackedSinceKill": 0
+          }
+        ],
+        "dropsComplete": true
+      },
+      {
+        "npc": "Cerberus",
+        "kills": 1,
+        "lastKillMsAgo": 20,
+        "ratedKey": "94265e35",
+        "drops": [],
+        "dropsComplete": true
+      }
+    ],
+    "current": "Cerberus",
+    "pinned": {
+      "npc": "Abyssal demon",
+      "item": "Abyssal whip"
+    }
+  }
+}

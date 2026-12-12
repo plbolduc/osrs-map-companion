@@ -75,7 +75,7 @@ public class SnapshotBuilder
 	private final CapabilityEvaluator capabilities;
 	private final FarmingObserver farming;
 	private final XpTracker xpTracker;
-	private final LootLog lootLog;
+	private final DropLuckReceiver dropLuck;
 	private final MilestoneOutbox milestones;
 	private final SnapshotTrimmer trimmer;
 	private final DeathWatcher deathWatcher;
@@ -94,6 +94,7 @@ public class SnapshotBuilder
 	/** A session ended: a hop keeps what was last settled, every other ending forgets it. */
 	void ended(SessionEnd end)
 	{
+		dropLuck.clear();
 		if (end != SessionEnd.HOP)
 		{
 			kept = null;
@@ -299,17 +300,11 @@ public class SnapshotBuilder
 			}
 		}
 
-		/*
-		 * The tallies are gathered whether or not they are shared — the log is the player's own and
-		 * lives on their disk either way. This toggle decides only whether the totals leave the
-		 * machine, which is the distinction the setting text makes too. A pet's row goes only where
-		 * pets do, on Notable drops and levels with Include pet rewards: that is the switch a player
-		 * turns off to keep a pet to themselves.
-		 */
+		/* Drop Luck keeps the log locally. The old sharing choices still gate totals and pet rows. */
 		if (settings.on("shareLoot"))
 		{
-			snapshot.loot = lootLog.snapshot(settings.on(MapCompanionConfig.KEY_SHARE_MILESTONES)
-				&& settings.on(MapCompanionConfig.KEY_SHARE_PETS));
+			snapshot.loot = dropLuck.snapshot(settings.on(MapCompanionConfig.KEY_SHARE_MILESTONES)
+				&& settings.on(MapCompanionConfig.KEY_SHARE_PETS), nowMs);
 		}
 
 		/*

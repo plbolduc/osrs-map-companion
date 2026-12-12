@@ -183,58 +183,13 @@ often. A clean run is now 443 tests with no failures or skips.
       open, the spell is edged in amber while it can be cast, and not while it is greyed or filtered
       out of the book. Pause, and the outlines go.
 - [ ] Carry two clue tiers, read the one in the later slot, and check the map shows that step.
-- [ ] Kill a few monsters and log out within thirty seconds; the kill log keeps them.
-- [ ] Kill a monster and close RuneLite within thirty seconds; after a restart the kill is there.
-- [ ] Drop luck's pets: on a boss kill that gives a pet (or "would have been followed"), the pet's
-      row counts one, against that kill. The game's line and the loot come within a tick of each
-      other in the harness; until a real one is seen, which comes first is a guess.
-- [ ] Drop luck's team bosses: kill Callisto with another player hitting it, then alone. The
-      shared kill counts as your share of the damage and the solo one as a whole kill. Your hits
-      are read as `isMine()` and other players' as `isOthers()`, amounts and all; no build has seen
-      a shared boss yet, nor whether any of the other players' hits go unseen.
-- [ ] Drop luck's shares with venom, poison and a thrall: at a shared boss, fight with a blowpipe or
-      a serpentine helm and a thrall out. RuneLite's `isMine()` and `isOthers()` name only the
-      damage hitsplat types, so venom and poison count for nobody. Whether a thrall's hits land as
-      the player's, as another player's or as neither is not known; note which, and how far the
-      share falls under the game's own contribution.
-- [ ] Drop luck at the Hueycoatl: hit its tail and its body as well as its head. Its rows pool no
-      other NPC (`fight`), so only hits on an NPC named *The Hueycoatl* make the share; note the
-      names the segments' hitsplats land on, and whether the game counts their damage.
-- [ ] Drop luck at Nex in a team: the kill counts your share, damage to Fumus, Umbra, Cruor, Glacies
-      and the Blood Reavers included, and "You were the MVP for this fight" restores the 10% bonus
-      whether it comes before the loot or just after.
-- [ ] Drop luck at Scurrius with another player: the shared kill is not counted at all.
-- [ ] Drop luck at Yama with a contract: the contract leaves the inventory when the fight starts,
-      and that kill is not counted; the next one, without a contract, is.
-- [ ] Drop luck at the Royal Titans: looting one counts it under that titan's name; "Take pages"
-      and sacrificing do not. In a duo the crown counts your share of the damage to both titans.
-      Every fight alone, looted at either titan or for its pages, is one kill of *Royal Titans* for
-      Bran; a sacrifice hands over nothing or only a clue and is not counted. Unseen: whether a
-      sacrifice posts a loot event at all, and whether the pet's line comes before or after it.
-      After a few fights looted at one titan, with nothing being killed, the card opens on that
-      titan and her crown, not on *Royal Titans* and its Bran row.
-- [ ] Drop luck at Barrows: a chest after all six brothers counts; one after five does not. The
-      six killed varbits must still be set when the chest's reward appears; no build has seen it.
-      With *Drop luck in chat* on, a piece from the chest is announced after so many chests, not kills.
-- [ ] Drop luck at the Doom of Mokhaiotl: claiming a run counts it once, at the delve the loot
-      tracker reports (its event's metadata); a run lost to death counts nothing. The kill log's
-      own `ServerNpcLoot` reader passes over the Doom, so NPC loot the game may post for it at a
-      delve counts nothing: check the count after a run of several delves is one run's worth, and
-      whether the game posts such loot at all.
-      With *Drop luck in chat* on, a unique is announced after so many runs, not kills.
-- [ ] Drop luck at Araxxor: destroy a corpse, then harvest one. The destroyed kill is not counted;
-      the harvested one is, and a noxious piece counts under *Noxious halberd piece*.
-- [ ] Drop luck at the Alchemical Hydra: a ring piece counts under *Brimstone ring piece*, drawn
-      with the eye until one falls.
-- [ ] Drop luck at a lizardman shaman: one in the canyon counts, with the warhammer row; one in the
-      Chambers of Xeric does not.
-- [ ] Drop luck at a Desert Treasure II boss: an ordinary kill counts under its name and an awakened
-      one under *(awakened)*. Both are told apart by `getCombatLevel()` on the loot's NPC (784 and
-      1136 for Vardorvis, from the wiki's infobox); no build has read an awakened one yet.
-- [ ] Drop luck's vestige progress: a gold ring from a Desert Treasure II boss counts one step of
-      its vestige's progress, as two gold rings and the vestige itself do.
-- [ ] Drop luck at Zalcano: a kill alone counts, and its loot arrives as the NPC's loot (no build
-      has seen Zalcano's yet); a kill where another player hit it does not.
+- [ ] Install Drop Luck before and after enabling Companion. Confirm the old character log and
+      pin import once. Leave a group and reconnect. The log stays and each rated drop gets one
+      local chat line. [Drop Luck’s own checks](https://github.com/plbolduc/osrs-map-drop-luck/blob/master/docs/live-checks.md)
+      cover the boss and raid readers.
+- [ ] In Show what’s sent, verify kills are absent until shared, that a pinned pet and its count
+      disappear with pet sharing off, and that the next character or world inherits no totals.
+      Disable Drop Luck. After 15 seconds the preview has no totals and group rewards still work.
 - [ ] Paste a full RuneLite code (with its suffix) into a fresh install; the first post is
       accepted and the map links the dot to the browser without a second paste.
 
@@ -703,7 +658,7 @@ under the entries they changed.
       same way with the sidebar closed.
 - [ ] **The sidebar lays out only what changed.** With the sidebar open, let a destination
       arrive and dismiss it, start and end a farm run, log out and in so the search box goes and
-      comes back, open a monster under Drop luck, and turn to Group, Stars, Settings and back:
+      comes back, open a Slayer task, and turn to Group, Stars, Settings and back:
       after each, every card below the change sits where it should, with no gap left where a
       card was and nothing overlapping or cut at its old height.
 - [ ] **A press on a star asks for one route.** With the map's log in view, press three stars one
@@ -894,7 +849,7 @@ client or against the production map.
       listed once. Stop the local map first and leave again: the sidebar leaves just as fast, and
       nothing is retried when the map comes back. The group's feed keeps what it already had.
 - [ ] **The Slayer card's count while posts fail.** With a task shared, stop the local map and keep
-      killing: the card's *N left* falls on each kill's tick, as Drop luck's task line does, not
+      killing: the card's *N left* falls on each kill's tick, not
       every half minute. Finish the task, get a new one and kill once, still with the map down:
       the card keeps the finished task's *Complete* and takes the new one's name and count only
       when the next snapshot is built. Note whether the game sets the count and the task id on
@@ -908,22 +863,6 @@ client or against the production map.
       will not plan and says why, a port-task run whose courier task needs more crates than the
       boat's hold carries: the card says the map's reason, and Start run and Route can be pressed
       again five seconds later, not half a minute. With the map stopped, the half minute stands.
-- [ ] **A long drop table folds.** Under Drop luck, open Barrows after a few chests: the card shows
-      its first eight rows, the selected and pinned ones wherever they sit, the verdict and *Next
-      100 chests*, then a *Show all … more drops* line. Press it: every piece is drawn and the line
-      reads *Show fewer*; press that and the rest folds away. Pin a piece past the eighth: it stays
-      drawn while folded. With Barrows shown in full, open another monster with more than ten rows:
-      it opens folded, and showing all of it folds Barrows again. A card of ten rows or fewer, Nex's,
-      has no line. Only `DropLuckPanelTest` has drawn this; no picture or client has.
-- [ ] **Dry now on Any unique.** Under **All monsters**, a monster whose card leads with a dry
-      *Any unique* (Barrows long after its last piece is the likely one) carries the *Dry now*
-      chip, outlining the picture of its commonest unique, and **Driest** sorts it among the dry.
-      Say if the outlined picture is empty or another item.
-- [ ] **Any unique for drakes on a task.** Kill drakes on a Slayer task and then off one: the
-      card's *Any unique* gives 1 in 204 on task and 1 in 1,019 off, and its wait holds the kills of
-      both. This settles only as well as the Slayer task's reading does (*Slayer task name*, in the
-      members session above).
-
 ## RuneLite's faces, 30 November
 
 Painted by the sidebar renderer with RuneLite 1.13.4's look and feel; not yet seen in a client.
@@ -931,7 +870,7 @@ Painted by the sidebar renderer with RuneLite 1.13.4's look and feel; not yet se
 - [ ] **The sidebar's words beside RuneLite's own.** With Windows at 100%, open the plugin beside
       RuneLite's Loot Tracker and its settings: a line of the plugin's and a line of the Loot
       Tracker's are the same face at the same size, letters evenly spaced, and *T7 352* on a star
-      reads as two words. Section names (*Now*, *Tasks*, *Drop luck*) are bold as RuneLite's own
+      reads as two words. Section names (*Now*, *Tasks*) are bold as RuneLite's own
       settings name a section. At 125% both soften alike: that is the display's scaling, and only
       RuneLite's own scale setting changes it.
 - [ ] **The Stars filter row.** *T1+*, *P2P* with its gold star, *F2P* with its silver one, *Safe*
