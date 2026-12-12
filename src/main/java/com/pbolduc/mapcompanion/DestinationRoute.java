@@ -31,10 +31,7 @@ import javax.annotation.Nullable;
 import lombok.AllArgsConstructor;
 import net.runelite.api.*;
 import net.runelite.api.coords.WorldPoint;
-import static com.pbolduc.mapcompanion.RelayResponse.Destination;
-import static com.pbolduc.mapcompanion.RelayResponse.Route;
-import static com.pbolduc.mapcompanion.RelayResponse.RouteOption;
-import static com.pbolduc.mapcompanion.RelayResponse.RouteStep;
+import static com.pbolduc.mapcompanion.RelayResponse.*;
 
 /**
  * The way to the current destination, and how far along it the player is.
