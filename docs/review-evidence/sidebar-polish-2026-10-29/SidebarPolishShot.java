@@ -70,7 +70,7 @@ import okhttp3.OkHttpClient;
  */
 public class SidebarPolishShot
 {
-	static final List<String> STATES = Arrays.asList("fresh", "connect", "home", "route", "compare-short", "compare-carried", "compare-unlock", "compare-shortcut", "compare-garden", "compare-tree", "compare-ships", "compare-walk", "compare-none", "group", "settings", "settings-closed",
+	static final List<String> STATES = Arrays.asList("fresh", "connect", "home", "route", "compare-short", "compare-carried", "compare-bank", "compare-unlock", "compare-shortcut", "compare-garden", "compare-tree", "compare-ships", "compare-walk", "compare-none", "group", "settings", "settings-closed",
 		"stars", "stars-filters", "stars-route", "stars-pinned", "stars-refused", "stars-guess", "stars-busy", "stars-busy-pressed", "stars-busy-open", "stars-busy-ways", "search", "search-whip", "search-whip-card", "death", "meetup", "status",
 		"farm", "farm-card", "farm-bring", "farm-count", "slayer", "slayer-waiting", "slayer-card", "slayer-open", "slayer-expanded", "slayer-blocked",
 		"port-tasks", "port-tasks-card", "port-tasks-unread", "port-run", "port-run-changed", "chart-run", "quest-route", "tasks", "tasks-folded");
@@ -393,7 +393,9 @@ public class SidebarPolishShot
 				}
 				else if (index < 0)
 				{
-					route.carried(Collections.singletonList("radasBlessing"));
+					route.carried(state.equals("compare-bank")
+						? Arrays.asList("radasBlessing", "kharedstMemoirs", "ringOfShadows")
+						: Collections.singletonList("radasBlessing"));
 					route.readPreference(!state.equals("compare-short"));
 				}
 				else if (state.equals("compare-walk"))

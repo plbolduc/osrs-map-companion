@@ -135,6 +135,47 @@ public class RouteComparisonTest
 	}
 
 	@Test
+	public void fourCarriedWaysLeaveTheFastestTripInSight() throws Exception
+	{
+		Route ways = chambers();
+		List<String> gear = Arrays.asList("radasBlessing", "kharedstMemoirs", "ringOfShadows");
+		DestinationRoute bank = route(ways);
+		bank.carried(gear);
+		bank.preferCarried(true);
+		assertEquals(Arrays.asList(2, 3, 5, 1), ranks(bank.view().comparison.compact));
+
+		// Add a faster lock and make the last offer a complete way the player can select.
+		ways.compare.get(0).rank = 1;
+		ways.compare.get(0).tiles = 6;
+		ways.options.get(0).rank = 2;
+		ways.options.get(1).rank = 3;
+		ways.options.get(2).rank = 6;
+		ways.compare.get(2).rank = 4;
+		DestinationRoute route = route(ways);
+		route.carried(gear);
+		route.preferCarried(true);
+		assertEquals(Arrays.asList(3, 4, 2, 1), ranks(route.view().comparison.compact));
+		route.choose(2);
+		assertEquals(Arrays.asList(3, 6, 2, 1), ranks(route.view().comparison.shortList(route.view().way())));
+	}
+
+	@Test
+	public void onlyAnUnlockedWayCanMakeTheCarriedPreferenceUseful() throws Exception
+	{
+		Route ways = chambers();
+		DestinationRoute route = route(ways);
+		route.carried(Arrays.asList("xericsTalisman", "radasBlessing", "kharedstMemoirs", "ringOfShadows"));
+		RouteStepsView view = new RouteStepsView(route::choose, null, (v, way) -> fail("inspecting a lock is local"), route::preferCarried);
+		view.show(route.view(), null);
+		assertNull(find(view, "routes.prefer"));
+		button(view, "routes.compare").doClick(0);
+		assertTrue(button(view, "routes.rank.4").getAccessibleContext().getAccessibleName().contains("Not on you"));
+		route.carried(Collections.singletonList("radasBlessing"));
+		view.show(route.view(), null);
+		assertNotNull(find(view, "routes.prefer"));
+	}
+
+	@Test
 	public void bringingTheStaffDoesNotUnlockTheRingAndSafetyComesBeforeTheBag() throws Exception
 	{
 		Route ways = chambers();

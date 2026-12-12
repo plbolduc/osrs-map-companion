@@ -34,7 +34,8 @@ A reroute before you set off keeps your pick if you can still use it.
 
 With **Your account** shared, the map checks your quests, diaries and unlocks. **Not on you**
 means a travel item is missing from your inventory and equipment. Your bank stays unknown.
-**Prefer carried** moves those trips down the short list and leaves the full ranking in order.
+Tick **Prefer carried** to put trips you have the items for first. The fastest available route
+stays in sight in case you want to stop at the bank. **Compare all** keeps the speed ranking.
 
 Press **Follow** to keep the step you are on in a small box over the game. **Reroute** plans
 again from where you stand. A place sent from the website, by you or a friend,
