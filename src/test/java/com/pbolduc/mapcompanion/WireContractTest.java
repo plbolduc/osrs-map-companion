@@ -544,7 +544,10 @@ public class WireContractTest
 		{
 			RelayResponse.Route clean = RouteWire.normalize(example);
 			options.addAll(clean.options);
-			previews.addAll(clean.compare);
+			if (clean.compare != null)
+			{
+				previews.addAll(clean.compare);
+			}
 		}
 		route.options = options;
 		route.compare = previews;

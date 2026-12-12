@@ -70,7 +70,7 @@ import okhttp3.OkHttpClient;
  */
 public class SidebarPolishShot
 {
-	static final List<String> STATES = Arrays.asList("fresh", "connect", "home", "route", "compare-short", "compare-carried", "compare-unlock", "compare-shortcut", "compare-garden", "group", "settings", "settings-closed",
+	static final List<String> STATES = Arrays.asList("fresh", "connect", "home", "route", "compare-short", "compare-carried", "compare-unlock", "compare-shortcut", "compare-garden", "compare-tree", "compare-ships", "compare-walk", "compare-none", "group", "settings", "settings-closed",
 		"stars", "stars-filters", "stars-route", "stars-pinned", "stars-refused", "stars-guess", "stars-busy", "stars-busy-pressed", "stars-busy-open", "stars-busy-ways", "search", "search-whip", "search-whip-card", "death", "meetup", "status",
 		"farm", "farm-card", "farm-bring", "farm-count", "slayer", "slayer-waiting", "slayer-card", "slayer-open", "slayer-expanded", "slayer-blocked",
 		"port-tasks", "port-tasks-card", "port-tasks-unread", "port-run", "port-run-changed", "chart-run", "quest-route", "tasks", "tasks-folded");
@@ -353,30 +353,56 @@ public class SidebarPolishShot
 			if (state.startsWith("compare-"))
 			{
 				// Use the actual bounded replies checked by the map's contract suite.
-				boolean garden = state.equals("compare-garden");
-				boolean shortcut = state.equals("compare-shortcut");
 				DestinationRoute route = injector.getInstance(DestinationRoute.class);
 				RelayResponse.Directive directive = new RelayResponse.Directive();
-				directive.destination = new RelayResponse.Destination();
-				directive.destination.name = garden ? "Feldip Hunter area" : shortcut ? "Nature Altar mine" : "Chambers of Xeric bank";
-				directive.destination.x = garden ? 2571 : shortcut ? 2845 : 1258;
-				directive.destination.y = garden ? 2964 : shortcut ? 3037 : 3564;
-				String file = garden ? "route-garden" : shortcut ? "route-extras" : "route-comparison";
+				RelayResponse.Destination place = new RelayResponse.Destination();
+				directive.destination = place;
+				String file;
+				int index;
+				switch (state)
+				{
+					case "compare-garden":
+						place.name = "Feldip Hunter area"; place.x = 2571; place.y = 2964;
+						file = "route-garden"; index = 1; break;
+					case "compare-tree":
+						place.name = "Gnome Stronghold spirit tree"; place.x = 2448; place.y = 3436;
+						file = "route-garden"; index = 2; break;
+					case "compare-shortcut":
+						place.name = "Nature Altar mine"; place.x = 2845; place.y = 3037;
+						file = "route-extras"; index = 0; break;
+					case "compare-ships":
+					case "compare-walk":
+						place.name = "Ynysdail"; place.x = 2220; place.y = 3475;
+						file = "route-extras"; index = 2; break;
+					case "compare-none":
+						place.name = "Shilo Village gem mine"; place.x = 2827; place.y = 2999;
+						file = "route-extras"; index = 3; break;
+					default:
+						place.name = "Chambers of Xeric bank"; place.x = 1258; place.y = 3564;
+						file = "route-comparison"; index = -1;
+				}
 				String json = Files.readString(Paths.get("src/test/resources/contract/" + file + ".json"));
-				RelayResponse.Route data = garden || shortcut
-					? new Gson().fromJson(json, RelayResponse.Route[].class)[garden ? 1 : 0]
-					: new Gson().fromJson(json, RelayResponse.Route.class);
-				directive.destination.route = RouteWire.normalize(data);
+				RelayResponse.Route data = index < 0 ? new Gson().fromJson(json, RelayResponse.Route.class)
+					: new Gson().fromJson(json, RelayResponse.Route[].class)[index];
+				place.route = RouteWire.normalize(data);
 				destinations.accept(directive);
 				route.sync(destinations.getDestination(), null);
-				if (garden)
+				if (file.equals("route-garden"))
 				{
-					route.choose(1);
+					route.choose(index);
 				}
-				else if (!shortcut)
+				else if (index < 0)
 				{
 					route.carried(Collections.singletonList("radasBlessing"));
 					route.readPreference(!state.equals("compare-short"));
+				}
+				else if (state.equals("compare-walk"))
+				{
+					for (int i = 0; i < 2; i++)
+					{
+						RelayResponse.RouteTile tile = route.view().current().at;
+						route.advance(new WorldPoint(tile.x, tile.y, 0), DestinationRoute.Sailing.ASHORE_UNKNOWN);
+					}
 				}
 				route.follow(true);
 			}

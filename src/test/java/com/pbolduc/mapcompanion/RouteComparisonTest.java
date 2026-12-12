@@ -33,6 +33,7 @@ import java.nio.file.Paths;
 import java.util.*;
 import java.util.stream.Collectors;
 import javax.swing.*;
+import net.runelite.api.coords.WorldPoint;
 import com.pbolduc.mapcompanion.RelayResponse.Route;
 import com.pbolduc.mapcompanion.RelayResponse.RoutePreview;
 import com.pbolduc.mapcompanion.RelayResponse.RouteSummary;
@@ -182,6 +183,63 @@ public class RouteComparisonTest
 		assertEquals(wanted, route.view().way().id);
 		assertEquals(3, route.view().chosen);
 		assertTrue(route.view().following);
+	}
+
+	private static DestinationRoute example(int index, String name, int x, int y) throws Exception
+	{
+		String data = Files.readString(Paths.get("src/test/resources/contract/route-extras.json"));
+		Route way = RouteWire.normalize(new Gson().fromJson(data, Route[].class)[index]);
+		RelayResponse.Destination target = DestinationRouteTest.destination(name, way);
+		target.x = x;
+		target.y = y;
+		target.plane = 0;
+		DestinationRoute route = new DestinationRoute();
+		route.sync(target, null);
+		route.follow(true);
+		return route;
+	}
+
+	@Test
+	public void bothShipsHaveTheirOwnPictureAndTheWalkBetweenThemStillAdvances() throws Exception
+	{
+		DestinationRoute route = example(2, "Ynysdail", 2220, 3475);
+		List<RelayResponse.RouteStep> steps = route.view().steps();
+		int[] numbers = RouteWire.numbers(steps);
+		assertArrayEquals(new int[] {1, 2, 0, 3, 0}, numbers);
+		assertEquals(3, RouteWire.pin(numbers, 2));
+		assertEquals(3, RouteWire.pin(numbers, 4));
+		assertEquals(steps.get(1).title, steps.get(3).title);
+		assertEquals("boat", steps.get(1).rideIcon);
+		assertEquals("rowboat", steps.get(3).rideIcon);
+		assertEquals(Integer.valueOf(32399), steps.get(0).itemId);
+		for (int i = 0; i < steps.size(); i++)
+		{
+			assertTrue(route.view().following);
+			assertEquals("each unnumbered walk is still a full step", i, route.view().step);
+			RelayResponse.RouteTile tile = route.view().current().at;
+			assertNotNull(tile);
+			assertTrue(route.advance(new WorldPoint(tile.x, tile.y, 0), DestinationRoute.Sailing.ASHORE_UNKNOWN));
+		}
+		assertTrue(route.view().arrived());
+	}
+
+	@Test
+	public void anAllLockedMineCanBeInspectedButNeverFollowed() throws Exception
+	{
+		DestinationRoute route = example(3, "Shilo Village gem mine", 2827, 2999);
+		RouteStepsView view = new RouteStepsView(route::choose, null, (v, way) -> fail("no directions for a lock"), prefer -> {});
+		view.show(route.view(), null);
+		assertTrue(route.view().comparison.all.stream().allMatch(w -> w.blocked));
+		assertFalse(route.view().canFollow());
+		assertFalse(route.view().following);
+		assertNull(route.view().current());
+		assertTrue(text(view).contains(Words.of("steps.allBlocked")));
+		button(view, "routes.compare").doClick(0);
+		button(view, "routes.rank.1").doClick(0);
+		assertTrue(text(view).contains("Karamja"));
+		assertFalse(route.view().canFollow());
+		assertTrue(route.view().steps().isEmpty());
+		assertFalse(route.view().arrived());
 	}
 
 	@Test
