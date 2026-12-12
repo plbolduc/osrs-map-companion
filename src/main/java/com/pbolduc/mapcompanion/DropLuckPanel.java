@@ -40,12 +40,8 @@ import net.runelite.client.util.*;
 import com.pbolduc.mapcompanion.DropLuckView.*;
 import static com.pbolduc.mapcompanion.MapCompanionPanel.*;
 import static com.pbolduc.mapcompanion.DropOdds.Luck;
-import static com.pbolduc.mapcompanion.LootLog.Drop;
-import static com.pbolduc.mapcompanion.LootLog.Monster;
-import static net.runelite.client.ui.ColorScheme.BRAND_ORANGE;
-import static net.runelite.client.ui.ColorScheme.DARKER_GRAY_COLOR;
-import static net.runelite.client.ui.ColorScheme.DARK_GRAY_COLOR;
-import static net.runelite.client.ui.ColorScheme.LIGHT_GRAY_COLOR;
+import static com.pbolduc.mapcompanion.LootLog.*;
+import static net.runelite.client.ui.ColorScheme.*;
 
 /**
  * Drop luck in the sidebar: one monster's card, or the list of every monster tracked.
@@ -149,7 +145,7 @@ final class DropLuckPanel extends JPanel
 		column(this, DARK_GRAY_COLOR);
 		search.setIcon(IconTextField.Icon.SEARCH);
 		search.setBackground(DARKER_GRAY_COLOR);
-		search.setHoverBackgroundColor(ColorScheme.DARKER_GRAY_HOVER_COLOR);
+		search.setHoverBackgroundColor(DARKER_GRAY_HOVER_COLOR);
 		search.setPreferredSize(new Dimension(WIDTH, 28));
 		search.setMaximumSize(new Dimension(Integer.MAX_VALUE, 28));
 		search.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -279,7 +275,7 @@ final class DropLuckPanel extends JPanel
 		}
 		if (view == View.LIST)
 		{
-			buildList(monsters, pin, now);
+			buildList(monsters, pin, now, bar);
 		}
 		else if (shown != null)
 		{
@@ -428,7 +424,7 @@ final class DropLuckPanel extends JPanel
 
 	private JComponent dropRow(Monster monster, Drop drop, boolean selected, boolean pinned)
 	{
-		Color background = selected ? ColorScheme.DARKER_GRAY_HOVER_COLOR : DARKER_GRAY_COLOR;
+		Color background = selected ? DARKER_GRAY_HOVER_COLOR : DARKER_GRAY_COLOR;
 		JPanel count = column(background);
 		JLabel n = new JLabel(DropOdds.count(drop.obtained), SwingConstants.RIGHT);
 		regular(n);
@@ -581,11 +577,11 @@ final class DropLuckPanel extends JPanel
 		}
 	}
 
-	private void buildList(List<Monster> monsters, @Nullable String[] pin, long now)
+	private void buildList(List<Monster> monsters, @Nullable String[] pin, long now, boolean hasBack)
 	{
 		/* The sidebar's own heading says "Drop luck" over the list, so this row names only the list, as the website's does. */
 		add(fill(bar(0, DARK_GRAY_COLOR, label("Your monsters", LIGHT_GRAY_COLOR),
-			null, link("Close", () -> open(null, null)))));
+			null, hasBack ? null : link("Close", () -> open(null, null)))));
 		add(space(4));
 		add(search);
 		add(space(4));
@@ -660,7 +656,7 @@ final class DropLuckPanel extends JPanel
 	private JComponent pinnedRow(Monster monster, Drop drop)
 	{
 		JPanel row = new JPanel(new BorderLayout(ROW_GAP, 0));
-		row.setBackground(ColorScheme.DARKER_GRAY_HOVER_COLOR);
+		row.setBackground(DARKER_GRAY_HOVER_COLOR);
 		row.setBorder(new CompoundBorder(
 			new MatteBorder(0, 2, 0, 0, BRAND_ORANGE), new EmptyBorder(3, 4, 3, 4)));
 		row.add(new Picture(drop.itemId, 26, true, -1), BorderLayout.WEST);
@@ -672,11 +668,11 @@ final class DropLuckPanel extends JPanel
 			int shown = DropOdds.shown(DropOdds.within(drop.rate(), drop.sinceKills()));
 			Luck luck = shown >= DropOdds.VERY ? Luck.VERY_DRY : shown >= DropOdds.NOTABLE ? Luck.DRY : Luck.NORMAL;
 			/* In a column of its own, so the chip keeps its height rather than filling the row's. */
-			side = column(ColorScheme.DARKER_GRAY_HOVER_COLOR);
+			side = column(DARKER_GRAY_HOVER_COLOR);
 			side.add(chip(luck));
 			textWidth -= ROW_GAP + side.getPreferredSize().width;
 		}
-		JPanel words = column(ColorScheme.DARKER_GRAY_HOVER_COLOR);
+		JPanel words = column(DARKER_GRAY_HOVER_COLOR);
 		words.add(wrapped(drop.item, textWidth, BRAND_ORANGE));
 		/* As the list chip's tooltip says it: a drop never had has no last one to count from. */
 		words.add(wrapped(monster.npc + " · " + DropLuckView.units(monster, drop.sinceLast)
