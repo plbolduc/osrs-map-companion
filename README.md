@@ -70,8 +70,9 @@ monsters that drop it and the shops that sell it; pick one to plan the way there
 
 With **Your account** shared, Home ranks the places to do your Slayer task, keeps the ones you
 cannot use yet with what they need, and counts your kills. Press a place's name to open it, and
-**Route** takes you there. The Farm run, Slayer and Port tasks cards each fold away under their
-heading.
+**Route** takes you there. Open the list to change the order or hide Wilderness places.
+The old places dim while the new ranking loads. The Farm run, Slayer and Port tasks cards
+each fold away under their heading.
 
 ## Farm runs in RuneLite
 

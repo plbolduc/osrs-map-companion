@@ -72,7 +72,7 @@ public class SidebarPolishShot
 {
 	static final List<String> STATES = Arrays.asList("fresh", "connect", "home", "route", "compare-short", "compare-carried", "compare-unlock", "compare-shortcut", "compare-garden", "group", "settings", "settings-closed",
 		"stars", "stars-filters", "stars-route", "stars-pinned", "stars-refused", "stars-guess", "stars-busy", "stars-busy-pressed", "stars-busy-open", "stars-busy-ways", "search", "search-whip", "search-whip-card", "death", "meetup", "status",
-		"farm", "farm-card", "farm-bring", "farm-count", "slayer", "slayer-card", "slayer-open", "slayer-expanded", "slayer-blocked",
+		"farm", "farm-card", "farm-bring", "farm-count", "slayer", "slayer-waiting", "slayer-card", "slayer-open", "slayer-expanded", "slayer-blocked",
 		"port-tasks", "port-tasks-card", "port-tasks-unread", "port-run", "port-run-changed", "chart-run", "quest-route", "tasks", "tasks-folded");
 
 	static HarnessGame game;
@@ -94,7 +94,7 @@ public class SidebarPolishShot
 				JComponent shot = state.equals("search-whip-card")
 					? (JComponent) get(panel[0], "searchPanel") : state.equals("farm-card") || state.equals("farm-bring") || state.equals("farm-count")
 					|| state.equals("chart-run")
-					? (JComponent) get(panel[0], "farmRunPanel") : state.equals("slayer-card") || state.equals("slayer-open")
+					? (JComponent) get(panel[0], "farmRunPanel") : state.equals("slayer-card") || state.equals("slayer-waiting") || state.equals("slayer-open")
 					? (JComponent) get(panel[0], "slayerPanel") : state.equals("quest-route")
 					? (JComponent) get(get(panel[0], "nowCards"), "destinationSlot") : state.equals("slayer-blocked")
 					? (JComponent) get(panel[0], "slayerPanel") : state.equals("port-tasks-card") || state.equals("port-tasks-unread") || state.startsWith("port-run")
@@ -562,6 +562,11 @@ public class SidebarPolishShot
 		{
 			questRouted(panel);
 			refresh(panel);
+		}
+		if (state.equals("slayer-waiting"))
+		{
+			press(panel, "slayer.expand");
+			press(panel, "slayer.hideWilderness");
 		}
 		if (state.equals("slayer-open") || state.equals("slayer-expanded"))
 		{

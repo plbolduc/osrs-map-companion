@@ -109,8 +109,7 @@ public class SlayerCardTest
 		}, new DestinationRoute(), null);
 		RoutePress routes = new RoutePress(new OkHttpClient(), gson, game.client(), thread, new Pairing(store, gson),
 			identity, new DestinationRoute(), destinations, marker);
-		/* No choice is pressed here, so the settings it would write have nowhere to go. */
-		SwingUtilities.invokeAndWait(() -> panel = new SlayerPanel(state, config, store, routes, destinations, marker, thread,
+		SwingUtilities.invokeAndWait(() -> panel = new SlayerPanel(state, store, routes, destinations, marker, thread,
 			new GameSprites(null, null, null)));
 	}
 
@@ -136,6 +135,10 @@ public class SlayerCardTest
 		/* A place that is not the open one is its name as a link, with the fold's arrow: see onePlaceIsOpenAtATime. */
 		assertTrue(waiting.toString(), waiting.contains("▸ 3. Slayer Tower (roof)"));
 		assertTrue(waiting.toString(), waiting.contains("Hide Wilderness"));
+		assertEquals("the feedback is in view when the picker is, even below a long list",
+			waiting.indexOf("Hide Wilderness") + 1, waiting.indexOf("Ranking again for one target…"));
+		assertEquals("say it once", waiting.indexOf("Ranking again for one target…"), waiting.lastIndexOf("Ranking again for one target…"));
+		assertFalse("no Pin from the old order", button(panel, "Pin").isEnabled());
 		JComboBox<?> order = (JComboBox<?>) find(panel, "slayer.order");
 		assertNotNull("the picker stays on the card: " + waiting, order);
 		assertEquals("and shows the choice just made", 1, order.getSelectedIndex());
@@ -147,6 +150,34 @@ public class SlayerCardTest
 		assertTrue(ranked.toString(), ranked.contains("Slayer Tower"));
 		assertFalse(ranked.toString(), ranked.contains("Ranking again for one target…"));
 		assertTrue(button(panel, "Route").isEnabled());
+		assertTrue(button(panel, "Pin").isEnabled());
+	}
+
+	@Test
+	public void aSecondChangeKeepsTheNewOrderAndTheNoticeSurvivesFolding() throws Exception
+	{
+		state.local(identity.id(), gargoyles(), "best", true);
+		received(places("best"), 1);
+		refresh();
+		press("▸ All 3 places & options");
+		press("Hide Wilderness");
+		List<String> changing = shown(panel);
+		String words = "Ranking again with Wilderness places…";
+		assertEquals(changing.toString(), changing.indexOf("Hide Wilderness") + 1, changing.indexOf(words));
+		press("▾ Show less");
+		assertTrue("the notice follows a player who folds the picker", shown(panel).contains(words));
+		assertFalse(button(panel, "Pin").isEnabled());
+
+		press("▸ All 3 places & options");
+		SwingUtilities.invokeAndWait(() -> ((JComboBox<?>) find(panel, "slayer.order")).setSelectedIndex(1));
+		assertFalse(button(panel, "Hide Wilderness").isSelected());
+		assertTrue(shown(panel).contains("Ranking again for one target…"));
+		RelayResponse.SlayerOptions latest = places("single");
+		latest.hideWilderness = false;
+		received(latest, 3);
+		refresh();
+		assertTrue(button(panel, "Route").isEnabled());
+		assertFalse(shown(panel).stream().anyMatch(s -> s.startsWith("Ranking again")));
 	}
 
 	/**

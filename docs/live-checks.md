@@ -876,6 +876,10 @@ Painted by the sidebar renderer with RuneLite 1.13.4's look and feel; not yet se
       reads as two words. Section names (*Now*, *Tasks*) are bold as RuneLite's own
       settings name a section. At 125% both soften alike: that is the display's scaling, and only
       RuneLite's own scale setting changes it.
+- [ ] **Slayer choices.** Open a task's full list. Change the order, then toggle Hide Wilderness
+      before the answer arrives. The old list dims, the notice is beside the controls and Route
+      and Pin stay unavailable until the matching answer. Folding the options keeps the notice
+      in view. Check that each action works again after the answer.
 - [ ] **The Stars filter row.** *T1+*, *P2P* with its gold star, *F2P* with its silver one, *Safe*
       and *⋯* sit on one line with no word cut short.
 
