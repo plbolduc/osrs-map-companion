@@ -76,6 +76,11 @@ final class SettingsPage extends JPanel
 
 	private final JButton previewButton = smallButton("Show what's sent");
 	private final SharingControls sharingControls;
+	private final JCheckBox fairyRing = small(new JCheckBox("Fairy ring"));
+	private final JCheckBox spiritTree = small(new JCheckBox("Spirit tree"));
+	private final JLabel gardenSync = wrapped("Syncs with your map when paired.", ColorScheme.LIGHT_GRAY_COLOR, CARD_TEXT_WIDTH + 16);
+	private final JLabel gardenHint = wrapped("Turn on Your account to sync these with your map.",
+		ColorScheme.LIGHT_GRAY_COLOR, CARD_TEXT_WIDTH + 16);
 
 	/* The reset actions are the page's foot: neither is a thing a player does every session. */
 	private final JPanel foot = row(DARK_GRAY_COLOR);
@@ -116,13 +121,24 @@ final class SettingsPage extends JPanel
 		add(gap(4));
 		add(sectionHead("What you share"));
 		add(wrapped(Words.of("settings.shareSub"), ColorScheme.LIGHT_GRAY_COLOR, CARD_TEXT_WIDTH + 16));
+		sharingControls.addToDetails(gap(6));
+		sharingControls.addToDetails(hug(previewButton, DARK_GRAY_COLOR));
 		add(sharingControls);
+		add(gap(8));
+		add(sectionHead("Player-owned house"));
+		for (JCheckBox box : Arrays.asList(fairyRing, spiritTree))
+		{
+			box.setBackground(DARK_GRAY_COLOR);
+			box.setToolTipText("Tick what you built. The map uses your house town for these routes.");
+			box.addActionListener(e -> GardenChoices.choose(settings.character(), box == fairyRing, box.isSelected()));
+		}
+		add(left(row(DARK_GRAY_COLOR, fairyRing, spiritTree)));
+		add(gardenHint);
+		add(gardenSync);
 		/*
 		 * The foot: the presses that are about trust or about leaving, none a setting. The map
 		 * address is in RuneLite's own list alone: only somebody running a map of their own changes it.
 		 */
-		add(gap(8));
-		add(hug(previewButton, DARK_GRAY_COLOR));
 		add(gap(8));
 		add(left(foot));
 
@@ -135,6 +151,15 @@ final class SettingsPage extends JPanel
 	void refresh(boolean paired)
 	{
 		sharingControls.refresh();
+		ConfigStore profile = settings.character();
+		GardenChoices choices = GardenChoices.read(profile);
+		boolean available = profile.scopeKey() != null;
+		fairyRing.setEnabled(available);
+		spiritTree.setEnabled(available);
+		fairyRing.setSelected(choices.fairyRing > 0);
+		spiritTree.setSelected(choices.spiritTree > 0);
+		gardenSync.setVisible(settings.on("sharePermanentTravel"));
+		gardenHint.setVisible(!gardenSync.isVisible());
 
 		List<JButton> footRow = new ArrayList<>();
 		if (paired)

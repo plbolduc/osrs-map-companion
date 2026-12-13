@@ -55,6 +55,11 @@ Shortest Path draws the walks.
 your current quest step, and **Route** plans the way there, teleports included. A path handed to
 Shortest Path does not say which plugin sent it, so another plugin's path can show its tile there instead.
 
+In **Settings → Player-owned house**, tick **Fairy ring** or **Spirit tree** if you built them.
+With **Your account** shared (*Progress and travel* in RuneLite's own list), Companion reads your
+house town and syncs those two choices with your map. You can change them on either screen. Other
+furniture stays in the map’s settings.
+
 ## Search for a place or item
 
 <p>
@@ -208,7 +213,7 @@ sharing choice off.
 <summary>Full sharing details and settings</summary>
 
 <p>
-  <img src="docs/mockups/sidebar-settings.png" width="300" alt="Settings: three sharing switches, all on, as one press at Connect leaves them, each with what it covers under it, then how your group sees your name, What each one sends, a rule, and In your game, closed, with a line saying nothing there shares anything about you, then Show what's sent and Leave group">
+  <img src="docs/mockups/sidebar-settings.png" width="300" alt="Settings: three sharing switches, all on, as one press at Connect leaves them, each with what it covers under it, then how your group sees your name, What each one sends, a rule, and In your game, closed, then Player-owned house with Fairy ring and Spirit tree side by side, and Leave group">
 </p>
 
 Sharing is three switches, and every one starts off. After your first Connect, one press of
@@ -224,7 +229,8 @@ turns on, or off, everything it can send:
 - **Your account:** skill levels; started, finished, or neither for the 49 quests that unlock
   travel; optionally the full quest and miniquest log; which achievement diary tier you have finished
   and which of those rewards you have collected; derived travel unlocks from carried/equipped items
-  as yes/no flags; verified permanent transport unlocks, your house town and which STASH units you
+  as yes/no flags; verified permanent transport unlocks, your house town,
+  your fairy ring and spirit tree choices and when you changed each, and which STASH units you
   have built; where each of your boats is moored and whether it carries a teleport focus, so the
   map's voyages start at your boat; and which Sailing sea charting tasks you have charted. STASH
   contents are not read, and boat names are not sent. While a world hop loads, these go as they were
@@ -309,7 +315,7 @@ you: Route to a meetup tells nobody you are coming.
 
 Your chat, other players, your bank and inventory, your existing collection log slots, a complete
 loot history and anything derived from your account's identifiers are never sent. **Settings →
-Show what's sent** shows what would go out right now. The server's operator and your group's
+What each one sends → Show what's sent** shows what would go out right now. The server's operator and your group's
 members can see what you share.
 
 osrs-map.com keeps live positions and progress in memory only, with no movement history. Groups,

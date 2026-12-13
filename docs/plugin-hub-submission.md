@@ -302,7 +302,9 @@ counting kills in the meantime.
   at the map edge when it is off screen and use bundled pictures for rides. Ghommal’s hilt and
   the Sailing cape use the game's own item pictures.
 - **Travel unlocks.** *Permanent travel and house* covers access to Mor Ul Rek’s inner city
-  and visits to Port Roberts, Deepfin Point, Grimstone and Laguna Aurorae.
+  and visits to Port Roberts, Deepfin Point, Grimstone and Laguna Aurorae. This setting also
+  shares the house town and two manual choices (fairy ring and spirit tree) with their edit
+  times. They sync through the existing snapshot and private reply without any extra requests.
 - **Tasks.** Slayer marks places waiting for a new ranking. Stars reuses the current calls
   when filters change.
 - **Drop Luck.** The separate plugin owns the kill log. Companion leaves the original

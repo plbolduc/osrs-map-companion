@@ -101,6 +101,8 @@ public class CompanionSnapshot
 	public Map<String, Boolean> travelUnlocks;
 	/** Outside-house destination only, never the contents of a private house. */
 	public String house;
+	/** Manual choices for the private route mailbox. No house scan. */
+	public GardenChoices garden;
 	/**
 	 * Each boat, where it is moored and its teleport focus, from {@link BoatReader}; null when that
 	 * reader cannot vouch for a reading, which the map reads as "not told" rather than "no boats".

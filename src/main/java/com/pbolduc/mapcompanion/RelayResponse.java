@@ -40,6 +40,8 @@ import java.util.List;
 public class RelayResponse
 {
 	public long pollIntervalMs;
+	/** Private to this post, never part of a shared directive. */
+	public GardenChoices garden;
 	public Directive directive;
 	/**
 	 * True once the map has bound this installation to the browser whose RuneLite code was pasted.

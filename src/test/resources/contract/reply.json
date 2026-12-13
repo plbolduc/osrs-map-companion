@@ -1,5 +1,9 @@
 {
   "pollIntervalMs": 2000,
+  "garden": {
+    "fairyRing": 1700000000000,
+    "spiritTree": -1700000000001
+  },
   "directive": {
     "relayEpoch": "contract-relay-epoch",
     "destination": {

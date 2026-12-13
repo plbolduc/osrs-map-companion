@@ -82,6 +82,8 @@ final class SharingControls extends JPanel
 	/** Whether Shortest Path is installed: its box is drawn only then. */
 	private final BooleanSupplier paths;
 	private JCheckBox pathsBox;
+	/** What each one sends, open or folded, so Settings can put Show what's sent at its foot. */
+	private final JPanel details = whatEachOneSends();
 
 	SharingControls(MapCompanionConfig config, ConfigStore store, BooleanSupplier paths)
 	{
@@ -129,7 +131,7 @@ final class SharingControls extends JPanel
 			refresh();
 		});
 		nameBox.add(nameLink);
-		add(fold("What each one sends", whatEachOneSends()));
+		add(fold("What each one sends", details));
 
 		JPanel client = column();
 		for (List<Field> row : SharingFields.CLIENT_ROWS)
@@ -151,12 +153,8 @@ final class SharingControls extends JPanel
 		JLabel elsewhere = line(KEYS_ELSEWHERE, LIGHT_GRAY_COLOR, 2);
 		elsewhere.setName("sharing.keysElsewhere");
 		client.add(elsewhere);
-		/*
-		 * The two halves say what makes them different: the boxes above leave this computer, and these
-		 * only change the player's own game. The line stays under the heading while the fold is closed.
-		 */
+		/* The heading says what these are: the boxes above leave this computer, these change the game. */
 		JPanel lower = fold(CLIENT_TITLE, client);
-		lower.add(line(Words.of("client.sub"), LIGHT_GRAY_COLOR, 0), 1);
 		ruled(lower, 6, 0);
 		add(lower);
 		refresh();
@@ -252,6 +250,12 @@ final class SharingControls extends JPanel
 		}
 		details.add(line(MapCompanionConfig.FEED_KEPT, LIGHT_GRAY_COLOR, 0));
 		return details;
+	}
+
+	/** Last in What each one sends, after the list: the press that prints what actually goes. */
+	void addToDetails(JComponent component)
+	{
+		details.add(component);
 	}
 
 	private static void sends(JPanel details, String name, String what)

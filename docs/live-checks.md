@@ -171,6 +171,11 @@ often. A clean run is now 443 tests with no failures or skips.
 - [ ] With Carried travel items shared, carry a construction cape, then wear a trimmed one:
       Show what's sent lists `constructionCape` both times.
 - [ ] Verify an upstairs death's Open website opens the correct tile and floor.
+- [ ] In Settings → Player-owned house, tick Fairy ring. With Your account shared, check
+      the paired map's Garden and a fairy ring route. Untick it on the map and tick Spirit tree.
+      Check both boxes in the sidebar after a heartbeat. With Permanent travel and house off,
+      Show what's sent should omit both the town and garden. Check a different character's
+      local settings while disconnected.
 - [ ] Exercise farming, birdhouses, rumours and contracts on a members character.
 - [ ] On a members character with **Slayer task** sharing on, check the map names the task as the
       game's slayer helper does: an ordinary task, a Konar task with its area, and a boss task.

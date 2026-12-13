@@ -477,7 +477,7 @@ public class SharingControlsTest
 	/**
 	 * This client's settings were eleven boxes in a row, in no order, under a fold named "In RuneLite"
 	 * that did not say how it differed from the sharing above it. They are seven rows in three groups
-	 * under "In your game", with a line that says nothing there shares anything. A row over several
+	 * under "In your game", a heading that already says they change only the game. A row over several
 	 * settings is on while all of them are and writes them all on a press; partly on, it draws the dash
 	 * a partly shared group does, so nothing changes for anyone until they press. Shortest Path's row
 	 * is drawn only with that plugin installed.
@@ -522,7 +522,8 @@ public class SharingControlsTest
 
 			java.util.List<String> words = SidebarWords.words(controls);
 			assertTrue(words.toString(), words.contains("With your group") && words.contains("Following a route") && words.contains("Extras"));
-			assertTrue(words.contains("Only what you see on your own screen. Nothing here shares anything about you."));
+			assertFalse("the heading says it; no line under it repeats it",
+				words.contains("Only what you see on your own screen. Nothing here shares anything about you."));
 		});
 	}
 

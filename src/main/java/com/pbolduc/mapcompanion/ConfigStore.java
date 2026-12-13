@@ -175,6 +175,12 @@ interface ConfigStore
 		};
 	}
 
+	/** The sidebar and snapshot use the same character store, even when sharing is off. */
+	default ConfigStore character()
+	{
+		return this;
+	}
+
 	/** RuneLite's settings, which is where all of this lives for real. */
 	static ConfigStore of(ConfigManager configManager)
 	{
@@ -203,6 +209,12 @@ interface ConfigStore
 			public void chooseNotification(String key, boolean on)
 			{
 				NotificationChoice.choose(configManager, key, on);
+			}
+
+			@Override
+			public ConfigStore character()
+			{
+				return forRuneScapeProfile(configManager);
 			}
 
 			@Override

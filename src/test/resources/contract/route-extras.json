@@ -747,5 +747,151 @@
         "rideIcon": "gnome_glider"
       }
     ]
+  },
+  {
+    "origin": null,
+    "options": [
+      {
+        "id": "teleport_item:3163,3478,0",
+        "label": "Ring of wealth: Grand Exchange",
+        "tiles": 34,
+        "blocked": false,
+        "face": "Grand Exchange",
+        "rank": 1,
+        "best": true,
+        "steps": [
+          {
+            "slot": "method",
+            "title": "Use Ring of wealth",
+            "detail": "Grand Exchange",
+            "itemId": 11980,
+            "at": {
+              "x": 3163,
+              "y": 3478
+            }
+          },
+          {
+            "slot": "arrival-walk",
+            "title": "Walk 26t north-west",
+            "detail": "To Grand Exchange minecart",
+            "walk": true,
+            "at": {
+              "x": 3141,
+              "y": 3504,
+              "plane": 0
+            }
+          }
+        ]
+      },
+      {
+        "id": "minecart:3141,3504,0",
+        "label": "Minecart: Grand Exchange",
+        "tiles": 92,
+        "blocked": false,
+        "face": "Blast Furnace Minigame Teleport → Minecart",
+        "rank": 8,
+        "spriteId": 1053,
+        "thenRide": "minecart",
+        "best": false,
+        "steps": [
+          {
+            "slot": "via",
+            "title": "Use Blast Furnace Minigame Teleport",
+            "spriteId": 1053
+          },
+          {
+            "slot": "reach-departure",
+            "title": "Reach the boarding point",
+            "detail": "50t or more to reach it"
+          },
+          {
+            "slot": "method",
+            "title": "Use Minecart",
+            "detail": "Grand Exchange",
+            "rideIcon": "minecart",
+            "at": {
+              "x": 3141,
+              "y": 3504
+            }
+          }
+        ]
+      },
+      {
+        "id": "teleport_item:3121,3516,0",
+        "label": "Achievement diary cape: E. Wilderness",
+        "tiles": 39,
+        "blocked": false,
+        "face": "E: Wilderness",
+        "rank": 2,
+        "best": false,
+        "steps": [
+          {
+            "slot": "method",
+            "title": "Use Achievement diary cape",
+            "detail": "E: Wilderness",
+            "itemId": 19476,
+            "at": {
+              "x": 3121,
+              "y": 3516
+            }
+          },
+          {
+            "slot": "arrival-walk",
+            "title": "Walk 31t south-east",
+            "detail": "To Grand Exchange minecart",
+            "walk": true,
+            "at": {
+              "x": 3141,
+              "y": 3504,
+              "plane": 0
+            }
+          }
+        ]
+      }
+    ],
+    "compare": [
+      {
+        "id": "fairy_ring:3129,3496,0#1",
+        "label": "D K R",
+        "tiles": 62,
+        "blocked": false,
+        "rank": 3,
+        "rideIcon": "fairy_ring"
+      },
+      {
+        "id": "spirit_tree:3185,3508,0#1",
+        "label": "4: Grand Exchange",
+        "tiles": 67,
+        "blocked": false,
+        "rank": 4,
+        "rideIcon": "spirit_tree"
+      },
+      {
+        "id": "teleport_item:3087,3496,0",
+        "label": "Amulet of glory: Edgeville",
+        "tiles": 74,
+        "blocked": false,
+        "face": "Edgeville",
+        "rank": 5,
+        "itemId": 11978
+      },
+      {
+        "id": "teleport_item:3144,3438,0",
+        "label": "Skills necklace: Cooking Guild",
+        "tiles": 76,
+        "blocked": false,
+        "face": "Cooking Guild",
+        "rank": 6,
+        "itemId": 11968
+      },
+      {
+        "id": "canoe:3128,3503,0#3",
+        "label": "Edgeville",
+        "tiles": 85,
+        "blocked": false,
+        "rank": 7,
+        "rideIcon": "canoe"
+      }
+    ]
   }
 ]

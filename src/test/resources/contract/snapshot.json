@@ -46,6 +46,10 @@
     "ates-ralos-rise": false
   },
   "house": "rellekka",
+  "garden": {
+    "fairyRing": 1700000000000,
+    "spiritTree": -1700000000001
+  },
   "boats": [
     {
       "slot": 1,
