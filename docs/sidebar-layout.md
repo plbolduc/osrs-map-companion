@@ -1233,10 +1233,17 @@ The page was *What you share*, six switches, and under it a fold named *In RuneL
 boxes. Both were lists of boxes, and the fold's name did not say what set it apart: the switches
 above leave this computer, and the boxes below only change the player's own game.
 
-Each half now says so under its name. *What you share* has *Sent to the map and shown to your
-group.* A rule ends it, and the fold is *In your game*, with *Only what you see on your own screen.
-Nothing here shares anything about you.* under its name whether it is open or closed. RuneLite's
-own list names its section the same.
+Each half now says so. *What you share* has *Sent to the map and shown to your group.* under its
+name. A rule ends it, and the fold is *In your game*, a name that says the rest: the line that used
+to repeat it under the heading went in December 2026, to keep the page short. RuneLite's own list
+names its section the same.
+
+**Shorter again, 13 December 2026.** Settings said what a switch sends three times: the line under it,
+its tooltip and *What each one sends*. The fold went from Settings, and so did the line under *What
+you share* and the three headings and keys note inside *In your game*, now one list of five boxes,
+always open under a heading like the page's others. *Show what's sent ›* is a link under the name.
+The step after Connect keeps its own *What each one sends*, where a player agrees to share. The whole
+page, house boxes included, is 516 pixels with nothing to open; it was 955 with both folds open.
 
 ### Eleven boxes to seven rows
 
@@ -1284,7 +1291,7 @@ player stands, so a spot picked once is never the place of a later meetup.
 leave a group and forget the kill log. Only somebody running a map of their own changes the
 address, and RuneLite's own list has held the setting all along, so the field and its button are
 gone from the sidebar and the fold with them. *Show what's sent* and the two buttons are the page's
-foot. *Show what's sent* stays because it is how a player, and every live check here, sees what
+foot (*Show what's sent* moved into *What each one sends* in December 2026). *Show what's sent* stays because it is how a player, and every live check here, sees what
 would be sent rather than being told.
 
 ## Three sharing switches, 12 November 2026

@@ -823,6 +823,7 @@ class CompanionLoop
 		}
 
 		String postedAs = snapshot.member == null ? null : snapshot.member.id;
+		String gardenScope = snapshot.garden == null ? null : settings.character().scopeKey();
 		if (!relay.post(server, code, pairing.suffix(server, code), pairing.secret(server, code, postedAs),
 			identity.installationKey(), snapshot, response ->
 	{
@@ -842,6 +843,10 @@ class CompanionLoop
 			if (Boolean.TRUE.equals(response.claimed))
 			{
 				suffixClaimed = true;
+			}
+			if (gardenScope != null && settings.on("sharePermanentTravel"))
+			{
+				GardenChoices.adopt(settings.character(), gardenScope, response.garden);
 			}
 			noteIssuedSecret(server, code, postedAs, response.memberSecret);
 			noteGroupName(server, code, response.groupName);

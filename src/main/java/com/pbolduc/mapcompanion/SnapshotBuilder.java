@@ -204,6 +204,7 @@ public class SnapshotBuilder
 		{
 			snapshot.travelUnlocks = held ? k.travelUnlocks : travelUnlockReader.read(nowMs);
 			snapshot.house = held ? k.house : travelUnlockReader.house(nowMs);
+			snapshot.garden = GardenChoices.read(settings.character());
 		}
 
 		if (settings.on("shareStash"))

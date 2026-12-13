@@ -319,6 +319,9 @@ public class WireContractTest
 		s.travelUnlocks.put("ates-darkfrost", true);
 		s.travelUnlocks.put("ates-ralos-rise", false);
 		s.house = "rellekka";
+		s.garden = new GardenChoices();
+		s.garden.fairyRing = 1700000000000L;
+		s.garden.spiritTree = -1700000000001L;
 		CompanionSnapshot.Boat moored = new CompanionSnapshot.Boat();
 		moored.slot = 1;
 		moored.dock = 6;

@@ -100,6 +100,7 @@ public class NetworkDisclosureTest
 		DISCLOSED.put("questStates", "started, finished, or neither for the 49 quests that unlock travel");
 		DISCLOSED.put("travelUnlocks", "verified permanent transport unlocks");
 		DISCLOSED.put("house", "your house town");
+		DISCLOSED.put("garden", "your fairy ring and spirit tree choices and when you changed each");
 		DISCLOSED.put("diaries", "which achievement diary tier you have finished");
 		DISCLOSED.put("diaryRewards", "which of those rewards you have collected");
 		DISCLOSED.put("capabilities", "derived travel unlocks");
@@ -263,7 +264,7 @@ public class NetworkDisclosureTest
 		expected.put("Boat", "dock, focus, port, slot");
 		expected.put("Clue", "coordTile, itemId, mapTile, text, tier");
 		expected.put("CompanionSnapshot", "accountType, activeSkill, birdhouses, boats, capabilities, clue, dailies, death, "
-					 + "detailsTruncated, diaries, diaryRewards, farming, farmingContract, house, hunterRumour, idleMs, instanceLayout, instanced, loot, mahoganyHome, member, "
+					 + "detailsTruncated, diaries, diaryRewards, farming, farmingContract, garden, house, hunterRumour, idleMs, instanceLayout, instanced, loot, mahoganyHome, member, "
 					 + "milestones, mortimerOffer, portTasks, pos, questLog, questStates, runReceiverVersion, seaCharts, sentAtMs, skills, slayer, slayerPreferences, stashUnits, travelUnlocks, v, world, worldFlags");
 		expected.put("Death", "msAgo, tile");
 		expected.put("Drop", "boostedSinceLast, boostedWatched, item, killsAtLast, obtained, obtainedAtWindow, shareSinceLast, "

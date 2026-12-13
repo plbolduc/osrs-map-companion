@@ -6,6 +6,15 @@ send, and `NetworkDisclosureTest` holds it to `SnapshotBuilder`. This page is th
 requests carry it, what identifies a member, and what is kept. The
 [submission guide](plugin-hub-submission.md#network-requests) lists every endpoint.
 
+## House travel
+
+With **Permanent travel and house** enabled, the existing snapshot carries the manual
+**Fairy ring** and **Spirit tree** choices and the time of each change. The private reply
+returns the latest choices from the map. The server keeps them in the same temporary personal
+mailbox as route preferences and excludes them from the group snapshot. RuneLite saves them
+per character, including while disconnected. Turning sharing off stops the exchange.
+The plugin reads the house town from the game and never scans rooms.
+
 ## Requests
 
 Requests go to **Map address**, under Advanced in RuneLite's own settings for the plugin, default `https://osrs-map.com`; it must be https

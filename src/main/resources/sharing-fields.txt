@@ -10,7 +10,7 @@ shareSkills|Skill levels|Your levels, for usable routes.
 shareQuests|Travel quest completion|Progress in the quests that unlock travel; no individual steps.
 shareQuestLog|Full quest progress|Started or finished states for the full quest and miniquest log; no individual steps.
 shareDiaries|Achievement diaries|Completed tiers and collected rewards; no individual tasks.
-sharePermanentTravel|Permanent travel and house|Verified permanent travel unlocks and the town your house is in.
+sharePermanentTravel|Permanent travel and house|Verified permanent travel unlocks, house town and your manual fairy ring and spirit tree choices with their edit times.
 shareCapabilities|Carried travel items|Derived yes/no travel flags; your inventory is never sent.
 shareStash|STASH construction|Built STASH units; stored equipment is never read.
 shareBoats|Boats and moorings|Where each boat is moored and its teleport focus, so voyages start at your boat; boat names are never sent.
