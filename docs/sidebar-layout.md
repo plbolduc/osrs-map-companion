@@ -1236,8 +1236,14 @@ above leave this computer, and the boxes below only change the player's own game
 Each half now says so. *What you share* has *Sent to the map and shown to your group.* under its
 name. A rule ends it, and the fold is *In your game*, a name that says the rest: the line that used
 to repeat it under the heading went in December 2026, to keep the page short. RuneLite's own list
-names its section the same. *Show what's sent* is the last thing inside *What each one sends*, under
-the list it proves, rather than at the page's foot.
+names its section the same.
+
+**Shorter again, 13 December 2026.** Settings said what a switch sends three times: the line under it,
+its tooltip and *What each one sends*. The fold went from Settings, and so did the line under *What
+you share* and the three headings and keys note inside *In your game*, now one list of five boxes,
+always open under a heading like the page's others. *Show what's sent ›* is a link under the name.
+The step after Connect keeps its own *What each one sends*, where a player agrees to share. The whole
+page, house boxes included, is 516 pixels with nothing to open; it was 955 with both folds open.
 
 ### Eleven boxes to seven rows
 

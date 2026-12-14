@@ -213,7 +213,7 @@ sharing choice off.
 <summary>Full sharing details and settings</summary>
 
 <p>
-  <img src="docs/mockups/sidebar-settings.png" width="300" alt="Settings: three sharing switches, all on, as one press at Connect leaves them, each with what it covers under it, then how your group sees your name, What each one sends, a rule, and In your game, closed, then Player-owned house with Fairy ring and Spirit tree side by side, and Leave group">
+  <img src="docs/mockups/sidebar-settings.png" width="300" alt="Settings: three sharing switches, all on, as one press at Connect leaves them, each with what it covers under it, then how your group sees your name and a Show what's sent link, then In your game with its five boxes, then Player-owned house with Fairy ring and Spirit tree side by side, and Leave group">
 </p>
 
 Sharing is three switches, and every one starts off. After your first Connect, one press of
@@ -315,7 +315,7 @@ you: Route to a meetup tells nobody you are coming.
 
 Your chat, other players, your bank and inventory, your existing collection log slots, a complete
 loot history and anything derived from your account's identifiers are never sent. **Settings →
-What each one sends → Show what's sent** shows what would go out right now. The server's operator and your group's
+Show what's sent** shows what would go out right now. The server's operator and your group's
 members can see what you share.
 
 osrs-map.com keeps live positions and progress in memory only, with no movement history. Groups,

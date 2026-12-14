@@ -103,7 +103,7 @@ by key (`ConfigStore.on`), and **Reset** turns them off in `MapCompanionPlugin.r
 since RuneLite resets only what is declared. Settings in the sidebar draws three switches over
 them: *Where you are* is Map presence and Where you died, *Your account* is Progress and travel and
 Tasks and timers, and *Loot and milestones* is itself. The character name is a line and a link under
-them, and *What each one sends* names every field. `SharingGroups` writes a group's fields when its switch is pressed and moves the
+them, each switch's tooltip names every field under it, and *Show what's sent* prints the real snapshot. `SharingGroups` writes a group's fields when its switch is pressed and moves the
 switch when they are written, so a switch shows on only while every field in it is; a group a player
 chose part of before the update shows off, and Settings names the fields that are on. Every switch
 starts off.

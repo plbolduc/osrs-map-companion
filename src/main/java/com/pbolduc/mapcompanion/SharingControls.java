@@ -40,8 +40,9 @@ import static net.runelite.client.ui.ColorScheme.LIGHT_GRAY_COLOR;
 
 /**
  * Sharing as three switches, in RuneLite's narrow sidebar: each of {@link SharingFields#TOGGLES}
- * with what it covers under it, the name the group sees, what each one sends, folded, and what this
- * client draws.
+ * with what it covers under it, the name the group sees, a line Settings fills with Show what's sent,
+ * and what this client draws, always open. Each switch's tooltip names every field it sends, and the step after
+ * Connect still lists them all before anything is shared, so Settings does not list them again.
  *
  * <p>A switch writes every field under it, on or off, and nothing else: the fields are what is
  * sent, and the switches RuneLite's list shows follow them in the plugin ({@link SharingGroups}).
@@ -67,7 +68,6 @@ final class SharingControls extends JPanel
 	private static final int TEXT = PluginPanel.PANEL_WIDTH - 30;
 	/** What this client draws and does, named as RuneLite's list and the step after Connect name it. */
 	static final String CLIENT_TITLE = "In your game";
-	static final String KEYS_ELSEWHERE = Words.of("settings.keysElsewhere");
 	private final MapCompanionConfig config;
 	private final ConfigStore store;
 	private final List<Choice> choices = new ArrayList<>();
@@ -82,8 +82,8 @@ final class SharingControls extends JPanel
 	/** Whether Shortest Path is installed: its box is drawn only then. */
 	private final BooleanSupplier paths;
 	private JCheckBox pathsBox;
-	/** What each one sends, open or folded, so Settings can put Show what's sent at its foot. */
-	private final JPanel details = whatEachOneSends();
+	/** Under the name: where Settings puts Show what's sent, beside the choices it proves. */
+	private final JPanel belowSwitches = column();
 
 	SharingControls(MapCompanionConfig config, ConfigStore store, BooleanSupplier paths)
 	{
@@ -131,17 +131,14 @@ final class SharingControls extends JPanel
 			refresh();
 		});
 		nameBox.add(nameLink);
-		add(fold("What each one sends", details));
+		belowSwitches.setName("sharing.belowSwitches");
+		belowSwitches.setBorder(new EmptyBorder(0, TEXT_INSET, 2, 0));
+		add(belowSwitches);
 
 		JPanel client = column();
 		for (List<Field> row : SharingFields.CLIENT_ROWS)
 		{
 			String[] said = SharingFields.row(row);
-			if (said != null && !said[1].isEmpty())
-			{
-				JLabel head = bold(line(said[1], LIGHT_GRAY_COLOR, 4));
-				client.add(head);
-			}
 			JCheckBox box = choice(row, said == null ? escape(row.get(0).label) : said[2]);
 			client.add(box);
 			if (row.contains(SharingFields.SHORTEST_PATH))
@@ -149,13 +146,14 @@ final class SharingControls extends JPanel
 				pathsBox = box;
 			}
 		}
-		/* The settings a box cannot hold live only in RuneLite's list, and the README sends players to them. */
-		JLabel elsewhere = line(KEYS_ELSEWHERE, LIGHT_GRAY_COLOR, 2);
-		elsewhere.setName("sharing.keysElsewhere");
-		client.add(elsewhere);
-		/* The heading says what these are: the boxes above leave this computer, these change the game. */
-		JPanel lower = fold(CLIENT_TITLE, client);
-		ruled(lower, 6, 0);
+		/*
+		 * Always open, under a heading like the page's others: five boxes are quicker to see than a
+		 * fold is to open. The heading says what sets them apart: these change only the game.
+		 */
+		JPanel lower = column();
+		lower.setBorder(new EmptyBorder(8, 0, 0, 0));
+		lower.add(sectionHead(CLIENT_TITLE));
+		lower.add(client);
 		add(lower);
 		refresh();
 	}
@@ -234,42 +232,10 @@ final class SharingControls extends JPanel
 		}
 	}
 
-	/**
-	 * Each switch's name over what it sends, every field named in the sidebar's words, so the page
-	 * says all of what a switch shares without a box per field.
-	 */
-	private static JPanel whatEachOneSends()
+	/** Under the switches and the name: the press that prints what actually goes. */
+	void addBelowSwitches(JComponent component)
 	{
-		JPanel details = column();
-		details.setName("sharing.details");
-		details.setBorder(new EmptyBorder(0, 0, 4, 0));
-		sends(details, SharingFields.NAME.label, SharingFields.NAME.detail);
-		for (SharingFields.Toggle toggle : SharingFields.TOGGLES)
-		{
-			sends(details, toggle.title, labels(toggle.fields, " · "));
-		}
-		details.add(line(MapCompanionConfig.FEED_KEPT, LIGHT_GRAY_COLOR, 0));
-		return details;
-	}
-
-	/** Last in What each one sends, after the list: the press that prints what actually goes. */
-	void addToDetails(JComponent component)
-	{
-		details.add(component);
-	}
-
-	private static void sends(JPanel details, String name, String what)
-	{
-		JLabel heading = bold(line(name, Color.WHITE, 4));
-		details.add(heading);
-		details.add(line(what, LIGHT_GRAY_COLOR, 0));
-	}
-
-	private static JLabel line(String text, Color colour, int above)
-	{
-		JLabel line = wrapped(text, colour, TEXT);
-		line.setBorder(new EmptyBorder(above, 0, 0, 0));
-		return line;
+		belowSwitches.add(component);
 	}
 
 	/**

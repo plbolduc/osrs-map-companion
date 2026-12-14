@@ -110,13 +110,7 @@ public class SharingControlsTest
 				}
 			}
 			assertEquals("the four groups' fields and where you died, each under one switch", 26, fields.size());
-			for (String title : new String[]{"What each one sends", SharingControls.CLIENT_TITLE})
-			{
-				JButton header = buttonWithText(controls, "▸ " + title);
-				assertNotNull(header);
-				header.doClick();
-				assertAllAtDefaults(controls);
-			}
+			assertAllAtDefaults(controls);
 			fields.addAll(expected);
 			for (String key : fields)
 			{
@@ -147,7 +141,7 @@ public class SharingControlsTest
 	 * no box here are, since the README sends players to them.
 	 */
 	@Test
-	public void eachClientSettingHasOneNameAndTheFoldSaysWhereTheKeysAre() throws Exception
+	public void eachClientSettingHasOneNameAndItsBoxesAreAlwaysShown() throws Exception
 	{
 		for (SharingFields.Field field : CLIENT)
 		{
@@ -167,10 +161,9 @@ public class SharingControlsTest
 		{
 			HarnessStore store = new HarnessStore();
 			SharingControls controls = new SharingControls(new HarnessConfig(store, MapCompanionConfig.DEFAULT_MAP_URL), store, () -> true);
-			assertFalse("folded with the settings it is about", named(controls, "sharing.keysElsewhere").getParent().isVisible());
-			buttonWithText(controls, "▸ " + SharingControls.CLIENT_TITLE).doClick();
-			assertTrue(named(controls, "sharing.keysElsewhere").getParent().isVisible());
-			assertTrue(SidebarWords.words(controls).contains(SharingControls.KEYS_ELSEWHERE));
+			assertTrue("always open", find(controls, "showDestination").getParent().isVisible());
+			assertNull("no fold to open", buttonWithText(controls, "▸ " + SharingControls.CLIENT_TITLE));
+			assertTrue(SidebarWords.words(controls).contains(SharingControls.CLIENT_TITLE));
 		});
 	}
 
@@ -288,39 +281,27 @@ public class SharingControlsTest
 	}
 
 	/**
-	 * Without a box per field the page still says all of what each switch shares: What each one sends
-	 * names every field in the sidebar's words, under its switch, and each switch says in its
-	 * tooltip what every field under it sends. Opening the fold writes nothing.
+	 * Without a box per field, or a list of them on this page, each switch still says what it sends:
+	 * its tooltip names every field under it, in the sidebar's words. The step after Connect lists
+	 * them all before anything is shared, and Show what's sent prints the real snapshot.
 	 */
 	@Test
-	public void whatEachOneSendsNamesEveryFieldUnderItsSwitch() throws Exception
+	public void eachSwitchsTooltipNamesEveryFieldItSends() throws Exception
 	{
 		SwingUtilities.invokeAndWait(() ->
 		{
 			HarnessStore store = new HarnessStore();
 			HarnessConfig config = new HarnessConfig(store, MapCompanionConfig.DEFAULT_MAP_URL);
 			SharingControls controls = new SharingControls(config, store, () -> true);
-			JPanel details = (JPanel) named(controls, "sharing.details");
-			assertFalse("folded until asked for", details.isVisible());
-			buttonWithText(controls, "▸ What each one sends").doClick();
-			assertTrue(details.isVisible());
-			String text = String.join(" ", SidebarWords.words(details)).replaceAll("\\s+", " ");
-			int from = text.indexOf(SharingFields.NAME.label);
-			assertTrue(from >= 0 && text.contains(SharingFields.NAME.detail));
+			assertNull("no second list on this page", named(controls, "sharing.details"));
 			for (SharingFields.Toggle section : SharingFields.TOGGLES)
 			{
-				from = text.indexOf(section.title, from);
-				assertTrue(section.title + " in order", from >= 0);
 				String tip = find(controls, "share." + section.id).getToolTipText();
 				for (SharingFields.Field field : section.fields)
 				{
-					int at = text.indexOf(field.label, from);
-					assertTrue(field.label + " under " + section.title, at >= 0);
-					from = at;
 					assertTrue(field.key + " in the switch's tooltip", tip.contains(field.label) && tip.contains(field.detail));
 				}
 			}
-			assertTrue(text.indexOf(MapCompanionConfig.FEED_KEPT, from) > 0);
 			/* Where you died had a heading of its own after the groups; it is a field under Where you are. */
 			assertTrue(SharingFields.TOGGLES.get(0).fields.contains(SharingFields.DEATH));
 			assertAllAtDefaults(controls);
@@ -521,7 +502,7 @@ public class SharingControlsTest
 			assertTrue(paths.isVisible());
 
 			java.util.List<String> words = SidebarWords.words(controls);
-			assertTrue(words.toString(), words.contains("With your group") && words.contains("Following a route") && words.contains("Extras"));
+			assertFalse("one plain list, with no headings over its rows", words.contains("With your group") || words.contains("Following a route") || words.contains("Extras"));
 			assertFalse("the heading says it; no line under it repeats it",
 				words.contains("Only what you see on your own screen. Nothing here shares anything about you."));
 		});

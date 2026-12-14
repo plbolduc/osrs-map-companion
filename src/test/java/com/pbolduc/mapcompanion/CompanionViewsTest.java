@@ -153,9 +153,8 @@ public class CompanionViewsTest
 			assertFalse(daily.isVisible());
 			assertTrue(named(pages, "companionSettings").isVisible());
 			assertTrue(pages.getPreferredSize().height > quiet);
-			/* A switch and an open fold, which were a field's box and its group's Customise before sharing went by group. */
+			/* A switch, which was a field's box before sharing went by group. */
 			((JCheckBox) named(sharing, "share.where")).doClick();
-			assertTrue(SidebarWords.press(sharing, "▸ What each one sends"));
 
 			((JButton) named(pages, "settings.back")).doClick();
 			assertTrue(daily.isVisible());
@@ -167,7 +166,7 @@ public class CompanionViewsTest
 			assertTrue(config.sharePosition());
 			assertTrue(store.on("shareActivity"));
 			assertFalse(config.shareName());
-			assertTrue(named(sharing, "sharing.details").isVisible());
+			assertTrue("In your game is always open", named(sharing, "showDestination").getParent().isVisible());
 			assertTrue(((JCheckBox) named(sharing, "share.where")).isSelected());
 			assertNull(store.get(Pairing.KEY_SERVER_CONSENT));
 		});
