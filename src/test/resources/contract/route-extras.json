@@ -21,7 +21,12 @@
             "slot": "method",
             "title": "Use Achievement diary cape",
             "detail": "7: Karamja (Shilo)",
-            "itemId": 19476
+            "itemId": 19476,
+            "at": {
+              "x": 2862,
+              "y": 2996,
+              "plane": 1
+            }
           },
           {
             "slot": "climb",
@@ -29,7 +34,8 @@
             "detail": "3t from the landing",
             "at": {
               "x": 2861,
-              "y": 2998
+              "y": 2998,
+              "plane": 0
             }
           },
           {
@@ -59,7 +65,8 @@
             "itemId": 11745,
             "at": {
               "x": 2757,
-              "y": 3179
+              "y": 3179,
+              "plane": 0
             }
           },
           {
@@ -94,7 +101,8 @@
             "itemId": 11978,
             "at": {
               "x": 2918,
-              "y": 3176
+              "y": 3176,
+              "plane": 0
             }
           },
           {
@@ -207,7 +215,8 @@
             "itemId": 11978,
             "at": {
               "x": 3293,
-              "y": 3163
+              "y": 3163,
+              "plane": 0
             }
           },
           {
@@ -242,7 +251,8 @@
             "itemId": 19476,
             "at": {
               "x": 3302,
-              "y": 3122
+              "y": 3122,
+              "plane": 0
             }
           },
           {
@@ -272,7 +282,8 @@
             "itemId": 12403,
             "at": {
               "x": 3325,
-              "y": 3412
+              "y": 3412,
+              "plane": 0
             }
           },
           {
@@ -292,7 +303,8 @@
             "rideIcon": "gnome_glider",
             "at": {
               "x": 3284,
-              "y": 3210
+              "y": 3210,
+              "plane": 0
             }
           },
           {
@@ -327,7 +339,8 @@
             "itemId": 2552,
             "at": {
               "x": 3315,
-              "y": 3235
+              "y": 3235,
+              "plane": 0
             }
           },
           {
@@ -401,7 +414,8 @@
             "itemId": 32399,
             "at": {
               "x": 1943,
-              "y": 2757
+              "y": 2757,
+              "plane": 0
             }
           },
           {
@@ -431,7 +445,8 @@
             "rideIcon": "rowboat",
             "at": {
               "x": 2227,
-              "y": 3469
+              "y": 3469,
+              "plane": 0
             }
           },
           {
@@ -450,28 +465,40 @@
       {
         "id": "docking_point:2223,3466,0",
         "label": "Docking point",
-        "tiles": 396,
+        "tiles": 516,
         "blocked": false,
         "rank": 2,
         "best": false,
         "steps": [
           {
-            "slot": "reach-boarding",
-            "title": "Reach Drumstick Isle",
-            "detail": "189t or more to reach one",
+            "slot": "via",
+            "title": "Use Western banner 3",
+            "itemId": 13143,
             "at": {
-              "x": 2151,
-              "y": 3530
+              "x": 2332,
+              "y": 3681,
+              "plane": 0
+            }
+          },
+          {
+            "slot": "boarding-walk",
+            "title": "Walk 29t west",
+            "detail": "To Piscatoris",
+            "walk": true,
+            "at": {
+              "x": 2304,
+              "y": 3690
             }
           },
           {
             "slot": "method",
             "title": "Take your ship",
-            "detail": "Drumstick Isle → Ynysdail · 99t sailing",
+            "detail": "Piscatoris → Ynysdail · 235t sailing",
             "rideIcon": "mooring",
             "at": {
               "x": 2223,
-              "y": 3466
+              "y": 3466,
+              "plane": 0
             }
           },
           {
@@ -496,64 +523,68 @@
           }
         ],
         "voyage": {
-          "from": "Drumstick Isle",
+          "from": "Piscatoris",
           "to": "Ynysdail",
           "line": [
             [
-              2151,
-              3530
+              2304,
+              3690
             ],
             [
-              2148,
-              3527
+              2302,
+              3690
             ],
             [
-              2151,
-              3523
+              2302,
+              3671
             ],
             [
-              2163,
-              3523
+              2283,
+              3652
             ],
             [
-              2171,
-              3514
+              2283,
+              3648
             ],
             [
-              2173,
-              3514
+              2279,
+              3644
             ],
             [
-              2173,
-              3507
+              2279,
+              3636
             ],
             [
-              2175,
-              3503
+              2228,
+              3583
             ],
             [
-              2184,
-              3494
+              2227,
+              3537
             ],
             [
-              2184,
-              3485
+              2223,
+              3532
             ],
             [
-              2198,
-              3471
+              2223,
+              3501
             ],
             [
-              2199,
-              3466
+              2240,
+              3484
             ],
             [
-              2207,
-              3458
+              2240,
+              3475
             ],
             [
-              2217,
-              3458
+              2228,
+              3463
+            ],
+            [
+              2221,
+              3463
             ],
             [
               2223,
@@ -589,7 +620,12 @@
             "slot": "method",
             "title": "Use Karamja gloves",
             "detail": "Gem Mine",
-            "itemId": 11140
+            "itemId": 11140,
+            "at": {
+              "x": 2840,
+              "y": 9387,
+              "plane": 0
+            }
           },
           {
             "slot": "surfacing",
@@ -602,7 +638,12 @@
           {
             "slot": "walk-leg",
             "title": "Walk 1t to it",
-            "walk": true
+            "walk": true,
+            "at": {
+              "x": 2827,
+              "y": 2999,
+              "plane": 0
+            }
           }
         ]
       },
@@ -622,7 +663,12 @@
             "slot": "method",
             "title": "Use Achievement diary cape",
             "detail": "7: Karamja (Shilo)",
-            "itemId": 19476
+            "itemId": 19476,
+            "at": {
+              "x": 2862,
+              "y": 2996,
+              "plane": 1
+            }
           },
           {
             "slot": "climb",
@@ -630,7 +676,8 @@
             "detail": "3t from the landing",
             "at": {
               "x": 2861,
-              "y": 2998
+              "y": 2998,
+              "plane": 0
             }
           },
           {
@@ -662,7 +709,12 @@
             "slot": "method",
             "title": "Use Karamja gloves 4",
             "detail": "Slayer Master",
-            "itemId": 13103
+            "itemId": 13103,
+            "at": {
+              "x": 2869,
+              "y": 2982,
+              "plane": 1
+            }
           },
           {
             "slot": "climb",
@@ -670,7 +722,8 @@
             "detail": "11t from the landing",
             "at": {
               "x": 2870,
-              "y": 2971
+              "y": 2971,
+              "plane": 0
             }
           },
           {
@@ -767,7 +820,8 @@
             "itemId": 11980,
             "at": {
               "x": 3163,
-              "y": 3478
+              "y": 3478,
+              "plane": 0
             }
           },
           {
@@ -797,12 +851,22 @@
           {
             "slot": "via",
             "title": "Use Blast Furnace Minigame Teleport",
-            "spriteId": 1053
+            "spriteId": 1053,
+            "at": {
+              "x": 2934,
+              "y": 10184,
+              "plane": 0
+            }
           },
           {
             "slot": "reach-departure",
             "title": "Reach the boarding point",
-            "detail": "50t or more to reach it"
+            "detail": "50t or more to reach it",
+            "at": {
+              "x": 2923,
+              "y": 10172,
+              "plane": 0
+            }
           },
           {
             "slot": "method",
@@ -811,7 +875,8 @@
             "rideIcon": "minecart",
             "at": {
               "x": 3141,
-              "y": 3504
+              "y": 3504,
+              "plane": 0
             }
           }
         ]
@@ -832,7 +897,8 @@
             "itemId": 19476,
             "at": {
               "x": 3121,
-              "y": 3516
+              "y": 3516,
+              "plane": 0
             }
           },
           {
