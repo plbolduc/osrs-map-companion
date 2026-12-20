@@ -43,22 +43,18 @@ import static com.pbolduc.mapcompanion.MapCompanionPanel.*;
  * map could only refuse. The card checks first, as the Port tasks card checks Boats and moorings:
  * Start run waits, a line under it names the choice to turn on, and nothing is sent.
  */
-final class FarmRunPanel extends JPanel
+final class FarmRunPanel extends RunView.Card
 {
-	static final String AFTER_PORT_RUN = Words.of("farm.afterPortRun");
+	static final String AFTER_PORT_RUN = phrase("farm.afterPortRun");
 	/* Settings names its switches, not their fields: patches, contracts and sea charts all share under Your account. */
-	static final String NEEDS_PATCHES = Words.of("farm.needsPatches"),
-		NEEDS_CONTRACT = Words.of("farm.needsContract"),
-		NEEDS_SEA_CHARTS = Words.of("farm.needsSeaCharts"), PICKED = "Run: ";
+	static final String NEEDS_PATCHES = phrase("farm.needsPatches"),
+		NEEDS_CONTRACT = phrase("farm.needsContract"),
+		NEEDS_SEA_CHARTS = phrase("farm.needsSeaCharts"), PICKED = "Run: ";
 	/** The picker's runs, in its order: the kind the map plans, then its name in the list. */
 	private static final List<String> STARTS = Resources.lines("/farm-starts.txt");
 
-	private final FarmRunClient client;
-	private final DestinationRoute routes;
-	private final ConfigStore settings;
 	private final JComboBox<String> kind = new JComboBox<>();
-	/* A button under the picker, the picker's width: it acts, and a link is a fold's own opener. */
-	private final JButton start = smallButton("Start run");
+
 	/* Under Start run while the kind chosen plans from a sharing choice that is off. */
 	private final JLabel needs = label(SUBTLE);
 	/** Connected and free to press, as of the last refresh: a new pick of kind is offered by it. EDT. */
@@ -75,22 +71,17 @@ final class FarmRunPanel extends JPanel
 	private final JPanel picker = new JPanel(new BorderLayout(0, 4));
 	/* Where the picker was while the Port tasks card's run is going, so its absence is explained. */
 	private final JLabel waiting = wrapped(AFTER_PORT_RUN, SUBTLE,
-		CARD_TEXT_WIDTH);
-	private final RunView run;
+		CARD_WIDTH);
 
 	@Inject
-	FarmRunPanel(FarmRunState state, FarmRunClient client, FarmRunRoute follower, DestinationRoute routes,
-				 ShortestPath shortest, GameSprites sprites, MapCompanionConfig config, ConfigStore settings)
+	FarmRunPanel(RunView.Model model)
 	{
-		this.client = client;
-		this.routes = routes;
-		this.settings = settings;
-		run = new RunView(false, state, client, follower, routes, shortest, sprites, config);
-		var card = taskCard(this, "farmRun", run.heading, sprites, "Farming", settings);
+		super(model, false);
+		var card = taskCard(this, "farmRun", run.heading, model.sprites, "Farming", model.settings);
 		picker.setBackground(getBackground());
 		STARTS.forEach(choice -> kind.addItem(choice.split("\\|")[1]));
 		small(kind);
-		hint(kind, Words.of("farm.kindTip"));
+		hint(kind, phrase("farm.kindTip"));
 		/* Closed, the picker names what it picks: "Ready now" alone reads as a status. The list stays plain. */
 		var rows = kind.getRenderer();
 		kind.setRenderer((list, value, index, selected, focused) ->
@@ -107,9 +98,9 @@ final class FarmRunPanel extends JPanel
 		onClick(start, () ->
 		{
 			var chosen = STARTS.get(kind.getSelectedIndex()).split("\\|");
-			if (needs(chosen[0], settings) == null)
+			if (needs(chosen[0], model.settings) == null)
 			{
-				client.start(chosen[0], chosen[1]);
+				model.client.start(chosen[0], chosen[1]);
 			}
 		});
 		/* At once, not at the next refresh: a pick that needs a choice off must not leave Start pressable. */
@@ -149,19 +140,12 @@ final class FarmRunPanel extends JPanel
 	/** Start run, and the line under it, for the kind chosen now. EDT. */
 	private void offer()
 	{
-		var missing = needs(STARTS.get(kind.getSelectedIndex()).split("\\|")[0], settings);
+		var missing = needs(STARTS.get(kind.getSelectedIndex()).split("\\|")[0], model.settings);
 		start.setEnabled(ready && missing == null);
 		/* Greyed by the wait alone, it says how long is left; a choice that is off has the line under it. Else what the press asks. */
 		MapWait.tip(start, tip, missing == null ? wait : 0L);
 		visible(picker.isVisible() && missing != null, needs);
-		setWrapped(needs, missing == null ? "" : missing, CARD_TEXT_WIDTH);
-	}
-
-	/** The button a press from the game presses on this card's run, or null with none shown here. EDT. */
-	@Nullable
-	JButton actButton(Act act)
-	{
-		return isVisible() ? run.actButton(act) : null;
+		setWrapped(needs, missing == null ? "" : missing, CARD_WIDTH);
 	}
 
 	/**
@@ -174,9 +158,9 @@ final class FarmRunPanel extends JPanel
 		setVisible(connected || showing);
 		visible(!run.busy() && !run.otherBusy(), picker);
 		visible(!run.busy() && run.otherBusy(), waiting);
-		ready = connected && loggedIn && client.ready();
-		wait = routes.pressWait(nowMs());
-		tip = loggedIn ? Words.of("farm.startTip") : RoutePress.LOG_IN;
+		ready = connected && loggedIn && model.client.ready();
+		wait = model.routes.pressWait(nowMs());
+		tip = loggedIn ? phrase("farm.startTip") : RoutePress.LOG_IN;
 		/* Choosing asks the map nothing, so the wait between presses holds Start run and not the picker. */
 		kind.setEnabled(connected && loggedIn);
 		offer();

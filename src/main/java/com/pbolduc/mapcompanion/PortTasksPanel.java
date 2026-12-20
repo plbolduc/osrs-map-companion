@@ -57,55 +57,35 @@ import static net.runelite.client.ui.ColorScheme.*;
  *
  * <p>EDT only. The reading is immutable and replaced whole, so an unchanged one rebuilds nothing.
  */
-final class PortTasksPanel extends JPanel
+final class PortTasksPanel extends RunView.Card
 {
-	private static final int WIDTH = CARD_TEXT_WIDTH;
-	private static final Color MUTED = SUBTLE;
-	static final String NEEDS_BOATS = Words.of("port.needsBoats"), AFTER_FARM_RUN = Words.of("port.afterRun"),
-		BOARD_ONCE = Words.of("port.boardOnce");
-	private static final String START_TIP = Words.of("port.startTip");
+	static final String NEEDS_BOATS = phrase("port.needsBoats"), AFTER_FARM_RUN = phrase("port.afterRun"),
+		BOARD_ONCE = phrase("port.boardOnce");
+	private static final String START_TIP = phrase("port.startTip");
 	private final PortTaskReader reader;
-	private final ConfigStore settings;
-	private final FarmRunClient client;
-	private final DestinationRoute routes;
-	private final JPanel body = new JPanel();
-	/* The card's width, as the farm run's Start run is: it acts, so it is a button and not a link. */
-	private final JButton start = smallButton("Start run");
-	private final JLabel hint = MapCompanionPanel.label(MUTED);
+	private final JPanel body = clearColumn();
+
+	private final JLabel hint = label(SUBTLE);
 	private final JPanel starter = new JPanel(new GridLayout(1, 1));
-	private final RunView run;
 	private List<Slot> shown;
 	private Integer shownHold;
 	private boolean shownRunning;
 
 	@Inject
-	PortTasksPanel(PortTaskReader reader, MapCompanionConfig config, ConfigStore settings, GameSprites sprites,
-		FarmRunState state, FarmRunClient client, FarmRunRoute follower, DestinationRoute routes, ShortestPath shortest)
+	PortTasksPanel(PortTaskReader reader, RunView.Model model)
 	{
+		super(model, true);
 		this.reader = reader;
-		this.settings = settings;
-		this.client = client;
-		this.routes = routes;
-		run = new RunView(true, state, client, follower, routes, shortest, sprites, config);
-		var card = taskCard(this, "portTasks", new JLabel("Port tasks"), sprites, "Sailing", settings);
-		body.setOpaque(false);
-		body.setLayout(new BoxLayout(body, BoxLayout.Y_AXIS));
-		card.add(left(body));
+		var card = taskCard(this, "portTasks", new JLabel("Port tasks"), model.sprites, "Sailing", model.settings);
+		card.add(body);
 		starter.setOpaque(false);
 		pad(starter, 4, 0, 0, 0);
 		hint(start, START_TIP);
 		starter.add(start);
 		capped(starter);
 		stack(card, left(starter), hint, run);
-		onClick(start, () -> client.start(FarmRunWire.PORT_TASKS));
+		onClick(start, () -> model.client.start(FarmRunWire.PORT_TASKS));
 		setVisible(false);
-	}
-
-	/** The button a press from the game presses on this card's run, or null with none shown here. EDT. */
-	@Nullable
-	JButton actButton(Act act)
-	{
-		return isVisible() ? run.actButton(act) : null;
 	}
 
 	/**
@@ -114,7 +94,7 @@ final class PortTasksPanel extends JPanel
 	 */
 	void refresh(boolean connected, boolean loggedIn)
 	{
-		var slots = settings.on("sharePortTasks") ? reader.shown() : null;
+		var slots = model.settings.on("sharePortTasks") ? reader.shown() : null;
 		/* Through a hop's window these are the tasks from before it: shown, but not a reading to plan from. */
 		var kept = slots != null && reader.latest() == null;
 		var worth = slots != null && slots.stream().anyMatch(s -> s.held() || UNKNOWN.equals(s.state));
@@ -127,13 +107,14 @@ final class PortTasksPanel extends JPanel
 		boolean running = run.busy();
 		var offer = startable(slots) && !running;
 		/* The farm card's run being walked holds Start back too, and the line where it was says so. */
-		var after = offer && settings.on("shareBoats") && run.otherBusy();
-		visible(offer && settings.on("shareBoats") && !after, starter);
-		start.setEnabled(connected && loggedIn && client.ready() && !kept);
+		var boats = model.settings.on("shareBoats");
+		var after = offer && boats && run.otherBusy();
+		visible(offer && boats && !after, starter);
+		start.setEnabled(connected && loggedIn && model.client.ready() && !kept);
 		/* Greyed by the wait every Route shares, it says how long is left. A hop's window is not that wait. */
-		MapWait.tip(start, loggedIn ? START_TIP : RoutePress.LOG_IN, kept ? 0L : routes.pressWait(nowMs()));
-		visible(offer && (!settings.on("shareBoats") || after), hint);
-		setWrapped(hint, after ? AFTER_FARM_RUN : NEEDS_BOATS, WIDTH);
+		MapWait.tip(start, loggedIn ? START_TIP : RoutePress.LOG_IN, kept ? 0L : model.routes.pressWait(nowMs()));
+		visible(offer && (!boats || after), hint);
+		setWrapped(hint, after ? AFTER_FARM_RUN : NEEDS_BOATS, CARD_WIDTH);
 		if (!worth)
 		{
 			shown = null;
@@ -163,20 +144,18 @@ final class PortTasksPanel extends JPanel
 			 * tasks' counts make a column; the name gives up the count's width, so the two fit the card.
 			 */
 			var count = count(slot);
-			var tally = MapCompanionPanel.label(finished ? MEDIUM_GRAY_COLOR : MUTED);
-			tally.setName("port.count");
-			tally.setText(count);
+			var tally = tag("port.count", label(count, finished ? MEDIUM_GRAY_COLOR : SUBTLE));
 			top(tally);
 			var name = wrapped(title(slot), finished ? MEDIUM_GRAY_COLOR : Color.WHITE,
-				count == null ? WIDTH : WIDTH - widthOf(tally) - 4);
+				count == null ? CARD_WIDTH : CARD_WIDTH - widthOf(tally) - 4);
 			var head = left(bar(4, null, null, name, count == null ? null : tally));
 			head.setOpaque(false);
 			pad(head, 4, 0, 0, 0);
 			/* A hairline between tasks, so two lines of one do not run on into the next one's name. */
 			stack(body, capped(body.getComponentCount() == 0 ? head : ruled(head, 5, 3)),
-				line(next(slot), finished ? MEDIUM_GRAY_COLOR : MUTED, 0));
+				line(next(slot), finished ? MEDIUM_GRAY_COLOR : SUBTLE, 0));
 		}
-		body.add(line(footer(slots, hold), MUTED, running ? 4 : 6));
+		body.add(line(footer(slots, hold), SUBTLE, running ? 4 : 6));
 		relayout(this);
 	}
 
@@ -270,7 +249,7 @@ final class PortTasksPanel extends JPanel
 
 	private static JLabel line(String text, Color color, int top)
 	{
-		var label = wrapped(text, color, WIDTH);
+		var label = wrapped(text, color, CARD_WIDTH);
 		pad(label, top, 0, 0, 0);
 		return label;
 	}

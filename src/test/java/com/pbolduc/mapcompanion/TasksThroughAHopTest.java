@@ -185,8 +185,8 @@ public class TasksThroughAHopTest
 		{
 			/* No choice is pressed here; the store is where the Slayer field is read. */
 			slayerCard = new SlayerPanel(slayer, store, routes, destinations, marker, thread, sprites);
-			portCard = new PortTasksPanel(ports, config, store, sprites, runs, press, new FarmRunRoute(runs, destinations, route, thread),
-				route, new ShortestPath(message -> { }));
+			portCard = new PortTasksPanel(ports, new RunView.Model(runs, press,
+				new FarmRunRoute(runs, destinations, route, thread), route, new ShortestPath(message -> { }), sprites, config, store));
 		});
 	}
 

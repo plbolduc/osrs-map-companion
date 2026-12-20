@@ -89,40 +89,19 @@ class SharingGroups
 	final int GENERATION = 3;
 
 	/** Each field added to a group after the first generation, with the generation that added it. */
-	final Map<String, Integer> ADDED = Collections.unmodifiableMap(added());
-
-	private Map<String, Integer> added()
-	{
-		var added = new HashMap<String, Integer>();
-		added.put("shareDailies", 2);
-		added.put("shareSeaCharts", 2);
-		return added;
-	}
+	final Map<String, Integer> ADDED = Map.of("shareDailies", 2, "shareSeaCharts", 2);
 
 	/** Every field in the group on: the only state its switch shows as on. */
 	boolean on(Section section, MapCompanionConfig config, ConfigStore store)
 	{
-		for (var field : section.fields)
-		{
-			if (!field.on(config, store))
-			{
-				return false;
-			}
-		}
-		return true;
+		return section.fields.stream().allMatch(field -> field.on(config, store));
 	}
 
 	/** The fields that are on, in their own order: what a partly shared switch names. */
 	List<Field> shared(List<Field> fields, MapCompanionConfig config, ConfigStore store)
 	{
-		var on = new ArrayList<Field>();
-		for (var field : fields)
-		{
-			if (field.on(config, store))
-			{
-				on.add(field);
-			}
-		}
+		var on = new ArrayList<>(fields);
+		on.removeIf(field -> !field.on(config, store));
 		return on;
 	}
 
@@ -153,7 +132,7 @@ class SharingGroups
 		var marker = store.get(KEY_SETTLED);
 		var read = marker != null;
 		int settledWith = marker == null ? 0 : marker.matches("[0-9]{1,4}") ? Integer.parseInt(marker) : 1;
-		for (var section : SharingFields.GROUPS)
+		for (var section : GROUPS)
 		{
 			var fields = on(section, config, store);
 			boolean shown = section.read.test(config);
@@ -184,10 +163,10 @@ class SharingGroups
 			}
 		}
 		/* Where you died joins the position it is a tile of: once, for a player who shares that position. */
-		if (settledWith < 3 && generation >= 3 && SharingFields.PRESENCE.fields.get(0).on(config, store)
-			&& !SharingFields.DEATH.on(config, store))
+		if (settledWith < 3 && generation >= 3 && PRESENCE.fields.get(0).on(config, store)
+			&& !DEATH.on(config, store))
 		{
-			store.set(SharingFields.DEATH.key, "true");
+			store.set(DEATH.key, "true");
 		}
 		if (!read || settledWith < generation)
 		{
@@ -204,7 +183,7 @@ class SharingGroups
 	 */
 	void changed(String key, @Nullable String value, MapCompanionConfig config, ConfigStore store)
 	{
-		for (var section : SharingFields.GROUPS)
+		for (var section : GROUPS)
 		{
 			if (section.key.equals(key))
 			{

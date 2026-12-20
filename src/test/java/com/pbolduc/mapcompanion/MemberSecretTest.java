@@ -354,7 +354,7 @@ public class MemberSecretTest
 			+ read("src/main/java/com/pbolduc/mapcompanion/SettingsPage.java");
 		/* Their longer sentences are lines of words.txt, read here as Words reads them for the window. */
 		StringBuilder panel = new StringBuilder(sources);
-		Matcher words = Pattern.compile("Words\\.of\\(\"([^\"]+)\"\\)").matcher(sources);
+		Matcher words = Pattern.compile("\\b(?:Words\\.of|phrase)\\(\"([^\"]+)\"[),]").matcher(sources);
 		while (words.find())
 		{
 			panel.append('\n').append(Words.of(words.group(1)));
