@@ -26,9 +26,9 @@
 package com.pbolduc.mapcompanion;
 
 import com.google.inject.Singleton;
-import java.util.*;
-import lombok.RequiredArgsConstructor;
 import com.pbolduc.mapcompanion.CompanionSnapshot.*;
+import java.util.*;
+import lombok.*;
 
 /**
  * The things worth telling a group about as they happen, held until the map says it heard.
@@ -91,32 +91,22 @@ public class MilestoneOutbox
 	 */
 	static final long RETRY_MS = 5 * 60_000L;
 
-	static final String KIND_NPC_DROP = "npc_drop";
-	static final String KIND_LEVEL = "level";
-	static final String KIND_REWARD = "reward";
-	static final String KIND_QUEST = "quest";
-	static final String KIND_DIARY = "diary";
+	static final String KIND_NPC_DROP = "npc_drop", KIND_LEVEL = "level", KIND_REWARD = "reward",
+		KIND_QUEST = "quest", KIND_DIARY = "diary";
 
 	@RequiredArgsConstructor
 	private static final class Pending
 	{
-		final String id = UUID.randomUUID().toString();
-		final String kind;
+		final String id = UUID.randomUUID().toString(), kind;
 		final int sequence;
 		final long atMs;
-		String npc;
-		String item;
-		Integer itemId;
-		Integer quantity;
-		String rewardType;
-		String sourceKind;
-		String sourceName;
+		String npc, item;
+		Integer itemId, quantity;
+		String rewardType, sourceKind, sourceName;
 		Boolean collectionNew;
 		String skill;
 		int level;
-		String quest;
-		String region;
-		String tier;
+		String quest, region, tier;
 	}
 
 	/**
@@ -134,7 +124,7 @@ public class MilestoneOutbox
 	 */
 	private String session = UUID.randomUUID().toString();
 
-	private int sequence = 0;
+	private int sequence;
 
 	/** A notable drop somebody just got. Ignored if the item is not one the map holds a rate for. */
 	public synchronized void npcDrop(String npc, String item, int itemId, int quantity, long nowMs)
@@ -143,7 +133,7 @@ public class MilestoneOutbox
 		{
 			return;
 		}
-		Pending event = add(KIND_NPC_DROP, nowMs, nowMs);
+		var event = add(KIND_NPC_DROP, nowMs, nowMs);
 		event.npc = npc;
 		event.item = item;
 		event.itemId = itemId;
@@ -162,7 +152,7 @@ public class MilestoneOutbox
 		{
 			return;
 		}
-		Pending event = add(KIND_REWARD, observation.at, nowMs);
+		var event = add(KIND_REWARD, observation.at, nowMs);
 		event.rewardType = observation.rewardType;
 		event.item = observation.item;
 		event.itemId = observation.itemId;
@@ -185,11 +175,11 @@ public class MilestoneOutbox
 	 */
 	public synchronized void levelUp(String skill, int level, long nowMs)
 	{
-		if (skill == null || skill.isEmpty() || level < 2 || level > 99)
+		if (Words.empty(skill) || level < 2 || level > 99)
 		{
 			return;
 		}
-		Pending event = add(KIND_LEVEL, nowMs, nowMs);
+		var event = add(KIND_LEVEL, nowMs, nowMs);
 		event.skill = skill;
 		event.level = level;
 	}
@@ -207,7 +197,7 @@ public class MilestoneOutbox
 		{
 			return;
 		}
-		Pending event = add(KIND_QUEST, nowMs, nowMs);
+		var event = add(KIND_QUEST, nowMs, nowMs);
 		event.quest = quest;
 	}
 
@@ -218,7 +208,7 @@ public class MilestoneOutbox
 		{
 			return;
 		}
-		Pending event = add(KIND_DIARY, nowMs, nowMs);
+		var event = add(KIND_DIARY, nowMs, nowMs);
 		event.region = region;
 		event.tier = tier;
 	}
@@ -226,21 +216,21 @@ public class MilestoneOutbox
 	/** What the map accepts as a name: present, at most eighty characters, nothing unprintable. */
 	private static boolean plainName(String name)
 	{
-		return name != null && !name.trim().isEmpty() && name.length() <= 80 && !name.matches(".*[\\p{Cntrl}].*");
+		return !Words.blank(name) && name.length() <= 80 && !name.matches(".*[\\p{Cntrl}].*");
 	}
 
 	/** What to put on the next post, oldest first, or an empty list when there is nothing. */
 	public synchronized List<Milestone> take(long nowMs)
 	{
 		sweep(nowMs);
-		List<Milestone> batch = new ArrayList<>();
-		for (Pending event : pending)
+		var batch = new ArrayList<Milestone>();
+		for (var event : pending)
 		{
 			if (batch.size() >= MAX_BATCH)
 			{
 				break;
 			}
-			Milestone wire = new Milestone();
+			var wire = new Milestone();
 			wire.id = event.id;
 			wire.session = session;
 			wire.sequence = event.sequence;
@@ -283,7 +273,7 @@ public class MilestoneOutbox
 		{
 			return;
 		}
-		Set<String> acknowledged = new HashSet<>(ids);
+		var acknowledged = new HashSet<String>(ids);
 		pending.removeIf(event -> acknowledged.contains(event.id));
 	}
 
@@ -319,17 +309,17 @@ public class MilestoneOutbox
 			 */
 			pending.removeFirst();
 		}
-		Pending event = new Pending(kind, ++sequence, atMs);
+		var event = new Pending(kind, ++sequence, atMs);
 		pending.addLast(event);
 		return event;
 	}
 
 	private void sweep(long nowMs)
 	{
-		Iterator<Pending> events = pending.iterator();
+		var events = pending.iterator();
 		while (events.hasNext())
 		{
-			Pending event = events.next();
+			var event = events.next();
 			if (nowMs - event.atMs > RETRY_MS)
 			{
 				events.remove();

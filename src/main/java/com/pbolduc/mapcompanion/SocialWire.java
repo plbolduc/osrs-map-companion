@@ -26,14 +26,14 @@
 package com.pbolduc.mapcompanion;
 
 import com.google.gson.*;
-import com.google.gson.reflect.TypeToken;
-import com.google.gson.stream.*;
-import java.io.IOException;
-import java.util.*;
-import java.util.regex.Pattern;
-import javax.annotation.Nullable;
 import com.pbolduc.mapcompanion.RelayResponse.*;
-import static com.pbolduc.mapcompanion.RouteWire.text;
+import java.lang.reflect.Type;
+import java.util.*;
+import java.util.function.*;
+import java.util.regex.*;
+import javax.annotation.*;
+import lombok.experimental.*;
+import static com.pbolduc.mapcompanion.RouteWire.*;
 
 /**
  * Reading the group's friends and meetups from the map without letting a bad row cost the reply.
@@ -49,189 +49,122 @@ import static com.pbolduc.mapcompanion.RouteWire.text;
  * {@code #rrggbb} dropped for the fallback; a presence or an answer outside the map's vocabulary
  * dropped rather than guessed; a meetup off the map dropped; at most a group's worth of rows.
  */
-final class SocialWire
+@UtilityClass
+class SocialWire
 {
 	/** The map's own limit on a group (MAX_MEMBERS_PER_GROUP in its relay). */
-	static final int MAX_ROSTER = GroupMarkers.MAX_MEMBERS;
+	final int MAX_ROSTER = GroupMarkers.MAX_MEMBERS;
 	/** A week of meetups; the map caps a group's at far fewer. */
-	static final int MAX_MEETUPS = 20;
-	private static final int MAX_ID = 64;
-	private static final int MAX_NAME = 40;
-	private static final int MAX_NEAR = 80;
-	private static final int MAX_TITLE = 60;
-	private static final int MAX_NEWS = 80;
-	private static final int MAX_COORDINATE = 16_383;
-	private static final Pattern COLOUR = Pattern.compile("#[0-9a-fA-F]{6}");
-	static final Set<String> PRESENCES = new HashSet<>(Arrays.asList("online", "idle", "offline"));
+	final int MAX_MEETUPS = 20;
+	private final int MAX_ID = 64, MAX_NAME = 40, MAX_NEAR = 80, MAX_TITLE = 60,
+		MAX_NEWS = 80, MAX_COORDINATE = 16_383;
+	private final Pattern COLOUR = Pattern.compile("#[0-9a-fA-F]{6}");
+	final Set<String> PRESENCES = new HashSet<>(Arrays.asList("online", "idle", "offline"));
 	/** What a member may answer, as the map's {@code EVENT_ANSWERS} spells it. */
-	static final List<String> ANSWERS = Arrays.asList("going", "maybe", "no", "on_my_way");
-	private static final Set<String> ROLL_UP = new HashSet<>(Arrays.asList("going", "maybe", "no", "on_my_way", "arrived"));
-
-	private SocialWire()
-	{
-	}
-
-	/** Gson's hook for {@code Directive.roster}; see {@link Lenient} for why a field factory. */
-	public static final class LenientRoster implements TypeAdapterFactory
-	{
-		@Override
-		public <T> TypeAdapter<T> create(Gson gson, TypeToken<T> type)
-		{
-			return list(gson, RosterRow.class, SocialWire::row);
-		}
-	}
-
-	/** Gson's hook for {@code Directive.events}. */
-	public static final class LenientMeetups implements TypeAdapterFactory
-	{
-		@Override
-		public <T> TypeAdapter<T> create(Gson gson, TypeToken<T> type)
-		{
-			return list(gson, Meetup.class, SocialWire::meetup);
-		}
-	}
+	final List<String> ANSWERS = Arrays.asList("going", "maybe", "no", "on_my_way");
+	private final Set<String> ROLL_UP = new HashSet<>(Arrays.asList("going", "maybe", "no", "on_my_way", "arrived"));
 
 	/**
-	 * Gson's hook for the reply's three cleaned objects, named by {@code @JsonAdapter} on
-	 * {@code Destination.route}, {@code Directive.run} and {@code Directive.slayerOptions}: each
-	 * read by the ordinary reflective adapter, then made safe by its own wire's normalize.
-	 *
-	 * <p>A factory on the field rather than an adapter registered on a Gson of our own: the Hub
-	 * asks plugins to use the client's Gson, and this keeps every other field read exactly as it
-	 * was. The classes themselves carry no annotation, so asking the Gson for a {@code Route}
-	 * adapter here gets the ordinary reflective one and does not come back to this.
+	 * The annotation is on fields only. Asking the injected Gson to decode a whole
+	 * row uses its normal class adapter, without calling this field hook again.
+	 * A malformed optional field costs that field, never the rest of the reply.
 	 */
-	public static final class Lenient implements TypeAdapterFactory
+	abstract class Field<T> implements JsonDeserializer<T>, JsonSerializer<T>
 	{
 		@Override
-		public <T> TypeAdapter<T> create(Gson gson, TypeToken<T> type)
+		public JsonElement serialize(T value, Type type, JsonSerializationContext context)
 		{
-			Class<?> raw = type.getRawType();
-			return raw == Route.class ? object(gson, Route.class, RouteWire::normalize)
-				: raw == FarmRun.class ? object(gson, FarmRun.class, FarmRunWire::normalize)
-				: raw == SlayerOptions.class ? object(gson, SlayerOptions.class, SlayerWire::normalize) : null;
+			return context.serialize(value, type);
 		}
 	}
 
-	interface Clean<R>
+	public final class Lenient extends Field<Object>
 	{
-		@Nullable
-		R clean(@Nullable R row);
+		@Override
+		public Object deserialize(JsonElement tree, Type type, JsonDeserializationContext context)
+		{
+			try
+			{
+				if (type == Route.class)
+				{
+					return RouteWire.normalize(context.deserialize(tree, type));
+				}
+				if (type == FarmRun.class)
+				{
+					return FarmRunWire.normalize(context.deserialize(tree, type));
+				}
+				return type == SlayerOptions.class ? SlayerWire.normalize(context.deserialize(tree, type)) : null;
+			}
+			catch (RuntimeException unreadable)
+			{
+				return null;
+			}
+		}
 	}
 
-	/**
-	 * One object's adapter, for a field annotated with a factory that returns it: what it reads
-	 * goes through {@code clean}, and a value it cannot read is null rather than an exception, so
-	 * one bad field never costs the rest of the reply. The route, farm-run and Slayer wires use
-	 * it; list() is the same for a list of rows.
-	 *
-	 * <p>A factory on the field rather than an adapter registered on a Gson of our own: the Hub
-	 * asks plugins to use the client's Gson, and this keeps every other field read exactly as it
-	 * was. The class itself carries no annotation, so asking the Gson for its adapter here gets
-	 * the ordinary reflective one and does not come back to this.
-	 */
-	@SuppressWarnings("unchecked")
-	static <T, R> TypeAdapter<T> object(Gson gson, Class<R> type, Clean<R> clean)
+	public final class LenientRoster extends Field<List<RosterRow>>
 	{
-		TypeAdapter<R> fields = gson.getAdapter(type);
-		TypeAdapter<JsonElement> whole = gson.getAdapter(JsonElement.class);
-		return (TypeAdapter<T>) new TypeAdapter<R>()
+		@Override
+		public List<RosterRow> deserialize(JsonElement tree, Type type, JsonDeserializationContext context)
 		{
-			@Override
-			public void write(JsonWriter out, R value) throws IOException
-			{
-				fields.write(out, value);
-			}
-
-			@Override
-			public R read(JsonReader in) throws IOException
-			{
-				/* The whole value first, so a bad field inside it leaves the reader where it should be. */
-				JsonElement tree = whole.read(in);
-				try
-				{
-					return tree == null || tree.isJsonNull() ? null : clean.clean(fields.fromJsonTree(tree));
-				}
-				catch (RuntimeException unreadable)
-				{
-					return null;
-				}
-			}
-		};
+			return list(tree, context, RosterRow.class, MAX_ROSTER, SocialWire::row);
+		}
 	}
 
-	@SuppressWarnings("unchecked")
-	private static <T, R> TypeAdapter<T> list(Gson gson, Class<R> rowType, Clean<R> clean)
+	public final class LenientMeetups extends Field<List<Meetup>>
 	{
-		TypeAdapter<R> rows = gson.getAdapter(rowType);
-		TypeAdapter<JsonElement> whole = gson.getAdapter(JsonElement.class);
-		int cap = rowType == RosterRow.class ? MAX_ROSTER : MAX_MEETUPS;
-		return (TypeAdapter<T>) new TypeAdapter<List<R>>()
+		@Override
+		public List<Meetup> deserialize(JsonElement tree, Type type, JsonDeserializationContext context)
 		{
-			@Override
-			public void write(JsonWriter out, List<R> value) throws IOException
-			{
-				if (value == null)
-				{
-					out.nullValue();
-					return;
-				}
-				out.beginArray();
-				for (R row : value)
-				{
-					rows.write(out, row);
-				}
-				out.endArray();
-			}
-
-			@Override
-			public List<R> read(JsonReader in) throws IOException
-			{
-				JsonElement tree = whole.read(in);
-				if (tree == null || !tree.isJsonArray())
-				{
-					return null;
-				}
-				List<R> kept = new ArrayList<>();
-				for (JsonElement element : tree.getAsJsonArray())
-				{
-					if (kept.size() >= cap)
-					{
-						break;
-					}
-					try
-					{
-						R row = clean.clean(rows.fromJsonTree(element));
-						if (row != null)
-						{
-							kept.add(row);
-						}
-					}
-					catch (RuntimeException unreadable)
-					{
-						/* This row only; the next is independent. */
-					}
-				}
-				return kept;
-			}
-		};
+			return list(tree, context, Meetup.class, MAX_MEETUPS, SocialWire::meetup);
+		}
 	}
 
 	@Nullable
-	static RosterRow row(@Nullable RosterRow row)
+	private <R> List<R> list(JsonElement tree, JsonDeserializationContext context, Class<R> type, int cap, UnaryOperator<R> clean)
+	{
+		if (!tree.isJsonArray())
+		{
+			return null;
+		}
+		var kept = new ArrayList<R>();
+		for (var element : tree.getAsJsonArray())
+		{
+			if (kept.size() >= cap)
+			{
+				break;
+			}
+			try
+			{
+				var row = clean.apply(context.deserialize(element, type));
+				if (row != null)
+				{
+					kept.add(row);
+				}
+			}
+			catch (RuntimeException unreadable)
+			{
+				// Keep the other members and meetups even when a row is unreadable.
+			}
+		}
+		return kept;
+	}
+
+	@Nullable
+	RosterRow row(@Nullable RosterRow row)
 	{
 		if (row == null)
 		{
 			return null;
 		}
-		String id = id(row.id);
+		var id = id(row.id);
 		if (id == null)
 		{
 			return null;
 		}
-		RosterRow clean = new RosterRow();
+		var clean = new RosterRow();
 		clean.id = id;
-		String name = text(row.name, MAX_NAME);
+		var name = text(row.name, MAX_NAME);
 		clean.name = name == null ? "Member" : name;
 		clean.colour = colour(row.colour);
 		clean.presence = row.presence != null && PRESENCES.contains(row.presence) ? row.presence : null;
@@ -241,37 +174,33 @@ final class SocialWire
 		clean.routable = row.routable;
 		if (row.news != null)
 		{
-			String title = text(row.news.title, MAX_NEWS);
+			var title = text(row.news.title, MAX_NEWS);
 			if (title != null && row.news.atMs > 0)
 			{
-				News news = new News();
-				news.kind = text(row.news.kind, 20);
-				news.title = title;
-				news.atMs = row.news.atMs;
-				news.skill = text(row.news.skill, 20);
-				news.itemId = row.news.itemId != null && row.news.itemId > 0 ? row.news.itemId : null;
-				clean.news = news;
+				Integer itemId = row.news.itemId != null && row.news.itemId > 0 ? row.news.itemId : null;
+				clean.news = new News(text(row.news.kind, 20), title, row.news.atMs, text(row.news.skill, 20),
+					itemId);
 			}
 		}
 		return clean;
 	}
 
 	@Nullable
-	static Meetup meetup(@Nullable Meetup meetup)
+	Meetup meetup(@Nullable Meetup meetup)
 	{
 		if (meetup == null)
 		{
 			return null;
 		}
-		String id = id(meetup.id);
-		String title = text(meetup.title, MAX_TITLE);
+		var id = id(meetup.id);
+		var title = text(meetup.title, MAX_TITLE);
 		if (id == null || title == null || meetup.startsAtMs <= 0
 			|| meetup.x <= 0 || meetup.y <= 0 || meetup.x > MAX_COORDINATE || meetup.y > MAX_COORDINATE
 			|| meetup.plane < 0 || meetup.plane > 3)
 		{
 			return null;
 		}
-		Meetup clean = new Meetup();
+		var clean = new Meetup();
 		clean.id = id;
 		clean.title = title;
 		clean.x = meetup.x;
@@ -281,17 +210,17 @@ final class SocialWire
 		clean.startsAtMs = meetup.startsAtMs;
 		clean.near = text(meetup.near, MAX_NEAR);
 		clean.mine = meetup.mine != null && ANSWERS.contains(meetup.mine) ? meetup.mine : null;
-		List<MeetupAnswer> who = new ArrayList<>();
+		var who = new ArrayList<MeetupAnswer>();
 		if (meetup.who != null)
 		{
-			for (MeetupAnswer face : meetup.who)
+			for (var face : meetup.who)
 			{
 				if (face == null || face.answer == null || !ROLL_UP.contains(face.answer) || who.size() >= MAX_ROSTER + 1)
 				{
 					continue;
 				}
-				MeetupAnswer kept = new MeetupAnswer();
-				String name = text(face.name, MAX_NAME);
+				var kept = new MeetupAnswer();
+				var name = text(face.name, MAX_NAME);
 				kept.name = name == null ? "Member" : name;
 				kept.colour = colour(face.colour);
 				kept.answer = face.answer;
@@ -304,14 +233,14 @@ final class SocialWire
 	}
 
 	@Nullable
-	private static String colour(@Nullable String colour)
+	private String colour(@Nullable String colour)
 	{
 		return colour != null && COLOUR.matcher(colour).matches() ? colour : null;
 	}
 
 	@Nullable
-	private static String id(@Nullable String id)
+	private String id(@Nullable String id)
 	{
-		return id == null || id.isEmpty() || id.length() > MAX_ID || id.chars().anyMatch(RouteWire::control) ? null : id;
+		return RouteWire.validId(id, MAX_ID) ? id : null;
 	}
 }

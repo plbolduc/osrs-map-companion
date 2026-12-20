@@ -26,12 +26,12 @@
 package com.pbolduc.mapcompanion;
 
 import com.google.inject.Singleton;
+import com.pbolduc.mapcompanion.CompanionSnapshot.*;
 import java.util.*;
-import javax.annotation.Nullable;
-import net.runelite.api.coords.WorldPoint;
+import javax.annotation.*;
+import net.runelite.api.coords.*;
 import static com.pbolduc.mapcompanion.PortTaskReader.Slot;
-import static com.pbolduc.mapcompanion.RelayResponse.FarmRun;
-import static com.pbolduc.mapcompanion.RelayResponse.FarmStop;
+import static com.pbolduc.mapcompanion.RelayResponse.*;
 
 /**
  * Progress through one received run, from local evidence rather than being near a patch.
@@ -56,16 +56,12 @@ import static com.pbolduc.mapcompanion.RelayResponse.FarmStop;
 @Singleton
 final class FarmRunState
 {
-	static final long FRESH_MS = 120_000L;
-	static final long RETENTION_MS = 3 * 60 * 60_000L;
+	static final long FRESH_MS = 120_000L, RETENTION_MS = 3 * 60 * 60_000L;
 	static final int HERE = 8;
 
 	private FarmRun run;
 	private String member;
-	private long revision;
-	private long generation;
-	private long acceptedAt;
-	private long changedAt;
+	private long revision, generation, acceptedAt, changedAt;
 	private boolean following;
 	private String dismissedId;
 	/** Whether a map restart took a held run, true for a port-task run, until {@link #takeLost}. */
@@ -74,12 +70,9 @@ final class FarmRunState
 	/** End may be pressed before an initial plan's id has reached either channel. */
 	private boolean endingUnknown;
 	private List<String> carried;
-	private final Set<String> receipts = new LinkedHashSet<>();
-	private final Set<String> patches = new HashSet<>();
-	private final Set<String> birdhouses = new HashSet<>();
-	private final Set<Integer> done = new HashSet<>();
-	private final Set<Integer> visited = new HashSet<>();
-	private final Set<Integer> here = new HashSet<>();
+	private final Set<String> receipts = new LinkedHashSet<>(), patches = new HashSet<>(),
+		birdhouses = new HashSet<>();
+	private final Set<Integer> done = new HashSet<>(), visited = new HashSet<>(), here = new HashSet<>();
 	/** The task each slot held when this run's slots were first read; null until then. */
 	private Map<Integer, Integer> heldAtStart;
 	/** Each slot's last reading while it held a task, by slot; see {@link #tick(RelayResponse.RunTask, List, PortTaskReader.Slot)}. */
@@ -89,12 +82,9 @@ final class FarmRunState
 	static final class View
 	{
 		final FarmRun run;
-		final Set<Integer> done;
-		final Set<Integer> visited;
-		final Set<Integer> here;
+		final Set<Integer> done, visited, here;
 		final boolean following;
-		final long generation;
-		final long revision;
+		final long generation, revision;
 		final List<String> carried;
 		/** A port-task run whose task slots no longer match what it was planned from. */
 		final boolean changed;
@@ -122,7 +112,7 @@ final class FarmRunState
 		@Nullable
 		FarmStop next()
 		{
-			for (FarmStop stop : run.stops)
+			for (var stop : run.stops)
 				if (!done.contains(stop.n) && !visited.contains(stop.n))
 				{
 					return stop;
@@ -133,7 +123,7 @@ final class FarmRunState
 		int tracked()
 		{
 			int count = 0;
-			for (FarmStop stop : run.stops)
+			for (var stop : run.stops)
 				if (FarmRunState.tracked(stop))
 				{
 					count++;
@@ -144,7 +134,7 @@ final class FarmRunState
 		int trackedDone()
 		{
 			int count = 0;
-			for (FarmStop stop : run.stops)
+			for (var stop : run.stops)
 				if (FarmRunState.tracked(stop) && done.contains(stop.n))
 				{
 					count++;
@@ -192,7 +182,7 @@ final class FarmRunState
 		{
 			return Tick.UNREAD;
 		}
-		boolean holds = slot.held() && slot.taskId != null && slot.taskId == tick.taskId;
+		var holds = slot.held() && slot.taskId != null && slot.taskId == tick.taskId;
 		if ("held".equals(tick.counter) && holds)
 		{
 			return Tick.WAITING;
@@ -251,7 +241,7 @@ final class FarmRunState
 		{
 			return false;
 		}
-		DirectiveEpoch.Seen seen = epoch.accept(incomingEpoch);
+		var seen = epoch.accept(incomingEpoch);
 		if (seen == DirectiveEpoch.Seen.INVALID)
 		{
 			return false;
@@ -286,16 +276,12 @@ final class FarmRunState
 
 	synchronized void accept(@Nullable FarmRun incoming, long incomingRevision, long now)
 	{
-		if (incomingRevision <= revision || incomingRevision <= 0)
-		{
-			return;
-		}
-		if (endingUnknown && incoming != null)
+		if (incomingRevision <= revision || incomingRevision <= 0 || (endingUnknown && incoming != null))
 		{
 			return;
 		}
 		revision = incomingRevision;
-		FarmRun clean = FarmRunWire.normalize(incoming);
+		var clean = FarmRunWire.normalize(incoming);
 		if (clean == null)
 		{
 			endingUnknown = false;
@@ -306,7 +292,7 @@ final class FarmRunState
 		{
 			return;
 		}
-		boolean same = run != null && run.id.equals(clean.id);
+		var same = run != null && run.id.equals(clean.id);
 		if (!same)
 		{
 			forgetRun();
@@ -317,10 +303,10 @@ final class FarmRunState
 		else
 		{
 			// Reroute can give an unfinished stop another ordinal. Only the same stop keeps a visit.
-			Set<Integer> keepDone = new HashSet<>();
-			Set<Integer> keepVisited = new HashSet<>();
-			for (FarmStop stop : clean.stops)
-				for (FarmStop old : run.stops)
+			var keepDone = new HashSet<Integer>();
+			var keepVisited = new HashSet<Integer>();
+			for (var stop : clean.stops)
+				for (var old : run.stops)
 					if (stop.n == old.n && identity(stop).equals(identity(old)))
 					{
 						if (done.contains(stop.n))
@@ -338,7 +324,7 @@ final class FarmRunState
 		}
 		run = clean;
 		changedAt = now;
-		for (FarmStop stop : clean.stops)
+		for (var stop : clean.stops)
 		{
 			if (stop.done)
 			{
@@ -353,8 +339,8 @@ final class FarmRunState
 	}
 
 	/** Fresh local readings only. Missing/disabled sharing may pause posting without disabling local following. */
-	synchronized void observe(@Nullable List<CompanionSnapshot.Patch> seenPatches,
-							  @Nullable List<CompanionSnapshot.Birdhouse> seenBirdhouses, @Nullable WorldPoint where, long now)
+	synchronized void observe(@Nullable List<Patch> seenPatches,
+							  @Nullable List<Birdhouse> seenBirdhouses, @Nullable WorldPoint where, long now)
 	{
 		if (run == null)
 		{
@@ -367,7 +353,7 @@ final class FarmRunState
 		}
 		if (seenPatches != null)
 		{
-			for (CompanionSnapshot.Patch patch : seenPatches)
+			for (var patch : seenPatches)
 			{
 				if (patch == null || patch.completionId == null || patch.completedMsAgo == null
 					|| !receipts.add(patch.completionId))
@@ -386,7 +372,7 @@ final class FarmRunState
 		}
 		if (seenBirdhouses != null)
 		{
-			for (CompanionSnapshot.Birdhouse house : seenBirdhouses)
+			for (var house : seenBirdhouses)
 				if (house != null && "seeded".equals(house.state) && fresh(house.observedMsAgo, now))
 				{
 					birdhouses.add(house.id);
@@ -395,10 +381,10 @@ final class FarmRunState
 		finishTracked();
 		here.clear();
 		// A charting stop is charted, not reached: the map ticks it from the game's charts.
-		boolean charting = FarmRunWire.SEA_CHARTS.equals(run.kind);
+		var charting = FarmRunWire.SEA_CHARTS.equals(run.kind);
 		if (where != null)
 		{
-			for (FarmStop stop : run.stops)
+			for (var stop : run.stops)
 			{
 				if (where.distanceTo(point(stop)) <= HERE)
 				{
@@ -444,21 +430,18 @@ final class FarmRunState
 		if (heldAtStart == null)
 		{
 			heldAtStart = new HashMap<>();
-			for (Slot slot : slots)
-			{
-				heldAtStart.put(slot.slot, slot.held() ? slot.taskId : null);
-			}
+			slots.forEach(slot -> heldAtStart.put(slot.slot, slot.held() ? slot.taskId : null));
 		}
-		boolean now = false;
-		Set<Integer> named = new HashSet<>();
-		for (FarmStop stop : run.stops)
+		var now = false;
+		var named = new HashSet<Integer>();
+		for (var stop : run.stops)
 		{
 			if (!ported(stop))
 			{
 				continue;
 			}
-			boolean all = true;
-			for (RelayResponse.RunTask task : stop.tasks)
+			var all = true;
+			for (var task : stop.tasks)
 			{
 				named.add(task.taskId);
 				Slot last = lastHeld.get(task.slot);
@@ -496,7 +479,7 @@ final class FarmRunState
 		{
 			return;
 		}
-		for (FarmStop stop : run.stops)
+		for (var stop : run.stops)
 			if (tracked(stop) && !ported(stop) && (stop.patchIds.isEmpty() || patches.containsAll(stop.patchIds))
 				&& (stop.birdhouseId == null || birdhouses.contains(stop.birdhouseId)))
 			{
@@ -598,10 +581,10 @@ final class FarmRunState
 
 	private static String identity(FarmStop stop)
 	{
-		StringBuilder ticks = new StringBuilder();
+		var ticks = new StringBuilder();
 		if (stop.tasks != null)
 		{
-			for (RelayResponse.RunTask task : stop.tasks)
+			for (var task : stop.tasks)
 			{
 				ticks.append(task.slot).append(':').append(task.taskId).append(':').append(task.counter).append(':').append(task.n).append(';');
 			}

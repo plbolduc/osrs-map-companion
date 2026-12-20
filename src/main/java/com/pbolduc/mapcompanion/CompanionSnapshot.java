@@ -26,7 +26,7 @@
 package com.pbolduc.mapcompanion;
 
 import java.util.*;
-import lombok.AllArgsConstructor;
+import lombok.*;
 
 /**
  * The v1 wire contract, mirrored from {@code lib/companion-snapshot.ts} in the map's repository.
@@ -113,9 +113,7 @@ public class CompanionSnapshot
 	/** The sea charting tasks charted, by the task id the map's tasks carry; see {@link SeaChartReader}. */
 	public List<Integer> seaCharts;
 	public List<Birdhouse> birdhouses;
-	public Assignment hunterRumour;
-	public Assignment mahoganyHome;
-	public Assignment farmingContract;
+	public Assignment hunterRumour, mahoganyHome, farmingContract;
 	/**
 	 * The five Sailing port task slots, each with its state and the game's own counters. Null while
 	 * not shared or while the session is too young to read; see {@link PortTaskReader}.
@@ -221,18 +219,17 @@ public class CompanionSnapshot
 	{
 		public int slot;
 		public Integer dock;
-		public String port;
-		public String focus;
+		public String port, focus;
 	}
 
 	@AllArgsConstructor
 	public static class Tile
 	{
-		public int x;
-		public int y;
-		public int plane;
+		public int x, y, plane;
 	}
 
+	@NoArgsConstructor
+	@AllArgsConstructor
 	public static class Slayer
 	{
 		public String taskName;
@@ -241,6 +238,8 @@ public class CompanionSnapshot
 	}
 
 	/** A resolved task name, never the chat or dialogue it was read from. */
+	@NoArgsConstructor
+	@AllArgsConstructor
 	public static class MortimerTask
 	{
 		/** The {@code SlayerTask} table's id column, as the offer varbit holds it. */
@@ -252,10 +251,11 @@ public class CompanionSnapshot
 		public int value;
 	}
 
+	@NoArgsConstructor
+	@AllArgsConstructor
 	public static class Assignment
 	{
-		public String name;
-		public String detail;
+		public String name, detail;
 		/** Active work, or "return" when its rare part or farming crop is ready to hand in. */
 		public String state;
 		public long observedMsAgo;
@@ -278,12 +278,11 @@ public class CompanionSnapshot
 	{
 		public int slot;
 		public String state;
-		public Integer taskId;
-		public Integer taken;
-		public Integer delivered;
-		public Integer remaining;
+		public Integer taskId, taken, delivered, remaining;
 	}
 
+	@NoArgsConstructor
+	@AllArgsConstructor
 	public static class Birdhouse
 	{
 		public String id;
@@ -291,10 +290,11 @@ public class CompanionSnapshot
 		public long observedMsAgo;
 	}
 
+	@NoArgsConstructor
+	@AllArgsConstructor
 	public static class Clue
 	{
-		public String tier;
-		public String text;
+		public String tier, text;
 		public Integer itemId;
 		public Tile coordTile;
 		/** Opened beginner picture; its item id alone is ambiguous. */
@@ -378,6 +378,8 @@ public class CompanionSnapshot
 		public Pin pinned;
 	}
 
+	@NoArgsConstructor
+	@AllArgsConstructor
 	public static class Pin
 	{
 		public String npc;
@@ -419,8 +421,7 @@ public class CompanionSnapshot
 		 * kills since its last reset, and since its watching began, were under it. Absent for a drop
 		 * with one rate. The map prices the wait by both rates from these.
 		 */
-		public Integer boostedSinceLast;
-		public Integer boostedWatched;
+		public Integer boostedSinceLast, boostedWatched;
 		/**
 		 * Of the same two windows, the kills shared with other players and the player's share of
 		 * them, to the thousandth. Sent only where there were any; absent means every kill was the
@@ -444,12 +445,16 @@ public class CompanionSnapshot
 	 * <p>Relative like every other age on this wire. It survives logging back in on purpose — the
 	 * moment you most want to know where your gravestone is comes after the death screen.
 	 */
+	@NoArgsConstructor
+	@AllArgsConstructor
 	public static class Death
 	{
 		public Tile tile;
 		public long msAgo;
 	}
 
+	@NoArgsConstructor
+	@AllArgsConstructor
 	public static class ActiveSkill
 	{
 		public String skill;
@@ -495,8 +500,7 @@ public class CompanionSnapshot
 		public String quest;
 
 		/** diary: the region as the game's diary tab names it, and easy, medium, hard or elite. */
-		public String region;
-		public String tier;
+		public String region, tier;
 	}
 
 	public static class RewardSource

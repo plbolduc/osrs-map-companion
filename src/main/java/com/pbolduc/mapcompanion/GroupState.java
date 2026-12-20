@@ -27,8 +27,8 @@ package com.pbolduc.mapcompanion;
 
 import com.google.inject.*;
 import java.util.*;
-import javax.annotation.Nullable;
-import lombok.AllArgsConstructor;
+import javax.annotation.*;
+import lombok.*;
 import static com.pbolduc.mapcompanion.RelayResponse.MemberDot;
 
 /**
@@ -64,7 +64,7 @@ public class GroupState
 	private final DestinationState destinations;
 	private long seen = -1;
 	private final Set<String> shown = new HashSet<>();
-	private List<MemberDot> dots = Collections.emptyList();
+	private List<MemberDot> dots = List.of();
 	private long dotsAtMs;
 	@Nullable
 	private String pending;
@@ -115,7 +115,7 @@ public class GroupState
 		{
 			seen = generation;
 			shown.clear();
-			dots = Collections.emptyList();
+			dots = List.of();
 			dotsAtMs = 0L;
 			pending = null;
 			lost = null;
@@ -165,7 +165,7 @@ public class GroupState
 		current();
 		if (!listening)
 		{
-			dots = Collections.emptyList();
+			dots = List.of();
 			dotsAtMs = 0L;
 			return;
 		}
@@ -176,10 +176,10 @@ public class GroupState
 	synchronized List<MemberDot> shownDots(@Nullable List<MemberDot> members)
 	{
 		current();
-		List<MemberDot> kept = new ArrayList<>();
+		var kept = new ArrayList<MemberDot>();
 		if (members != null)
 		{
-			for (MemberDot dot : members)
+			for (var dot : members)
 			{
 				if (dot != null && dot.id != null && shown.contains(dot.id))
 				{
@@ -200,7 +200,7 @@ public class GroupState
 		current();
 		lost = null;
 		inside = null;
-		MemberDot dot = now - dotsAtMs < DOT_FRESH_MS ? find(dots, id) : null;
+		var dot = now - dotsAtMs < DOT_FRESH_MS ? find(dots, id) : null;
 		if (dot != null)
 		{
 			pending = null;
@@ -234,7 +234,7 @@ public class GroupState
 			lost = id;
 			return null;
 		}
-		MemberDot dot = find(members, id);
+		var dot = find(members, id);
 		if (dot == null)
 		{
 			lost = id;
@@ -301,12 +301,8 @@ public class GroupState
 	synchronized String mine(RelayResponse.Meetup meetup, long now)
 	{
 		current();
-		Answered held = answered.get(meetup.id);
-		if (held != null && now - held.atMs < ANSWER_HOLD_MS)
-		{
-			return held.answer;
-		}
-		return meetup.mine;
+		var held = answered.get(meetup.id);
+		return held != null && now - held.atMs < ANSWER_HOLD_MS ? held.answer : meetup.mine;
 	}
 
 	/** Which Route button a friend's press is said beside. */
@@ -325,7 +321,7 @@ public class GroupState
 		RelayResponse.RosterRow row = null;
 		if (roster != null)
 		{
-			for (RelayResponse.RosterRow candidate : roster)
+			for (var candidate : roster)
 			{
 				if (candidate.id.equals(dot.id))
 				{
@@ -334,8 +330,8 @@ public class GroupState
 			}
 		}
 		String name = row != null ? row.name : MapPin.safe(dot.name);
-		String called = name == null || name.isEmpty() ? "Member" : name;
-		java.awt.Color colour = GroupPanel.colour(row != null && row.colour != null ? row.colour : dot.colour);
+		var called = Words.empty(name) ? "Member" : name;
+		var colour = GroupPanel.colour(row != null && row.colour != null ? row.colour : dot.colour);
 		return RoutePress.Target.tile(source(dot.id), new net.runelite.api.coords.WorldPoint(dot.x, dot.y, dot.plane),
 			called, dot.world, row == null ? null : row.near)
 			.showing((label, box) -> GameSprites.show(label, MapPin.memberDisc(colour, called), box));
@@ -344,7 +340,7 @@ public class GroupState
 	@Nullable
 	private static MemberDot find(List<MemberDot> members, String id)
 	{
-		for (MemberDot dot : members)
+		for (var dot : members)
 		{
 			if (dot != null && id.equals(dot.id))
 			{

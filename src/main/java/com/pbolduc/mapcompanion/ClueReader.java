@@ -28,13 +28,13 @@ package com.pbolduc.mapcompanion;
 import com.google.inject.*;
 import java.util.*;
 import java.util.regex.*;
-import javax.annotation.Nullable;
+import javax.annotation.*;
 import net.runelite.api.*;
+import net.runelite.api.coords.*;
 import net.runelite.api.gameval.*;
-import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.InventoryID;
+import net.runelite.api.gameval.ItemID;
 import net.runelite.api.widgets.Widget;
-import net.runelite.api.coords.WorldPoint;
 import net.runelite.client.plugins.cluescrolls.clues.*;
 import static com.pbolduc.mapcompanion.CompanionSnapshot.Clue;
 import static com.pbolduc.mapcompanion.CompanionSnapshot.Tile;
@@ -84,7 +84,7 @@ public class ClueReader
 	private final Client client;
 
 	/** The last step text read out of the interface; a scroll only shows it when opened. */
-	private String lastStepText = null;
+	private String lastStepText;
 	private Tile mapTile;
 	private int lastScrollItemId = -1;
 
@@ -140,8 +140,8 @@ public class ClueReader
 		{
 			return;
 		}
-		String text = widget.getText();
-		if (text == null || text.trim().isEmpty())
+		var text = widget.getText();
+		if (Words.blank(text))
 		{
 			return;
 		}
@@ -163,7 +163,7 @@ public class ClueReader
 	@Nullable
 	public Clue read()
 	{
-		ItemContainer inventory = client.getItemContainer(InventoryID.INV);
+		var inventory = client.getItemContainer(InventoryID.INV);
 		if (inventory == null)
 		{
 			return null;
@@ -176,13 +176,13 @@ public class ClueReader
 		 */
 		int scrollId = -1;
 		String tier = null;
-		for (Item item : inventory.getItems())
+		for (var item : inventory.getItems())
 		{
 			if (item == null || item.getId() <= 0)
 			{
 				continue;
 			}
-			String found = tierOf(item.getId());
+			var found = tierOf(item.getId());
 			if (found == null)
 			{
 				continue;
@@ -212,7 +212,7 @@ public class ClueReader
 		 * is no different scroll: the item box shows it as it is handed over, and RuneLite's clue
 		 * plugin forgets its step on that, as this does until the new one is read.
 		 */
-		Widget handed = client.getWidget(InterfaceID.Objectbox.ITEM);
+		var handed = client.getWidget(InterfaceID.Objectbox.ITEM);
 		if (scrollId != lastScrollItemId || handed != null
 			&& (handed.getItemId() == ItemID.TRAIL_CLUE_BEGINNER || handed.getItemId() == ItemID.TRAIL_CLUE_MASTER))
 		{
@@ -221,12 +221,8 @@ public class ClueReader
 			lastScrollItemId = scrollId;
 		}
 
-		Clue clue = new Clue();
-		clue.tier = tier;
-		clue.text = lastStepText;
-		clue.itemId = scrollId;
-		clue.mapTile = mapTile;
-		clue.coordTile = lastStepText == null ? null : parseCoordinate(lastStepText);
+		var clue = new Clue(tier, lastStepText, scrollId,
+			lastStepText == null ? null : parseCoordinate(lastStepText), mapTile);
 		current = clue;
 		return clue;
 	}
@@ -261,7 +257,7 @@ public class ClueReader
 	static boolean routesByClue(@Nullable Clue clue)
 	{
 		return clue != null && clue.tier != null && routeTile(clue) == null
-			&& ((clue.text != null && !clue.text.trim().isEmpty()) || mapScroll(clue));
+			&& ((!Words.blank(clue.text)) || mapScroll(clue));
 	}
 
 	/**
@@ -278,12 +274,12 @@ public class ClueReader
 
 	private boolean carried(int itemId)
 	{
-		ItemContainer inventory = client.getItemContainer(InventoryID.INV);
+		var inventory = client.getItemContainer(InventoryID.INV);
 		if (inventory == null)
 		{
 			return false;
 		}
-		for (Item item : inventory.getItems())
+		for (var item : inventory.getItems())
 		{
 			if (item != null && item.getId() == itemId)
 			{
@@ -342,7 +338,7 @@ public class ClueReader
 	@Nullable
 	WorldPoint beginnerMap(int groupId)
 	{
-		BeginnerMapClue picture = BeginnerMapClue.forWidgetID(groupId);
+		var picture = BeginnerMapClue.forWidgetID(groupId);
 		// This implementation returns its stored world point; it does not use a clue-plugin instance.
 		return picture == null ? null : picture.getLocation(null);
 	}
@@ -369,13 +365,13 @@ public class ClueReader
 	@Nullable
 	private String tierOf(int itemId)
 	{
-		String tier = tiers.get(itemId);
+		var tier = tiers.get(itemId);
 		try
 		{
 			if (tier == null)
 			{
 				/* No composition, or one with no name, throws here: unanswered, and not kept. */
-				Matcher m = SCROLL_NAME.matcher(client.getItemDefinition(itemId).getMembersName().toLowerCase().trim());
+				var m = SCROLL_NAME.matcher(client.getItemDefinition(itemId).getMembersName().toLowerCase().trim());
 				tier = m.matches() ? m.group(1) : "";
 				tiers.put(itemId, tier);
 			}
@@ -400,7 +396,7 @@ public class ClueReader
 	@Nullable
 	static Tile parseCoordinate(String text)
 	{
-		Matcher m = COORDINATE.matcher(text);
+		var m = COORDINATE.matcher(text);
 		if (!m.find())
 		{
 			return null;
@@ -409,10 +405,10 @@ public class ClueReader
 		{
 			int latDeg = Integer.parseInt(m.group(1));
 			int latMin = Integer.parseInt(m.group(2));
-			boolean north = "north".equalsIgnoreCase(m.group(3));
+			var north = "north".equalsIgnoreCase(m.group(3));
 			int lonDeg = Integer.parseInt(m.group(4));
 			int lonMin = Integer.parseInt(m.group(5));
-			boolean east = "east".equalsIgnoreCase(m.group(6));
+			var east = "east".equalsIgnoreCase(m.group(6));
 
 			double latMinutes = (latDeg * 60.0 + latMin) * (north ? 1 : -1);
 			double lonMinutes = (lonDeg * 60.0 + lonMin) * (east ? 1 : -1);

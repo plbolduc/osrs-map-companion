@@ -26,12 +26,14 @@
 package com.pbolduc.mapcompanion;
 
 import com.google.inject.*;
+import com.pbolduc.mapcompanion.CompanionSnapshot.*;
 import java.util.*;
-import javax.annotation.Nullable;
+import javax.annotation.*;
 import lombok.*;
 import net.runelite.api.*;
 import net.runelite.api.gameval.*;
-import com.pbolduc.mapcompanion.CompanionSnapshot.*;
+import net.runelite.api.gameval.DBTableID.*;
+import static net.runelite.api.gameval.DBTableID.PortTask.*;
 
 /**
  * The five Sailing port task slots, and how far each task has got.
@@ -80,14 +82,10 @@ public class PortTaskReader extends SettlingReader
 	 * {@code DELIVERY, BOUNTY} by ordinal, and the map's export of the whole table agrees with the
 	 * wiki on every one of its 602 tasks under the same reading.
 	 */
-	static final int TYPE_COURIER = 0;
-	static final int TYPE_BOUNTY = 1;
+	static final int TYPE_COURIER = 0, TYPE_BOUNTY = 1;
 
-	static final String COURIER = "courier";
-	static final String BOUNTY = "bounty";
-	static final String EMPTY = "empty";
-	static final String LOCKED = "locked";
-	static final String UNKNOWN = "unknown";
+	static final String COURIER = "courier", BOUNTY = "bounty", EMPTY = "empty", LOCKED = "locked",
+		UNKNOWN = "unknown";
 
 	/**
 	 * One slot as the sidebar draws it. Immutable, so the panel can read it off the client thread, and
@@ -107,14 +105,9 @@ public class PortTaskReader extends SettlingReader
 		final String name;
 		/** Courier: where the crates wait and where they go. Bounty: the board to hand in at, as {@link #to}. */
 		@Nullable
-		final String from;
-		@Nullable
-		final String to;
+		final String from, to;
 		/** Courier: crates in the task. Bounty: parts asked for. */
-		final int needed;
-		final int taken;
-		final int delivered;
-		final int remaining;
+		final int needed, taken, delivered, remaining;
 		/** Bounty: the part's name, where the client names it. */
 		@Nullable
 		final String part;
@@ -140,14 +133,9 @@ public class PortTaskReader extends SettlingReader
 	@AllArgsConstructor
 	private static final class Task
 	{
-		final int row;
-		final int type;
+		final int row, type;
 		@Nullable
-		final String name;
-		@Nullable
-		final String from;
-		@Nullable
-		final String to;
+		final String name, from, to;
 		final int needed;
 		@Nullable
 		final String part;
@@ -201,7 +189,7 @@ public class PortTaskReader extends SettlingReader
 	 */
 	public void onHop()
 	{
-		List<Slot> held = latest;
+		var held = latest;
 		if (held != null)
 		{
 			kept = held;
@@ -242,12 +230,12 @@ public class PortTaskReader extends SettlingReader
 			return null;
 		}
 		standing();
-		List<Slot> slots = new ArrayList<>(SLOT_IDS.length);
+		var slots = new ArrayList<Slot>(SLOT_IDS.length);
 		for (int i = 0; i < SLOT_IDS.length; i++)
 		{
 			slots.add(slot(i));
 		}
-		List<Slot> reading = Collections.unmodifiableList(slots);
+		var reading = Collections.unmodifiableList(slots);
 		latestHold = hold();
 		latest = reading;
 		kept = null;
@@ -276,7 +264,7 @@ public class PortTaskReader extends SettlingReader
 	@Nullable
 	List<Slot> shown()
 	{
-		List<Slot> now = latest();
+		var now = latest();
 		return now != null ? now : kept;
 	}
 
@@ -291,16 +279,16 @@ public class PortTaskReader extends SettlingReader
 	@Nullable
 	public PortTasks wire(long nowMs)
 	{
-		List<Slot> slots = read(nowMs);
+		var slots = read(nowMs);
 		if (slots == null)
 		{
 			return null;
 		}
-		PortTasks out = new PortTasks();
+		var out = new PortTasks();
 		out.slots = new ArrayList<>(slots.size());
 		for (Slot slot : slots)
 		{
-			PortTaskSlot w = new PortTaskSlot();
+			var w = new PortTaskSlot();
 			w.slot = slot.slot;
 			w.state = slot.state;
 			if (COURIER.equals(slot.state))
@@ -323,8 +311,8 @@ public class PortTaskReader extends SettlingReader
 	/** Which boat the player stands on, if any, for {@link CargoHolds}. */
 	private void standing()
 	{
-		Player local = client.getLocalPlayer();
-		WorldView view = local == null ? null : local.getWorldView();
+		var local = client.getLocalPlayer();
+		var view = local == null ? null : local.getWorldView();
 		if (view != null)
 		{
 			holds.standingIn(view.getId(), view.isTopLevel());
@@ -354,16 +342,16 @@ public class PortTaskReader extends SettlingReader
 			{
 				return Slot.plain(index, EMPTY);
 			}
-			Task task = task(value);
+			var task = task(value);
 			if (task == null)
 			{
 				return Slot.plain(index, UNKNOWN);
 			}
-			if (task.row == DBTableID.PortTask.Row.PORT_TASK_BLANK)
+			if (task.row == PortTask.Row.PORT_TASK_BLANK)
 			{
 				return Slot.plain(index, EMPTY);
 			}
-			if (task.row == DBTableID.PortTask.Row.PORT_TASK_LOCKED)
+			if (task.row == PortTask.Row.PORT_TASK_LOCKED)
 			{
 				return Slot.plain(index, LOCKED);
 			}
@@ -389,18 +377,18 @@ public class PortTaskReader extends SettlingReader
 	@Nullable
 	private Task task(int value)
 	{
-		Task held = tasks.get(value);
+		var held = tasks.get(value);
 		if (held != null)
 		{
 			return held;
 		}
-		List<Integer> rows = client.getDBRowsByValue(DBTableID.PortTask.ID, DBTableID.PortTask.COL_TASK_ID, 0, value);
+		var rows = client.getDBRowsByValue(PortTask.ID, COL_TASK_ID, 0, value);
 		if (rows == null || rows.isEmpty())
 		{
 			return null;
 		}
 		int row = rows.get(0);
-		Object type = first(client.getDBTableField(row, DBTableID.PortTask.COL_TASK_TYPE, 0));
+		Object type = first(column(row, COL_TASK_TYPE));
 		if (!(type instanceof Integer))
 		{
 			return null;
@@ -408,17 +396,17 @@ public class PortTaskReader extends SettlingReader
 		Task task;
 		if ((Integer) type == TYPE_COURIER)
 		{
-			task = new Task(row, TYPE_COURIER, string(client.getDBTableField(row, DBTableID.PortTask.COL_NAME, 0)),
-				dock(client.getDBTableField(row, DBTableID.PortTask.COL_CARGO_PORT, 0)),
-				dock(client.getDBTableField(row, DBTableID.PortTask.COL_ENDING_PORT, 0)),
-				integer(client.getDBTableField(row, DBTableID.PortTask.COL_CARGO, 1)), null);
+			task = new Task(row, TYPE_COURIER, string(column(row, COL_NAME)),
+				dock(column(row, COL_CARGO_PORT)),
+				dock(column(row, COL_ENDING_PORT)),
+				integer(client.getDBTableField(row, COL_CARGO, 1)), null);
 		}
 		else if ((Integer) type == TYPE_BOUNTY)
 		{
-			task = new Task(row, TYPE_BOUNTY, string(client.getDBTableField(row, DBTableID.PortTask.COL_NAME, 0)),
-				null, dock(client.getDBTableField(row, DBTableID.PortTask.COL_STARTING_PORT, 0)),
-				integer(client.getDBTableField(row, DBTableID.PortTask.COL_BOUNTY_OBJECT_AMOUNT, 0)),
-				itemName(first(client.getDBTableField(row, DBTableID.PortTask.COL_BOUNTY_OBJECT, 0))));
+			task = new Task(row, TYPE_BOUNTY, string(column(row, COL_NAME)),
+				null, dock(column(row, COL_STARTING_PORT)),
+				integer(column(row, COL_BOUNTY_OBJECT_AMOUNT)),
+				itemName(first(column(row, COL_BOUNTY_OBJECT))));
 		}
 		else
 		{
@@ -429,13 +417,19 @@ public class PortTaskReader extends SettlingReader
 		return task;
 	}
 
+	@Nullable
+	private Object[] column(int row, int column)
+	{
+		return client.getDBTableField(row, column, 0);
+	}
+
 	/** A port column holds a {@code SailingDock} row; its name is that row's own column. */
 	@Nullable
 	private String dock(@Nullable Object[] values)
 	{
 		Object row = first(values);
 		return row instanceof Integer
-			   ? string(client.getDBTableField((Integer) row, DBTableID.SailingDock.COL_NICE_NAME, 0))
+			   ? string(client.getDBTableField((Integer) row, SailingDock.COL_NICE_NAME, 0))
 			   : null;
 	}
 
@@ -446,7 +440,7 @@ public class PortTaskReader extends SettlingReader
 		{
 			return null;
 		}
-		ItemComposition item = client.getItemDefinition((Integer) id);
+		var item = client.getItemDefinition((Integer) id);
 		return item == null ? null : item.getName();
 	}
 

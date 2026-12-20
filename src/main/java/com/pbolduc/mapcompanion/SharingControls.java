@@ -29,14 +29,14 @@ import java.awt.*;
 import java.awt.event.*;
 import java.util.*;
 import java.util.List;
-import java.util.function.BooleanSupplier;
-import javax.swing.border.EmptyBorder;
+import java.util.function.*;
 import javax.swing.*;
-import lombok.AllArgsConstructor;
+import lombok.*;
+import lombok.experimental.*;
 import net.runelite.client.ui.*;
 import static com.pbolduc.mapcompanion.MapCompanionPanel.*;
-import static com.pbolduc.mapcompanion.SharingFields.Field;
-import static net.runelite.client.ui.ColorScheme.LIGHT_GRAY_COLOR;
+import static com.pbolduc.mapcompanion.SharingFields.*;
+import static net.runelite.client.ui.ColorScheme.*;
 
 /**
  * Sharing as three switches, in RuneLite's narrow sidebar: each of {@link SharingFields#TOGGLES}
@@ -60,6 +60,7 @@ import static net.runelite.client.ui.ColorScheme.LIGHT_GRAY_COLOR;
  * while the character name is off, because only then is it what the group sees (see
  * {@code SnapshotBuilder.nickname}).
  */
+@FieldDefaults(level = AccessLevel.PRIVATE)
 final class SharingControls extends JPanel
 {
 	/** Where a checkbox's words start, from its left edge: a line under one starts under its words. */
@@ -68,48 +69,46 @@ final class SharingControls extends JPanel
 	private static final int TEXT = PluginPanel.PANEL_WIDTH - 30;
 	/** What this client draws and does, named as RuneLite's list and the step after Connect name it. */
 	static final String CLIENT_TITLE = "In your game";
-	private final MapCompanionConfig config;
-	private final ConfigStore store;
-	private final List<Choice> choices = new ArrayList<>();
-	private final List<Group> groups = new ArrayList<>();
-	private final JTextField nickname = new JTextField();
-	private final JLabel nicknameLabel = new JLabel();
+	final MapCompanionConfig config;
+	final ConfigStore store;
+	final List<Choice> choices = new ArrayList<>();
+	final List<Group> groups = new ArrayList<>();
+	final JTextField nickname = tag("nickname", new JTextField());
+	final JLabel nicknameLabel = new JLabel();
 	/** Turns the character name off, for the box under it, or back on. */
-	private final JButton nameLink = linkButton("");
-	private final JLabel nicknameHint = label(LIGHT_GRAY_COLOR);
-	private String displayedNickname;
+	final JButton nameLink = tag("sharing.nameLink", linkButton(""));
+	final JLabel nicknameHint = label(SUBTLE);
+	String displayedNickname;
 
 	/** Whether Shortest Path is installed: its box is drawn only then. */
-	private final BooleanSupplier paths;
-	private JCheckBox pathsBox;
+	final BooleanSupplier paths;
+	JCheckBox pathsBox;
 	/** Under the name: where Settings puts Show what's sent, beside the choices it proves. */
-	private final JPanel belowSwitches = column();
+	final JPanel belowSwitches = tag("sharing.belowSwitches", column());
 
 	SharingControls(MapCompanionConfig config, ConfigStore store, BooleanSupplier paths)
 	{
 		this.config = config;
 		this.store = store;
 		this.paths = paths;
-		MapCompanionPanel.column(this, ColorScheme.DARK_GRAY_COLOR);
+		MapCompanionPanel.column(this, PANEL);
 
 		/* The three switches, as the step after Connect gives them. */
-		for (SharingFields.Toggle toggle : SharingFields.TOGGLES)
+		for (var toggle : TOGGLES)
 		{
-			Group group = new Group(toggle);
+			var group = new Group(toggle);
 			groups.add(group);
 			add(group.panel);
 		}
 		/* Whose dot it is: the character's own name, or the one typed here once the player asks for another. */
-		JPanel nameBox = column();
-		nameBox.setName("sharing.nameBox");
-		nameBox.setBorder(new EmptyBorder(4, TEXT_INSET, 2, 0));
+		var nameBox = tag("sharing.nameBox", column());
+		pad(nameBox, 4, TEXT_INSET, 2, 0);
 		add(nameBox);
 		small(nicknameLabel);
 		nameBox.add(nicknameLabel);
-		nickname.setName("nickname");
 		capped(nickname);
 		left(nickname);
-		nickname.setToolTipText(Words.of("settings.nicknameTip"));
+		hint(nickname, Words.of("settings.nicknameTip"));
 		nickname.addActionListener(e -> saveNickname());
 		nickname.addFocusListener(new FocusAdapter()
 		{
@@ -122,38 +121,35 @@ final class SharingControls extends JPanel
 		nameBox.add(nickname);
 		nicknameHint.setText(Words.of("sharing.emptyHint"));
 		nameBox.add(nicknameHint);
-		nameLink.setName("sharing.nameLink");
 		/* In the orange and with the chevron every other pressable line here has: grey, it read as the status above it. */
-		nameLink.setForeground(ColorScheme.BRAND_ORANGE);
-		nameLink.addActionListener(e ->
+		nameLink.setForeground(BRAND_ORANGE);
+		onClick(nameLink, () ->
 		{
-			store.set(SharingFields.NAME.key, Boolean.toString(!config.shareName()));
+			store.set(NAME.key, Boolean.toString(!config.shareName()));
 			refresh();
 		});
 		nameBox.add(nameLink);
-		belowSwitches.setName("sharing.belowSwitches");
-		belowSwitches.setBorder(new EmptyBorder(0, TEXT_INSET, 2, 0));
+		pad(belowSwitches, 0, TEXT_INSET, 2, 0);
 		add(belowSwitches);
 
-		JPanel client = column();
-		for (List<Field> row : SharingFields.CLIENT_ROWS)
+		var client = column();
+		for (var row : CLIENT_ROWS)
 		{
-			String[] said = SharingFields.row(row);
-			JCheckBox box = choice(row, said == null ? escape(row.get(0).label) : said[2]);
+			var said = SharingFields.row(row);
+			var box = choice(row, said == null ? escape(row.get(0).label) : said[2]);
 			client.add(box);
-			if (row.contains(SharingFields.SHORTEST_PATH))
+			if (row.contains(SHORTEST_PATH))
 			{
 				pathsBox = box;
 			}
 		}
 		/*
-		 * Always open, under a heading like the page's others: five boxes are quicker to see than a
-		 * fold is to open. The heading says what sets them apart: these change only the game.
+		 * Always open, under a heading like the page's others: the local options are easier to find than a
+		 * folded list. The heading says what sets them apart. These change only the game.
 		 */
-		JPanel lower = column();
-		lower.setBorder(new EmptyBorder(8, 0, 0, 0));
-		lower.add(sectionHead(CLIENT_TITLE));
-		lower.add(client);
+		var lower = column();
+		pad(lower, 8, 0, 0, 0);
+		stack(lower, sectionHead(CLIENT_TITLE), client);
 		add(lower);
 		refresh();
 	}
@@ -165,15 +161,14 @@ final class SharingControls extends JPanel
 	 */
 	private JCheckBox choice(List<Field> row, String words)
 	{
-		JCheckBox box = new JCheckBox("<html><body width='150'>" + words + "</body></html>");
-		box.setName(row.get(0).key);
-		box.setBackground(ColorScheme.DARK_GRAY_COLOR);
+		var box = tag(row.get(0).key, new JCheckBox("<html><body width='150'>" + words + "</body></html>"));
+		box.setBackground(PANEL);
 		small(box);
-		box.setToolTipText(row.get(0).detail);
+		hint(box, row.get(0).detail);
 		/* A checkbox chooses data; only Connect may approve a server or start requests. */
-		box.addActionListener(e ->
+		onClick(box, () ->
 		{
-			for (Field field : row)
+			for (var field : row)
 			{
 				if (field.notification)
 				{
@@ -189,7 +184,7 @@ final class SharingControls extends JPanel
 		choices.add(new Choice(box, () ->
 		{
 			int on = 0;
-			for (Field field : row)
+			for (var field : row)
 			{
 				on += field.on(config, store) ? 1 : 0;
 			}
@@ -201,31 +196,24 @@ final class SharingControls extends JPanel
 
 	void refresh()
 	{
-		for (Choice choice : choices)
-		{
-			choice.box.setSelected(choice.read.getAsBoolean());
-		}
-		for (Group group : groups)
-		{
-			group.refresh();
-		}
-		pathsBox.setVisible(paths.getAsBoolean());
-		String alias = SnapshotBuilder.alias(config);
+		choices.forEach(choice -> choice.box.setSelected(choice.read.getAsBoolean()));
+		groups.forEach(Group::refresh);
+		visible(paths.getAsBoolean(), pathsBox);
+		var alias = SnapshotBuilder.alias(config);
 		if (!alias.equals(displayedNickname))
 		{
 			displayedNickname = alias;
 			nickname.setText(alias);
 		}
-		boolean ownName = !config.shareName();
+		var ownName = !config.shareName();
 		nicknameLabel.setText(ownName ? "Name to show instead" : "Shown as your character name");
 		nameLink.setText(ownName ? "Use my character name ›" : "Use another name ›");
-		nickname.setVisible(ownName);
-		nicknameHint.setVisible(ownName);
+		visible(ownName, nickname, nicknameHint);
 	}
 
 	private void saveNickname()
 	{
-		String requested = nickname.getText().trim();
+		var requested = nickname.getText().trim();
 		if (!requested.equals(SnapshotBuilder.alias(config)))
 		{
 			store.set("nickname", requested);
@@ -244,18 +232,15 @@ final class SharingControls extends JPanel
 	 */
 	static String partly(List<Field> fields, List<Field> on, String allBut, String only)
 	{
-		List<Field> off = new ArrayList<>(fields);
+		var off = new ArrayList<Field>(fields);
 		off.removeAll(on);
 		return off.size() < on.size() ? allBut + labels(off, ", ") : only + labels(on, ", ");
 	}
 
 	static String labels(List<Field> fields, String between)
 	{
-		List<String> labels = new ArrayList<>();
-		for (Field field : fields)
-		{
-			labels.add(field.label);
-		}
+		var labels = new ArrayList<String>();
+		fields.forEach(field -> labels.add(field.label));
 		return String.join(between, labels);
 	}
 
@@ -265,7 +250,7 @@ final class SharingControls extends JPanel
 	 */
 	static String tip(List<Field> fields)
 	{
-		StringBuilder tip = new StringBuilder("<html>On shares all of these, and off stops them:<table><tr>");
+		var tip = new StringBuilder("<html>On shares all of these, and off stops them:<table><tr>");
 		for (int i = 0; i < fields.size(); i++)
 		{
 			tip.append(i % 9 == 0 ? "<td width='220' valign='top'>" : "<br>").append("<b>")
@@ -278,25 +263,23 @@ final class SharingControls extends JPanel
 	/** RuneLite-style disclosure arrows; a header controls visibility alone. */
 	static JPanel fold(String title, JPanel contents)
 	{
-		JPanel panel = column();
-		JButton header = new JButton("▸ " + title);
+		var panel = column();
+		var header = new JButton("▸ " + title);
 		small(header);
-		header.setHorizontalAlignment(SwingConstants.LEFT);
-		header.setBorder(new EmptyBorder(5, 0, 5, 0));
+		header.setHorizontalAlignment(JLabel.LEFT);
+		pad(header, 5, 0, 5, 0);
 		header.setContentAreaFilled(false);
-		header.setForeground(LIGHT_GRAY_COLOR);
+		header.setForeground(SUBTLE);
 		header.setMargin(new Insets(0, 0, 0, 0));
 		capped(header);
-		contents.setVisible(false);
-		header.addActionListener(e ->
+		visible(false, contents);
+		onClick(header, () ->
 		{
-			contents.setVisible(!contents.isVisible());
+			visible(!contents.isVisible(), contents);
 			header.setText((contents.isVisible() ? "▾ " : "▸ ") + title);
-			panel.revalidate();
-			panel.repaint();
+			relayout(panel);
 		});
-		panel.add(header);
-		panel.add(contents);
+		stack(panel, header, contents);
 		return panel;
 	}
 
@@ -313,38 +296,37 @@ final class SharingControls extends JPanel
 	 */
 	private final class Group
 	{
-		final SharingFields.Toggle section;
+		final Toggle section;
 		final JPanel panel = column();
 		final JCheckBox box;
-		final JLabel partly = label(LIGHT_GRAY_COLOR);
+		final JLabel partly = label(SUBTLE);
 
-		Group(SharingFields.Toggle section)
+		Group(Toggle section)
 		{
 			this.section = section;
 			panel.setName("sharingGroup." + section.id);
-			panel.setBorder(new EmptyBorder(2, 0, 2, 0));
-			box = new JCheckBox(section.title);
-			box.setName("share." + section.id);
-			box.setBackground(ColorScheme.DARK_GRAY_COLOR);
+			pad(panel, 2, 0, 2, 0);
+			box = tag("share." + section.id, new JCheckBox(section.title));
+			box.setBackground(PANEL);
 			bold(box);
-			box.setToolTipText(tip(section.fields));
+			hint(box, tip(section.fields));
 			box.getAccessibleContext().setAccessibleDescription("Share or stop sharing every " + section.title + " field");
-			box.addActionListener(e ->
+			onClick(box, () ->
 			{
 				SharingGroups.choose(section.fields, box.isSelected(), config, store);
 				SharingControls.this.refresh();
 			});
 			panel.add(box);
 			partly.setName("sharingPartly." + section.id);
-			partly.setBorder(new EmptyBorder(0, TEXT_INSET, 2, 0));
+			pad(partly, 0, TEXT_INSET, 2, 0);
 			panel.add(partly);
 		}
 
 		void refresh()
 		{
-			List<Field> on = SharingGroups.shared(section.fields, config, store);
-			boolean whole = on.size() == section.fields.size();
-			boolean part = !on.isEmpty() && !whole;
+			var on = SharingGroups.shared(section.fields, config, store);
+			var whole = on.size() == section.fields.size();
+			var part = !on.isEmpty() && !whole;
 			box.setSelected(whole);
 			box.putClientProperty("JButton.selectedState", part ? "indeterminate" : null);
 			showKeeping(partly, part ? partly(section.fields, on, "Not shared: ", "Partly shared: ") : section.note, TEXT - TEXT_INSET);

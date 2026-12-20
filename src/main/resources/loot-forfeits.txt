@@ -1,0 +1,13 @@
+# Monsters whose loot can be given up at the kill, and what still falls when it is:
+# monster|item,item, both in lower case as the kill log compares them. A kill that dropped only
+# these things counts nothing, since none of the drops the log prices could have fallen on it.
+# LootLogDropLuckTest holds every row.
+#
+# Araxxor's corpse is harvested for its loot or destroyed for a better chance at the pet;
+# destroyed, it drops the elite clue, the coagulated venom and a Konar key, and nothing else.
+araxxor|clue scroll (elite),coagulated venom,brimstone key
+# A Royal Titans fight sacrificed for twice the pet's chance: nothing but a clue, or nothing.
+royal titans|clue scroll (hard),clue scroll (elite)
+# A Royal Titan whose loot was traded for "Take pages": pages and the tertiaries only.
+branda the fire queen|clue scroll (hard),clue scroll (elite),desiccated page
+eldric the ice king|clue scroll (hard),clue scroll (elite),desiccated page

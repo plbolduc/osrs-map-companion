@@ -26,7 +26,10 @@
 package com.pbolduc.mapcompanion;
 
 import java.util.*;
-import java.util.regex.Pattern;
+import java.util.regex.*;
+import lombok.experimental.*;
+import net.runelite.api.Client;
+import net.runelite.api.GameState;
 
 /**
  * The rows of game-reads.txt, the table of game variables the progress readers read, and of the
@@ -36,33 +39,30 @@ import java.util.regex.Pattern;
  * its resources; the file names every id's gameval constant beside its number, and its test holds
  * the two together.
  */
-final class GameReads
+@UtilityClass
+class GameReads
 {
-	private GameReads()
-	{
-	}
-
 	/** Every row of one kind, split on its bars, without the kind. */
-	static List<String[]> rows(String kind)
+	private final List<String> LINES = Resources.lines("/game-reads.txt");
+
+	List<String[]> rows(String kind)
 	{
-		List<String[]> rows = new ArrayList<>();
-		for (String line : Resources.lines("/game-reads.txt"))
+		var rows = new ArrayList<String[]>();
+		for (var line : LINES)
 		{
-			String[] row = line.split("\\|");
+			var row = line.split("\\|");
 			if (row[0].equals(kind))
 			{
-				String[] rest = new String[row.length - 1];
-				System.arraycopy(row, 1, rest, 0, rest.length);
-				rows.add(rest);
+				rows.add(Arrays.copyOfRange(row, 1, row.length));
 			}
 		}
 		return rows;
 	}
 
 	/** The numbers of the row of {@code kind} keyed {@code key}; a jar without it cannot read at all. */
-	static int[] ids(String kind, String key)
+	int[] ids(String kind, String key)
 	{
-		for (String[] row : rows(kind))
+		for (var row : rows(kind))
 		{
 			if (row[0].equals(key))
 			{
@@ -76,9 +76,9 @@ final class GameReads
 	 * The pattern|key row's expression, bars and all, which is why it is not read by {@link #rows}. A
 	 * jar without it cannot read what it matches at all, so it fails as a missing id does.
 	 */
-	static Pattern pattern(String key)
+	Pattern pattern(String key)
 	{
-		for (String line : Resources.lines("/game-reads.txt"))
+		for (var line : LINES)
 		{
 			if (line.startsWith("pattern|" + key + "|"))
 			{
@@ -89,14 +89,26 @@ final class GameReads
 	}
 
 	/** The numbers of a NAME=id,NAME=id cell, in order. */
-	static int[] ids(String cell)
+	int[] ids(String cell)
 	{
-		String[] named = cell.split(",");
-		int[] ids = new int[named.length];
-		for (int i = 0; i < named.length; i++)
+		return Arrays.stream(cell.split(",")).mapToInt(id -> Integer.parseInt(id.substring(id.indexOf('=') + 1))).toArray();
+	}
+
+	boolean playing(Client client)
+	{
+		return client.getGameState() == GameState.LOGGED_IN;
+	}
+
+	/** A game value that cannot be read is distinct from a known zero. */
+	int bit(Client client, int id)
+	{
+		try
 		{
-			ids[i] = Integer.parseInt(named[i].substring(named[i].indexOf('=') + 1));
+			return client.getVarbitValue(id);
 		}
-		return ids;
+		catch (RuntimeException unreadable)
+		{
+			return -1;
+		}
 	}
 }

@@ -28,11 +28,11 @@ package com.pbolduc.mapcompanion;
 import com.google.inject.*;
 import java.awt.Color;
 import java.util.*;
-import javax.annotation.Nullable;
+import javax.annotation.*;
 import lombok.*;
-import net.runelite.api.coords.WorldPoint;
-import net.runelite.client.callback.ClientThread;
-import net.runelite.client.ui.overlay.worldmap.WorldMapPointManager;
+import net.runelite.api.coords.*;
+import net.runelite.client.callback.*;
+import net.runelite.client.ui.overlay.worldmap.*;
 import static com.pbolduc.mapcompanion.RelayResponse.MemberDot;
 
 /**
@@ -89,7 +89,7 @@ public class GroupMarkers
 		{
 			return;
 		}
-		List<MemberDot> copy = new ArrayList<>(members);
+		var copy = new ArrayList<MemberDot>(members);
 		long frameRevision = ++revision;
 		clientThread.invoke(() ->
 		{
@@ -130,21 +130,21 @@ public class GroupMarkers
 
 	private void showNow(List<MemberDot> members)
 	{
-		Set<String> seen = new HashSet<>();
-		for (MemberDot dot : members)
+		var seen = new HashSet<String>();
+		for (var dot : members)
 		{
 			if (seen.size() >= MAX_MEMBERS)
 			{
 				/* More than a group can hold is not a group; the map draws no more points than that. */
 				break;
 			}
-			if (dot == null || dot.id == null || dot.id.isEmpty() || !seen.add(dot.id))
+			if (dot == null || Words.empty(dot.id) || !seen.add(dot.id))
 			{
 				continue;
 			}
-			WorldPoint where = new WorldPoint(dot.x, dot.y, dot.plane);
+			var where = new WorldPoint(dot.x, dot.y, dot.plane);
 			Look look = Look.of(dot);
-			Drawn existing = drawn.get(dot.id);
+			var existing = drawn.get(dot.id);
 			if (existing != null && existing.look.equals(look))
 			{
 				existing.pin.setWorldPoint(where);
@@ -154,7 +154,7 @@ public class GroupMarkers
 			{
 				points.remove(existing.pin);
 			}
-			MapPin pin = new MapPin(
+			var pin = new MapPin(
 				where,
 				MapPin.colour(dot.colour, FALLBACK),
 				MapPin.initials(look.name),
@@ -178,10 +178,7 @@ public class GroupMarkers
 
 	private void clearNow()
 	{
-		for (Drawn d : drawn.values())
-		{
-			points.remove(d.pin);
-		}
+		drawn.values().forEach(d -> points.remove(d.pin));
 		drawn.clear();
 		anyDrawn = false;
 	}
@@ -191,14 +188,13 @@ public class GroupMarkers
 	@EqualsAndHashCode
 	static final class Look
 	{
-		final String name;
-		final String colour;
+		final String name, colour;
 		final boolean stale;
 		final String tooltip;
 
 		static Look of(MemberDot dot)
 		{
-			String name = MapPin.safe(dot.name);
+			var name = MapPin.safe(dot.name);
 			if (name.isEmpty())
 			{
 				name = "Member";
@@ -209,7 +205,7 @@ public class GroupMarkers
 		/** "Zezima · W302", then what the dot cannot say on its own. */
 		static String tooltip(String name, MemberDot dot)
 		{
-			StringBuilder text = new StringBuilder(name);
+			var text = new StringBuilder(name);
 			if (dot.world != null)
 			{
 				text.append(" · W").append(dot.world);

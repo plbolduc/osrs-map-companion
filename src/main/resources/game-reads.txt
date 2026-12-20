@@ -102,6 +102,8 @@ port|taken|PORT_TASK_SLOT_0_CARGO_TAKEN=19575,PORT_TASK_SLOT_1_CARGO_TAKEN=19578
 port|delivered|PORT_TASK_SLOT_0_CARGO_DELIVERED=19576,PORT_TASK_SLOT_1_CARGO_DELIVERED=19579,PORT_TASK_SLOT_2_CARGO_DELIVERED=19582,PORT_TASK_SLOT_3_CARGO_DELIVERED=19585,PORT_TASK_SLOT_4_CARGO_DELIVERED=19588
 port|bounty left|BOUNTY_TASK_ITEM_COUNTER_1=14662,BOUNTY_TASK_ITEM_COUNTER_2=14663,BOUNTY_TASK_ITEM_COUNTER_3=14819,BOUNTY_TASK_ITEM_COUNTER_4=15370,BOUNTY_TASK_ITEM_COUNTER_5=15397
 #
+# barrows|killed|the six brothers' killed flags, which drop luck reads to price a chest opened with all six dead
+barrows|killed|BARROWS_KILLED_AHRIM=457,BARROWS_KILLED_DHAROK=458,BARROWS_KILLED_GUTHAN=459,BARROWS_KILLED_KARIL=460,BARROWS_KILLED_TORAG=461,BARROWS_KILLED_VERAC=462
 #
 # item|a farm or charting run's travel item, as the map names it, lower case|the item it pictures.
 # Diary rings are not in the tradeable price index the sidebar otherwise looks a name up in, the map
@@ -140,3 +142,51 @@ pattern|home reminder|You're currently on an? (\w+) Contract\. Go see (\w+)[ ,][
 pattern|home finished|You have completed [\d,]+ contracts with a total of [\d,]+ points?\.
 pattern|coordinate|(?i)(\d{1,2})[\s,.]*degrees?[\s,.]*(\d{1,2})[\s,.]*minutes?[\s,.]*(north|south)[^0-9]{0,20}(\d{1,2})[\s,.]*degrees?[\s,.]*(\d{1,2})[\s,.]*minutes?[\s,.]*(east|west)
 pattern|pickpocket|You pick (the )?(?<target>.+)'s? pocket.*
+
+# Farming patches use the letter on each transmit varbit. GameReadsTest checks the IDs.
+patch|A|FARMING_TRANSMIT_A=4771
+patch|B|FARMING_TRANSMIT_B=4772
+patch|C|FARMING_TRANSMIT_C=4773
+patch|D|FARMING_TRANSMIT_D=4774
+patch|E|FARMING_TRANSMIT_E=4775
+patch|F|FARMING_TRANSMIT_F=7904
+patch|G|FARMING_TRANSMIT_G=7905
+patch|H|FARMING_TRANSMIT_H=7906
+patch|I|FARMING_TRANSMIT_I=7907
+patch|J|FARMING_TRANSMIT_J=7908
+patch|K|FARMING_TRANSMIT_K=7909
+patch|L|FARMING_TRANSMIT_L=7910
+patch|M|FARMING_TRANSMIT_M=7911
+patch|A1|FARMING_TRANSMIT_A1=4953
+patch|A2|FARMING_TRANSMIT_A2=4954
+patch|B1|FARMING_TRANSMIT_B1=4955
+patch|B2|FARMING_TRANSMIT_B2=4956
+patch|C1|FARMING_TRANSMIT_C1=4957
+patch|C2|FARMING_TRANSMIT_C2=4958
+patch|D1|FARMING_TRANSMIT_D1=4959
+patch|D2|FARMING_TRANSMIT_D2=4960
+patch|E1|FARMING_TRANSMIT_E1=4961
+patch|E2|FARMING_TRANSMIT_E2=4962
+patch|F1|FARMING_TRANSMIT_F1=4963
+patch|F2|FARMING_TRANSMIT_F2=4964
+
+# Chambers of Xeric | unique | normal weight | Challenge Mode weight
+xeric|Twisted bow|2|2
+xeric|Kodai insignia|2|2
+xeric|Elder maul|2|2
+xeric|Dragon claws|3|3
+xeric|Dinh's bulwark|3|3
+xeric|Ancestral hat|4|4
+xeric|Ancestral robe top|4|4
+xeric|Ancestral robe bottom|4|4
+xeric|Dragon hunter crossbow|4|4
+xeric|Twisted buckler|4|4
+xeric|Arcane prayer scroll|14|12
+xeric|Dexterous prayer scroll|14|12
+
+# Loot source | corresponding hiscore boss icon
+boss|barrows|barrows chests
+boss|crystalline hunllef|gauntlet
+boss|corrupted hunllef|corrupted gauntlet
+boss|branda fire queen|royal titans
+boss|eldric ice king|royal titans

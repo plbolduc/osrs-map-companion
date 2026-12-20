@@ -25,8 +25,9 @@
  */
 package com.pbolduc.mapcompanion;
 
-import javax.annotation.Nullable;
+import javax.annotation.*;
 import javax.swing.JButton;
+import lombok.experimental.*;
 import okhttp3.Response;
 
 /**
@@ -44,16 +45,13 @@ import okhttp3.Response;
  * <p>It is also where a reply that is no answer is read, the same way for every press: how long
  * its Retry-After asks for, and whether it says the map is busy or this member is not in the group.
  */
-final class MapWait
+@UtilityClass
+class MapWait
 {
 	/** A press the map turned away with 429 or 503. */
-	static final String BUSY = "The map is busy.";
+	final String BUSY = "The map is busy.";
 	/** A press made inside a wait the plugin was already keeping. */
-	static final String ASKED = "The map asked to wait.";
-
-	private MapWait()
-	{
-	}
+	final String ASKED = "The map asked to wait.";
 
 	/**
 	 * A Retry-After header as a wait in milliseconds: its seconds, held between five and three
@@ -61,7 +59,7 @@ final class MapWait
 	 * as seconds, before they are multiplied: a number near the largest there is would wrap to a
 	 * negative one and read as the shortest wait.
 	 */
-	static long retryDelay(@Nullable String header)
+	long retryDelay(@Nullable String header)
 	{
 		try
 		{
@@ -74,14 +72,14 @@ final class MapWait
 	}
 
 	/** The wait a reply's Retry-After names, as {@link #retryDelay} reads it, or 0 when it names none. */
-	static long named(Response reply)
+	long named(Response reply)
 	{
-		String wait = reply.header("Retry-After");
+		var wait = reply.header("Retry-After");
 		return wait == null ? 0L : retryDelay(wait);
 	}
 
 	/** A map with no room for the press right now, which says when to ask again. */
-	static boolean busy(int status)
+	boolean busy(int status)
 	{
 		return status == 429 || status == 503;
 	}
@@ -90,7 +88,7 @@ final class MapWait
 	 * How long after a reply the next press may go: a busy map's own Retry-After, and otherwise
 	 * {@code gap} or the wait the reply names, whichever is longer.
 	 */
-	static long after(Response reply, long gap)
+	long after(Response reply, long gap)
 	{
 		return busy(reply.code()) ? retryDelay(reply.header("Retry-After")) : Math.max(gap, named(reply));
 	}
@@ -99,20 +97,20 @@ final class MapWait
 	 * Why a reply that is no answer is none: the map is busy, this member is not in the group it
 	 * asked as, or {@code otherwise}, the press's own word for anything else.
 	 */
-	static String why(int status, String otherwise)
+	String why(int status, String otherwise)
 	{
 		return busy(status) ? BUSY : status == 403 || status == 410 ? RoutePress.NOT_CONNECTED : otherwise;
 	}
 
 	/** What a press said, as it is drawn {@code waitMs} short of its gate opening: a wait it met counts down. */
 	@Nullable
-	static String words(@Nullable String message, long waitMs)
+	String words(@Nullable String message, long waitMs)
 	{
 		return waits(message) ? tryAgain(message, waitMs) : message;
 	}
 
 	/** Whether a line is a wait, which counts down after its words; any other line is said as it is. */
-	static boolean waits(@Nullable String message)
+	boolean waits(@Nullable String message)
 	{
 		return BUSY.equals(message) || ASKED.equals(message);
 	}
@@ -121,7 +119,7 @@ final class MapWait
 	 * How long is left: "25s", or "2m" once past a minute and a half. Rounded up, so a press made the
 	 * moment the number runs out is never made inside the wait.
 	 */
-	static String left(long waitMs)
+	String left(long waitMs)
 	{
 		long seconds = Math.max(1L, (waitMs + 999L) / 1000L);
 		return seconds <= 90L ? seconds + "s" : (seconds + 59L) / 60L + "m";
@@ -132,7 +130,7 @@ final class MapWait
 	 * "The map is busy. Try again in 25s." Once the wait is over the clause goes, and a busy map is
 	 * said in the past, since whether it still is is only known when the next press asks.
 	 */
-	static String tryAgain(String lead, long waitMs)
+	String tryAgain(String lead, long waitMs)
 	{
 		if (waitMs > 0L)
 		{
@@ -142,13 +140,13 @@ final class MapWait
 	}
 
 	/** Enter pressed inside the search's wait: nothing refused, and the search goes by itself when it is over. */
-	static String searching(long waitMs)
+	String searching(long waitMs)
 	{
 		return ASKED + " Searching in " + left(waitMs) + ".";
 	}
 
 	/** The words of {@link #tip(JButton, String, long)}'s tooltip, for a press that is not a button. */
-	static String tip(long waitMs)
+	String tip(long waitMs)
 	{
 		return "The map asked to wait: " + left(waitMs);
 	}
@@ -158,12 +156,18 @@ final class MapWait
 	 * that met the wait has a line to say it, and every other one the gate greys gave no reason.
 	 * Otherwise the button's own words, {@code own}.
 	 */
-	static void tip(JButton button, @Nullable String own, long waitMs)
+	void tip(JButton button, @Nullable String own, long waitMs)
 	{
 		String tip = !button.isEnabled() && waitMs > 0L ? tip(waitMs) : own;
 		if (tip == null ? button.getToolTipText() != null : !tip.equals(button.getToolTipText()))
 		{
 			button.setToolTipText(tip);
 		}
+	}
+
+	/** The HTTP cooldowns and the countdowns on the sidebar use the same epoch milliseconds. */
+	long nowMs()
+	{
+		return System.currentTimeMillis();
 	}
 }

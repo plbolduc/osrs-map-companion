@@ -27,12 +27,12 @@ package com.pbolduc.mapcompanion;
 
 import com.google.inject.*;
 import java.nio.ByteBuffer;
-import java.nio.charset.StandardCharsets;
+import java.nio.charset.*;
 import java.security.*;
 import java.util.UUID;
-import javax.annotation.Nullable;
+import javax.annotation.*;
 import lombok.*;
-import net.runelite.client.config.ConfigManager;
+import net.runelite.client.config.*;
 
 /**
  * Who this character is, as far as the map is concerned — and which RuneLite it plays from.
@@ -69,12 +69,10 @@ import net.runelite.client.config.ConfigManager;
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 public class MemberIdentity
 {
-	private static final String KEY = "memberId";
-	private static final String KEY_INSTALLATION = "installationKey";
+	private static final String KEY = "memberId", KEY_INSTALLATION = "installationKey";
 	private static final SecureRandom RANDOM = new SecureRandom();
 
-	private final ConfigStore settings;
-	private final ConfigStore profile;
+	private final ConfigStore settings, profile;
 
 	@Inject
 	private MemberIdentity(ConfigManager configManager)
@@ -108,21 +106,21 @@ public class MemberIdentity
 	@Nullable
 	public synchronized String id()
 	{
-		String scope = profile.scopeKey();
+		var scope = profile.scopeKey();
 		if (scope == null)
 		{
 			return null;
 		}
-		String tag = tag(installationKey());
-		String id = profile.getScoped(scope, KEY + "." + tag);
-		if (id == null || id.trim().isEmpty())
+		var tag = tag(installationKey());
+		var id = profile.getScoped(scope, KEY + "." + tag);
+		if (Words.blank(id))
 		{
 			/*
 			 * Before an id's key named its installation a character had one slot, "tag:id". An id
 			 * there under this installation's tag is still this character's, so an update changes
 			 * nobody's; one under another tag is another RuneLite profile's, and is left for it.
 			 */
-			String single = profile.getScoped(scope, KEY);
+			var single = profile.getScoped(scope, KEY);
 			id = single != null && single.startsWith(tag + ":") ? single.substring(tag.length() + 1) : "";
 			if (id.trim().isEmpty())
 			{
@@ -139,12 +137,12 @@ public class MemberIdentity
 	 */
 	public synchronized String installationKey()
 	{
-		String held = settings.get(KEY_INSTALLATION);
+		var held = settings.get(KEY_INSTALLATION);
 		if (JoinCode.isWellFormedSecret(held))
 		{
 			return held;
 		}
-		StringBuilder minted = new StringBuilder(JoinCode.SECRET_LENGTH);
+		var minted = new StringBuilder(JoinCode.SECRET_LENGTH);
 		for (int i = 0; i < JoinCode.SECRET_LENGTH; i++)
 		{
 			minted.append(JoinCode.ALPHABET.charAt(RANDOM.nextInt(JoinCode.ALPHABET.length())));
@@ -161,7 +159,7 @@ public class MemberIdentity
 	 */
 	public synchronized void forget()
 	{
-		String scope = profile.scopeKey();
+		var scope = profile.scopeKey();
 		if (scope != null)
 		{
 			profile.unsetScoped(scope, KEY + "." + tag(installationKey()));
@@ -182,7 +180,7 @@ public class MemberIdentity
 		}
 		try
 		{
-			byte[] digest = MessageDigest.getInstance("SHA-256").digest(key.getBytes(StandardCharsets.UTF_8));
+			var digest = MessageDigest.getInstance("SHA-256").digest(key.getBytes(StandardCharsets.UTF_8));
 			/* The digest's first four bytes, as the eight digits they are in order. */
 			tag = String.format("%08x", ByteBuffer.wrap(digest).getInt());
 			taggedKey = key;

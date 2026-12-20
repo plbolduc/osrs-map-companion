@@ -27,13 +27,13 @@ package com.pbolduc.mapcompanion;
 
 import java.awt.*;
 import java.util.*;
-import javax.annotation.Nullable;
+import javax.annotation.*;
 import javax.inject.Inject;
 import net.runelite.api.*;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.widgets.*;
-import net.runelite.client.game.ItemManager;
-import net.runelite.client.ui.overlay.WidgetItemOverlay;
+import net.runelite.client.game.*;
+import net.runelite.client.ui.overlay.*;
 
 /**
  * The teleport the step being followed uses, outlined where it is clicked: its item in the inventory
@@ -97,14 +97,14 @@ class TeleportOutlineOverlay extends WidgetItemOverlay
 	@Nullable
 	RelayResponse.RouteStep shown()
 	{
-		WorldView view = client.getTopLevelWorldView();
+		var view = client.getTopLevelWorldView();
 		return !config.outlineStepTeleport() || view != null && view.isInstance() ? null : RouteStepOverlay.followed(route.view());
 	}
 
 	@Override
 	public void renderItemOverlay(Graphics2D graphics, int itemId, WidgetItem item)
 	{
-		RelayResponse.RouteStep shown = step;
+		var shown = step;
 		if (shown == null || shown.itemId == null)
 		{
 			return;
@@ -118,13 +118,13 @@ class TeleportOutlineOverlay extends WidgetItemOverlay
 		Boolean hit = marked.get(itemId);
 		if (hit == null)
 		{
-			ItemComposition held = items.getItemComposition(itemId);
+			var held = items.getItemComposition(itemId);
 			hit = held.getNote() == -1 && test.grants(itemId, held.getName());
 			marked.put(itemId, hit);
 		}
 		if (hit)
 		{
-			Rectangle bounds = item.getCanvasBounds();
+			var bounds = item.getCanvasBounds();
 			graphics.drawImage(items.getItemOutline(itemId, item.getQuantity(), MapPin.AMBER), bounds.x, bounds.y, null);
 		}
 	}
@@ -147,7 +147,7 @@ class TeleportOutlineOverlay extends WidgetItemOverlay
 		int tick = client.getTickCount();
 		if (spell == null && !looked || tick != spellTick || spriteId != spellSprite)
 		{
-			Widget book = client.getWidget(InterfaceID.MagicSpellbook.UNIVERSE);
+			var book = client.getWidget(InterfaceID.MagicSpellbook.UNIVERSE);
 			spellTick = tick;
 			spellSprite = spriteId;
 			spell = showing(book, spriteId);
@@ -155,7 +155,7 @@ class TeleportOutlineOverlay extends WidgetItemOverlay
 		}
 		if (spell != null && !spell.isHidden())
 		{
-			Stroke before = graphics.getStroke();
+			var before = graphics.getStroke();
 			graphics.setColor(MapPin.AMBER);
 			graphics.setStroke(EDGE);
 			graphics.draw(spell.getBounds());
@@ -175,11 +175,11 @@ class TeleportOutlineOverlay extends WidgetItemOverlay
 		{
 			return root;
 		}
-		for (Widget[] children : new Widget[][]{root.getStaticChildren(), root.getDynamicChildren(), root.getNestedChildren()})
+		for (var children : new Widget[][]{root.getStaticChildren(), root.getDynamicChildren(), root.getNestedChildren()})
 		{
-			for (Widget child : children == null ? new Widget[0] : children)
+			for (var child : children == null ? new Widget[0] : children)
 			{
-				Widget found = showing(child, spriteId);
+				var found = showing(child, spriteId);
 				if (found != null)
 				{
 					return found;

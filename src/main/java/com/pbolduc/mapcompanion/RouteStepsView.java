@@ -25,21 +25,20 @@
  */
 package com.pbolduc.mapcompanion;
 
+import com.pbolduc.mapcompanion.DestinationRoute.*;
+import com.pbolduc.mapcompanion.RelayResponse.*;
 import java.awt.*;
 import java.util.*;
 import java.util.List;
-import java.util.function.IntConsumer;
-import java.util.function.BiConsumer;
-import java.util.function.Consumer;
-import javax.annotation.Nullable;
+import java.util.function.*;
+import javax.annotation.*;
 import javax.swing.*;
 import javax.swing.border.*;
 import net.runelite.api.gameval.SpriteID;
-import net.runelite.client.ui.ColorScheme;
-import com.pbolduc.mapcompanion.DestinationRoute.*;
-import com.pbolduc.mapcompanion.RelayResponse.*;
 import static com.pbolduc.mapcompanion.MapCompanionPanel.*;
-import static net.runelite.client.ui.ColorScheme.DARKER_GRAY_COLOR;
+import static com.pbolduc.mapcompanion.RouteWire.*;
+import static javax.swing.SwingConstants.*;
+import static net.runelite.client.ui.ColorScheme.*;
 
 /**
  * The way to a destination, step by step, inside the destination's card.
@@ -90,33 +89,42 @@ final class RouteStepsView extends JPanel
 	private static final int PICTURE_GAP = 5;
 	/** Between two chips of the strip, and under each of its rows. */
 	private static final int CHIP_GAP = 4;
-	private static final String BEST = " · best";
 	/**
 	 * A step behind the player, and a run's stop behind it: dimmed, but read at 4.5:1 on the card,
 	 * where RuneLite's MEDIUM_GRAY would have only 2:1 contrast.
 	 */
 	static final Color DONE = new Color(0x8a8a8a);
-	private static final Color AHEAD = ColorScheme.LIGHT_GRAY_COLOR;
+	private static final Color AHEAD = SUBTLE;
 	/** An unmet gate, in the Slayer list's colour for one: the sidebar's refusal pink. */
 	private static final Color UNMET = REFUSED;
 
 	private final IntConsumer choose;
 	@Nullable
 	private final GameSprites sprites;
-	private final JPanel strip = column(DARKER_GRAY_COLOR);
+	private final JPanel strip = column(SURFACE);
 	private final RouteChoicesView choices;
-	private final JLabel way = label(AHEAD);
-	private final JLabel cannot = label(UNMET);
-	private final JLabel origin = label(AHEAD);
-	private final JPanel steps = column(DARKER_GRAY_COLOR);
-	private final JLabel arrived = label(MapPin.AMBER);
-	private final JLabel message = label(AHEAD);
-	private final JLabel boat = label(UNMET);
-	private final JLabel drawn = label(AHEAD);
+	private final JLabel way = label(AHEAD), cannot = label(UNMET), origin = label(AHEAD);
+	private final JPanel steps = column(SURFACE);
+	private final JLabel arrived = label(MapPin.AMBER), message = label(AHEAD), boat = label(UNMET),
+		drawn = label(AHEAD);
 	@Nullable
 	private String said;
 	@Nullable
 	private View shown;
+
+	/** The destination and star cards change the same route and then redraw the whole sidebar. */
+	RouteStepsView(DestinationRoute route, RoutePress press, @Nullable GameSprites sprites, Runnable refresh)
+	{
+		this(way ->
+		{
+			route.choose(way);
+			refresh.run();
+		}, sprites, (view, way) -> press.directions(view, way), prefer ->
+		{
+			route.preferCarried(prefer);
+			refresh.run();
+		});
+	}
 
 	/**
 	 * @param choose shows another of the ways, by its place in the map's list
@@ -133,17 +141,10 @@ final class RouteStepsView extends JPanel
 		choices = new RouteChoicesView(strip, choose, sprites, directions, prefer);
 		this.choose = choose;
 		this.sprites = sprites;
-		column(this, DARKER_GRAY_COLOR);
-		add(strip);
-		add(way);
-		add(cannot);
-		add(origin);
-		add(steps);
+		column(this, SURFACE);
+		stack(this, strip, way, cannot, origin, steps);
 		/* Under the steps it contradicts, whose board step names the mooring the boat has left. */
-		add(boat);
-		add(arrived);
-		add(drawn);
-		add(message);
+		stack(this, boat, arrived, drawn, message);
 		setBorder(new EmptyBorder(5, 0, 0, 0));
 		setVisible(false);
 	}
@@ -156,11 +157,9 @@ final class RouteStepsView extends JPanel
 	void showRunLeg(@Nullable View view, @Nullable String shortestPath)
 	{
 		show(view, shortestPath);
-		origin.setVisible(false);
-		way.setVisible(false);
+		visible(false, origin, way);
 		/* Nothing here picks a leg's way: the run planned it, and the stop above names it. */
-		strip.setVisible(false);
-		cannot.setVisible(false);
+		visible(false, strip, cannot);
 		/* Arrived, the stop the leg led to says You're here, and the leg has nothing left to say. */
 		if (view != null && view.arrived())
 		{
@@ -172,7 +171,7 @@ final class RouteStepsView extends JPanel
 	@Nullable
 	Integer tiles()
 	{
-		RouteOption current = shown == null ? null : shown.way();
+		var current = shown == null ? null : shown.way();
 		return current == null ? null : current.tiles;
 	}
 
@@ -183,7 +182,7 @@ final class RouteStepsView extends JPanel
 	 */
 	void show(@Nullable View view, @Nullable String shortestPath)
 	{
-		String words = view == null ? null : words(view) + "|" + shortestPath;
+		var words = view == null ? null : words(view) + "|" + shortestPath;
 		if (words != null && words.equals(said))
 		{
 			/* Nothing it says has changed but how long a wait has left, which is said on every refresh. */
@@ -197,12 +196,12 @@ final class RouteStepsView extends JPanel
 		{
 			return;
 		}
-		RouteOption current = view.way();
+		var current = view.way();
 		/* Arrived: the route has done its work, and one line in the way's place says so. */
 		boolean there = view.arrived();
 		boolean ranked = RouteChoicesView.ranked(view);
-		boolean many = (ranked || view.ways.size() > 1) && !there;
-		strip.setVisible(many);
+		var many = (ranked || view.ways.size() > 1) && !there;
+		visible(many, strip);
 		strip.removeAll();
 		if (many && ranked)
 		{
@@ -212,28 +211,28 @@ final class RouteStepsView extends JPanel
 		{
 			chips(view);
 		}
-		String line = ranked || !view.canFollow() ? "" : many ? chosenWayLine(view.ways, current) : currentWayLine(current, view.steps());
-		way.setVisible(!there && !line.isEmpty());
+		var line = ranked || !view.canFollow() ? "" : many ? chosenWayLine(view.ways, current) : currentWayLine(current, view.steps());
+		visible(!there && !line.isEmpty(), way);
 		setWrapped(way, line, WIDTH);
 		/* Every way blocked is said once, in the map card's words, and none is best; else the shown way's. */
-		boolean stuck = !there && view.comparison.all.stream().allMatch(w -> w.blocked);
+		var stuck = !there && view.comparison.all.stream().allMatch(w -> w.blocked);
 		showLine(cannot, stuck ? Words.of("steps.allBlocked") : many && current.blocked ? Words.of("steps.blocked") : null, WIDTH);
 
-		boolean nowhere = view.canFollow() && view.origin == null && !view.rerouted;
-		origin.setVisible(nowhere && !there);
+		var nowhere = view.canFollow() && view.origin == null && !view.rerouted;
+		visible(nowhere && !there, origin);
 		setWrapped(origin, Words.of("steps.noOrigin"), WIDTH);
 
-		steps.setVisible(!there && view.canFollow());
+		visible(!there && view.canFollow(), steps);
 		steps.removeAll();
-		List<RouteStep> list = view.steps();
+		var list = view.steps();
 		int sails = sailingRow(current);
 		/* The picture's place is kept on every step once one has a picture, so the words start at one x. */
-		boolean slot = false;
-		for (RouteStep step : list)
+		var slot = false;
+		for (var step : list)
 		{
 			slot |= sprites != null && (pictured(step) || way(step) != 0);
 		}
-		int[] numbers = RouteWire.numbers(list);
+		var numbers = numbers(list);
 		for (int i = 0; i < list.size(); i++)
 		{
 			int place = i < view.step ? -1 : i == view.step ? 0 : 1;
@@ -242,15 +241,14 @@ final class RouteStepsView extends JPanel
 
 		showLine(boat, view.boatAway == null ? null : boatAwayLine(view.boatAway), WIDTH);
 
-		arrived.setVisible(there);
+		visible(there, arrived);
 		setWrapped(arrived, "Arrived", WIDTH);
 
 		showLine(drawn, shortestPath, WIDTH);
 
 		sayMessage(view);
 
-		revalidate();
-		repaint();
+		relayout(this);
 	}
 
 	/**
@@ -261,7 +259,7 @@ final class RouteStepsView extends JPanel
 	private void sayMessage(View view)
 	{
 		String status = view.rerouting ? Words.of("steps.planning")
-			: MapWait.words(view.message, view.nextRerouteMs - System.currentTimeMillis());
+			: MapWait.words(view.message, view.nextRerouteMs - nowMs());
 		showLine(message, status, WIDTH);
 		tone(message, !view.rerouting && view.refused);
 	}
@@ -285,26 +283,26 @@ final class RouteStepsView extends JPanel
 		@Nullable GameSprites sprites, @Nullable List<Gate> gates)
 	{
 		/* The digit alone, in the amber of the current step's pin on the world map. */
-		JLabel ordinal = label(place == 0 ? MapPin.AMBER : place < 0 ? DONE : AHEAD);
+		var ordinal = label(place == 0 ? MapPin.AMBER : place < 0 ? DONE : AHEAD);
 		ordinal.setText(number > 0 ? String.valueOf(number) : "");
-		ordinal.setHorizontalAlignment(SwingConstants.RIGHT);
-		ordinal.setVerticalAlignment(SwingConstants.TOP);
-		JLabel title = label(place == 0 ? Color.WHITE : place < 0 ? DONE : AHEAD);
+		ordinal.setHorizontalAlignment(RIGHT);
+		top(ordinal);
+		var title = label(place == 0 ? Color.WHITE : place < 0 ? DONE : AHEAD);
 		if (place == 0)
 		{
 			bold(ordinal);
 			bold(title);
-			title.setToolTipText("The step you are on");
+			hint(title, "The step you are on");
 		}
-		Dimension column = new Dimension(NUMBER, ordinal.getPreferredSize().height);
+		var column = new Dimension(NUMBER, ordinal.getPreferredSize().height);
 		ordinal.setPreferredSize(column);
 		ordinal.setMinimumSize(column);
 		JComponent lead = ordinal;
 		if (slot)
 		{
-			JLabel picture = pictureSlot();
+			var picture = pictureSlot();
 			picture.setName("route.step.picture");
-			picture.setVerticalAlignment(SwingConstants.TOP);
+			top(picture);
 			if (number > 0 && sprites != null && pictured(step))
 			{
 				draw(picture, step, sprites);
@@ -315,11 +313,11 @@ final class RouteStepsView extends JPanel
 			}
 			/* Faded behind the current step, as the world map fades the pins of steps done. */
 			picture.setEnabled(place >= 0);
-			lead = bar(PICTURE_GAP, DARKER_GRAY_COLOR, ordinal, picture, null);
+			lead = bar(PICTURE_GAP, SURFACE, ordinal, picture, null);
 		}
 		int width = WIDTH - NUMBER - PICTURE_GAP - (slot ? PICTURE + PICTURE_GAP : 0);
-		JPanel words = column(DARKER_GRAY_COLOR);
-		boolean thread = number == 0 && step.detail != null;
+		var words = column(SURFACE);
+		var thread = number == 0 && step.detail != null;
 		setWrapped(title, thread ? step.title + " " + Character.toLowerCase(step.detail.charAt(0)) + step.detail.substring(1) : step.title, width);
 		words.add(title);
 		if (place >= 0 && step.detail != null && !thread)
@@ -328,16 +326,13 @@ final class RouteStepsView extends JPanel
 		}
 		if (place >= 0 && step.notes != null)
 		{
-			for (String note : step.notes)
-			{
-				words.add(under(note, width));
-			}
+			step.notes.forEach(note -> words.add(under(note, width)));
 		}
 		if (place >= 0 && gates != null)
 		{
-			for (Gate gate : gates)
+			for (var gate : gates)
 			{
-				JLabel said = under(gateLine(gate), width);
+				var said = under(gateLine(gate), width);
 				if ("unmet".equals(gate.tier))
 				{
 					said.setForeground(UNMET);
@@ -345,8 +340,8 @@ final class RouteStepsView extends JPanel
 				words.add(said);
 			}
 		}
-		JPanel row = bar(PICTURE_GAP, DARKER_GRAY_COLOR, lead, words, null);
-		row.setBorder(new EmptyBorder(3, 0, 0, 0));
+		var row = bar(PICTURE_GAP, SURFACE, lead, words, null);
+		pad(row, 3, 0, 0, 0);
 		return left(row);
 	}
 
@@ -370,20 +365,20 @@ final class RouteStepsView extends JPanel
 		{
 			for (int i = 0; i < view.ways.size(); i++)
 			{
-				RouteOption option = view.ways.get(i);
+				var option = view.ways.get(i);
 				if (option.blocked != (pass == 1))
 				{
 					continue;
 				}
-				JButton chip = chip(i, option, i == view.chosen && !option.blocked);
-				used += CHIP_GAP + chip.getPreferredSize().width;
+				var chip = chip(i, option, i == view.chosen && !option.blocked);
+				used += CHIP_GAP + widthOf(chip);
 				if (row == null || used > WIDTH)
 				{
 					row = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
-					row.setBackground(DARKER_GRAY_COLOR);
-					row.setBorder(new EmptyBorder(0, 0, CHIP_GAP, 0));
+					row.setBackground(SURFACE);
+					pad(row, 0, 0, CHIP_GAP, 0);
 					strip.add(left(row));
-					used = chip.getPreferredSize().width;
+					used = widthOf(chip);
 				}
 				else
 				{
@@ -409,18 +404,18 @@ final class RouteStepsView extends JPanel
 	 */
 	private JButton chip(int index, RouteOption option, boolean on)
 	{
-		JButton chip = new JButton();
+		var chip = new JButton();
 		chip.setLayout(new FlowLayout(FlowLayout.CENTER, 3, 0));
 		chip.setContentAreaFilled(on);
-		chip.setBackground(ColorScheme.BRAND_ORANGE);
-		chip.setBorder(new CompoundBorder(new LineBorder(on ? ColorScheme.BRAND_ORANGE : option.blocked ? ColorScheme.DARK_GRAY_COLOR : ColorScheme.MEDIUM_GRAY_COLOR), new EmptyBorder(2, 1, 2, 2)));
-		RouteStep shows = firstPictured(option.steps);
+		chip.setBackground(BRAND_ORANGE);
+		chip.setBorder(new CompoundBorder(new LineBorder(on ? BRAND_ORANGE : option.blocked ? PANEL : MEDIUM_GRAY_COLOR), new EmptyBorder(2, 1, 2, 2)));
+		var shows = firstPictured(option.steps);
 		/* A voyage is its boat, though it starts with the walk to it: a boot would say it is a walk. */
 		int kind = shows != null || option.steps.isEmpty() ? 0
 			: option.voyage != null ? SpriteID.IconSailingBoats35x35._1 : way(option.steps.get(0));
 		if (sprites != null && (shows != null || kind != 0))
 		{
-			JLabel picture = pictureSlot();
+			var picture = pictureSlot();
 			if (shows != null)
 			{
 				draw(picture, shows, sprites);
@@ -432,27 +427,27 @@ final class RouteStepsView extends JPanel
 			picture.setEnabled(!option.blocked);
 			chip.add(picture);
 		}
-		JLabel words = label(on ? Color.WHITE : AHEAD);
+		var words = label(on ? Color.WHITE : AHEAD);
 		/* A name the map sent is drawn as it was typed, never read as markup. */
 		words.putClientProperty("html.disable", true);
 		words.setText(option.face == null ? option.label : option.face);
 		chip.add(words);
-		Dimension size = chip.getLayout().preferredLayoutSize(chip);
+		var size = chip.getLayout().preferredLayoutSize(chip);
 		if (size.width > WIDTH)
 		{
-			Dimension name = words.getPreferredSize();
+			var name = words.getPreferredSize();
 			words.setPreferredSize(new Dimension(name.width - size.width + WIDTH, name.height));
 			size.width = WIDTH;
 		}
 		chip.setPreferredSize(size);
-		String tip = wayLine(option) + (option.best ? BEST : "");
-		chip.setToolTipText("<html>" + escape(option.blocked ? tip + ". " + Words.of("steps.blockedTip") : tip));
+		var tip = wayLine(option) + (option.best ? " · best" : "");
+		hint(chip, "<html>" + escape(option.blocked ? tip + ". " + Words.of("steps.blockedTip") : tip));
 		/* The way being followed is already shown, so its chip is no press. */
 		if (!on)
 		{
-			chip.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+			chip.setCursor(HAND);
 			/* Older maps supplied no requirements. Keep a lock informational there too. */
-			chip.addActionListener(e ->
+			onClick(chip, () ->
 			{
 				if (option.blocked)
 				{
@@ -472,7 +467,7 @@ final class RouteStepsView extends JPanel
 	@Nullable
 	static RouteStep firstPictured(List<RouteStep> steps)
 	{
-		for (RouteStep step : steps)
+		for (var step : steps)
 		{
 			if (pictured(step))
 			{
@@ -489,12 +484,9 @@ final class RouteStepsView extends JPanel
 	 */
 	static JLabel pictureSlot()
 	{
-		JLabel slot = new JLabel();
-		slot.setHorizontalAlignment(SwingConstants.CENTER);
-		Dimension square = new Dimension(PICTURE, PICTURE);
-		slot.setPreferredSize(square);
-		slot.setMinimumSize(square);
-		slot.setMaximumSize(square);
+		var slot = new JLabel();
+		slot.setHorizontalAlignment(CENTER);
+		fixed(slot, PICTURE, PICTURE);
 		return slot;
 	}
 
@@ -518,8 +510,8 @@ final class RouteStepsView extends JPanel
 	 */
 	static int way(RouteStep step)
 	{
-		return step.walk || "inside".equals(step.slot) ? SpriteID.OrbIcon._2 : RouteWire.SAIL.equals(step.slot) ? SpriteID.IconSailingStatus18x18._0
-			: RouteWire.BOARD.equals(step.slot) || RouteWire.DOCK.equals(step.slot) ? SpriteID.IconSailingBoats35x35._1
+		return step.walk || "inside".equals(step.slot) ? SpriteID.OrbIcon._2 : SAIL.equals(step.slot) ? SpriteID.IconSailingStatus18x18._0
+			: BOARD.equals(step.slot) || DOCK.equals(step.slot) ? SpriteID.IconSailingBoats35x35._1
 			: "descend".equals(step.slot) ? SpriteID.Arrows25._2 : 0;
 	}
 
@@ -557,14 +549,14 @@ final class RouteStepsView extends JPanel
 		}
 		for (int i = 0; i < way.steps.size(); i++)
 		{
-			if (RouteWire.SAIL.equals(way.steps.get(i).slot))
+			if (SAIL.equals(way.steps.get(i).slot))
 			{
 				return i;
 			}
 		}
 		for (int i = 1; i < way.steps.size(); i++)
 		{
-			if (RouteWire.DOCK.equals(way.steps.get(i).slot) && "method".equals(way.steps.get(i - 1).slot))
+			if (DOCK.equals(way.steps.get(i).slot) && "method".equals(way.steps.get(i - 1).slot))
 			{
 				return i - 1;
 			}
@@ -595,8 +587,8 @@ final class RouteStepsView extends JPanel
 		{
 			return "";
 		}
-		String first = steps == null || steps.isEmpty() || steps.get(0).title == null ? "" : steps.get(0).title;
-		boolean named = way.label != null && first.toLowerCase(Locale.ROOT).contains(way.label.toLowerCase(Locale.ROOT));
+		var first = steps == null || steps.isEmpty() || steps.get(0).title == null ? "" : steps.get(0).title;
+		var named = way.label != null && first.toLowerCase(Locale.ROOT).contains(way.label.toLowerCase(Locale.ROOT));
 		if (!named)
 		{
 			return wayLine(way);
@@ -612,8 +604,8 @@ final class RouteStepsView extends JPanel
 	 */
 	static String chosenWayLine(List<RouteOption> ways, RouteOption way)
 	{
-		String line = way.tiles == null ? "" : way.tiles + " tiles";
-		for (RouteOption best : ways)
+		var line = way.tiles == null ? "" : way.tiles + " tiles";
+		for (var best : ways)
 		{
 			if (best.best && !way.best && best.tiles != null && way.tiles != null && way.tiles > best.tiles)
 			{
@@ -649,7 +641,7 @@ final class RouteStepsView extends JPanel
 		if (drawing == view.step + 1)
 		{
 			/* The walk has no number of its own: the step it walks to is the one the list and the pin show. */
-			return Words.of("steps.drawing") + " " + RouteWire.pin(RouteWire.numbers(view.steps()), view.step) + ".";
+			return Words.of("steps.drawing") + " " + pin(numbers(view.steps()), view.step) + ".";
 		}
 		return Words.of("steps.drawsEach");
 	}
@@ -670,34 +662,24 @@ final class RouteStepsView extends JPanel
 	/** Everything this view would say, so an unchanged second does not rebuild it. */
 	private String words(View view)
 	{
-		StringBuilder sb = new StringBuilder(view.key).append('|').append(view.chosen).append('|').append(view.step)
-			.append('|').append(view.origin).append('|').append(view.rerouted).append('|').append(view.rerouting)
-			.append('|').append(view.message).append('|').append(view.refused).append('|').append(view.boatAway)
-			.append('|').append(view.comparison.prefer).append('|').append(view.revision);
-		for (RouteSummary row : view.comparison.all)
+		var sb = new ViewKey();
+		sb.add(view.key, view.chosen, view.step, view.origin, view.rerouted, view.rerouting, view.message,
+			view.refused, view.boatAway, view.comparison.prefer, view.revision);
+		for (var row : view.comparison.all)
 		{
-			sb.append(row.rank).append('|').append(row.needs).append('|').append(view.comparison.missing(row)).append('|')
-				.append(row.itemId).append('|').append(row.spriteId).append('|').append(row.thenRide).append('|');
+			sb.add(row.rank, row.needs, view.comparison.missing(row), row.itemId, row.spriteId, row.thenRide);
 			if (row instanceof RoutePreview)
 			{
-				sb.append(row.id).append('|').append(row.label).append('|').append(row.blocked).append('|')
-					.append(row.face).append('|').append(row.tiles).append('|');
+				sb.add(row.id, row.label, row.blocked, row.face, row.tiles);
 				continue;
 			}
-			RouteOption option = (RouteOption) row;
-			sb.append(option.id).append(';').append(option.label).append(';').append(option.face).append(option.tiles).append(option.best)
-				.append(option.blocked).append(option.steps.size()).append(';');
-			for (RouteStep step : option.steps)
-			{
-				sb.append(step.title).append(';').append(step.detail).append(';').append(step.notes).append(';')
-					.append(step.itemId).append(';').append(step.spriteId).append(';').append(step.rideIcon).append(';');
-			}
+			var option = (RouteOption) row;
+			sb.add(option.id, option.label, option.face, option.tiles, option.best, option.blocked,
+				option.steps.size());
+			option.steps.forEach(step -> sb.add(step.title, step.detail, step.notes, step.itemId, step.spriteId, step.rideIcon));
 			if (option.voyage != null && option.voyage.gates != null)
 			{
-				for (Gate gate : option.voyage.gates)
-				{
-					sb.append(gate.tier).append(':').append(gate.text).append(';');
-				}
+				option.voyage.gates.forEach(gate -> sb.add(gate.tier, gate.text));
 			}
 		}
 		return sb.toString();

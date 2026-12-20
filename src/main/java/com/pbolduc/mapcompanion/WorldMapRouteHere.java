@@ -25,17 +25,15 @@
  */
 package com.pbolduc.mapcompanion;
 
-import java.util.function.Consumer;
-import javax.annotation.Nullable;
-import lombok.*;
+import java.util.function.*;
+import javax.annotation.*;
 import javax.inject.*;
+import lombok.*;
 import net.runelite.api.*;
-import net.runelite.api.coords.WorldPoint;
+import net.runelite.api.coords.*;
 import net.runelite.api.gameval.InterfaceID;
-import net.runelite.api.widgets.Widget;
-import net.runelite.api.worldmap.WorldMap;
 import net.runelite.client.chat.*;
-import net.runelite.client.ui.overlay.worldmap.WorldMapOverlay;
+import net.runelite.client.ui.overlay.worldmap.*;
 import static com.pbolduc.mapcompanion.RoutePress.Said;
 
 /**
@@ -58,7 +56,7 @@ import static com.pbolduc.mapcompanion.RoutePress.Said;
  * map the press was made on shows that it took. Client thread throughout.
  */
 @Singleton
-@RequiredArgsConstructor(access = AccessLevel.PACKAGE, onConstructor_ = @Inject)
+@RequiredArgsConstructor(onConstructor_ = @Inject)
 class WorldMapRouteHere
 {
 	static final String OPTION = "Route here";
@@ -101,13 +99,13 @@ class WorldMapRouteHere
 		{
 			return;
 		}
-		Widget map = client.getWidget(InterfaceID.Worldmap.MAP_CONTAINER);
-		Point pointer = client.getMouseCanvasPosition();
+		var map = client.getWidget(InterfaceID.Worldmap.MAP_CONTAINER);
+		var pointer = client.getMouseCanvasPosition();
 		if (map == null || map.isHidden() || pointer == null || !map.getBounds().contains(pointer.getX(), pointer.getY()))
 		{
 			return;
 		}
-		for (MenuEntry entry : client.getMenu().getMenuEntries())
+		for (var entry : client.getMenu().getMenuEntries())
 		{
 			if (OPTION.equals(entry.getOption()))
 			{
@@ -131,7 +129,7 @@ class WorldMapRouteHere
 			.setType(MenuAction.RUNELITE)
 			.onClick(chosen ->
 			{
-				WorldPoint spot = spotAt(opened != null ? opened : client.getMouseCanvasPosition());
+				var spot = spotAt(opened != null ? opened : client.getMouseCanvasPosition());
 				if (spot != null)
 				{
 					pressed.accept(spot);
@@ -155,8 +153,8 @@ class WorldMapRouteHere
 		{
 			return;
 		}
-		Said said = routePress.said(SOURCE);
-		String refusal = refusal(before, said);
+		var said = routePress.said(SOURCE);
+		var refusal = refusal(before, said);
 		if (refusal == null && !answered(before, said))
 		{
 			return;
@@ -186,13 +184,13 @@ class WorldMapRouteHere
 	@Nullable
 	private WorldPoint spotAt(@Nullable Point pointer)
 	{
-		WorldMap map = client.getWorldMap();
+		var map = client.getWorldMap();
 		if (pointer == null || map == null || map.getWorldMapPosition() == null)
 		{
 			return null;
 		}
-		WorldPoint centre = new WorldPoint(map.getWorldMapPosition().getX(), map.getWorldMapPosition().getY(), 0);
-		Point middle = worldMap.mapWorldPointToGraphicsPoint(centre);
+		var centre = new WorldPoint(map.getWorldMapPosition().getX(), map.getWorldMapPosition().getY(), 0);
+		var middle = worldMap.mapWorldPointToGraphicsPoint(centre);
 		return middle == null ? null : tileAt(pointer.getX(), pointer.getY(), middle.getX(), middle.getY(), map.getWorldMapZoom(), centre);
 	}
 

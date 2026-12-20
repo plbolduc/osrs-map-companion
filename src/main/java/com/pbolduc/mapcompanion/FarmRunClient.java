@@ -25,17 +25,17 @@
  */
 package com.pbolduc.mapcompanion;
 
-import com.google.gson.Gson;
+import com.google.gson.*;
 import com.google.inject.*;
-import java.io.IOException;
+import java.io.*;
 import java.util.*;
-import java.util.concurrent.TimeUnit;
-import javax.annotation.Nullable;
-import lombok.AllArgsConstructor;
+import java.util.concurrent.*;
+import javax.annotation.*;
+import lombok.*;
 import net.runelite.api.*;
-import net.runelite.api.coords.WorldPoint;
-import net.runelite.client.callback.ClientThread;
+import net.runelite.client.callback.*;
 import okhttp3.*;
+import static com.pbolduc.mapcompanion.RoutePress.*;
 
 /**
  * Explicit Start run, Reroute and End run presses, with no automatic planning requests.
@@ -46,15 +46,9 @@ import okhttp3.*;
  * planning: it cancels that call and tells the server to discard a plan that has not landed yet.
  */
 @Singleton
-final class FarmRunClient
+final class FarmRunClient extends CompanionHttp.InGame
 {
 	static final String PATH = "/api/companion/run";
-	private final OkHttpClient http;
-	private final Gson gson;
-	private final Client client;
-	private final ClientThread clientThread;
-	private final Pairing pairing;
-	private final MemberIdentity identity;
 	private final FarmRunState state;
 	private final DestinationState destinations;
 	private final DestinationRoute gate;
@@ -71,13 +65,12 @@ final class FarmRunClient
 		final boolean planning;
 		@Nullable
 		final String message;
-		final long lifetime;
-		final long runGeneration;
+		final long lifetime, runGeneration;
 		/** Said about a port-task run, so the Port tasks card shows it and the farm run card does not. */
 		final boolean port;
 		/** A press that did what it asked, "Run ended.": said for a moment, then left out. */
 		final boolean confirms;
-		final long atMs = System.currentTimeMillis();
+		final long atMs = nowMs();
 
 		/**
 		 * Whether there are words to draw at {@code now}. A line on the card says what is true now: a
@@ -100,8 +93,7 @@ final class FarmRunClient
 	private static final class Ticket
 	{
 		final long lifetime;
-		final boolean end;
-		final boolean holdsGate;
+		final boolean end, holdsGate;
 		final String member;
 		final boolean port;
 	}
@@ -116,21 +108,15 @@ final class FarmRunClient
 	static final class Reroute
 	{
 		String id;
-		List<Integer> done;
-		List<Integer> visited;
+		List<Integer> done, visited;
 	}
 
 	@Inject
 	FarmRunClient(OkHttpClient http, Gson gson, Client client, ClientThread clientThread, Pairing pairing,
 				  MemberIdentity identity, FarmRunState state, DestinationState destinations, DestinationRoute gate)
 	{
-		this.http = CompanionHttp.pinnedToServer(http).newBuilder()
-					.readTimeout(60, TimeUnit.SECONDS).callTimeout(60, TimeUnit.SECONDS).build();
-		this.gson = gson;
-		this.client = client;
-		this.clientThread = clientThread;
-		this.pairing = pairing;
-		this.identity = identity;
+		super(http.newBuilder().readTimeout(60, TimeUnit.SECONDS).callTimeout(60, TimeUnit.SECONDS).build(),
+			gson, client, clientThread, pairing, identity);
 		this.state = state;
 		this.destinations = destinations;
 		this.gate = gate;
@@ -159,7 +145,7 @@ final class FarmRunClient
 
 	synchronized boolean ready()
 	{
-		return active == null && gate.pressReady(System.currentTimeMillis());
+		return active == null && gate.pressReady(nowMs());
 	}
 
 	synchronized boolean endingRequest()
@@ -201,30 +187,30 @@ final class FarmRunClient
 				return;
 			}
 		}
-		String server = pairing.serverUrl();
-		String code = pairing.code();
-		String member = identity.id();
+		var server = pairing.serverUrl();
+		var code = pairing.code();
+		var member = identity.id();
 		if (member != null)
 		{
 			state.bind(member);
 		}
-		FarmRunState.View current = state.view();
+		var current = state.view();
 		if (reroute && current == null)
 		{
 			return;
 		}
-		String id = current == null ? null : current.run.id;
-		boolean port = FarmRunWire.PORT_TASKS.equals(start) || (start == null && current != null && FarmRunWire.PORT_TASKS.equals(current.run.kind));
+		var id = current == null ? null : current.run.id;
+		var port = FarmRunWire.PORT_TASKS.equals(start) || (start == null && current != null && FarmRunWire.PORT_TASKS.equals(current.run.kind));
 		if (end)
 		{
 			state.end(id == null);
 		}
-		String secret = member == null ? null : pairing.secret(server, code, member);
+		var secret = member == null ? null : pairing.secret(server, code, member);
 		long lifetime = destinations.generation();
-		boolean playing = client.getGameState() == GameState.LOGGED_IN;
-		boolean connected = playing && server != null && !code.isEmpty()
+		var playing = GameReads.playing(client);
+		var connected = playing && server != null && !code.isEmpty()
 							&& pairing.hasServerConsent(server, code) && secret != null && HttpUrl.parse(server + PATH) != null;
-		Question question = new Question();
+		var question = new Question();
 		question.start = start;
 		if (reroute)
 		{
@@ -233,13 +219,13 @@ final class FarmRunClient
 			question.reroute.done = new ArrayList<>(current.done);
 			question.reroute.visited = new ArrayList<>(current.visited);
 		}
-		WorldPoint where = connected ? DestinationRoute.standing(client) : null;
+		var where = connected ? DestinationRoute.standing(client) : null;
 		question.from = where == null ? null : new RoutePress.Tile(where);
 
 		Ticket ticket;
 		synchronized (this)
 		{
-			boolean held = false;
+			var held = false;
 			if (end && active != null)
 			{
 				held = active.holdsGate;
@@ -258,14 +244,14 @@ final class FarmRunClient
 			{
 				if (held)
 				{
-					gate.finishPress(System.currentTimeMillis() + RoutePress.MIN_GAP_MS);
+					gate.finishPress(nowMs() + MIN_GAP_MS);
 				}
 				said = new Said(false, unsent(playing, reroute, end), lifetime, -1, port, false);
 				return;
 			}
 			if (!held)
 			{
-				String refused = gate.beginPress(System.currentTimeMillis());
+				var refused = gate.beginPress(nowMs());
 				if (refused != null && !end)
 				{
 					said = new Said(false, refused, lifetime, -1, port, false);
@@ -277,8 +263,8 @@ final class FarmRunClient
 			active = ticket;
 			said = new Said(true, end ? "Ending run…" : name != null ? "Planning " + name + "…" : "Planning run…", lifetime, -1, port, false);
 			call = http.newCall(request(server, code, member, secret, question, end, id));
-			CompanionHttp.ask(call, RoutePress.FAILURE_GAP_MS, RoutePress.UNREACHABLE, RoutePress.UNREADABLE,
-				reply -> handle(ticket, reply), (why, wait) -> refuse(ticket, why, System.currentTimeMillis() + wait));
+			ask(call, FAILURE_GAP_MS, UNREACHABLE, UNREADABLE,
+				reply -> handle(ticket, reply), (why, wait) -> refuse(ticket, why, nowMs() + wait));
 		}
 	}
 
@@ -296,31 +282,31 @@ final class FarmRunClient
 		{
 			return reroute ? "Log in to reroute the run." : "Log in to start a run.";
 		}
-		return RoutePress.NOT_CONNECTED;
+		return NOT_CONNECTED;
 	}
 
 	Request request(String server, String code, String member, String secret, Question question, boolean end, @Nullable String id)
 	{
-		HttpUrl.Builder url = HttpUrl.parse(server + PATH).newBuilder();
+		var url = HttpUrl.parse(server + PATH).newBuilder();
 		if (end && id != null)
 		{
 			url.addQueryParameter("run", id);
 		}
-		Request.Builder request = CompanionHttp.member(url.build(), code, member, secret);
-		return (end ? request.delete() : request.post(CompanionHttp.json(gson, question))).build();
+		var request = member(url.build(), code, member, secret);
+		return (end ? request.delete() : request.post(json(question))).build();
 	}
 
 	/** What a reply came to: a refusal, in the map's words where it gives them, an End's removal, or the run. */
 	private void handle(Ticket ticket, Response reply) throws IOException
 	{
-		long now = System.currentTimeMillis();
-		long next = now + Math.max(RoutePress.MIN_GAP_MS, MapWait.named(reply));
+		var now = nowMs();
+		long next = now + Math.max(MIN_GAP_MS, MapWait.named(reply));
 		if (!reply.isSuccessful())
 		{
 			int code = reply.code();
-			String why = MapWait.why(code, Words.of("farm.notPrepared"));
-			String words = CompanionHttp.said(gson, CompanionHttp.readBounded(reply.body()), 240);
-			boolean worded = words != null;
+			var why = MapWait.why(code, Words.of("farm.notPrepared"));
+			var words = CompanionHttp.said(gson, readBounded(reply.body()), 240);
+			var worded = words != null;
 			why = worded ? words : why;
 			/*
 			 * A refusal the map words (409, 404, 400, and the 422 its planner answers with) is an
@@ -331,19 +317,19 @@ final class FarmRunClient
 			 * reply that cannot be read keeps the half minute, and a busy map the wait it asks for,
 			 * as Route keeps them: the two share one gate, so they read the map's wait the same way.
 			 */
-			boolean answered = worded && (code == 409 || code == 404 || code == 400 || code == 422);
-			refuse(ticket, why, answered ? next : now + MapWait.after(reply, RoutePress.FAILURE_GAP_MS));
+			var answered = worded && (code == 409 || code == 404 || code == 400 || code == 422);
+			refuse(ticket, why, answered ? next : now + MapWait.after(reply, FAILURE_GAP_MS));
 			return;
 		}
 		if (ticket.end)
 		{
-			String epoch = reply.header("X-Companion-Relay-Epoch");
+			var epoch = reply.header("X-Companion-Relay-Epoch");
 			if (DirectiveEpoch.clean(epoch) == null)
 			{
-				refuse(ticket, RoutePress.UNREADABLE, next);
+				refuse(ticket, UNREADABLE, next);
 				return;
 			}
-			String removed = reply.header("X-Companion-Run-Revision");
+			var removed = reply.header("X-Companion-Run-Revision");
 			long removalRevision = removed == null ? 0 : Long.parseLong(removed);
 			if (removalRevision < 0 || removalRevision > 9_007_199_254_740_991L)
 			{
@@ -352,8 +338,8 @@ final class FarmRunClient
 			finish(ticket, null, removalRevision, epoch, null, next);
 			return;
 		}
-		RelayResponse.Directive answer = gson.fromJson(
-											 CompanionHttp.readBounded(reply.body()), RelayResponse.Directive.class);
+		var answer = gson.fromJson(
+											 readBounded(reply.body()), RelayResponse.Directive.class);
 		if (answer == null || answer.run == null || answer.runRevision <= 0 || answer.relayEpoch == null)
 		{
 			refuse(ticket, Words.of("farm.unreadable"), next);
@@ -380,7 +366,7 @@ final class FarmRunClient
 		if (ticket.holdsGate)
 		{
 			gate.finishPress(next);
-			gate.redirected(RoutePress.REDIRECTS.equals(why));
+			gate.redirected(REDIRECTS.equals(why));
 		}
 		if (ticket.lifetime != destinations.generation())
 		{
@@ -388,7 +374,7 @@ final class FarmRunClient
 		}
 		if (run != null)
 		{
-			if (!state.acceptPlannedFor(ticket.member, epoch, run, revision, System.currentTimeMillis()))
+			if (!state.acceptPlannedFor(ticket.member, epoch, run, revision, nowMs()))
 			{
 				said = null;
 				return;
@@ -396,7 +382,7 @@ final class FarmRunClient
 		}
 		else if (ticket.end && why == null)
 		{
-			if (!state.acceptFor(ticket.member, epoch, null, revision, System.currentTimeMillis()))
+			if (!state.acceptFor(ticket.member, epoch, null, revision, nowMs()))
 			{
 				said = null;
 				return;
@@ -407,7 +393,7 @@ final class FarmRunClient
 		 * saying so would sit under them for the run's whole life. An End that worked is said, for a
 		 * moment, since what it leaves is an empty card.
 		 */
-		boolean ended = why == null && ticket.end;
+		var ended = why == null && ticket.end;
 		said = new Said(false, why != null ? why : ended ? "Run ended." : null, ticket.lifetime,
 						why == null && run != null ? state.generation() : -1, ticket.port, ended);
 	}
@@ -415,7 +401,7 @@ final class FarmRunClient
 	/** A connection or profile ended. A cancelled reply must not release a newer press's gate. */
 	synchronized void clear()
 	{
-		Ticket old = active;
+		var old = active;
 		active = null;
 		if (call != null)
 		{
@@ -424,7 +410,7 @@ final class FarmRunClient
 		call = null;
 		if (old != null && old.holdsGate)
 		{
-			gate.finishPress(System.currentTimeMillis() + RoutePress.MIN_GAP_MS);
+			gate.finishPress(nowMs() + MIN_GAP_MS);
 		}
 		said = null;
 	}

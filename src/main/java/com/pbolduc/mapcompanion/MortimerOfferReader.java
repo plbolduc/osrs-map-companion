@@ -27,11 +27,11 @@ package com.pbolduc.mapcompanion;
 
 import com.google.inject.*;
 import java.util.*;
-import javax.annotation.Nullable;
+import javax.annotation.*;
 import net.runelite.api.Client;
 import net.runelite.api.gameval.*;
 import net.runelite.api.widgets.Widget;
-import net.runelite.client.util.Text;
+import net.runelite.client.util.*;
 import static com.pbolduc.mapcompanion.CompanionSnapshot.MortimerTask;
 
 /**
@@ -51,8 +51,8 @@ import static com.pbolduc.mapcompanion.CompanionSnapshot.MortimerTask;
 @Singleton
 public class MortimerOfferReader extends SettlingReader
 {
-	private static final List<String[]> SLOTS = GameReads.rows("mortimer");
-	private static final List<String[]> MODIFIERS = GameReads.rows("mortifier");
+	private static final List<String[]> SLOTS = GameReads.rows("mortimer"),
+		MODIFIERS = GameReads.rows("mortifier");
 
 	private final Client client;
 	private int[] heldState;
@@ -81,16 +81,16 @@ public class MortimerOfferReader extends SettlingReader
 		}
 		try
 		{
-			int[] state = new int[SLOTS.size() * 5];
+			var state = new int[SLOTS.size() * 5];
 			for (int slot = 0; slot < SLOTS.size(); slot++)
 			{
-				int[] ids = GameReads.ids(SLOTS.get(slot)[1]);
+				var ids = GameReads.ids(SLOTS.get(slot)[1]);
 				for (int i = 0; i < 5; i++)
 				{
 					state[slot * 5 + i] = client.getVarbitValue(ids[i]);
 				}
 			}
-			Widget content = client.getWidget(InterfaceID.SlayerTaskChoice.CONTENT);
+			var content = client.getWidget(InterfaceID.SlayerTaskChoice.CONTENT);
 			if (content != null && !content.isHidden())
 			{
 				held = decode(state, words(content));
@@ -117,7 +117,7 @@ public class MortimerOfferReader extends SettlingReader
 	@Nullable
 	private List<MortimerTask> decode(int[] state, String shown)
 	{
-		List<MortimerTask> offer = new ArrayList<>();
+		var offer = new ArrayList<MortimerTask>();
 		for (int slot = 0; slot < SLOTS.size(); slot++)
 		{
 			int task = state[slot * 5];
@@ -125,9 +125,9 @@ public class MortimerOfferReader extends SettlingReader
 			{
 				break;
 			}
-			String name = SlayerTaskNames.forTaskId(client, task);
+			var name = SlayerTaskNames.forTaskId(client, task);
 			String modifier = null;
-			for (String[] row : MODIFIERS)
+			for (var row : MODIFIERS)
 			{
 				modifier = row[0].equals(Integer.toString(state[slot * 5 + 1])) ? row[1] : modifier;
 			}
@@ -136,12 +136,8 @@ public class MortimerOfferReader extends SettlingReader
 			{
 				return null;
 			}
-			MortimerTask offered = new MortimerTask();
-			offered.taskId = task;
-			offered.taskName = name;
-			offered.mortifier = modifier;
-			offered.value = state[slot * 5 + 3] == 1 ? -state[slot * 5 + 2] : state[slot * 5 + 2];
-			offer.add(offered);
+			int value = state[slot * 5 + 3] == 1 ? -state[slot * 5 + 2] : state[slot * 5 + 2];
+			offer.add(new MortimerTask(task, name, modifier, value));
 		}
 		return offer;
 	}
@@ -149,9 +145,9 @@ public class MortimerOfferReader extends SettlingReader
 	/** Every word the interface shows, lower case, without tags. */
 	private static String words(Widget content)
 	{
-		StringBuilder words = new StringBuilder();
-		Widget[] children = content.getDynamicChildren();
-		for (Widget child : children == null ? new Widget[0] : children)
+		var words = new StringBuilder();
+		var children = content.getDynamicChildren();
+		for (var child : children == null ? new Widget[0] : children)
 		{
 			if (child != null && child.getText() != null)
 			{

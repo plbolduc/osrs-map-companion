@@ -26,15 +26,17 @@
 package com.pbolduc.mapcompanion;
 
 import java.util.*;
-import java.util.regex.Pattern;
-import javax.annotation.Nullable;
+import java.util.regex.*;
+import javax.annotation.*;
 import javax.inject.*;
-import lombok.AllArgsConstructor;
+import lombok.*;
 import net.runelite.api.*;
-import net.runelite.api.coords.WorldPoint;
+import net.runelite.api.coords.*;
 import net.runelite.api.events.*;
-import net.runelite.client.config.Notification;
+import net.runelite.client.config.*;
 import static com.pbolduc.mapcompanion.DestinationRoute.standing;
+import static com.pbolduc.mapcompanion.SessionEnd.*;
+import static net.runelite.api.GameState.*;
 
 /**
  * What the plugin does on a game tick, and when a session begins and ends, with nothing in it that
@@ -241,7 +243,7 @@ class CompanionLoop
 	Pairing pairing;
 
 	@Inject
-	DropLuckReceiver dropLuck;
+	LootLog lootLog;
 
 	@Inject
 	MilestoneOutbox milestones;
@@ -269,17 +271,17 @@ class CompanionLoop
 
 	/** Set when anything worth reporting has happened since the last post. */
 	volatile boolean dirty = true;
-	private long lastPostAtMs = 0L;
+	private long lastPostAtMs;
 	/** When a snapshot was last built, posted or not: what {@link #MIN_POST_INTERVAL_MS} is measured from. */
-	private long lastBuildAtMs = 0L;
-	private WorldPoint lastPosition = null;
+	private long lastBuildAtMs;
+	private WorldPoint lastPosition;
 	/**
 	 * Gson of the last snapshot the map answered, clocks zeroed: what it has heard, not what was
 	 * handed to OkHttp, so a post it refused as busy is still news. Null until the first lands; a
 	 * fingerprint match with no heartbeat due is what stops varbit churn posting every two seconds.
 	 * Volatile because the reply that sets it arrives on an OkHttp thread.
 	 */
-	volatile String lastSentFingerprint = null;
+	volatile String lastSentFingerprint;
 
 	/** The meetups already announced, so one notification is one notification. Game tick only. */
 	final MeetupReminder meetupReminder = new MeetupReminder();
@@ -293,7 +295,7 @@ class CompanionLoop
 	 * suffix on the client thread, which is at most a couple of seconds away and is where every
 	 * other decision here is made.
 	 */
-	volatile boolean suffixClaimed = false;
+	volatile boolean suffixClaimed;
 
 	/**
 	 * A secret the map issued on its last reply, waiting for a tick to write it down.
@@ -308,7 +310,7 @@ class CompanionLoop
 	 * filed under the wrong group would be a header offered to a group that never issued it, on
 	 * every request, for as long as that group lasted.
 	 */
-	private volatile ForGroup issuedSecret = null;
+	private volatile ForGroup issuedSecret;
 
 	/**
 	 * The group's name from the map's last reply, waiting for a tick to write it down — the same
@@ -316,7 +318,7 @@ class CompanionLoop
 	 * OkHttp thread, and the name belongs to the code the post was made under, not to whichever
 	 * group the player is in by the time the tick reads it.
 	 */
-	private volatile ForGroup toldName = null;
+	private volatile ForGroup toldName;
 
 	/**
 	 * The tick a pickpocket succeeded on. NPC loot arriving on it is thieving, not a kill.
@@ -332,7 +334,7 @@ class CompanionLoop
 	 * switching character, and only the third of those means the session's state belongs to
 	 * somebody else. See {@code MapCompanionPlugin.onRuneScapeProfileChanged}.
 	 */
-	String lastProfile = null;
+	String lastProfile;
 
 	/**
 	 * What a session's end forgets, written once for every way one ends; {@link SessionEnd} names
@@ -349,9 +351,9 @@ class CompanionLoop
 	 */
 	void end(SessionEnd end)
 	{
-		boolean off = end == SessionEnd.OFF;
+		var off = end == OFF;
 		/* Somebody else may be playing next, so nothing held for this character may be delivered to them. */
-		boolean another = off || end == SessionEnd.SWITCH;
+		var another = off || end == SWITCH;
 		if (another)
 		{
 			/* Old member replies and frames must not deliver a previous character's run. */
@@ -370,7 +372,7 @@ class CompanionLoop
 		{
 			/* On no world until the next tick names one, so no meetup's world reads as this one meanwhile. */
 			groupState.onWorld(0);
-			if (end == SessionEnd.HOP)
+			if (end == HOP)
 			{
 				/*
 				 * The same character, back in seconds: the task cards keep the last settled reading
@@ -385,6 +387,7 @@ class CompanionLoop
 		}
 		if (off)
 		{
+			lootLog.flush();
 			relay.reset();
 			stopStream();
 		}
@@ -416,13 +419,13 @@ class CompanionLoop
 		xpTracker.reset();
 		clueReader.reset();
 		/** Stored values are about to read zero, or to be another character's; {@link SessionSettle} has the window. */
-		for (SettlingReader reader : readers())
+		for (var reader : readers())
 		{
 			/*
 			 * A switch is not told to the patches or the diaries. The logout or hop it came with ended
 			 * both, and the patches' history is filed by profile, which that reader sees change itself.
 			 */
-			if (end != SessionEnd.SWITCH || reader != farmingObserver && reader != diaryReader)
+			if (end != SWITCH || reader != farmingObserver && reader != diaryReader)
 			{
 				reader.onSessionEnded(end);
 			}
@@ -433,7 +436,7 @@ class CompanionLoop
 		{
 			boatPinsStale = true;
 		}
-		if (end != SessionEnd.SWITCH)
+		if (end != SWITCH)
 		{
 			lastPosition = null;
 			lastSentFingerprint = null;
@@ -473,8 +476,8 @@ class CompanionLoop
 	 */
 	void gameState(GameState state)
 	{
-		boolean leaving = state == GameState.LOGIN_SCREEN || state == GameState.HOPPING;
-		if (leaving || state == GameState.CONNECTION_LOST)
+		var leaving = state == LOGIN_SCREEN || state == HOPPING;
+		if (leaving || state == CONNECTION_LOST)
 		{
 			/*
 			 * The readings either side of any of these are not one watched stretch of play, so the
@@ -490,8 +493,8 @@ class CompanionLoop
 			 * and the map's own staleness handling takes it from there, which is the same thing it
 			 * does when a client crashes or a laptop lid closes.
 			 */
-			end(state == GameState.HOPPING ? SessionEnd.HOP : SessionEnd.LOGOUT);
-			if (state == GameState.LOGIN_SCREEN)
+			end(state == HOPPING ? HOP : LOGOUT);
+			if (state == LOGIN_SCREEN)
 			{
 				/**
 				 * A hop keeps the stream — it is the same pairing and the same member, and the gap is
@@ -502,7 +505,7 @@ class CompanionLoop
 			}
 			surface.setStatus(Health.WAITING, "Logged out");
 		}
-		else if (state == GameState.LOGGED_IN)
+		else if (state == LOGGED_IN)
 		{
 			dirty = true;
 		}
@@ -521,7 +524,7 @@ class CompanionLoop
 		}
 		synchronized (rewardObserver)
 		{
-			RewardContext context = activeRewardContext();
+			var context = activeRewardContext();
 			if (context != null && (context.pets || context.collections))
 			{
 				rewardObserver.onScriptPreFired(event, context.pets, context.collections);
@@ -533,25 +536,25 @@ class CompanionLoop
 	 * Read local game messages for pickpockets and explicitly enabled reward notices.
 	 *
 	 * <p>No chat line travels on the wire. RewardObserver extracts only a local item/pet observation;
-	 * the pickpocket sentence keeps thieving out of the group’s reward announcements.
+	 * the pickpocket sentence keeps thieving out of the kill log.
 	 */
 	void onChatMessage(ChatMessage event)
 	{
 		assignmentReader.onChatMessage(event, System.currentTimeMillis());
 		synchronized (rewardObserver)
 		{
-			RewardContext context = activeRewardContext();
+			var context = activeRewardContext();
 			if (context != null)
 			{
 				rewardObserver.onChatMessage(event, context.pets, context.collections);
 			}
 		}
-		ChatMessageType type = event.getType();
+		var type = event.getType();
 		if (type != ChatMessageType.GAMEMESSAGE && type != ChatMessageType.SPAM)
 		{
 			return;
 		}
-		String message = event.getMessage();
+		var message = event.getMessage();
 		if (message != null && PICKPOCKET_MESSAGE.matcher(message).matches())
 		{
 			pickpocketTick = client.getTickCount();
@@ -568,8 +571,8 @@ class CompanionLoop
 	 */
 	void readCarried()
 	{
-		boolean compare = destinationRoute.looksAtPack() && settings.on("shareCapabilities")
-			&& client.getGameState() == GameState.LOGGED_IN;
+		var compare = destinationRoute.looksAtPack() && settings.on("shareCapabilities")
+			&& GameReads.playing(client);
 		if (!compare)
 		{
 			destinationRoute.carried(null);
@@ -581,7 +584,7 @@ class CompanionLoop
 		long run = farmRunState.generation();
 		if (carriedStale || run != carriedRun || compare && destinationRoute.packUnknown() || client.getTickCount() % 100 == 0)
 		{
-			List<String> flags = capabilityEvaluator.evaluate();
+			var flags = capabilityEvaluator.evaluate();
 			carriedStale = flags == null;
 			carriedRun = run;
 			if (farmRunState.active())
@@ -604,14 +607,16 @@ class CompanionLoop
 	 */
 	void tick()
 	{
-		long now = System.currentTimeMillis();
+		var now = System.currentTimeMillis();
 		flushRewards(now);
+		/* Kills inside the save window; a logout or character change writes them through reload. */
+		lootLog.saveIfDue();
 		surface.begin();
 
 		trackMovement(now);
-		if (client.getGameState() == GameState.LOGGED_IN)
+		if (GameReads.playing(client))
 		{
-			String farmMember = identity.id();
+			var farmMember = identity.id();
 			if (farmMember != null)
 			{
 				farmRunState.bind(farmMember);
@@ -630,7 +635,7 @@ class CompanionLoop
 		 * Before the pairing checks: a destination pinned from the Stars tab needs no group, and a
 		 * route already received is followed whether or not the next post can be made.
 		 */
-		RelayResponse.Destination shown = DestinationSceneOverlay.shown(config, destinationState);
+		var shown = destinationState.shown(config);
 		/* This client's member, asked only of a destination that names one: see DestinationRoute.sync. */
 		destinationRoute.sync(shown, shown != null && shown.targetMemberId != null ? identity.id() : null);
 		readCarried();
@@ -648,8 +653,13 @@ class CompanionLoop
 			destinationRoute.sync(null, null);
 		}
 		surface.drawn(now);
+		/*
+		 * The task counter, so a kill can be matched to the counter it moved — see TaskKills — and the
+		 * collection vocabulary's retry, which drop luck needs whether or not rewards are shared.
+		 */
 		int tickCount = client.getTickCount(), task = client.getVarpValue(VarPlayerIds.SLAYER_TARGET), kills = client.getVarpValue(VarPlayerIds.SLAYER_COUNT);
-		/* The Slayer card's count, which would otherwise move only when a snapshot is built. */
+		lootLog.onTick(tickCount, task, kills);
+		/* And the Slayer card's count, which would otherwise move only when a snapshot is built. */
 		slayerState.count(task, kills, questReader.settled(now));
 		collectionItems.onGameTick(tickCount);
 
@@ -662,7 +672,7 @@ class CompanionLoop
 		storeIssuedSecret();
 		storeToldName();
 
-		String code = Pairing.codeIn(config);
+		var code = Pairing.codeIn(config);
 		if (code.isEmpty())
 		{
 			/*
@@ -673,14 +683,14 @@ class CompanionLoop
 			return;
 		}
 
-		String server = pairing.serverUrl();
+		var server = pairing.serverUrl();
 		if (!pairing.hasServerConsent(server, code))
 		{
 			stopStream();
 			surface.setStatus(Health.WAITING, "Press Connect to choose " + pairing.serverLabel());
 			return;
 		}
-		String fatal = relay.getFatalError();
+		var fatal = relay.getFatalError();
 		if (fatal != null)
 		{
 			/**
@@ -697,7 +707,7 @@ class CompanionLoop
 		 * A member is one character, and RuneLite names the character's profile a tick or two after
 		 * the game says logged in. Until it does there is nobody to post as.
 		 */
-		String memberId = client.getGameState() == GameState.LOGGED_IN ? identity.id() : null;
+		var memberId = GameReads.playing(client) ? identity.id() : null;
 		if (memberId == null)
 		{
 			surface.setStatus(Health.WAITING, "Waiting for login");
@@ -715,7 +725,7 @@ class CompanionLoop
 		 * a stream that asks for them; that is the whole of what this adds to the stream.
 		 */
 		boolean friends = groupState.wantsPositions(now);
-		boolean positions = showGroup || friends;
+		var positions = showGroup || friends;
 		if (config.showDestination() || positions)
 		{
 			directiveStream.start(
@@ -728,18 +738,19 @@ class CompanionLoop
 			{
 				/** Each half only while its own setting is on; the stream may be open for the other. */
 				acceptDirective(memberId, directive);
-				long at = System.currentTimeMillis();
-				groupState.dots(directive.members, at);
+				var at = System.currentTimeMillis();
+				var members = directive.members;
+				groupState.dots(members, at);
 				if (config.showGroupOnWorldMap())
 				{
-					surface.group(directive.members);
+					surface.group(members);
 				}
-				else if (directive.members != null)
+				else if (members != null)
 				{
 					/* Only the friends asked for, while the group layer is off. */
-					surface.group(groupState.shownDots(directive.members));
+					surface.group(groupState.shownDots(members));
 				}
-				routeToArrivedFriend(directive.members, at);
+				routeToArrivedFriend(members, at);
 			});
 		}
 		else
@@ -782,7 +793,7 @@ class CompanionLoop
 		 */
 		long heartbeat = directiveStream.isConnected() || !config.showDestination() && !settings.on("shareSlayer")
 			? STREAMED_HEARTBEAT_MS : HEARTBEAT_MS;
-		boolean heartbeatDue = now - lastPostAtMs >= heartbeat;
+		var heartbeatDue = now - lastPostAtMs >= heartbeat;
 		if (!dirty && !heartbeatDue)
 		{
 			return;
@@ -805,13 +816,13 @@ class CompanionLoop
 		 */
 		dirty = false;
 		lastBuildAtMs = now;
-		CompanionSnapshot snapshot = snapshotBuilder.build(now);
+		var snapshot = snapshotBuilder.build(now);
 		if (snapshot == null)
 		{
 			return;
 		}
 
-		String fingerprint = snapshotFingerprint.of(snapshot);
+		var fingerprint = snapshotFingerprint.of(snapshot);
 		if (fingerprint.equals(lastSentFingerprint) && !heartbeatDue)
 		{
 			return;
@@ -822,8 +833,8 @@ class CompanionLoop
 			return;
 		}
 
-		String postedAs = snapshot.member == null ? null : snapshot.member.id;
-		String gardenScope = snapshot.garden == null ? null : settings.character().scopeKey();
+		var postedAs = snapshot.member == null ? null : snapshot.member.id;
+		var gardenScope = snapshot.garden == null ? null : settings.character().scopeKey();
 		if (!relay.post(server, code, pairing.suffix(server, code), pairing.secret(server, code, postedAs),
 			identity.installationKey(), snapshot, response ->
 	{
@@ -899,7 +910,7 @@ class CompanionLoop
 	/** Caller holds the observer monitor. Config writes become visible before ConfigChanged runs. */
 	private RewardContext activeRewardContext()
 	{
-		RewardContext current = new RewardContext(config, settings);
+		var current = new RewardContext(config, settings);
 		if (rewardContext != null && !rewardContext.sameAs(current))
 		{
 			rewardObserver.reset();
@@ -907,7 +918,7 @@ class CompanionLoop
 			completions.reset();
 		}
 		rewardContext = current;
-		if (!current.enabled || current.code.isEmpty() || client.getGameState() != GameState.LOGGED_IN)
+		if (!current.enabled || current.code.isEmpty() || !GameReads.playing(client))
 		{
 			rewardObserver.reset();
 			return null;
@@ -917,11 +928,8 @@ class CompanionLoop
 
 	private static final class RewardContext
 	{
-		final String code;
-		final String server;
-		final boolean enabled;
-		final boolean pets;
-		final boolean collections;
+		final String code, server;
+		final boolean enabled, pets, collections;
 
 		RewardContext(MapCompanionConfig config, ConfigStore settings)
 		{
@@ -945,22 +953,22 @@ class CompanionLoop
 	{
 		synchronized (rewardObserver)
 		{
-			RewardContext context = activeRewardContext();
+			var context = activeRewardContext();
 			if (context == null)
 			{
 				return;
 			}
-			List<RewardObservation> settled = rewardObserver.onGameTick(now, client.getTickCount());
+			var settled = rewardObserver.onGameTick(now, client.getTickCount());
 			if (!context.sameAs(new RewardContext(config, settings)))
 			{
 				activeRewardContext();
 				return;
 			}
-			for (RewardObservation reward : settled)
+			for (var reward : settled)
 			{
-				boolean pet = "pet".equals(reward.rewardType)
+				var pet = "pet".equals(reward.rewardType)
 							  || (reward.itemId != null && collectionItems.isPet(reward.itemId));
-				boolean collection = context.collections && Boolean.TRUE.equals(reward.collectionNew);
+				var collection = context.collections && Boolean.TRUE.equals(reward.collectionNew);
 				if (pet && !context.pets)
 				{
 					if (!collection)
@@ -1003,7 +1011,7 @@ class CompanionLoop
 	void announceCompletions(long now)
 	{
 		/* Loading a region is not a boundary; onGameStateChanged resets on the states that are. */
-		if (client.getGameState() != GameState.LOGGED_IN)
+		if (!GameReads.playing(client))
 		{
 			return;
 		}
@@ -1016,9 +1024,9 @@ class CompanionLoop
 			}
 			if (settings.on("shareQuestLog") || settings.on("shareQuests"))
 			{
-				Map<String, String> quests = settings.on("shareQuestLog") ? questReader.readLog(now)
+				var quests = settings.on("shareQuestLog") ? questReader.readLog(now)
 					: questReader.settled(now) ? questReader.readStates(now) : null;
-				for (String quest : completions.quests(quests))
+				for (var quest : completions.quests(quests))
 				{
 					milestones.quest(quest, now);
 					dirty = true;
@@ -1030,7 +1038,7 @@ class CompanionLoop
 			}
 			if (settings.on("shareDiaries"))
 			{
-				for (String[] tier : completions.diaries(diaryReader.readTiers(now)))
+				for (var tier : completions.diaries(diaryReader.readTiers(now)))
 				{
 					milestones.diary(tier[0], tier[1], now);
 					dirty = true;
@@ -1060,7 +1068,7 @@ class CompanionLoop
 	 */
 	void noteIssuedSecret(String server, String code, @Nullable String memberId, @Nullable String secret)
 	{
-		if (secret != null && !secret.isEmpty() && memberId != null)
+		if (!Words.empty(secret) && memberId != null)
 		{
 			issuedSecret = new ForGroup(server, code, memberId, secret);
 		}
@@ -1075,7 +1083,7 @@ class CompanionLoop
 	 */
 	void storeIssuedSecret()
 	{
-		ForGroup issued = issuedSecret;
+		var issued = issuedSecret;
 		if (issued == null)
 		{
 			return;
@@ -1093,7 +1101,7 @@ class CompanionLoop
 	 */
 	void noteGroupName(String server, String code, @Nullable String name)
 	{
-		if (name != null && !name.isEmpty())
+		if (!Words.empty(name))
 		{
 			toldName = new ForGroup(server, code, name);
 		}
@@ -1106,7 +1114,7 @@ class CompanionLoop
 	 */
 	void storeToldName()
 	{
-		ForGroup told = toldName;
+		var told = toldName;
 		if (told == null)
 		{
 			return;
@@ -1128,8 +1136,7 @@ class CompanionLoop
 	@AllArgsConstructor
 	static final class ForGroup
 	{
-		final String server;
-		final String code;
+		final String server, code;
 		/** The member a secret was issued to; null for a group's name, which is everyone's. */
 		@Nullable
 		private final String member;
@@ -1150,7 +1157,7 @@ class CompanionLoop
 	 */
 	static Health healthFor(boolean everSucceeded, int consecutiveFailures, String fatal)
 	{
-		if (fatal != null && !fatal.isEmpty())
+		if (!Words.empty(fatal))
 		{
 			return Health.ERROR;
 		}
@@ -1164,7 +1171,7 @@ class CompanionLoop
 	private void publishHealth()
 	{
 		int failures = relay.getConsecutiveFailures();
-		boolean live = relay.isEverSucceeded();
+		var live = relay.isEverSucceeded();
 		surface.setStatus(healthFor(live, failures, null),
 			healthSentence(live, failures, relay.getLastTransientError(), "Connected to " + pairing.serverLabel()));
 	}
@@ -1179,7 +1186,7 @@ class CompanionLoop
 	 */
 	static String healthSentence(boolean everSucceeded, int consecutiveFailures, @Nullable String transientError, String connected)
 	{
-		if (consecutiveFailures > 0 && transientError != null && !transientError.isEmpty())
+		if (consecutiveFailures > 0 && !Words.empty(transientError))
 		{
 			return transientError;
 		}
@@ -1197,14 +1204,11 @@ class CompanionLoop
 	 */
 	private void maybeNotifyMeetup(long now)
 	{
-		Notification notification = config.notifyMeetups();
+		var notification = config.notifyMeetups();
 		List<String> due = meetupReminder.due(
 			MeetupReminder.of(destinationState.getEvents()), now,
 			notification.isEnabled(), config.meetupReminderMinutes());
-		for (String line : due)
-		{
-			surface.remind(notification, line);
-		}
+		due.forEach(line -> surface.remind(notification, line));
 	}
 
 	/**
@@ -1237,7 +1241,7 @@ class CompanionLoop
 	 */
 	private void routeToArrivedFriend(@Nullable List<RelayResponse.MemberDot> members, long now)
 	{
-		RelayResponse.MemberDot dot = groupState.arrived(members, now);
+		var dot = groupState.arrived(members, now);
 		if (dot != null && !dot.instance)
 		{
 			routePress.press(GroupState.routeTarget(dot, destinationState.getRoster()));
@@ -1254,11 +1258,11 @@ class CompanionLoop
 	 */
 	private void trackMovement(long now)
 	{
-		if (client.getGameState() != GameState.LOGGED_IN || client.getLocalPlayer() == null)
+		if (!GameReads.playing(client) || client.getLocalPlayer() == null)
 		{
 			return;
 		}
-		WorldPoint where = WorldTiles.of(client, client.getLocalPlayer());
+		var where = WorldTiles.of(client, client.getLocalPlayer());
 		if (where == null)
 		{
 			return;
@@ -1290,7 +1294,7 @@ class CompanionLoop
 	 */
 	private void observeGameState(long now)
 	{
-		if (client.getGameState() != GameState.LOGGED_IN)
+		if (!GameReads.playing(client))
 		{
 			return;
 		}
@@ -1303,7 +1307,7 @@ class CompanionLoop
 		 * Ahead of the sharing toggle, because a clock that only runs while a setting is on would
 		 * make turning the setting on mid-session read a fresh set of zeroes.
 		 */
-		for (SettlingReader reader : readers())
+		for (var reader : readers())
 		{
 			reader.onSessionResumed(now);
 		}
@@ -1347,12 +1351,12 @@ class CompanionLoop
 	 */
 	private int currentRegionId()
 	{
-		Player local = client.getLocalPlayer();
+		var local = client.getLocalPlayer();
 		if (local == null)
 		{
 			return -1;
 		}
-		WorldPoint where = local.getWorldLocation();
+		var where = local.getWorldLocation();
 		return where == null ? -1 : where.getRegionID();
 	}
 }

@@ -522,7 +522,8 @@ public class DestinationCardTest
 	private String bodyOf(RoutePress.Target target) throws Exception
 	{
 		Buffer buffer = new Buffer();
-		press.request("https://osrs-map.com", "ABC234", identity.id(), SECRET, target, new WorldPoint(3222, 3218, 0))
+		Pairing.Signed signed = new Pairing.Signed("https://osrs-map.com", "ABC234", identity.id(), SECRET);
+		press.request(signed, target, new WorldPoint(3222, 3218, 0), null)
 			.body().writeTo(buffer);
 		return buffer.readString(StandardCharsets.UTF_8);
 	}

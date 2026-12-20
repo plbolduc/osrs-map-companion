@@ -26,10 +26,11 @@
 package com.pbolduc.mapcompanion;
 
 import com.google.inject.*;
+import com.pbolduc.mapcompanion.RelayResponse.*;
 import java.util.Collections;
-import javax.annotation.Nullable;
+import javax.annotation.*;
 import lombok.*;
-import net.runelite.client.callback.ClientThread;
+import net.runelite.client.callback.*;
 import static com.pbolduc.mapcompanion.DestinationRoute.keyOf;
 import static com.pbolduc.mapcompanion.RelayResponse.Destination;
 
@@ -41,7 +42,7 @@ import static com.pbolduc.mapcompanion.RelayResponse.Destination;
  * overwritten on every tick. End removes only the destination this follower still owns.
  */
 @Singleton
-@RequiredArgsConstructor(access = AccessLevel.PACKAGE, onConstructor_ = @Inject)
+@RequiredArgsConstructor(onConstructor_ = @Inject)
 final class FarmRunRoute
 {
 	private final FarmRunState state;
@@ -102,7 +103,7 @@ final class FarmRunRoute
 
 	private void syncLocked()
 	{
-		FarmRunState.View view = state.view();
+		var view = state.view();
 		if (view == null)
 		{
 			dropOwned();
@@ -130,15 +131,15 @@ final class FarmRunRoute
 			selectedKey = null;
 			return;
 		}
-		RelayResponse.FarmStop next = view.next();
+		var next = view.next();
 		if (next == null)
 		{
 			dropOwned();
 			selectedKey = null;
 			return;
 		}
-		Destination destination = destination(view, next);
-		String key = keyOf(destination);
+		var destination = destination(view, next);
+		var key = keyOf(destination);
 		if (key.equals(selectedKey) && selectedRevision == view.revision)
 		{
 			return;
@@ -187,13 +188,13 @@ final class FarmRunRoute
 	@Nullable
 	String pausedFor()
 	{
-		Destination other = detour;
-		FarmRunState.View view = state.view();
+		var other = detour;
+		var view = state.view();
 		if (other == null || view == null || view.following)
 		{
 			return null;
 		}
-		String shown = keyOf(destinations.getDestination());
+		var shown = keyOf(destinations.getDestination());
 		return shown != null && shown.equals(keyOf(other)) ? other.name : null;
 	}
 
@@ -203,9 +204,9 @@ final class FarmRunRoute
 		return state.view();
 	}
 
-	static Destination destination(FarmRunState.View view, RelayResponse.FarmStop stop)
+	static Destination destination(FarmRunState.View view, FarmStop stop)
 	{
-		Destination destination = new Destination();
+		var destination = new Destination();
 		destination.name = stop.n + ". " + stop.name;
 		destination.note = view.run.name;
 		destination.x = stop.tile.x;
@@ -213,7 +214,7 @@ final class FarmRunRoute
 		destination.plane = stop.tile.plane == null ? 0 : stop.tile.plane;
 		if (!stop.steps.isEmpty())
 		{
-			RelayResponse.RouteOption way = new RelayResponse.RouteOption();
+			var way = new RouteOption();
 			way.id = "farm-stop-" + stop.n;
 			way.label = stop.method == null ? "Walk" : stop.method;
 			way.best = true;
@@ -223,7 +224,7 @@ final class FarmRunRoute
 			way.steps = stop.steps;
 			// A port-task leg's voyage: drawn on the world map and ticked by the deck, as a destination's is.
 			way.voyage = stop.voyage;
-			destination.route = new RelayResponse.Route();
+			destination.route = new Route();
 			// Legs after the first start at the preceding stop, not at a shared/requested position.
 			destination.route.options = Collections.singletonList(way);
 		}

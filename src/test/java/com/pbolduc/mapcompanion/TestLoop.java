@@ -25,7 +25,6 @@
  */
 package com.pbolduc.mapcompanion;
 
-import com.google.gson.Gson;
 import java.lang.reflect.Field;
 import net.runelite.client.callback.ClientThread;
 
@@ -47,7 +46,7 @@ final class TestLoop
 		{
 			plugin.loop = new CompanionLoop();
 			plugin.loop.surface = plugin;
-			plugin.loop.dropLuck = new DropLuckReceiver(new Gson());
+			put(MapCompanionPlugin.class, plugin, "rewards", new RewardReaders(null));
 			/* What the plugin hands the client thread runs here and now, as it does when the event is raised on that thread. */
 			put(MapCompanionPlugin.class, plugin, "clientThread", new ClientThread()
 			{
@@ -72,6 +71,10 @@ final class TestLoop
 	{
 		boolean held = put(MapCompanionPlugin.class, plugin, name, value);
 		held |= put(CompanionLoop.class, in(plugin).loop, name, value);
+		if ("lootLog".equals(name))
+		{
+			put(MapCompanionPlugin.class, plugin, "rewards", new RewardReaders((LootLog) value));
+		}
 		if (!held)
 		{
 			throw new AssertionError("neither the plugin nor its loop holds a field named " + name);

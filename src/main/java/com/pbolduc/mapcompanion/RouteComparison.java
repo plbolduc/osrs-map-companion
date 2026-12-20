@@ -25,11 +25,9 @@
  */
 package com.pbolduc.mapcompanion;
 
+import com.pbolduc.mapcompanion.RelayResponse.*;
 import java.util.*;
-import javax.annotation.Nullable;
-import com.pbolduc.mapcompanion.RelayResponse.Route;
-import com.pbolduc.mapcompanion.RelayResponse.RouteOption;
-import com.pbolduc.mapcompanion.RelayResponse.RouteSummary;
+import javax.annotation.*;
 
 /**
  * One immutable presentation of the map's ranking. A lock can preview an unlock
@@ -38,10 +36,8 @@ import com.pbolduc.mapcompanion.RelayResponse.RouteSummary;
  */
 final class RouteComparison
 {
-	final List<RouteSummary> all;
-	final List<RouteSummary> compact;
-	final boolean canPrefer;
-	final boolean prefer;
+	final List<RouteSummary> all, compact;
+	final boolean canPrefer, prefer;
 	final int initial;
 	@Nullable
 	private final RouteSummary fastest;
@@ -52,18 +48,18 @@ final class RouteComparison
 	RouteComparison(@Nullable Route route, @Nullable Set<String> flags, boolean prefer)
 	{
 		this.prefer = prefer;
-		List<RouteOption> ways = route == null ? Collections.emptyList() : route.options;
-		List<RouteSummary> ranked = new ArrayList<>(ways);
+		List<RouteOption> ways = route == null ? List.of() : route.options;
+		var ranked = new ArrayList<RouteSummary>(ways);
 		if (route != null && route.compare != null)
 		{
 			ranked.addAll(route.compare);
 		}
 		ranked.sort(Comparator.comparingInt(RouteWire::rankSlot));
 		all = Collections.unmodifiableList(ranked);
-		List<RouteSummary> landings = new ArrayList<>();
-		List<RouteSummary> usable = new ArrayList<>();
+		var landings = new ArrayList<RouteSummary>();
+		var usable = new ArrayList<RouteSummary>();
 		int first = -1;
-		for (RouteSummary w : ranked)
+		for (var w : ranked)
 		{
 			if (flags != null && w.pack != null && !flags.containsAll(w.pack))
 			{
@@ -90,7 +86,7 @@ final class RouteComparison
 		int gain = 0;
 		if (fastest != null)
 		{
-			RouteSummary top = landings.get(0);
+			var top = landings.get(0);
 			Integer cost = fastest.tiles;
 			if (top.blocked && top.tiles != null && cost != null && top.tiles < cost)
 			{
@@ -104,7 +100,7 @@ final class RouteComparison
 			/* Safety stays ahead of the pack. A comparison with no steps can
 			 * move up the list, but only its button may ask for directions. */
 			usable.sort(Comparator.comparingInt(w -> (w.avoid ? 2 : 0) + (missing(w) ? 1 : 0)));
-			for (RouteSummary w : usable)
+			for (var w : usable)
 			{
 				int index = ways.indexOf(w);
 				if (index >= 0)
@@ -115,7 +111,7 @@ final class RouteComparison
 			}
 		}
 		initial = Math.max(0, first);
-		List<RouteSummary> small = new ArrayList<>(RouteWire.first(usable.isEmpty() ? landings : usable,
+		var small = new ArrayList<RouteSummary>(RouteWire.first(usable.isEmpty() ? landings : usable,
 			RouteWire.MAX_WAYS - (shortcut == null ? 0 : 1)));
 		// The shortest way may be worth a bank stop even when every other item is on hand.
 		if (fastest != null && small.size() > 1 && !small.contains(fastest))
@@ -141,7 +137,7 @@ final class RouteComparison
 		{
 			return compact;
 		}
-		List<RouteSummary> visible = new ArrayList<>(compact);
+		var visible = new ArrayList<RouteSummary>(compact);
 		if (current.viaHouse)
 		{
 			for (int i = 0; i < visible.size(); i++)

@@ -27,9 +27,9 @@ package com.pbolduc.mapcompanion;
 
 import com.google.gson.*;
 import com.google.inject.*;
-import java.io.IOException;
+import java.io.*;
 import java.util.function.*;
-import javax.annotation.Nullable;
+import javax.annotation.*;
 import lombok.*;
 import okhttp3.*;
 
@@ -77,7 +77,7 @@ import okhttp3.*;
  * to the caller, which takes it back to Swing.
  */
 @Singleton
-final class ConnectClient
+final class ConnectClient extends CompanionHttp
 {
 	static final String CONNECT = "/api/companion/connect";
 	static final String LINK = "/api/companion/link";
@@ -86,10 +86,8 @@ final class ConnectClient
 	static final String LEAVE = "/api/companion/leave";
 	private static final String INSTALLATION_HEADER = "X-Companion-Installation";
 
-	static final String UNREACHABLE = Words.of("connect.unreachable");
-	static final String BUSY = Words.of("connect.busy");
-	static final String FAILED = Words.of("connect.failed");
-	static final String ONE_AT_A_TIME = "Still waiting for the map.";
+	static final String UNREACHABLE = Words.of("connect.unreachable"), BUSY = Words.of("connect.busy"),
+		FAILED = Words.of("connect.failed"), ONE_AT_A_TIME = "Still waiting for the map.";
 	/** The longest sentence the map is trusted to have written; anything longer is not one of its own. */
 	static final int MAX_SENTENCE = 200;
 
@@ -101,9 +99,7 @@ final class ConnectClient
 		final JoinCode joined;
 		/** The group's name, as the map spelled it, or null for a group it has not named. */
 		@Nullable
-		final String name;
-		@Nullable
-		final String message;
+		final String name, message;
 
 		static Outcome joined(JoinCode joined, @Nullable String name)
 		{
@@ -131,8 +127,7 @@ final class ConnectClient
 	/** What {@code /api/companion/connect} reads: nothing, or a code and the token beside it. */
 	static final class Ask
 	{
-		String code;
-		String invite;
+		String code, invite;
 	}
 
 	/** What a rename sends. From RuneLite the map takes a group's name and nothing else. */
@@ -150,9 +145,7 @@ final class ConnectClient
 	/** And what it answers. {@code runeliteCode} is absent when the map needs no ticket. */
 	static final class Answer
 	{
-		String code;
-		String name;
-		String runeliteCode;
+		String code, name, runeliteCode;
 	}
 
 	/** {@code /api/companion/link}'s answer. */
@@ -164,19 +157,15 @@ final class ConnectClient
 	/** A refusal's one word and its sentence. */
 	static final class Refusal
 	{
-		String reason;
-		String error;
+		String reason, error;
 	}
 
-	private final OkHttpClient http;
-	private final Gson gson;
 	private boolean busy;
 
 	@Inject
 	ConnectClient(OkHttpClient http, Gson gson)
 	{
-		this.http = CompanionHttp.pinnedToServer(http);
-		this.gson = gson;
+		super(http, gson);
 	}
 
 	/** Connect: make a group, which the map names. */
@@ -196,15 +185,15 @@ final class ConnectClient
 
 	private void send(String server, String installationKey, Ask ask, @Nullable String expectedCode, Consumer<Outcome> done)
 	{
-		HttpUrl url = HttpUrl.parse(server + CONNECT);
+		var url = HttpUrl.parse(server + CONNECT);
 		if (url == null || !JoinCode.isWellFormedSecret(installationKey))
 		{
 			done.accept(Outcome.refused(FAILED));
 			return;
 		}
-		Request request = CompanionHttp.request(url)
+		var request = request(url)
 			.header(INSTALLATION_HEADER, installationKey)
-			.post(CompanionHttp.json(gson, ask))
+			.post(json(ask))
 			.build();
 		sendOne(request, done, response -> read(response, expectedCode));
 	}
@@ -224,7 +213,7 @@ final class ConnectClient
 			}
 			busy = true;
 		}
-		CompanionHttp.enqueue(http.newCall(request),
+		enqueue(http.newCall(request),
 			(call, error) -> finish(done, Outcome.refused(UNREACHABLE)),
 			(call, response) -> finish(done, read.apply(response)));
 	}
@@ -250,13 +239,13 @@ final class ConnectClient
 	{
 		return reply(response, text ->
 		{
-			Answer answer = gson.fromJson(text, Answer.class);
+			var answer = gson.fromJson(text, Answer.class);
 			if (answer == null || !JoinCode.isWellFormedCode(answer.code)
 				|| (expectedCode != null && !expectedCode.equals(answer.code)))
 			{
 				return Outcome.refused(FAILED);
 			}
-			JoinCode joined = JoinCode.parse(answer.runeliteCode != null ? answer.runeliteCode : answer.code);
+			var joined = JoinCode.parse(answer.runeliteCode != null ? answer.runeliteCode : answer.code);
 			if (joined == null || !joined.code.equals(answer.code)
 				|| (answer.runeliteCode != null && joined.suffix == null))
 			{
@@ -274,15 +263,15 @@ final class ConnectClient
 	void rename(String server, String code, @Nullable String memberId, @Nullable String secret, String name,
 		Consumer<Outcome> done)
 	{
-		HttpUrl url = memberUrl(server + GROUP, code, memberId, secret);
+		var url = memberUrl(server + GROUP, code, memberId, secret);
 		if (url == null)
 		{
 			done.accept(Outcome.refused(FAILED));
 			return;
 		}
-		Rename body = new Rename();
+		var body = new Rename();
 		body.name = name;
-		sendOne(CompanionHttp.member(url, code, memberId, secret).patch(CompanionHttp.json(gson, body)).build(), done,
+		sendOne(member(url, code, memberId, secret).patch(json(body)).build(), done,
 			this::readRename);
 	}
 
@@ -291,8 +280,8 @@ final class ConnectClient
 	{
 		return reply(response, text ->
 		{
-			Answer answer = gson.fromJson(text, Answer.class);
-			String named = answer == null ? null : Pairing.tidyName(answer.name);
+			var answer = gson.fromJson(text, Answer.class);
+			var named = answer == null ? null : Pairing.tidyName(answer.name);
 			return named != null ? Outcome.named(named) : Outcome.refused(FAILED);
 		});
 	}
@@ -305,15 +294,15 @@ final class ConnectClient
 	void remove(String server, String code, @Nullable String memberId, @Nullable String secret, String friend,
 		Consumer<Outcome> done)
 	{
-		HttpUrl url = memberUrl(server + MEMBER, code, memberId, secret);
+		var url = memberUrl(server + MEMBER, code, memberId, secret);
 		if (url == null || friend.isEmpty())
 		{
 			done.accept(Outcome.refused(FAILED));
 			return;
 		}
-		Removal body = new Removal();
+		var body = new Removal();
 		body.memberId = friend;
-		sendOne(CompanionHttp.member(url, code, memberId, secret).delete(CompanionHttp.json(gson, body)).build(), done,
+		sendOne(member(url, code, memberId, secret).delete(json(body)).build(), done,
 			this::readRemove);
 	}
 
@@ -335,10 +324,10 @@ final class ConnectClient
 	 */
 	void leave(Iterable<Pairing.Signed> held)
 	{
-		for (Pairing.Signed as : held)
+		for (var as : held)
 		{
-			CompanionHttp.enqueue(http.newCall(CompanionHttp.member(as.server + LEAVE, as.code, as.member, as.secret)
-				.post(CompanionHttp.json(gson, new JsonObject())).build()), (call, error) -> {}, (call, response) -> response.close());
+			enqueue(http.newCall(CompanionHttp.member(as.server + LEAVE, as.code, as.member, as.secret)
+				.post(json(new JsonObject())).build()), (call, error) -> {}, (call, response) -> response.close());
 		}
 	}
 
@@ -348,10 +337,10 @@ final class ConnectClient
 	 */
 	private Outcome reply(Response response, Function<String, Outcome> read)
 	{
-		try (Response close = response)
+		try (var close = response)
 		{
-			String text = CompanionHttp.readBounded(close.body());
-			Outcome refused = whenRefused(close, text);
+			var text = readBounded(close.body());
+			var refused = whenRefused(close, text);
 			return refused != null ? refused : read.apply(text);
 		}
 		catch (IOException | RuntimeException unreadable)
@@ -364,7 +353,7 @@ final class ConnectClient
 	@Nullable
 	private static HttpUrl memberUrl(String address, String code, @Nullable String memberId, @Nullable String secret)
 	{
-		HttpUrl url = HttpUrl.parse(address);
+		var url = HttpUrl.parse(address);
 		return url == null || code.isEmpty() || memberId == null || !JoinCode.isWellFormedSecret(secret) ? null : url;
 	}
 
@@ -383,8 +372,8 @@ final class ConnectClient
 		{
 			return null;
 		}
-		Refusal refusal = gson.fromJson(text, Refusal.class);
-		String sentence = refusal == null ? null : sentence(refusal.error);
+		var refusal = gson.fromJson(text, Refusal.class);
+		var sentence = refusal == null ? null : sentence(refusal.error);
 		return Outcome.refused(sentence != null ? sentence : FAILED);
 	}
 
@@ -397,15 +386,15 @@ final class ConnectClient
 	 */
 	void link(String server, String code, @Nullable String memberId, @Nullable String secret, Consumer<String> done)
 	{
-		HttpUrl url = memberUrl(server + LINK, code, memberId, secret);
+		var url = memberUrl(server + LINK, code, memberId, secret);
 		if (url == null)
 		{
 			done.accept(null);
 			return;
 		}
-		Request request = CompanionHttp.member(url, code, memberId, secret).post(CompanionHttp.json(gson, new JsonObject()))
+		var request = member(url, code, memberId, secret).post(json(new JsonObject()))
 			.build();
-		CompanionHttp.enqueue(http.newCall(request),
+		enqueue(http.newCall(request),
 			(call, error) -> done.accept(null),
 			(call, response) -> done.accept(readLink(response, url)));
 	}
@@ -414,13 +403,13 @@ final class ConnectClient
 	@Nullable
 	String readLink(Response response, HttpUrl asked)
 	{
-		try (Response close = response)
+		try (var close = response)
 		{
 			if (!close.isSuccessful())
 			{
 				return null;
 			}
-			Link link = gson.fromJson(CompanionHttp.readBounded(close.body()), Link.class);
+			Link link = gson.fromJson(readBounded(close.body()), Link.class);
 			return link != null && isMapLink(asked, link.url) ? link.url : null;
 		}
 		catch (IOException | RuntimeException unreadable)
@@ -443,8 +432,8 @@ final class ConnectClient
 		{
 			return false;
 		}
-		HttpUrl parsed = HttpUrl.parse(link);
-		String fragment = parsed == null ? null : parsed.fragment();
+		var parsed = HttpUrl.parse(link);
+		var fragment = parsed == null ? null : parsed.fragment();
 		return parsed != null && parsed.encodedPath().endsWith("/map") && fragment != null
 			&& fragment.matches("link=[" + JoinCode.ALPHABET + "]{24}");
 	}
@@ -461,7 +450,7 @@ final class ConnectClient
 		{
 			return null;
 		}
-		String plain = said.replaceAll("<[^>]*>", "").replaceAll("\\s+", " ").trim();
+		var plain = said.replaceAll("<[^>]*>", "").replaceAll("\\s+", " ").trim();
 		return plain.isEmpty() || plain.length() > MAX_SENTENCE ? null : plain;
 	}
 }

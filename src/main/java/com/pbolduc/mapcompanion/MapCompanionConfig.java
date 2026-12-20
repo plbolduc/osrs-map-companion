@@ -109,8 +109,7 @@ public interface MapCompanionConfig extends Config
 
 	@ConfigSection(
 		name = "What you share",
-		description = "What your group sees. Each switch shares everything named in it; the sidebar's Settings "
-			+ "names what is on.",
+		description = "Each switch shares every field listed. See active fields in Settings.",
 		position = 0
 	)
 	String sharingSection = "sharing";
@@ -161,7 +160,7 @@ public interface MapCompanionConfig extends Config
 	@ConfigItem(
 		keyName = "nickname",
 		name = "Name to show instead",
-		description = "What your group sees beside your dot while Character name is off. Leave it empty to show as Member.",
+		description = "Shown beside your dot with Character name off. Blank shows Member.",
 		position = 1,
 		section = sharingSection
 	)
@@ -173,7 +172,7 @@ public interface MapCompanionConfig extends Config
 	@ConfigItem(
 		keyName = KEY_RELAY_URL,
 		name = "Map address",
-		description = "Where snapshots are sent. Change this only if you run your own copy of the map.",
+		description = "Snapshot destination. Change only for a self-hosted map.",
 		position = 3,
 		section = advancedSection
 	)
@@ -185,8 +184,7 @@ public interface MapCompanionConfig extends Config
 	@ConfigItem(
 		keyName = KEY_SHARE_NAME,
 		name = "Character name",
-		description = "Share only your logged-in display name. No lookup. While off, show Name to show or "
-			+ "Member instead.",
+		description = "Share your display name. No lookup. Off shows your alias or Member.",
 		position = 0,
 		section = sharingSection
 	)
@@ -274,7 +272,7 @@ public interface MapCompanionConfig extends Config
 	@ConfigItem(
 		keyName = "shareDeath",
 		name = "Where you died",
-		description = "Share your latest death tile for a route back. It expires after an hour.",
+		description = "Share your latest death tile for one hour to route back.",
 		position = 6,
 		section = sharingSection
 	)
@@ -286,8 +284,7 @@ public interface MapCompanionConfig extends Config
 	@ConfigItem(
 		keyName = "showDestination",
 		name = "Destinations and meetups",
-		description = "Show group destinations on a card, pin and chat line, plus meetups and reminders. You "
-			+ "walk and click.",
+		description = "Show group destinations, pins, chat, meetups and reminders. You walk and click.",
 		position = 30,
 		section = clientSection
 	)
@@ -299,8 +296,7 @@ public interface MapCompanionConfig extends Config
 	@ConfigItem(
 		keyName = "showGroupOnWorldMap",
 		name = "Group on the world map",
-		description = "Show group members who share their position in their map colours. Sends "
-			+ "nothing about you.",
+		description = "Show friends who share position in their map colours. Sends nothing.",
 		position = 34,
 		section = clientSection
 	)
@@ -312,7 +308,7 @@ public interface MapCompanionConfig extends Config
 	@ConfigItem(
 		keyName = "showBoatsOnWorldMap",
 		name = "Your boats on the world map",
-		description = "Mark your boats at their ports. Local only, even without Connect.",
+		description = "Show boats at port. Local only. Works offline.",
 		position = 35,
 		section = clientSection
 	)
@@ -324,7 +320,7 @@ public interface MapCompanionConfig extends Config
 	@ConfigItem(
 		keyName = "destinationHintArrow",
 		name = "Hint arrow to a destination",
-		description = "Point to nearby destinations unless the game or a plugin already set an arrow.",
+		description = "Point to nearby destinations unless an arrow is already set.",
 		position = 36,
 		section = clientSection
 	)
@@ -336,7 +332,7 @@ public interface MapCompanionConfig extends Config
 	@ConfigItem(
 		keyName = KEY_SHORTEST_PATH,
 		name = "Draw paths with Shortest Path",
-		description = "Let Shortest Path draw each walk. Sent destinations wait for Follow or Reroute.",
+		description = "Draw walks. Sent destinations wait for Follow or Reroute.",
 		position = 37,
 		section = clientSection
 	)
@@ -348,8 +344,7 @@ public interface MapCompanionConfig extends Config
 	@ConfigItem(
 		keyName = "routeHereOnWorldMap",
 		name = "Route here on the world map",
-		description = "Right-click below Cancel. Route here sends your tile and the chosen tile to the map. In a "
-			+ "group, Meet here opens a meetup form.",
+		description = "Below Cancel, Route here sends your tile and target to the map. Meet here opens a group form.",
 		position = 38,
 		section = clientSection
 	)
@@ -361,7 +356,7 @@ public interface MapCompanionConfig extends Config
 	@ConfigItem(
 		keyName = "showStepOnScreen",
 		name = "Step on screen",
-		description = "Show the current step over the game outside instances. Local only.",
+		description = "Show steps outside instances. Local only.",
 		position = 39,
 		section = clientSection
 	)
@@ -373,8 +368,7 @@ public interface MapCompanionConfig extends Config
 	@ConfigItem(
 		keyName = "outlineStepTeleport",
 		name = "Step's teleport outlined",
-		description = "Highlight the next teleport item in your pack or gear and its castable spell. Local "
-			+ "only. You click.",
+		description = "Highlight the next teleport in pack, gear or spells. Local only. You click.",
 		position = 40,
 		section = clientSection
 	)
@@ -386,8 +380,7 @@ public interface MapCompanionConfig extends Config
 	@ConfigItem(
 		keyName = "rerouteHotkey",
 		name = "Reroute key",
-		description = "Reroute with the sidebar cooldown. Unset by default. Include Ctrl, Alt or Shift "
-			+ "to avoid chat.",
+		description = "Uses sidebar cooldown. Unset by default. Add Ctrl, Alt or Shift to avoid chat.",
 		position = 41,
 		section = clientSection
 	)
@@ -399,7 +392,7 @@ public interface MapCompanionConfig extends Config
 	@ConfigItem(
 		keyName = "followHotkey",
 		name = "Follow and pause key",
-		description = "Follow or pause when the card offers it. Unset by default.",
+		description = "Follow or pause when available. Unset by default.",
 		position = 42,
 		section = clientSection
 	)
@@ -411,8 +404,7 @@ public interface MapCompanionConfig extends Config
 	@ConfigItem(
 		keyName = "markFarmRunInBank",
 		name = "Farm run teleports in the bank",
-		description = "Highlight missing teleports from Before you leave in your bank. Local only. "
-			+ "Nothing moves.",
+		description = "Highlight missing farm teleports in bank. Local only. Nothing moves.",
 		position = 43,
 		section = clientSection
 	)
@@ -429,8 +421,7 @@ public interface MapCompanionConfig extends Config
 	@ConfigItem(
 		keyName = "notifyMeetups",
 		name = "Meetup reminder",
-		description = "Notify before group meetups, even with the sidebar closed. Use the lead time below and the "
-			+ "cog for focus settings. Sidebar reminders also show while focused.",
+		description = "Alert even with sidebar closed. Set timing below and focus via the cog. Sidebar reminders show while focused.",
 		position = 31,
 		section = clientSection
 	)
@@ -447,7 +438,7 @@ public interface MapCompanionConfig extends Config
 	@ConfigItem(
 		keyName = "meetupReminderMinutes",
 		name = "Minutes before a meetup",
-		description = "How long before a meetup starts the notification above is raised.",
+		description = "Minutes before the meetup to alert you.",
 		position = 32,
 		section = clientSection
 	)
@@ -460,7 +451,7 @@ public interface MapCompanionConfig extends Config
 	@ConfigItem(
 		keyName = "preferCarried",
 		name = "Prefer carried",
-		description = "Move ways with a missing travel item down the short list.",
+		description = "Rank routes missing an item lower.",
 		hidden = true
 	)
 	default boolean preferCarried()
@@ -487,6 +478,30 @@ public interface MapCompanionConfig extends Config
 		hidden = true
 	)
 	default boolean slayerHideWilderness()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "dropLuckChat",
+		name = "Drop luck in chat",
+		description = "Show rare drop waits and odds in chat. Local only.",
+		position = 33,
+		section = clientSection
+	)
+	default boolean dropLuckChat()
+	{
+		return true;
+	}
+
+	@ConfigItem(
+		keyName = "dropLuckBox",
+		name = "Drop luck on-screen box",
+		description = "Show the current drop wait over the game.",
+		position = 44,
+		section = clientSection
+	)
+	default boolean dropLuckBox()
 	{
 		return true;
 	}
