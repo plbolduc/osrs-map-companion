@@ -45,7 +45,7 @@ import static com.pbolduc.mapcompanion.RouteStepsView.*;
 final class RouteChoicesView
 {
 	// Use four pixels of padding on each side of a route card to leave space for both pictures.
-	private static final int WIDTH = CARD_TEXT_WIDTH + 8;
+	private static final int WIDTH = CARD_WIDTH + 8;
 
 	static EmptyBorder insets(int top)
 	{
@@ -112,15 +112,15 @@ final class RouteChoicesView
 		{
 			var faster = !expanded && list.saving > 0;
 			long count = list.all.stream().filter(w -> !w.viaHouse && w.rank != null).count();
-			String title = expanded ? Words.of("choices.fewer") : faster ? Words.of("choices.faster")
-				: count > 1 ? String.format(Words.of("choices.compare"), count) : Words.of("choices.more");
+			String title = expanded ? phrase("choices.fewer") : faster ? phrase("choices.faster")
+				: count > 1 ? String.format(phrase("choices.compare"), count) : phrase("choices.more");
 			var fold = small(new JButton(title + (expanded ? " ▴" : " ▾")));
 			if (faster)
 			{
 				fold.setIcon(LOCK);
 				fold.setIconTextGap(2);
-				hint(fold, Words.of("choices.explain"));
-				fold.getAccessibleContext().setAccessibleName(Words.of("choices.explain"));
+				hint(fold, phrase("choices.explain"));
+				fold.getAccessibleContext().setAccessibleName(phrase("choices.explain"));
 			}
 			fold.setName("routes.compare");
 			pad(fold, 3, 1, 3, 1);
@@ -136,12 +136,12 @@ final class RouteChoicesView
 			JCheckBox carried = null;
 			if (list.canPrefer)
 			{
-				carried = tag("routes.prefer", small(new JCheckBox(Words.of("choices.carry"), list.prefer)));
+				carried = tag("routes.prefer", small(new JCheckBox(phrase("choices.carry"), list.prefer)));
 				carried.setForeground(INK);
 				carried.setOpaque(false);
 				pad(carried, 0, 0, 0, 0);
 				carried.setIconTextGap(2);
-				hint(carried, Words.of("choices.carryTip"));
+				hint(carried, phrase("choices.carryTip"));
 				carried.addActionListener(e -> prefer.accept(((JCheckBox) e.getSource()).isSelected()));
 			}
 			panel.add(left(capped(bar(2, SURFACE, fold, null, carried))));
@@ -166,8 +166,7 @@ final class RouteChoicesView
 		button.setBackground(ground);
 		button.setContentAreaFilled(false);
 		button.setOpaque(true);
-		button.setBorder(new CompoundBorder(new LineBorder(picked ? MapPin.AMBER : opened ? LINK : ground),
-			new EmptyBorder(2, 1, 2, 1)));
+		frame(button, new LineBorder(picked ? MapPin.AMBER : opened ? LINK : ground), 2, 1, 2, 1);
 
 		var price = word(way.tiles == null ? "" : way.tiles + "t", ink);
 		// The RuneLite font gives a single arrow 19 pixels. Leave room for the menu number
@@ -185,11 +184,11 @@ final class RouteChoicesView
 
 		var extra = column(ground);
 		pad(extra, 0, widthOf(leading) + 2, 0, 0);
-		String note = way.blocked ? opened ? Words.of("choices.needs") : Words.of("choices.locked") : remote ? Words.of("choices.get") : "";
+		String note = way.blocked ? opened ? phrase("choices.needs") : phrase("choices.locked") : remote ? phrase("choices.get") : "";
 		Integer taken = view.canFollow() ? view.way().tiles : null;
 		if (way.blocked && !opened && !expanded && view.comparison.saving > 0 && !way.viaHouse && way.tiles != null)
 		{
-			note += " · " + Words.of("choices.saves") + " " + view.comparison.saving + "t";
+			note += " · " + phrase("choices.saves") + " " + view.comparison.saving + "t";
 		}
 		if (!note.isEmpty())
 		{
@@ -200,7 +199,7 @@ final class RouteChoicesView
 			int room = width - extra.getInsets().left;
 			if (way.needs == null || way.needs.isEmpty())
 			{
-				extra.add(left(wrapped(Words.of("steps.blocked"), INK, room)));
+				extra.add(left(wrapped(phrase("steps.blocked"), INK, room)));
 			}
 			else
 			{
@@ -209,7 +208,8 @@ final class RouteChoicesView
 			if (taken != null && way.tiles != null && !taken.equals(way.tiles))
 			{
 				int delta = taken - way.tiles;
-				extra.add(left(wrapped(Math.abs(delta) + " tiles " + (delta > 0 ? Words.of("choices.shorter") : Words.of("choices.longer")) + " than yours", INK, room)));
+				extra.add(left(wrapped(Math.abs(delta) + " tiles "
+					+ (delta > 0 ? phrase("choices.shorter") : phrase("choices.longer")) + " than yours", INK, room)));
 			}
 		}
 		if (extra.getComponentCount() > 0)
@@ -223,11 +223,11 @@ final class RouteChoicesView
 		}
 		if (way.blocked)
 		{
-			tip += ". " + Words.of("steps.blockedTip");
+			tip += ". " + phrase("steps.blockedTip");
 		}
 		else if (remote)
 		{
-			tip += ". " + Words.of("choices.getTip");
+			tip += ". " + phrase("choices.getTip");
 		}
 		hint(button, "<html>" + escape(tip));
 		// A short name can give the approach and menu key. Keep the full stop for speech too.

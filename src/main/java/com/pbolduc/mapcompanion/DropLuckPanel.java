@@ -58,7 +58,7 @@ import static net.runelite.client.ui.ColorScheme.*;
 final class DropLuckPanel extends JPanel
 {
 	/** The sidebar's column inside the companion panel's ten-pixel insets. */
-	private static final int WIDTH = PluginPanel.PANEL_WIDTH - 20, TEXT_WIDTH = WIDTH - 16;
+	private static final int TEXT_WIDTH = COLUMN_WIDTH - 16;
 	/** A drop row's 2px edge and its 4px and 2px insets, which its words are wrapped inside of. */
 	private static final int ROW_EDGES = 8;
 	/** A 32px picture as {@link Picture} lays it out, two wider than tall. */
@@ -147,7 +147,7 @@ final class DropLuckPanel extends JPanel
 	private View view = View.CARD;
 	/** Whether the card's own head row says "Drop luck"; see {@link #namesItself}. */
 	private boolean namesItself;
-	final JLabel total = label("", SUBTLE);
+	final JLabel total = label("");
 	/** The monster opened from the list; null means "the default one" — see DropLuckView. */
 	@Nullable
 	private String opened;
@@ -171,7 +171,7 @@ final class DropLuckPanel extends JPanel
 		search.setIcon(IconTextField.Icon.SEARCH);
 		search.setBackground(SURFACE);
 		search.setHoverBackgroundColor(DARKER_GRAY_HOVER_COLOR);
-		searchSize(search, WIDTH);
+		searchSize(search, COLUMN_WIDTH);
 		left(search);
 		onEdit(search.getDocument(), this::redrawResults);
 	}
@@ -234,7 +234,8 @@ final class DropLuckPanel extends JPanel
 		 * focus elsewhere — the next keystrokes went nowhere, every few seconds of a grind. The field
 		 * itself is kept across rebuilds, so giving the focus back is all a redraw owes it.
 		 */
-		boolean typing = containsFocus(search);
+		var focus = KeyboardFocusManager.getCurrentKeyboardFocusManager().getFocusOwner();
+		boolean typing = focus != null && SwingUtilities.isDescendingFrom(focus, search);
 		removeAll();
 		try
 		{
@@ -249,29 +250,10 @@ final class DropLuckPanel extends JPanel
 		}
 	}
 
-	private static boolean containsFocus(Component component)
-	{
-		if (component.isFocusOwner())
-		{
-			return true;
-		}
-		if (component instanceof Container)
-		{
-			for (Component child : ((Container) component).getComponents())
-			{
-				if (containsFocus(child))
-				{
-					return true;
-				}
-			}
-		}
-		return false;
-	}
-
 	private void build(List<Monster> monsters, @Nullable String current, @Nullable String[] pin, long now)
 	{
 		namesItself = false;
-		setWrapped(total, countedText(monsters), WIDTH);
+		setWrapped(total, countedText(monsters), COLUMN_WIDTH);
 		visible(!monsters.isEmpty(), total);
 		if (monsters.isEmpty())
 		{
@@ -313,13 +295,11 @@ final class DropLuckPanel extends JPanel
 		 * Wrapped beside Back, inside the bar's 1px line and 6px insets: unwrapped, a markup label is cut
 		 * without an ellipsis, and "Duke Sucellus (awakened)" would lose the word that tells its log apart.
 		 */
-		int width = WIDTH - 14 - ROW_GAP - widthOf(back);
-		var bar = bar(ROW_GAP, new Color(0x3a2e1a), null, label("<html><body width='" + width
-			+ "'>" + ("kill".equals(monster.unit) ? "Now killing " : "Latest ") + "<font color='#ffffff'>"
-			+ escape(monster.npc) + "</font></body></html>",
-			SUBTLE), back);
-		bar.setBorder(new CompoundBorder(
-			BorderFactory.createLineBorder(new Color(0x7a5410)), new EmptyBorder(3, 6, 3, 6)));
+		int width = COLUMN_WIDTH - 14 - ROW_GAP - widthOf(back);
+		var title = ("kill".equals(monster.unit) ? "Now killing " : "Latest ")
+			+ "<font color='#ffffff'>" + escape(monster.npc) + "</font>";
+		var bar = bar(ROW_GAP, new Color(0x3a2e1a), null, label(htmlBox(width, title)), back);
+		frame(bar, new LineBorder(new Color(0x7a5410)), 3, 6, 3, 6);
 		clickable(bar, () -> open(null, null));
 		return fill(bar);
 	}
@@ -343,7 +323,7 @@ final class DropLuckPanel extends JPanel
 			invalidateAndRefresh();
 		}))));
 
-		var card = card();
+		var card = card(7, 8);
 		Integer taskLeft = isNow ? log.taskRemaining(monster.npc) : null;
 		var selected = selected(monster, chosen.get(monster.npc), pin);
 		/*
@@ -353,10 +333,8 @@ final class DropLuckPanel extends JPanel
 		 */
 		var foldable = settings != null && opened == null && selected != null;
 		var folded = foldable && settings.on(FOLDED);
-		var fold = linkButton(folded ? "▸" : "▾");
-		fold.setName(FOLDED);
-		hint(fold, folded ? "Show" : "Hide");
-		fold.setHorizontalAlignment(RIGHT);
+		var fold = foldButton(FOLDED);
+		showFold(fold, folded);
 		onClick(fold, () ->
 		{
 			settings.set(FOLDED, Boolean.toString(!folded));
@@ -376,9 +354,9 @@ final class DropLuckPanel extends JPanel
 		{
 			/* The verdict, then which drop it is about: the two facts the open card leads its detail with. */
 			var detail = detail(monster, selected, taskLeft, log.boostedNow(monster.npc, selected.boostWhen));
-			card.add(inset(4));
-			card.add(regular(wrapped(detail.verdict, Color.WHITE, TEXT_WIDTH)));
-			card.add(wrapped(selected.item + " · " + context(monster, isNow, taskLeft, now), SUBTLE, TEXT_WIDTH));
+			stack(card, inset(4),
+				regular(wrapped(detail.verdict, Color.WHITE, TEXT_WIDTH)),
+				wrapped(selected.item + " · " + context(monster, isNow, taskLeft, now), SUBTLE, TEXT_WIDTH));
 			add(card);
 			return;
 		}
@@ -388,7 +366,7 @@ final class DropLuckPanel extends JPanel
 
 		if (monster.drops.isEmpty())
 		{
-			card.add(note(Words.of("luck.noDrops")));
+			card.add(note(phrase("luck.noDrops")));
 			add(card);
 			return;
 		}
@@ -462,9 +440,7 @@ final class DropLuckPanel extends JPanel
 			SUBTLE, textWidth));
 		var row = bar(ROW_GAP, bg, ANY.equals(drop.item) ? anyPicture(monster, bg)
 			: new Picture(drop.itemId, 32, drop.obtained > 0 || drop.oneIn != null, -1), words, count);
-		row.setBorder(new CompoundBorder(
-			new MatteBorder(0, 2, 0, 0, selected ? BRAND_ORANGE : bg),
-			new EmptyBorder(3, 4, 3, 2)));
+		frame(row, new MatteBorder(0, 2, 0, 0, selected ? BRAND_ORANGE : bg), 3, 4, 3, 2);
 		left(capped(row));
 		clickable(row, () ->
 		{
@@ -533,7 +509,7 @@ final class DropLuckPanel extends JPanel
 		{
 			pin.setForeground(BRAND_ORANGE);
 		}
-		hint(pin, pinned ? Words.of("luck.unpinTip") : Words.of("luck.pinTip"));
+		hint(pin, pinned ? phrase("luck.unpinTip") : phrase("luck.pinTip"));
 		onClick(pin, () ->
 		{
 			if (pinned)
@@ -572,11 +548,11 @@ final class DropLuckPanel extends JPanel
 			stack(card, inset(3), new Strip(detail.drierThan));
 			var ends = new JPanel(new GridLayout(1, 3));
 			ends.setBackground(SURFACE);
-			ends.add(label("Lucky", SUBTLE));
-			var typical = label("Typical", SUBTLE);
+			ends.add(label("Lucky"));
+			var typical = label("Typical");
 			typical.setHorizontalAlignment(CENTER);
 			ends.add(typical);
-			var dry = label("Dry", SUBTLE);
+			var dry = label("Dry");
 			dry.setHorizontalAlignment(RIGHT);
 			ends.add(dry);
 			card.add(fill(ends, SURFACE));
@@ -590,7 +566,7 @@ final class DropLuckPanel extends JPanel
 	private void buildList(List<Monster> monsters, @Nullable String[] pin, long now, boolean hasBack)
 	{
 		/* The sidebar's own heading says "Drop luck" over the list, so this row names only the list, as the website's does. */
-		add(fill(bar(0, PANEL, label("Your monsters", SUBTLE),
+		add(fill(bar(0, PANEL, label("Your monsters"),
 			null, hasBack ? null : link("Close", () -> open(null, null)))));
 		stack(this, gap(4), search, gap(4));
 		var sorts = new JPanel(new GridLayout(1, 3));
@@ -600,8 +576,7 @@ final class DropLuckPanel extends JPanel
 			var button = bare(small(new JButton(option.label)), 0, 0, 0);
 			button.setHorizontalAlignment(CENTER);
 			var chosen = option == sort;
-			button.setBorder(new CompoundBorder(new MatteBorder(0, 0, 2, 0, chosen ? BRAND_ORANGE : SURFACE),
-				new EmptyBorder(3, 0, 3, 0)));
+			frame(button, new MatteBorder(0, 0, 2, 0, chosen ? BRAND_ORANGE : SURFACE), 3, 0, 3, 0);
 			button.setBorderPainted(true);
 			button.setFocusable(false);
 			button.setForeground(chosen ? Color.WHITE : SUBTLE);
@@ -615,9 +590,7 @@ final class DropLuckPanel extends JPanel
 			});
 			sorts.add(button);
 		}
-		add(fill(sorts));
-		add(gap(6));
-		add(results);
+		stack(this, fill(sorts), gap(6), results);
 		fillResults(monsters, pin, now);
 	}
 
@@ -652,7 +625,7 @@ final class DropLuckPanel extends JPanel
 			: Words.count(monsters.size(), "monster") + " tracked"));
 		if (shown.isEmpty())
 		{
-			results.add(wrapped("Nothing tracked matches “" + query.trim() + "”.", SUBTLE, WIDTH));
+			results.add(wrapped("Nothing tracked matches “" + query.trim() + "”.", SUBTLE, COLUMN_WIDTH));
 		}
 		shown.forEach(monster -> results.add(monsterRow(monster, pin, now)));
 	}
@@ -661,11 +634,10 @@ final class DropLuckPanel extends JPanel
 	{
 		var row = new JPanel(new BorderLayout(ROW_GAP, 0));
 		row.setBackground(DARKER_GRAY_HOVER_COLOR);
-		row.setBorder(new CompoundBorder(
-			new MatteBorder(0, 2, 0, 0, BRAND_ORANGE), new EmptyBorder(3, 4, 3, 4)));
+		frame(row, new MatteBorder(0, 2, 0, 0, BRAND_ORANGE), 3, 4, 3, 4);
 		row.add(new Picture(drop.itemId, 26, true, -1), BorderLayout.WEST);
 		/* The words get what the 2px edge, the 4px insets, the picture and the chip leave, as a drop row's do. */
-		int textWidth = WIDTH - 10 - 28 - ROW_GAP;
+		int textWidth = COLUMN_WIDTH - 10 - 28 - ROW_GAP;
 		JPanel side = null;
 		if (drop.oneIn != null)
 		{
@@ -694,16 +666,15 @@ final class DropLuckPanel extends JPanel
 	private JComponent monsterRow(Monster monster, @Nullable String[] pin, long now)
 	{
 		var row = column();
-		row.setBorder(new CompoundBorder(
-			new MatteBorder(1, 0, 0, 0, SURFACE), new EmptyBorder(5, 2, 5, 2)));
+		frame(row, new MatteBorder(1, 0, 0, 0, SURFACE), 5, 2, 5, 2);
 		/* Keep the count beside the name when it fits. Swing clips a word wider than
 		 * the remaining space, so give the name its own line in that case. */
 		var meta = label(listMeta(monster, now), SUBTLE);
-		int available = WIDTH - 8 - widthOf(meta);
+		int available = COLUMN_WIDTH - 8 - widthOf(meta);
 		var name = monsterName(monster.npc, available, false);
 		if (widthOf(name) > available)
 		{
-			setWrapped(name, monster.npc, WIDTH - 4 - (name.getIcon() == null ? 0 : ICON_SPACE));
+			setWrapped(name, monster.npc, COLUMN_WIDTH - 4 - (name.getIcon() == null ? 0 : ICON_SPACE));
 			stack(row, left(name), left(meta));
 		}
 		else
@@ -729,7 +700,7 @@ final class DropLuckPanel extends JPanel
 		 * so the chip takes its width first and the sprites, 24px and a 3px gap each, what the row's
 		 * insets and the flow's two end gaps leave: five beside "Dry now", four beside "Very dry now".
 		 */
-		int room = chip == null ? 6 : Math.max(1, Math.min(6, (WIDTH - 10 - widthOf(chip)) / 27));
+		int room = chip == null ? 6 : Math.max(1, Math.min(6, (COLUMN_WIDTH - 10 - widthOf(chip)) / 27));
 		var drawn = new ArrayList<Drop>(monster.drops.subList(0, Math.min(room, monster.drops.size())));
 		/* Any unique has no picture of its own, so its commonest piece is outlined for it, as on the map. */
 		Drop marked = dry == Luck.NONE ? null : pictured(monster, standing.drop);
@@ -753,7 +724,7 @@ final class DropLuckPanel extends JPanel
 		}
 		if (monster.drops.isEmpty())
 		{
-			icons.add(label("No notable drops yet", SUBTLE));
+			icons.add(label("No notable drops yet"));
 		}
 		row.add(fill(icons));
 		capped(row);
@@ -922,32 +893,14 @@ final class DropLuckPanel extends JPanel
 	{
 		component.setCursor(HAND);
 		/* Clicked rather than released: a press dragged off the row and let go elsewhere is not a choice. */
-		var press = new MouseAdapter()
+		listenOnCard(component, false, new MouseAdapter()
 		{
 			@Override
 			public void mouseClicked(MouseEvent e)
 			{
 				action.run();
 			}
-		};
-		addMouse(component, press);
-	}
-
-	/** Children too: a click on a row's words is a click on the row. Buttons keep their own. */
-	private static void addMouse(Component component, MouseAdapter listener)
-	{
-		if (component instanceof JButton)
-		{
-			return;
-		}
-		component.addMouseListener(listener);
-		if (component instanceof Container)
-		{
-			for (Component child : ((Container) component).getComponents())
-			{
-				addMouse(child, listener);
-			}
-		}
+		});
 	}
 
 	private JComponent link(String text, Runnable action)
@@ -962,20 +915,6 @@ final class DropLuckPanel extends JPanel
 		var label = label(text, SUBTLE);
 		pad(label, 4, 0, 2, 0);
 		return label;
-	}
-
-	private static JLabel label(String text, Color color)
-	{
-		var label = small(new JLabel(text));
-		label.setForeground(color);
-		return label;
-	}
-
-	private static JPanel card()
-	{
-		var card = column(SURFACE);
-		pad(card, 7, 8, 8, 8);
-		return card;
 	}
 
 	/** Counts in their own units, or attempts if the list spans different activities. */

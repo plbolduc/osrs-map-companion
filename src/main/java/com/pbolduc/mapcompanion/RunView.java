@@ -30,10 +30,9 @@ import com.pbolduc.mapcompanion.RelayResponse.*;
 import java.awt.*;
 import java.awt.image.*;
 import java.util.*;
-import java.util.List;
 import javax.annotation.*;
+import javax.inject.Inject;
 import javax.swing.*;
-import javax.swing.border.*;
 import lombok.*;
 import lombok.experimental.*;
 import net.runelite.client.util.*;
@@ -62,20 +61,46 @@ import static net.runelite.client.ui.ColorScheme.*;
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 final class RunView extends JPanel
 {
-	private static final int WIDTH = CARD_TEXT_WIDTH;
 	/** A stop's picture, at the size This leg draws a step's. */
 	private static final int PICTURE = 16;
-	static final String CHANGED = Words.of("run.changed");
+	static final String CHANGED = phrase("run.changed");
 	/** A birdhouse stop not yet done: what will tick it, in the player's words rather than the evidence's. */
-	static final String BIRDHOUSE_PENDING = Words.of("run.birdhousePending");
+	static final String BIRDHOUSE_PENDING = phrase("run.birdhousePending");
 
-	FarmRunState state;
-	FarmRunClient client;
-	FarmRunRoute follower;
-	DestinationRoute routes;
-	ShortestPath shortest;
-	GameSprites sprites;
-	MapCompanionConfig config;
+	/** Both cards use the same route and run services. Their controls are separate. */
+	@RequiredArgsConstructor(onConstructor_ = @Inject)
+	static final class Model
+	{
+		final FarmRunState state;
+		final FarmRunClient client;
+		final FarmRunRoute follower;
+		final DestinationRoute routes;
+		final ShortestPath shortest;
+		final GameSprites sprites;
+		final MapCompanionConfig config;
+		final ConfigStore settings;
+	}
+
+	abstract static class Card extends JPanel
+	{
+		final Model model;
+		final RunView run;
+		final JButton start = smallButton("Start run");
+
+		Card(Model model, boolean port)
+		{
+			this.model = model;
+			run = new RunView(port, model);
+		}
+
+		@Nullable
+		JButton actButton(Act act)
+		{
+			return isVisible() ? run.actButton(act) : null;
+		}
+	}
+
+	Model model;
 	/** True on the Port tasks card: it shows port-task runs, and the farm run card every other. */
 	boolean port;
 	/**
@@ -89,7 +114,7 @@ final class RunView extends JPanel
 	JProgressBar bar = new JProgressBar();
 	JLabel changed = label(MapPin.AMBER);
 	JButton before = linkButton("▸ Before you leave");
-	JPanel bring = column(), stops = column();
+	JPanel bring = clearColumn(), stops = clearColumn();
 	/*
 	 * Small buttons, as the destination card's are: these act, and a link is a fold's own opener. A
 	 * third of the card is too narrow for "Pause route", so the button says Pause and its tip the rest.
@@ -105,9 +130,7 @@ final class RunView extends JPanel
 	/** The stop Skip names, as of the last refresh, so a chart ticked since cannot move the press on. */
 	@NonFinal
 	int skipping;
-	JPanel actions = new JPanel(new GridLayout(1, 0, 4, 0));
-	@NonFinal
-	List<JButton> shownActions = List.of();
+	JPanel actions = row(null);
 	/** A run shown, or one being planned or ended: the card's own Start would replace it. EDT. */
 	@NonFinal
 	boolean busy;
@@ -138,18 +161,11 @@ final class RunView extends JPanel
 	@NonFinal
 	String shown, shownRun;
 
-	RunView(boolean port, FarmRunState state, FarmRunClient client, FarmRunRoute follower, DestinationRoute routes,
-			ShortestPath shortest, GameSprites sprites, MapCompanionConfig config)
+	private RunView(boolean port, Model model)
 	{
 		this.port = port;
-		steps = new RouteStepsView(ignored -> {}, sprites);
-		this.state = state;
-		this.client = client;
-		this.follower = follower;
-		this.routes = routes;
-		this.shortest = shortest;
-		this.sprites = sprites;
-		this.config = config;
+		this.model = model;
+		steps = new RouteStepsView(ignored -> {}, model.sprites);
 		setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
 		setOpaque(false);
 		left(this);
@@ -157,23 +173,13 @@ final class RunView extends JPanel
 		add(title);
 		bar.setMaximumSize(new Dimension(Integer.MAX_VALUE, 4));
 		pad(bar, 3, 0, 0, 0);
-		add(left(bar));
-		add(progress);
-		add(changed);
-		add(before);
-		add(bring);
-		add(stops);
+		stack(this, left(bar), progress, changed, before, bring, stops);
 		/* The paused line, This leg and its steps go under the next stop's row: see showStops. */
 		pad(paused, 6, 0, 0, 0);
 		visible(false, paused);
 		legHead.setText(legHeading(null));
 		bold(legHead);
-		legHead.setBorder(new CompoundBorder(
-			new EmptyBorder(6, 0, 0, 0),
-			new CompoundBorder(
-				BorderFactory.createMatteBorder(1, 0, 0, 0, MEDIUM_GRAY_COLOR),
-				new EmptyBorder(5, 0, 1, 0))));
-		capped(legHead);
+		capped(ruled(legHead, 6, 5, 1));
 		visible(false, legHead);
 		capped(ruled(legEnd, 6, 0));
 		visible(false, legEnd);
@@ -182,20 +188,20 @@ final class RunView extends JPanel
 		add(left(actions));
 		add(message);
 
-		onClick(reroute, () -> client.reroute());
-		hint(skip, Words.of("run.skipTip"));
+		onClick(reroute, () -> model.client.reroute());
+		hint(skip, phrase("run.skipTip"));
 		onClick(skip, () ->
 		{
-			state.skip(skipping);
-			client.reroute();
+			model.state.skip(skipping);
+			model.client.reroute();
 		});
-		onClick(end, () -> client.end());
+		onClick(end, () -> model.client.end());
 		onClick(follow, () ->
 		{
-			var view = state.view();
+			var view = model.state.view();
 			if (view != null)
 			{
-				follower.follow(!view.following);
+				model.follower.follow(!view.following);
 			}
 		});
 		onClick(before, () ->
@@ -236,12 +242,12 @@ final class RunView extends JPanel
 	@Nullable
 	JButton actButton(Act act)
 	{
-		if (!shownActions.contains(follow))
+		if (follow.getParent() != actions)
 		{
 			return null;
 		}
-		var route = routes.view();
-		if (route != null && route.following && !follower.ownsDestinationRoute(route))
+		var route = model.routes.view();
+		if (route != null && route.following && !model.follower.ownsDestinationRoute(route))
 		{
 			return null;
 		}
@@ -259,38 +265,31 @@ final class RunView extends JPanel
 	 */
 	boolean refresh(boolean connected, boolean loggedIn, long now)
 	{
-		var any = state.view();
+		var any = model.state.view();
 		View view = any != null && ours(any.run) ? any : null;
 		var active = view != null;
-		var said = client.said();
+		var said = model.client.said();
 		var mine = said != null && said.port == port;
 		var planning = mine && said.planning;
 		// An End whose run id never arrived has no run to say whose it was; the farm card keeps it, as before.
-		var ending = state.ending() && (said == null ? !port : said.port == port);
-		var ready = connected && loggedIn && client.ready();
+		var ending = model.state.ending() && (said == null ? !port : said.port == port);
+		var ready = connected && loggedIn && model.client.ready();
 		/* A run with every stop behind it has nothing to follow or reorder: End run is its one press. */
 		var left = active && view.next() != null;
 		reroute.setEnabled(ready && left);
 		/* Greyed by the wait every Route shares, it says how long that wait has left; for want of a character, that. */
-		MapWait.tip(reroute, loggedIn ? null : RoutePress.LOG_IN, routes.pressWait(now));
+		MapWait.tip(reroute, loggedIn ? null : RoutePress.LOG_IN, model.routes.pressWait(now));
 		/* Only Skip ticks a charting stop done and only the map visited, so the two never share a stop. */
 		visible(left && view.charting() && view.done.size() + view.visited.size() + 1 < view.run.stops.size(), skip);
 		skip.setEnabled(reroute.isEnabled());
 		skipping = left ? view.next().n : 0;
-		end.setEnabled(!client.endingRequest() && (active || planning || (ending && ready)));
+		end.setEnabled(!model.client.endingRequest() && (active || planning || (ending && ready)));
 		/* While a new run is planned there is no run to end yet: the same press calls the plan off. */
-		end.setText(!active && planning && !client.endingRequest() ? "Cancel" : "End run");
-		var wanted = new ArrayList<JButton>();
-		if (left)
-		{
-			wanted.add(follow);
-			wanted.add(reroute);
-		}
-		wanted.add(end);
-		shownActions = syncRow(actions, wanted, shownActions);
+		end.setText(!active && planning && !model.client.endingRequest() ? "Cancel" : "End run");
+		syncRow(actions, left ? follow : null, left ? reroute : null, end);
 		// The Port tasks card's own heading already names its one kind of run.
 		visible(active && !port, title);
-		heading.setText(active && view.charting() ? Words.of("run.charting") : "Farm run");
+		heading.setText(active && view.charting() ? phrase("run.charting") : "Farm run");
 		visible(active, progress);
 		/* With the count it sits over, and never on a card that holds no run: a bar is visible until told otherwise. */
 		visible(active, bar);
@@ -301,7 +300,7 @@ final class RunView extends JPanel
 		// The other card's held run, its press in flight, or its End whose run id never arrived.
 		otherBusy = (any != null && !ours(any.run) && any.next() != null)
 			|| (said != null && said.port != port && said.planning)
-			|| (state.ending() && (said == null ? port : said.port != port));
+			|| (model.state.ending() && (said == null ? port : said.port != port));
 		if (active)
 		{
 			var newRun = !Objects.equals(shownRun, view.run.id);
@@ -310,16 +309,16 @@ final class RunView extends JPanel
 				bringOpen = false;
 			}
 			shownRun = view.run.id;
-			setWrapped(title, view.run.name, WIDTH);
-			setWrapped(progress, progressLine(view), WIDTH);
+			setWrapped(title, view.run.name, CARD_WIDTH);
+			setWrapped(progress, progressLine(view), CARD_WIDTH);
 			/* It counts what the line under it counts: the stops something can witness, or every stop where nothing can. */
 			var witnessed = view.tracked() > 0;
 			bar.setMaximum(witnessed ? view.tracked() : view.run.stops.size());
 			bar.setValue(witnessed ? view.trackedDone() : view.visited.size());
 			progress.setForeground(left ? SUBTLE : Color.WHITE);
-			setWrapped(changed, CHANGED, WIDTH);
+			setWrapped(changed, CHANGED, CARD_WIDTH);
 			follow.setText(view.following ? "Pause" : "Follow");
-			hint(follow, view.following ? Words.of("run.unfollowTip") : null);
+			hint(follow, view.following ? phrase("run.unfollowTip") : null);
 			follow.setEnabled(left);
 			var key = view.run.id + "|" + view.revision + "|" + view.done + "|" + view.visited + "|" + view.here + "|" + view.carried;
 			if (!key.equals(shown))
@@ -339,21 +338,17 @@ final class RunView extends JPanel
 			missing = 0;
 		}
 		showBring();
-		var route = routes.view();
-		var following = active && follower.ownsDestinationRoute(route);
-		var drawable = following && config.drawWithShortestPath() && shortest.installed() && !route.arrived();
-		steps.showRunLeg(following ? route : null, following ? shortestPathLine(route, drawable, shortest.drawing()) : null);
+		var route = model.routes.view();
+		var following = active && model.follower.ownsDestinationRoute(route);
+		var drawable = following && model.config.drawWithShortestPath() && model.shortest.installed() && !route.arrived();
+		steps.showRunLeg(following ? route : null, following ? shortestPathLine(route, drawable, model.shortest.drawing()) : null);
 		visible(steps.isVisible(), legHead);
-		var heading = legHeading(steps.tiles());
-		if (!heading.equals(legHead.getText()))
-		{
-			legHead.setText(heading);
-		}
+		setLine(legHead, legHeading(steps.tiles()));
 		visible(steps.isVisible(), legEnd);
-		var detour = left && !view.following ? follower.pausedFor() : null;
-		showLine(paused, detour == null ? null : pausedLine(detour), WIDTH);
+		var detour = left && !view.following ? model.follower.pausedFor() : null;
+		showLine(paused, detour == null ? null : pausedLine(detour), CARD_WIDTH);
 		var speaks = mine && said.shown(now);
-		showLine(message, speaks ? client.words(said, now) : null, WIDTH);
+		showLine(message, speaks ? model.client.words(said, now) : null, CARD_WIDTH);
 		/* A refusal in pink; Planning…, Ending run… and Run ended. in the line's grey. */
 		tone(message, speaks && said.refused());
 		return active || speaks || planning || ending;
@@ -475,8 +470,8 @@ final class RunView extends JPanel
 		/* What a leg says besides its length, "ashore at The Onyx Crest", in grey under the name it belongs to. */
 		var more = stop.leg == null || stop.leg.more == null ? ""
 			: "<br><font color='#c6c6c6'>" + escape(stop.leg.more) + "</font>";
-		return "<html><body width='" + width + "'>" + (next ? "<b><font color='" + MapPin.AMBER_FONT + "'>" + number + "</font></b>" : number)
-			+ " " + name + more + "</body></html>";
+		return htmlBox(width, (next ? "<b><font color='" + MapPin.AMBER_FONT + "'>" + number + "</font></b>" : number)
+			+ " " + name + more);
 	}
 
 	/**
@@ -499,15 +494,13 @@ final class RunView extends JPanel
 						   + (line.note == null ? "" : " · " + line.note);
 			var picture = new Picture(absent);
 			bringPicture(picture, line, view.run);
-			var row = new JPanel(new BorderLayout(4, 0));
-			row.setOpaque(false);
-			pad(row, 1, 0, 1, 0);
 			var top = new JPanel(new BorderLayout());
 			top.setOpaque(false);
 			top.add(picture, NORTH);
-			row.add(top, WEST);
-			row.add(wrapped(words, absent ? MapPin.AMBER : SUBTLE,
-				WIDTH - PICTURE - 4), CENTER);
+			var text = wrapped(words, absent ? MapPin.AMBER : SUBTLE, CARD_WIDTH - PICTURE - 4);
+			var row = bar(4, null, top, text, null);
+			row.setOpaque(false);
+			pad(row, 1, 0, 1, 0);
 			bring.add(left(row));
 		}
 	}
@@ -521,7 +514,7 @@ final class RunView extends JPanel
 	{
 		if (!line.kind.equals("teleport"))
 		{
-			sprites.itemNamed(picture, line.name, PICTURE);
+			model.sprites.itemNamed(picture, line.name, PICTURE);
 			return;
 		}
 		for (var stop : run.stops)
@@ -532,7 +525,7 @@ final class RunView extends JPanel
 				return;
 			}
 		}
-		sprites.farmTravelItem(picture, line.name, PICTURE);
+		model.sprites.farmTravelItem(picture, line.name, PICTURE);
 	}
 
 	private void showStops(View view)
@@ -545,7 +538,7 @@ final class RunView extends JPanel
 		{
 			var done = view.done.contains(stop.n);
 			var at = status(view, stop);
-			var row = column();
+			var row = clearColumn();
 			pad(row, 6, 0, 0, 0);
 			/*
 			 * A stop behind the player is one line that keeps its status word: its way there and its
@@ -561,9 +554,9 @@ final class RunView extends JPanel
 				 * its word: behind the player its number and "Charted" are what is read, not three struck lines.
 				 */
 				var fm = line.getFontMetrics(line.getFont());
-				if (fm.stringWidth(name) > WIDTH)
+				if (fm.stringWidth(name) > CARD_WIDTH)
 				{
-					int room = WIDTH - fm.stringWidth("… · " + at);
+					int room = CARD_WIDTH - fm.stringWidth("… · " + at);
 					while (name.length() > 1 && fm.stringWidth(name) > room)
 					{
 						name = name.substring(0, name.length() - 1);
@@ -571,8 +564,7 @@ final class RunView extends JPanel
 					name = name.trim() + "…";
 				}
 				var named = escape(name);
-				line.setText("<html><body width='" + WIDTH + "'><strike>" + named + "</strike>"
-					+ escape(" · " + at) + "</body></html>");
+				line.setText(htmlBox(CARD_WIDTH, "<strike>" + named + "</strike>" + escape(" · " + at)));
 				row.add(line);
 				stops.add(left(row));
 				continue;
@@ -591,10 +583,10 @@ final class RunView extends JPanel
 			length.setText("<html><div align='right'>" + tiles + "t"
 				+ (far ? "<br><font color='#7d7d7d'>" + stop.leg.by + "</font>" : "") + "</div></html>");
 			top(length);
-			int beside = pictures ? WIDTH - PICTURE - 4 : WIDTH;
+			int beside = pictures ? CARD_WIDTH - PICTURE - 4 : CARD_WIDTH;
 			var name = label(Color.WHITE);
 			name.setText(stopName(stop, next != null && stop.n == next.n,
-				tiles < 0 ? WIDTH : (far ? beside : WIDTH) - widthOf(length) - 4));
+				tiles < 0 ? CARD_WIDTH : (far ? beside : CARD_WIDTH) - widthOf(length) - 4));
 			var method = new JPanel(new BorderLayout(4, 0));
 			method.setOpaque(false);
 			if (pictures)
@@ -619,15 +611,15 @@ final class RunView extends JPanel
 			row.add(left(method));
 			if (stop.tasks != null)
 			{
-				stop.tasks.forEach(task -> row.add(wrapped(task.text, SUBTLE, WIDTH)));
+				stop.tasks.forEach(task -> row.add(wrapped(task.text, SUBTLE, CARD_WIDTH)));
 			}
 			if (!at.isEmpty())
 			{
-				row.add(wrapped(at, MapPin.AMBER, WIDTH));
+				row.add(wrapped(at, MapPin.AMBER, CARD_WIDTH));
 			}
 			if (stop.birdhouseId != null)
 			{
-				row.add(wrapped(BIRDHOUSE_PENDING, SUBTLE, WIDTH));
+				row.add(wrapped(BIRDHOUSE_PENDING, SUBTLE, CARD_WIDTH));
 			}
 			stops.add(left(row));
 			if (next != null && stop.n == next.n)
@@ -658,15 +650,15 @@ final class RunView extends JPanel
 		/* A charting stop's picture is its task's tool, whatever its leg rides: the task is what the row is about. */
 		if (stop.tool != null)
 		{
-			sprites.farmTravelItem(icon, stop.tool, PICTURE);
+			model.sprites.farmTravelItem(icon, stop.tool, PICTURE);
 		}
 		else if (step != null)
 		{
-			draw(icon, step, sprites);
+			draw(icon, step, model.sprites);
 		}
 		else if (stop.item != null)
 		{
-			sprites.farmTravelItem(icon, stop.item, PICTURE);
+			model.sprites.farmTravelItem(icon, stop.item, PICTURE);
 		}
 	}
 
@@ -717,12 +709,5 @@ final class RunView extends JPanel
 				(getHeight() - image.getHeight()) / 2, null);
 			g2.dispose();
 		}
-	}
-
-	private static JPanel column()
-	{
-		var column = MapCompanionPanel.column(SURFACE);
-		column.setOpaque(false);
-		return column;
 	}
 }

@@ -27,7 +27,7 @@ package com.pbolduc.mapcompanion;
 
 import java.awt.Color;
 import javax.swing.*;
-import net.runelite.client.ui.*;
+import static com.pbolduc.mapcompanion.MapCompanionPanel.*;
 
 /**
  * The sidebar as two pages: the daily one — status, Open the map and the tabs — and Settings,
@@ -45,23 +45,18 @@ final class SidebarPages extends JPanel
 	SidebarPages(JPanel daily, JPanel settingsContent)
 	{
 		this.daily = daily;
-		MapCompanionPanel.column(this, ColorScheme.DARK_GRAY_COLOR);
-		settings = MapCompanionPanel.column();
-		settings.setName("companionSettings");
-		var back = new JButton("Settings", SidebarIcons.back());
-		back.setName("settings.back");
-		back.setToolTipText("Back");
-		MapCompanionPanel.regular(back);
+		column(this, PANEL);
+		settings = tag("companionSettings", column());
+		var back = tag("settings.back", regular(new JButton("Settings", SidebarIcons.back())));
+		hint(back, "Back");
 		back.setForeground(Color.WHITE);
 		back.setIconTextGap(6);
 		back.setHorizontalAlignment(SwingConstants.LEFT);
 		back.setFocusPainted(false);
-		MapCompanionPanel.capped(MapCompanionPanel.bare(back, 0, 0, 8));
-		back.addActionListener(e -> open(false));
-		settings.add(back);
-		settings.add(settingsContent);
-		add(daily);
-		add(settings);
+		capped(bare(back, 0, 0, 8));
+		onClick(back, () -> open(false));
+		stack(settings, back, settingsContent);
+		stack(this, daily, settings);
 		open(false);
 	}
 
@@ -70,7 +65,6 @@ final class SidebarPages extends JPanel
 	{
 		daily.setVisible(!open);
 		settings.setVisible(open);
-		revalidate();
-		repaint();
+		relayout(this);
 	}
 }

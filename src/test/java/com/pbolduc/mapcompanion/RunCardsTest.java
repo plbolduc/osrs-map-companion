@@ -129,6 +129,11 @@ public class RunCardsTest
 	private PortTasksPanel ports;
 	private FarmRunPanel farm;
 
+	private RunView.Model runModel(GameSprites pictures)
+	{
+		return new RunView.Model(state, client, follower, route, shortest, pictures, config, store);
+	}
+
 	public RunCardsTest() throws Exception
 	{
 		game.login("Example", 444, 3222, 3218, 0);
@@ -139,8 +144,8 @@ public class RunCardsTest
 		state.bind(identity.id());
 		SwingUtilities.invokeAndWait(() ->
 		{
-			ports = new PortTasksPanel(tasks, config, store, sprites, state, client, follower, route, shortest);
-			farm = new FarmRunPanel(state, client, follower, route, shortest, sprites, config, store);
+			ports = new PortTasksPanel(tasks, runModel(sprites));
+			farm = new FarmRunPanel(runModel(sprites));
 		});
 	}
 
@@ -594,8 +599,8 @@ public class RunCardsTest
 		Insets[] insets = new Insets[2];
 		SwingUtilities.invokeAndWait(() ->
 		{
-			insets[0] = new FarmRunPanel(state, client, follower, route, shortest, recording, config, store).getInsets();
-			insets[1] = new PortTasksPanel(tasks, config, store, recording, state, client, follower, route, shortest).getInsets();
+			insets[0] = new FarmRunPanel(runModel(recording)).getInsets();
+			insets[1] = new PortTasksPanel(tasks, runModel(recording)).getInsets();
 		});
 		assertEquals(insets[1], insets[0]);
 		assertTrue(skills.toString(), skills.contains("Farming 16"));
@@ -676,9 +681,9 @@ public class RunCardsTest
 				((BorderLayout) length.getParent().getLayout()).getConstraints(length));
 			assertEquals("on its first line", JLabel.TOP, length.getVerticalAlignment());
 			assertTrue("the name gives up the length's width, so a long one wraps beside it and is not cut: " + name.getText(),
-				name.getText().contains("width='" + (MapCompanionPanel.CARD_TEXT_WIDTH - length.getPreferredSize().width - 4) + "'"));
+				name.getText().contains("width='" + (MapCompanionPanel.CARD_WIDTH - length.getPreferredSize().width - 4) + "'"));
 			assertTrue("a stop with no length keeps the whole width",
-				label(farm, "4. My bank · Visited").getText().contains("width='" + MapCompanionPanel.CARD_TEXT_WIDTH + "'"));
+				label(farm, "4. My bank · Visited").getText().contains("width='" + MapCompanionPanel.CARD_WIDTH + "'"));
 			assertEquals("in the grey a charting run's length has", ColorScheme.LIGHT_GRAY_COLOR, length.getForeground());
 		});
 
@@ -787,7 +792,7 @@ public class RunCardsTest
 		FarmRunPanel[] card = new FarmRunPanel[1];
 		SwingUtilities.invokeAndWait(() ->
 		{
-			card[0] = new FarmRunPanel(state, client, follower, route, shortest, recording, config, store);
+			card[0] = new FarmRunPanel(runModel(recording));
 			card[0].refresh(true, true);
 		});
 		assertEquals(Arrays.asList("item 13126", "item 24961", "sprite 1253"), asked);
@@ -812,7 +817,7 @@ public class RunCardsTest
 		FarmRunPanel[] card = new FarmRunPanel[1];
 		SwingUtilities.invokeAndWait(() ->
 		{
-			card[0] = new FarmRunPanel(state, client, follower, route, shortest, sprites, config, store);
+			card[0] = new FarmRunPanel(runModel(sprites));
 			card[0].refresh(true, true);
 		});
 		assertFalse("no run, no bar", drawn(bar(card[0])));
@@ -955,7 +960,7 @@ public class RunCardsTest
 		FarmRunPanel[] card = new FarmRunPanel[1];
 		SwingUtilities.invokeAndWait(() ->
 		{
-			card[0] = new FarmRunPanel(state, client, follower, route, shortest, recording, config, store);
+			card[0] = new FarmRunPanel(runModel(recording));
 			card[0].refresh(true, true);
 		});
 		assertEquals("the stops still ahead, each by its task's tool", Arrays.asList("Spyglass", "Captain's log", "Current duck"), asked);
@@ -970,7 +975,7 @@ public class RunCardsTest
 			JLabel length = label(card[0], "71tsail");
 			JLabel name = (JLabel) ((BorderLayout) length.getParent().getLayout()).getLayoutComponent(BorderLayout.CENTER);
 			assertTrue("the task gives up its picture's and its length's width, so it wraps beside them: " + name.getText(),
-				name.getText().contains("width='" + (MapCompanionPanel.CARD_TEXT_WIDTH - 20 - length.getPreferredSize().width - 4) + "'"));
+				name.getText().contains("width='" + (MapCompanionPanel.CARD_WIDTH - 20 - length.getPreferredSize().width - 4) + "'"));
 		});
 	}
 
@@ -1018,7 +1023,7 @@ public class RunCardsTest
 		FarmRunPanel[] card = new FarmRunPanel[1];
 		SwingUtilities.invokeAndWait(() ->
 		{
-			card[0] = new FarmRunPanel(state, client, follower, route, shortest, recording, config, store);
+			card[0] = new FarmRunPanel(runModel(recording));
 			card[0].refresh(true, true);
 		});
 		List<String> closed = shown(card[0]);
@@ -1132,7 +1137,7 @@ public class RunCardsTest
 		Color[] colours = new Color[2];
 		SwingUtilities.invokeAndWait(() ->
 		{
-			PortTasksPanel card = new PortTasksPanel(delivered, config, store, sprites, state, client, follower, route, shortest);
+			PortTasksPanel card = new PortTasksPanel(delivered, runModel(sprites));
 			card.refresh(true, true);
 			colours[0] = label(card, HONEY).getForeground();
 			colours[1] = label(card, "Port Sarim tern bounty").getForeground();
@@ -1167,7 +1172,7 @@ public class RunCardsTest
 		};
 		SwingUtilities.invokeAndWait(() ->
 		{
-			PortTasksPanel card = new PortTasksPanel(ticking, config, store, sprites, state, client, follower, route, shortest);
+			PortTasksPanel card = new PortTasksPanel(ticking, runModel(sprites));
 			card.refresh(true, true);
 			JLabel drawn = label(card, HONEY);
 			card.refresh(true, true);
@@ -1208,7 +1213,7 @@ public class RunCardsTest
 		};
 		SwingUtilities.invokeAndWait(() ->
 		{
-			PortTasksPanel card = new PortTasksPanel(held, config, store, sprites, state, client, follower, route, shortest);
+			PortTasksPanel card = new PortTasksPanel(held, runModel(sprites));
 			card.refresh(true, true);
 			List<String> words = shown(card);
 			assertEquals("each count follows its task's name, before the line under it: " + words,
@@ -1221,9 +1226,9 @@ public class RunCardsTest
 			assertEquals("at its right edge", BorderLayout.EAST, ((BorderLayout) count.getParent().getLayout()).getConstraints(count));
 			assertEquals("on its first line", JLabel.TOP, count.getVerticalAlignment());
 			assertTrue("the name gives up the count's width: " + name.getText(),
-				name.getText().contains("width='" + (MapCompanionPanel.CARD_TEXT_WIDTH - count.getPreferredSize().width - 4) + "'"));
+				name.getText().contains("width='" + (MapCompanionPanel.CARD_WIDTH - count.getPreferredSize().width - 4) + "'"));
 			assertTrue("the line under it keeps the card's", label(card, "Collect at Brimhaven for Port Khazard").getText()
-				.contains("width='" + MapCompanionPanel.CARD_TEXT_WIDTH + "'"));
+				.contains("width='" + MapCompanionPanel.CARD_WIDTH + "'"));
 			assertEquals("a finished courier's count is greyed with its name", ColorScheme.MEDIUM_GRAY_COLOR,
 				label(card, "3/3").getForeground());
 			assertEquals(ColorScheme.LIGHT_GRAY_COLOR, count.getForeground());
@@ -1401,7 +1406,7 @@ public class RunCardsTest
 		FarmRunPanel[] card = new FarmRunPanel[1];
 		SwingUtilities.invokeAndWait(() ->
 		{
-			card[0] = new FarmRunPanel(state, waiting, follower, route, shortest, sprites, config, store);
+			card[0] = new FarmRunPanel(new RunView.Model(state, waiting, follower, route, shortest, sprites, config, store));
 			card[0].refresh(true, true);
 		});
 		choose(card[0], "Herb run");

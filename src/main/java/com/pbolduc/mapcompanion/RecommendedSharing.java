@@ -30,7 +30,6 @@ import java.util.*;
 import java.util.List;
 import java.util.function.*;
 import javax.swing.*;
-import javax.swing.border.*;
 import static com.pbolduc.mapcompanion.MapCompanionPanel.*;
 import static com.pbolduc.mapcompanion.SharingFields.*;
 import static net.runelite.client.ui.ColorScheme.*;
@@ -72,7 +71,7 @@ final class RecommendedSharing extends JPanel
 	 * Two short sentences over the rows: who sees what is ticked, the one fact a player weighs before
 	 * sharing, and where to change it afterwards. The press under them says what one press does.
 	 */
-	static final String INTRO = Words.of("share.intro");
+	static final String INTRO = phrase("share.intro");
 
 	/**
 	 * The connection the drawing choice keeps, under it in the words the other rows use for what they
@@ -87,20 +86,19 @@ final class RecommendedSharing extends JPanel
 	 */
 	static String stream(String server)
 	{
-		return Words.of("share.streamLead") + " " + server + Words.of("share.stream");
+		return phrase("share.stream", server);
 	}
 
-	static final String DESTINATIONS_DETAIL = Words.of("share.destinationsDetail"),
-		GROUP_DETAIL = Words.of("share.groupDetail");
+	static final String DESTINATIONS_DETAIL = phrase("share.destinationsDetail"),
+		GROUP_DETAIL = phrase("share.groupDetail");
 
-	private static final int TEXT = CARD_TEXT_WIDTH, INDENT = 20;
+	private static final int TEXT = CARD_WIDTH, INDENT = 20;
 	private static final Color BACK = SURFACE;
 
 	private final MapCompanionConfig config;
 	private final ConfigStore store;
 	private final Runnable closed;
 	/** Each row's box, in the order drawn, and the fields a tick of it writes. */
-	private final Map<JCheckBox, List<Field>> rows = new LinkedHashMap<>();
 	private final List<Group> groups = new ArrayList<>();
 	private final JLabel where = tag("recommended.where", label(SUBTLE));
 	/** The connection under the drawing choices, and in full in the fold under its own heading. */
@@ -116,7 +114,7 @@ final class RecommendedSharing extends JPanel
 		/* A card on the sidebar's own grey, with the gap under it that keeps it off the tabs. */
 		setLayout(new BorderLayout());
 		setBackground(PANEL);
-		setBorder(new EmptyBorder(4, 0, 8, 0));
+		pad(this, 4, 0, 8, 0);
 		setAlignmentX(Component.LEFT_ALIGNMENT);
 		var card = column();
 		pad(card, 7, 8, 8, 8);
@@ -136,8 +134,8 @@ final class RecommendedSharing extends JPanel
 		card.add(gap(4));
 
 		stack(card, sectionHead(SharingControls.CLIENT_TITLE), new Group(IN_GAME, details).panel);
-		details.add(detailLine("recommended.detail.showDestination", DESTINATIONS_DETAIL));
-		details.add(detailLine("recommended.detail.showGroupOnWorldMap", GROUP_DETAIL));
+		stack(details, detailLine("recommended.detail.showDestination", DESTINATIONS_DETAIL),
+			detailLine("recommended.detail.showGroupOnWorldMap", GROUP_DETAIL));
 		/* Their words name the map, so offer() writes them. */
 		opens.setName("recommended.opens");
 		card.add(opens);
@@ -148,12 +146,12 @@ final class RecommendedSharing extends JPanel
 		var share = tag("recommended.share", new JButton("Share what's ticked"));
 		small(share);
 		orange(share, true);
-		hint(share, Words.of("share.shareTip"));
+		hint(share, phrase("share.shareTip"));
 		onClick(share, this::share);
 		card.add(fill(share, BACK));
 
 		var skip = tag("recommended.skip", linkButton("Not now"));
-		hint(skip, Words.of("share.skipTip"));
+		hint(skip, phrase("share.skipTip"));
 		onClick(skip, this::close);
 		card.add(fill(skip, BACK));
 		setVisible(false);
@@ -208,14 +206,9 @@ final class RecommendedSharing extends JPanel
 	/** Show the step with the recommended set ticked, naming the map the fields will go to. */
 	void offer(String server)
 	{
-		for (var row : rows.entrySet())
+		for (var group : groups)
 		{
-			var recommended = true;
-			for (var field : row.getValue())
-			{
-				recommended &= KEYS.contains(field.key);
-			}
-			row.getKey().setSelected(recommended);
+			group.master.setSelected(group.section.fields.stream().allMatch(field -> KEYS.contains(field.key)));
 		}
 		/* Who sees it is the intro's first sentence, so the line over the press says only where it goes. */
 		setWrapped(where, "Sent to " + server + " while you're logged in.", TEXT);
@@ -252,11 +245,11 @@ final class RecommendedSharing extends JPanel
 		/* The name goes with the press, as the words over the rows say: a dot the group sees is somebody's. */
 		var ticked = new ArrayList<Field>();
 		ticked.add(NAME);
-		for (var row : rows.entrySet())
+		for (var group : groups)
 		{
-			if (row.getKey().isSelected())
+			if (group.master.isSelected())
 			{
-				ticked.addAll(row.getValue());
+				ticked.addAll(group.section.fields);
 			}
 		}
 		return ticked;
@@ -265,13 +258,7 @@ final class RecommendedSharing extends JPanel
 	/** Write the ticked settings that are off, the way a switch in Settings writes its fields, and nothing else. */
 	private void share()
 	{
-		for (var field : tickedFields())
-		{
-			if (!field.on(config, store))
-			{
-				store.set(field.key, "true");
-			}
-		}
+		SharingGroups.choose(tickedFields(), true, config, store);
 		close();
 	}
 
@@ -284,18 +271,10 @@ final class RecommendedSharing extends JPanel
 	/** The fold under the rows: what each one sends, and the stream in full. */
 	private JPanel fold(JPanel details)
 	{
-		var panel = column();
-		var toggle = tag("recommended.detailsToggle", linkButton("▸ What each one sends"));
+		var title = "What each one sends";
+		var toggle = tag("recommended.detailsToggle", linkButton("▸ " + title));
 		pad(details, 0, 0, 4, 0);
-		visible(false, details);
-		onClick(toggle, () ->
-		{
-			visible(!details.isVisible(), details);
-			toggle.setText((details.isVisible() ? "▾ " : "▸ ") + "What each one sends");
-			relayout(this);
-		});
-		stack(panel, toggle, details);
-		return panel;
+		return SharingControls.fold(column(), toggle, title, details);
 	}
 
 	/** A row's name in the fold, small and bold, over the line that says what it sends. */
@@ -308,8 +287,7 @@ final class RecommendedSharing extends JPanel
 
 	private static JLabel detailLine(String name, String text)
 	{
-		var line = tag(name, wrapped(text, SUBTLE, TEXT));
-		return line;
+		return tag(name, wrapped(text, SUBTLE, TEXT));
 	}
 
 	private static JPanel column()
@@ -345,13 +323,8 @@ final class RecommendedSharing extends JPanel
 			this.section = section;
 			groups.add(this);
 			pad(panel, 1, 0, 1, 0);
-			master = tag("recommended.group." + section.id, new JCheckBox(section.title));
-			master.setBackground(BACK);
-			bold(master);
-			hint(master, SharingControls.tip(section.fields));
-			master.getAccessibleContext().setAccessibleDescription("Tick or untick every " + section.title + " field");
+			master = SharingControls.groupBox(section, "recommended.group.", BACK, "Tick or untick");
 			onClick(master, this::refresh);
-			rows.put(master, section.fields);
 			stack(panel, master, indented(wrapped(section.note, SUBTLE, TEXT - INDENT)));
 			summary.setName("recommended.summary." + section.id);
 			stack(details, heading(section.title), summary);

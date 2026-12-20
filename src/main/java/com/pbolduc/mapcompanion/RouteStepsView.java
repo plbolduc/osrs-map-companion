@@ -81,7 +81,6 @@ import static net.runelite.client.ui.ColorScheme.*;
  */
 final class RouteStepsView extends JPanel
 {
-	private static final int WIDTH = CARD_TEXT_WIDTH;
 	/** The step numbers' column: two digits, right-aligned, so 9 and 10 end at one x. */
 	private static final int NUMBER = 14;
 	/** A step's picture: the size the website's chips draw a sprite, and the friends list's news. */
@@ -145,7 +144,7 @@ final class RouteStepsView extends JPanel
 		stack(this, strip, way, cannot, origin, steps);
 		/* Under the steps it contradicts, whose board step names the mooring the boat has left. */
 		stack(this, boat, arrived, drawn, message);
-		setBorder(new EmptyBorder(5, 0, 0, 0));
+		pad(this, 5, 0, 0, 0);
 		setVisible(false);
 	}
 
@@ -213,14 +212,14 @@ final class RouteStepsView extends JPanel
 		}
 		var line = ranked || !view.canFollow() ? "" : many ? chosenWayLine(view.ways, current) : currentWayLine(current, view.steps());
 		visible(!there && !line.isEmpty(), way);
-		setWrapped(way, line, WIDTH);
+		setWrapped(way, line, CARD_WIDTH);
 		/* Every way blocked is said once, in the map card's words, and none is best; else the shown way's. */
 		var stuck = !there && view.comparison.all.stream().allMatch(w -> w.blocked);
-		showLine(cannot, stuck ? Words.of("steps.allBlocked") : many && current.blocked ? Words.of("steps.blocked") : null, WIDTH);
+		showLine(cannot, stuck ? phrase("steps.allBlocked") : many && current.blocked ? phrase("steps.blocked") : null, CARD_WIDTH);
 
 		var nowhere = view.canFollow() && view.origin == null && !view.rerouted;
 		visible(nowhere && !there, origin);
-		setWrapped(origin, Words.of("steps.noOrigin"), WIDTH);
+		setWrapped(origin, phrase("steps.noOrigin"), CARD_WIDTH);
 
 		visible(!there && view.canFollow(), steps);
 		steps.removeAll();
@@ -239,12 +238,12 @@ final class RouteStepsView extends JPanel
 			steps.add(step(numbers[i], list.get(i), place, slot, sprites, i == sails ? current.voyage.gates : null));
 		}
 
-		showLine(boat, view.boatAway == null ? null : boatAwayLine(view.boatAway), WIDTH);
+		showLine(boat, view.boatAway == null ? null : boatAwayLine(view.boatAway), CARD_WIDTH);
 
 		visible(there, arrived);
-		setWrapped(arrived, "Arrived", WIDTH);
+		setWrapped(arrived, "Arrived", CARD_WIDTH);
 
-		showLine(drawn, shortestPath, WIDTH);
+		showLine(drawn, shortestPath, CARD_WIDTH);
 
 		sayMessage(view);
 
@@ -258,9 +257,9 @@ final class RouteStepsView extends JPanel
 	 */
 	private void sayMessage(View view)
 	{
-		String status = view.rerouting ? Words.of("steps.planning")
+		String status = view.rerouting ? phrase("steps.planning")
 			: MapWait.words(view.message, view.nextRerouteMs - nowMs());
-		showLine(message, status, WIDTH);
+		showLine(message, status, CARD_WIDTH);
 		tone(message, !view.rerouting && view.refused);
 	}
 
@@ -315,7 +314,7 @@ final class RouteStepsView extends JPanel
 			picture.setEnabled(place >= 0);
 			lead = bar(PICTURE_GAP, SURFACE, ordinal, picture, null);
 		}
-		int width = WIDTH - NUMBER - PICTURE_GAP - (slot ? PICTURE + PICTURE_GAP : 0);
+		int width = CARD_WIDTH - NUMBER - PICTURE_GAP - (slot ? PICTURE + PICTURE_GAP : 0);
 		var words = column(SURFACE);
 		var thread = number == 0 && step.detail != null;
 		setWrapped(title, thread ? step.title + " " + Character.toLowerCase(step.detail.charAt(0)) + step.detail.substring(1) : step.title, width);
@@ -372,7 +371,7 @@ final class RouteStepsView extends JPanel
 				}
 				var chip = chip(i, option, i == view.chosen && !option.blocked);
 				used += CHIP_GAP + widthOf(chip);
-				if (row == null || used > WIDTH)
+				if (row == null || used > CARD_WIDTH)
 				{
 					row = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
 					row.setBackground(SURFACE);
@@ -408,7 +407,7 @@ final class RouteStepsView extends JPanel
 		chip.setLayout(new FlowLayout(FlowLayout.CENTER, 3, 0));
 		chip.setContentAreaFilled(on);
 		chip.setBackground(BRAND_ORANGE);
-		chip.setBorder(new CompoundBorder(new LineBorder(on ? BRAND_ORANGE : option.blocked ? PANEL : MEDIUM_GRAY_COLOR), new EmptyBorder(2, 1, 2, 2)));
+		frame(chip, new LineBorder(on ? BRAND_ORANGE : option.blocked ? PANEL : MEDIUM_GRAY_COLOR), 2, 1, 2, 2);
 		var shows = firstPictured(option.steps);
 		/* A voyage is its boat, though it starts with the walk to it: a boot would say it is a walk. */
 		int kind = shows != null || option.steps.isEmpty() ? 0
@@ -433,15 +432,15 @@ final class RouteStepsView extends JPanel
 		words.setText(option.face == null ? option.label : option.face);
 		chip.add(words);
 		var size = chip.getLayout().preferredLayoutSize(chip);
-		if (size.width > WIDTH)
+		if (size.width > CARD_WIDTH)
 		{
 			var name = words.getPreferredSize();
-			words.setPreferredSize(new Dimension(name.width - size.width + WIDTH, name.height));
-			size.width = WIDTH;
+			words.setPreferredSize(new Dimension(name.width - size.width + CARD_WIDTH, name.height));
+			size.width = CARD_WIDTH;
 		}
 		chip.setPreferredSize(size);
 		var tip = wayLine(option) + (option.best ? " · best" : "");
-		hint(chip, "<html>" + escape(option.blocked ? tip + ". " + Words.of("steps.blockedTip") : tip));
+		hint(chip, "<html>" + escape(option.blocked ? tip + ". " + phrase("steps.blockedTip") : tip));
 		/* The way being followed is already shown, so its chip is no press. */
 		if (!on)
 		{
@@ -451,7 +450,7 @@ final class RouteStepsView extends JPanel
 			{
 				if (option.blocked)
 				{
-					showLine(cannot, shown != null && shown.canFollow() ? Words.of("steps.blocked") : Words.of("steps.allBlocked"), WIDTH);
+					showLine(cannot, shown != null && shown.canFollow() ? phrase("steps.blocked") : phrase("steps.allBlocked"), CARD_WIDTH);
 					revalidate();
 				}
 				else
@@ -572,7 +571,7 @@ final class RouteStepsView extends JPanel
 
 	static String boatAwayLine(String port)
 	{
-		return "Your boat is no longer at " + port + Words.of("steps.boatMoved");
+		return phrase("steps.boatMoved", port);
 	}
 
 	/**
@@ -641,9 +640,9 @@ final class RouteStepsView extends JPanel
 		if (drawing == view.step + 1)
 		{
 			/* The walk has no number of its own: the step it walks to is the one the list and the pin show. */
-			return Words.of("steps.drawing") + " " + pin(numbers(view.steps()), view.step) + ".";
+			return phrase("steps.drawing") + " " + pin(numbers(view.steps()), view.step) + ".";
 		}
-		return Words.of("steps.drawsEach");
+		return phrase("steps.drawsEach");
 	}
 
 	/** Whether a step from {@code from} on is one Shortest Path draws. */
