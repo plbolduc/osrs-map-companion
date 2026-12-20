@@ -144,7 +144,7 @@ final class Sprites
 				BufferedImage star = worldStar(spriteId);
 				if (star != null)
 				{
-					show(button, star, box);
+					javax.swing.SwingUtilities.invokeLater(() -> button.setIcon(new javax.swing.ImageIcon(fit(star, box))));
 				}
 			}
 
