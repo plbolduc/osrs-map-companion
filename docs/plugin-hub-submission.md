@@ -323,8 +323,8 @@ The Hub carries 1.12.0 (`3ed0a39`).
       `PluginDescriptionTest` checks, and still say what the plugin does, which only a reader can.
 - [ ] Run `./gradlew clean build -PruneLiteVersion=1.13.4` from a clean checkout.
       Recheck the Hub's [current client version](https://github.com/runelite/plugin-hub/blob/master/runelite.version).
-- [ ] `SourceSizeTest` passes: `src/main/java` without comments stays under 748,000 characters,
-      about 197k tokens, because the Hub reviews an update automatically only under 200k.
+- [ ] `SourceSizeTest` passes: `src/main/java` without comments stays under 740,000 characters.
+      This is a local estimate. Check the Hub’s response on the latest submission for its 200k-token limit.
 - [ ] Verify production sources against the Hub's
       [standard template](https://github.com/runelite/plugin-hub-tooling/blob/v4/package/src/main/resources/net/runelite/pluginhub/packager/standard-build.gradle).
 - [ ] Run the map's required plugin-contract tests and integration story against the submitted SHA.
