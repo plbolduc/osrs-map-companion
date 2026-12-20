@@ -128,43 +128,13 @@ public final class JoinCode
 	private static final Pattern BARE = Pattern.compile(START + CODE + END);
 
 	/**
-	 * {@code ABC 234} — the map's panel prints a code in two halves because six characters read
-	 * and type more easily that way, so that is what a reader copying it off the screen has.
-	 *
-	 * <p>Anchored to the whole paste, unlike every pattern above it, and that is not fussiness:
-	 * three legal characters, a space and three more is a shape ordinary English hits all the time
-	 * — "THE MAP" is six legal characters — and a sentence must not be mistaken for a code. A
-	 * reader who copied the two halves off the panel has copied exactly those two halves.
+	 * The panel prints two halves, as in {@code ABC 234}. A typed RuneLite code may also include
+	 * the suffix, as in {@code ABC 234-K7PQ2M3X}. Match only the entire paste because ordinary
+	 * phrases such as "the map" can also consist of two valid halves.
 	 */
-	private static final Pattern GROUPED = Pattern.compile("^" + group(3) + "[ -]" + group(3) + "$");
+	private static final Pattern GROUPED = Pattern.compile("^" + group(3) + "[ -]" + group(3) + "(?:-" + SUFFIX + ")?$");
 
-	/**
-	 * {@code ABC 234-K7PQ2M3X} — the same two halves with a suffix after them.
-	 *
-	 * <p>Nothing the map puts on a clipboard looks like this; it is what somebody types when they
-	 * are reading a RuneLite code off one screen and typing it into another, because the panel
-	 * prints the group code grouped and the eye copies what it sees. Without this the suffix and
-	 * the code went together: the halves are not six characters in a row, so nothing above matched,
-	 * and {@link #GROUPED} ends at the second half — so the whole paste was answered "that isn't a
-	 * group code" while plainly containing one.
-	 *
-	 * <p>Anchored to the whole paste, exactly like {@link #GROUPED} and with the same trade made
-	 * knowingly. The shape is rarer with a suffix on it but not rare: upper-cased, "the
-	 * map-starters" is three legal characters, a space, three more, a dash and eight more. What the
-	 * anchor buys is that such a phrase inside a sentence is not a code — an unanchored pattern
-	 * would find one in any message that happened to contain the words. What it does not buy is the
-	 * phrase pasted on its own, which still reads as a code, as "THE MAP" has always read as one.
-	 * That is survivable for the reason it already was: this is a field labelled <i>Join a group</i>,
-	 * and <i>Paste</i> prints the code it found and waits rather than joining.
-	 *
-	 * <p>The price of the anchor is that a grouped code inside a sentence is not found at all.
-	 * Nobody's clipboard holds this form — the map's Copy button gives the ungrouped one, which
-	 * every pattern above reads out of any amount of surrounding text — so the reader this is for is
-	 * somebody typing what they can see, and what they type is the code and nothing else.
-	 */
-	private static final Pattern GROUPED_WITH_SUFFIX = Pattern.compile("^" + group(3) + "[ -]" + group(3) + "-" + SUFFIX + "$");
-
-	/** Six characters, upper case. What goes in {@code pairingCode} and on every request. */
+	/** Six characters, ungrouped, as stored and sent on every request. */
 	public final String code;
 
 	/**
@@ -185,11 +155,6 @@ public final class JoinCode
 	 */
 	@Nullable
 	public final String invite;
-
-	private JoinCode(String code, @Nullable String suffix)
-	{
-		this(code, suffix, null);
-	}
 
 	/**
 	 * Read a code out of arbitrary pasted text, or return null.
@@ -212,7 +177,7 @@ public final class JoinCode
 		var full = RUNELITE_CODE.matcher(text);
 		if (full.find())
 		{
-			return new JoinCode(full.group(1), full.group(2));
+			return new JoinCode(full.group(1), full.group(2), null);
 		}
 		var link = LINK.matcher(text);
 		if (link.find())
@@ -225,19 +190,13 @@ public final class JoinCode
 			var matcher = pattern.matcher(text);
 			if (matcher.find())
 			{
-				return new JoinCode(matcher.group(1), null);
+				return new JoinCode(matcher.group(1), null, null);
 			}
 		}
 		/** Most specific first here too: the suffixed form ends where the bare one does not. */
-		var trimmed = text.trim();
-		var groupedWithSuffix = GROUPED_WITH_SUFFIX.matcher(trimmed);
-		if (groupedWithSuffix.find())
-		{
-			return new JoinCode(
-					   groupedWithSuffix.group(1) + groupedWithSuffix.group(2), groupedWithSuffix.group(3));
-		}
-		var grouped = GROUPED.matcher(trimmed);
-		return grouped.find() ? new JoinCode(grouped.group(1) + grouped.group(2), null) : null;
+		// The third capture is null when the player entered only the two halves of the code.
+		var grouped = GROUPED.matcher(text.trim());
+		return grouped.find() ? new JoinCode(grouped.group(1) + grouped.group(2), grouped.group(3), null) : null;
 	}
 
 	/** True for exactly six characters of the map's alphabet. */

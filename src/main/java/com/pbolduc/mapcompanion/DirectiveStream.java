@@ -35,7 +35,6 @@ import javax.annotation.*;
 import lombok.*;
 import lombok.extern.slf4j.Slf4j;
 import okhttp3.*;
-import okio.BufferedSource;
 import static com.pbolduc.mapcompanion.RelayResponse.StreamDirective;
 
 /**
