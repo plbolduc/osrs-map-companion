@@ -44,9 +44,9 @@ import okhttp3.OkHttpClient;
  * the last polish pass changed: a fresh install with and without a kill log, the step after a first
  * Connect, a busy Home, the Group tab, Settings with Advanced open, Stars with a star pressed, the
  * search answering "bank" and "whip", the death and clue cards, a meetup, and Drop luck alone.
- * The README's pictures are route, search-whip-card, farm-count, group, stars-route, dropluck-boss-card,
- * slayer-card, settings-closed, port-run and chart-run, with VoyageShot's voyage-sail; the card scenes
- * paint the real sections without the panel's surrounding controls, at the 205px the panel's insets
+ * The README uses compare-carried, quest-route, search-whip-card, farm-count, group, stars-route,
+ * slayer-card, port-run and chart-run. See the December 20 evidence for Settings and Drop luck.
+ * The card scenes paint the real sections without surrounding controls, at the 205px the panel's insets
  * leave them. The tasks scenes are Home with
  * all three task cards, open and folded; {@code -Dslayer.options=<file>} gives any Slayer scene
  * another list, and {@code -Dchart.run=<file>} gives chart-run another run.

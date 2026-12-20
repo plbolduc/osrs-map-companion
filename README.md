@@ -117,7 +117,7 @@ one trip: every crate in the order your hold allows, then each bounty out to its
 Each stop shows how far its sail is, and a bar how much of the run is done.
 
 <p>
-  <img src="docs/mockups/sidebar-chart-run.png" width="205" alt="A sea charting run in the sidebar, the card headed Charting run: Charting: Kharidian Sea, a bar one eighth full, 1 of 8 charted and 270 tiles left, Chartin' Charles's spyglass in the cave cut to one struck line as Charted, the spyglass view from the cave entrance next with its 20-tile walk and Skip this stop under it, then each task with its tool's picture, a captain's log, a current duck, a fishbowl helmet or a crowbar, and the length of its sail in a column at the right">
+  <img src="docs/mockups/sidebar-chart-run.png" width="205" alt="A Kharidian Sea charting run with one of four stops charted and 122 tiles left. The next stop is a 20-tile walk to use the spyglass at the Pandemonium cave entrance. Skip this stop, Pause, Reroute and End run are available.">
 </p>
 
 **Sea charting run**, started from the Farm run card, sails your boat through the nearest seas
@@ -153,7 +153,7 @@ Can't or On my way. It is where you stand, or anywhere you right-click on the ga
 ## On osrs-map.com
 
 <p>
-  <img src="docs/mockups/website-group.jpg" width="600" alt="The website with two friends, Bob and Cara, on the map at Lumbridge: the Group tab lists both with their world and Bob's Dragon Slayer I quest, a Barrows run meetup tonight with Going, Maybe, Can't and On my way, and a teleport's card with its ways there">
+  <img src="docs/mockups/website-group.jpg" width="600" alt="Bob and Cara on world 444 near Lumbridge. The Group tab shows their locations, Bob’s Dragon Slayer I quest and the meetup. The teleport card lists ways to get there and the Send to RuneLite button.">
 </p>
 
 Once connected, **Open the map** opens the website as you, for a bigger map on another screen: you
@@ -167,8 +167,16 @@ Any place on the map has its fastest ways there, teleports and rides included, d
 pins. **Send to RuneLite** puts the route in your sidebar.
 
 <p>
-  <img src="docs/mockups/website-slayer.jpg" width="270" alt="The website's Slayer panel for 143 Aberrant spectres: ranked places with a picture beside each label, monster variants, access requirements and controls for the list">
-  <img src="docs/mockups/website-sailing.jpg" width="270" alt="Port Sarim's task board on the website: courier tasks ranked by XP per sailed tile, then bounty tasks ranked for the whole trip and hunt">
+  <img src="docs/mockups/website-fishing.jpg" width="288" alt="The Lumbridge Swamp Caves fishing spot on the website shows 38 Fishing, a rod and bait, and a reminder to bring a light source.">
+  <img src="docs/mockups/website-coffins.jpg" width="288" alt="The Jiggig Dungeon card shows how to open ogre coffins and the chance of finding Ourg bones.">
+</p>
+
+Search the website for **Raw cave eel** or **Ourg bones** to see what to bring before
+you send a route to RuneLite.
+
+<p>
+  <img src="docs/mockups/website-slayer.jpg" width="270" alt="The website ranks four locations for 143 Abyssal demons. The Catacombs of Kourend come first with Hide Wilderness on.">
+  <img src="docs/mockups/website-sailing.jpg" width="270" alt="Port Sarim’s task board lists courier jobs by XP per tile sailed, including the cargo and requirements. Bounty tasks follow below.">
 </p>
 
 Compare every place for your Slayer task, or a port's courier and bounty jobs, and send the one you
