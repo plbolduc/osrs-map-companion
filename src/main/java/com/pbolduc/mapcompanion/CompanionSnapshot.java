@@ -181,8 +181,7 @@ public class CompanionSnapshot
 
 	public static class Member
 	{
-		public String id;
-		public String nick;
+		public String id, nick;
 
 		/**
 		 * The display name of the character currently logged in, or absent.
@@ -285,8 +284,7 @@ public class CompanionSnapshot
 	@AllArgsConstructor
 	public static class Birdhouse
 	{
-		public String id;
-		public String state;
+		public String id, state;
 		public long observedMsAgo;
 	}
 
@@ -328,8 +326,7 @@ public class CompanionSnapshot
 	{
 		public String id;
 		/** empty | growing | ready | diseased | dead | unknown */
-		public String state;
-		public String produce;
+		public String state, produce;
 		public Integer stagesLeft;
 		/** Relative to this observation, assuming healthy crops and ordinary growth.
 		 * The current cycle's phase is unknown, so the estimate is a window. */
@@ -382,8 +379,7 @@ public class CompanionSnapshot
 	@AllArgsConstructor
 	public static class Pin
 	{
-		public String npc;
-		public String item;
+		public String npc, item;
 	}
 
 	public static class Npc
@@ -482,10 +478,8 @@ public class CompanionSnapshot
 		public long msAgo;
 
 		/** npc_drop. */
-		public String npc;
-		public String item;
-		public Integer itemId;
-		public Integer quantity;
+		public String npc, item;
+		public Integer itemId, quantity;
 
 		/** reward. Unknown item ids, quantities and sources stay absent. */
 		public String rewardType;
@@ -506,7 +500,6 @@ public class CompanionSnapshot
 	public static class RewardSource
 	{
 		/** npc | activity */
-		public String kind;
-		public String name;
+		public String kind, name;
 	}
 }

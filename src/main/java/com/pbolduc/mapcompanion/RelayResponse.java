@@ -155,9 +155,7 @@ public class RelayResponse
 
 	public static class SlayerAsk
 	{
-		public String text;
-		public String tier;
-		public String skill;
+		public String text, tier, skill;
 	}
 
 	public static class SlayerKind
@@ -167,16 +165,14 @@ public class RelayResponse
 
 	public static class SlayerBoss
 	{
-		public String name;
-		public String where;
+		public String name, where;
 		public RouteTile entrance;
 	}
 
 	/** One other member, as the website's Members list says them. */
 	public static class RosterRow
 	{
-		public String id;
-		public String name;
+		public String id, name;
 		/** Their disc's colour, {@code #rrggbb}: the same person as their dot on the world map. */
 		public String colour;
 		/** {@code online}, {@code idle} or {@code offline}: drawn as a small dot, never printed. */
@@ -208,8 +204,7 @@ public class RelayResponse
 	public static class Meetup
 	{
 		/** The group's row id, which an answer names. */
-		public String id;
-		public String title;
+		public String id, title;
 		public int x, y, plane;
 		public Integer world;
 		/** The one absolute time in the protocol — a meetup is an instant people must agree on. */
@@ -223,8 +218,7 @@ public class RelayResponse
 
 	public static class MeetupAnswer
 	{
-		public String name;
-		public String colour;
+		public String name, colour;
 		/** {@code going}, {@code maybe}, {@code no}, {@code on_my_way}, or {@code arrived}. */
 		public String answer;
 		/** The face that is the reader's own. */
@@ -416,8 +410,7 @@ public class RelayResponse
 	public static class RouteSummary
 	{
 		/** The transport's id: stable, and what a later press could name. */
-		public String id;
-		public String label;
+		public String id, label;
 		/** The name on the website's chip for this way, sent where it is not the label: where a teleport lands, or a dial. */
 		public String face;
 		/** A way the account cannot take yet, kept in its place as the card keeps it. */
@@ -432,8 +425,7 @@ public class RelayResponse
 		public List<String> pack;
 		public boolean avoid;
 		/** The first named item or spell decorates the choice. Only steps can outline it in game. */
-		public Integer itemId;
-		public Integer spriteId;
+		public Integer itemId, spriteId;
 		/** Optional local ride art beside the second name on the same row. */
 		public String thenRide;
 	}
@@ -478,8 +470,7 @@ public class RelayResponse
 	@AllArgsConstructor
 	public static class Gate
 	{
-		public String text;
-		public String tier;
+		public String text, tier;
 	}
 
 	public static class RouteStep
@@ -495,8 +486,7 @@ public class RelayResponse
 		 * clicked, by its item id, or the spell cast, by its icon's sprite id. One at most, and null
 		 * where no item or spell can be identified.
 		 */
-		public Integer itemId;
-		public Integer spriteId;
+		public Integer itemId, spriteId;
 		/** A decorative picture from this jar, never a target for a teleport outline. */
 		public String rideIcon;
 		/** Where the step ends, or null for a step that has words and no pin. */
