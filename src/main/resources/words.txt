@@ -237,7 +237,7 @@ steps.planning=Planning from where you stand…
 
 # UpdateNotice: the one chat line an update says, on the first login after it. Every release writes
 # it again for what that release changed, and moves CompanionVersion.LINE_VERSION with it.
-update.line=The sidebar's words are sharper, drawn in RuneLite's own fonts at the size they were made for, and a star's card no longer covers the list with a tooltip.
+update.line=Compare routes and favour items you carry. Pin a drop to see your count over the game. Drop luck also tracks raids and reward searches.
 
 # Kill history is private, so a storage warning never names the character or any loot.
 luck.switched=Character changed. Nothing was forgotten.

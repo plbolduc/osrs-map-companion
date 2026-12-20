@@ -288,7 +288,7 @@ stream. `java.lang.reflect.Type` appears only as Gson's `TypeToken`. The map's o
 contract tests and browser story live, is not public. Tests, the integration harness and
 screenshot tools are outside `src/main`. Bundled third-party notices accompany their resources.
 
-## Changes since the approved submission
+## Companion 1.13.0 changes since the approved submission
 
 The Hub carries 1.12.0 (`3ed0a39`).
 
