@@ -38,31 +38,17 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 /**
- * Keeps the plugin's source under the size the Plugin Hub reviews automatically.
+ * The Hub measures production Java without comments. Its token count excludes resources, tests
+ * and README text. The local character budget is an early warning. Only the Hub can confirm
+ * automatic review eligibility.
  *
- * <p>The Hub's bot reviews an update by itself only while the source stays under 200k tokens, and
- * it counts src/main/java with comments removed: resources, tests and the README are not counted.
- * 1.4.0 measured 795,928 characters that way and the bot counted 206k tokens, about 3.86
- * characters a token, so it went to a person, and the budget became 772,000 characters, the Hub's
- * own limit at that ratio. 1.10.0 then passed it at about 770,350 characters and the bot counted
- * 202k tokens: about 3.81 characters a token, so the ratio moves as the source does, and a budget
- * at the limit with no room for that is a review by a person waiting to happen. The budget is now
- * 748,000 characters, about 197k tokens at 3.80: the 200k limit with room for the ratio to drift a
- * little further. If a release under it still goes to a person, the ratio moved again; measure it
- * from that release and lower this.
- *
- * <p>Over budget, the way down is the one the cut that made this test took: tables and words a
- * player reads belong in src/main/resources, behind Resources.lines and Words.of, and code that
- * says the same thing twice can say it once. The number sits just under the Hub's own; raising it
- * spends the room the ratio needs, and past the Hub's the review goes to a person.
+ * <p>The first 1.13.0 submission (b7a1182) passed the old 748,000-character guard at 747,446
+ * characters, but the Hub reported 201k tokens. The ratio moved from about 3.81 characters per
+ * token in 1.10.0 to about 3.72. Keep the budget below the equivalent of 200k at that ratio.
  */
 public class SourceSizeTest
 {
-	/**
-	 * About 197k tokens at 3.80 characters a token, a little under the 3.81 that 1.10.0 measured: the
-	 * Hub's 200k with about 3k to spare for the ratio, which moved by 0.05 between 1.4.0 and 1.10.0.
-	 */
-	static final int BUDGET = 748_000;
+	static final int BUDGET = 740_000;
 
 	@Test
 	public void theSourceStaysUnderTheSizeTheHubReviewsAutomatically() throws IOException
@@ -78,10 +64,9 @@ public class SourceSizeTest
 		{
 			total += strip(new String(Files.readAllBytes(source), StandardCharsets.UTF_8)).length();
 		}
-		assertTrue("src/main/java is " + total + " characters without comments, about " + Math.round(total / 3810.0)
-			+ "k tokens, over this plugin's budget of " + BUDGET + " (about 197k). The Plugin Hub reviews an update"
-			+ " automatically only under 200k tokens, and this keeps a little room under that; move tables or words"
-			+ " into src/main/resources, which it does not count.", total <= BUDGET);
+		assertTrue("src/main/java has " + total + " characters without comments. The budget is " + BUDGET
+			+ " to allow for the Plugin Hub's 200k-token limit. Share repeated code and keep text and tables"
+			+ " in src/main/resources.", total <= BUDGET);
 	}
 
 	/** The counting rule on its own: what goes, what stays. */
