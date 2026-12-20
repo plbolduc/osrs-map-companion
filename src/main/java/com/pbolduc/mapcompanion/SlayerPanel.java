@@ -49,10 +49,9 @@ import static net.runelite.client.ui.ColorScheme.*;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 final class SlayerPanel extends JPanel
 {
-	private static final int WIDTH = CARD_TEXT_WIDTH;
 	private static final Color MUTED = SUBTLE, GOLD = new Color(237, 189, 100);
-	static final String NO_TASK = "No Slayer task", GET_ONE = Words.of("slayer.getOne"),
-		NEXT_TASK = Words.of("slayer.nextTask"), NONE_OPEN = Words.of("slayer.noneOpen");
+	static final String NO_TASK = "No Slayer task", GET_ONE = phrase("slayer.getOne"),
+		NEXT_TASK = phrase("slayer.nextTask"), NONE_OPEN = phrase("slayer.noneOpen");
 	final SlayerState state;
 	final ConfigStore settings;
 	final RoutePress routes;
@@ -61,9 +60,15 @@ final class SlayerPanel extends JPanel
 	final ClientThread clientThread;
 	final GameSprites sprites;
 	final JLabel task = line("", Color.WHITE), status = line("", MUTED);
-	final JPanel body = column();
-	final List<JButton> routeButtons = new ArrayList<>(), pinButtons = new ArrayList<>();
-	final List<JLabel> routeMessages = new ArrayList<>();
+	final JPanel body = clearColumn();
+	@AllArgsConstructor
+	private static final class Actions
+	{
+		final JButton route, pin;
+		final JLabel feedback;
+	}
+
+	final List<Actions> rows = new ArrayList<>();
 	SlayerOptions shown;
 	/* Whether the places drawn are the ones a new choice hid, waiting for the map to rank again. */
 	boolean shownWaiting;
@@ -150,17 +155,17 @@ final class SlayerPanel extends JPanel
 		 */
 		String title = reading.task == null ? reading.settled ? NO_TASK : null
 					   : reading.task + (reading.remaining == null ? "" : reading.remaining == 0 ? " · Complete" : " · " + reading.remaining + " left");
-		showLine(task, title, WIDTH);
+		showLine(task, title, CARD_WIDTH);
 		/*
 		 * Nothing left to kill: the card folds to its row and the step that changes it until the next
 		 * task is read, since a place and its Route are no use to a finished task.
 		 */
 		var finished = reading.task != null && reading.remaining != null && reading.remaining == 0;
-		String message = reading.task == null ? reading.settled ? GET_ONE : Words.of("slayer.settling")
+		String message = reading.task == null ? reading.settled ? GET_ONE : phrase("slayer.settling")
 						 : finished ? NEXT_TASK
 						 : waiting ? expanded ? reading.area : rankingAgain(view.previous, view.order, view.hideWilderness)
-						 : view.options == null ? Words.of("slayer.waiting") : view.stale ? Words.of("slayer.stale") : reading.area;
-		showLine(status, message, WIDTH);
+						 : view.options == null ? phrase("slayer.waiting") : view.stale ? phrase("slayer.stale") : reading.area;
+		showLine(status, message, CARD_WIDTH);
 		if (!Objects.equals(shownTask, reading.task))
 		{
 			expanded = false;
@@ -178,21 +183,19 @@ final class SlayerPanel extends JPanel
 		}
 		visible(!finished, body);
 		var now = nowMs();
-		for (var button : routeButtons)
+		boolean available = ready && !view.stale && !waiting;
+		for (var row : rows)
 		{
+			var button = row.route;
 			var said = routes.said(button.getName());
-			button.setEnabled(ready && loggedIn && !view.stale && !waiting && routes.ready());
+			row.pin.setEnabled(available);
+			button.setEnabled(available && loggedIn && routes.ready());
 			button.setText(said != null && said.planning ? "Planning…" : "Route");
-			MapWait.tip(button, loggedIn ? Words.of("slayer.routeTip") : RoutePress.LOG_IN, routes.waitMs(now));
-		}
-		pinButtons.forEach(button -> button.setEnabled(ready && !view.stale && !waiting));
-		for (var label : routeMessages)
-		{
-			var said = routes.said(label.getName());
+			MapWait.tip(button, loggedIn ? phrase("slayer.routeTip") : RoutePress.LOG_IN, routes.waitMs(now));
 			var text = said == null || said.planning || said.message == null ? null : routes.words(said, now);
-			showLine(label, text, WIDTH);
+			showLine(row.feedback, text, CARD_WIDTH);
 			/* Pink, so a Route that did not happen does not read as the card's next note. */
-			tone(label, text != null);
+			tone(row.feedback, text != null);
 		}
 	}
 
@@ -200,9 +203,7 @@ final class SlayerPanel extends JPanel
 	{
 		body.removeAll();
 		results.removeAll();
-		routeButtons.clear();
-		pinButtons.clear();
-		routeMessages.clear();
+		rows.clear();
 		if (shown != null)
 		{
 			body.add(results);
@@ -260,9 +261,9 @@ final class SlayerPanel extends JPanel
 					index < 0 && value != null ? "Order: " + value : value, index, selected, focused));
 				order.setSelectedIndex("single".equals(shownOrder) ? 1 : 0);
 				small(order);
-				order.setPreferredSize(new Dimension(WIDTH, order.getPreferredSize().height));
+				order.setPreferredSize(new Dimension(CARD_WIDTH, order.getPreferredSize().height));
 				order.setName("slayer.order");
-				hint(order, Words.of("slayer.orderTip"));
+				hint(order, phrase("slayer.orderTip"));
 				order.addActionListener(e -> choose(order.getSelectedIndex() == 1 ? "single" : "best", shownHide));
 				body.add(left(order));
 				var wilderness = tag("slayer.hideWilderness", new JCheckBox("Hide Wilderness", shownHide));
@@ -312,7 +313,7 @@ final class SlayerPanel extends JPanel
 				}
 			}
 			var wiki = linkButton("OSRS Wiki ↗");
-			hint(wiki, Words.of("slayer.wikiTip"));
+			hint(wiki, phrase("slayer.wikiTip"));
 			onClick(wiki, () -> LinkBrowser.browse(wikiUrl(shown.page)));
 			/*
 			 * The source on every card, the licence with the open list, where the website's Slayer block
@@ -324,7 +325,7 @@ final class SlayerPanel extends JPanel
 			{
 				license = linkButton("CC BY-NC-SA 3.0 ↗");
 				small(license);
-				hint(license, Words.of("slayer.licenceTip"));
+				hint(license, phrase("slayer.licenceTip"));
 				onClick(license, () -> LinkBrowser.browse("https://creativecommons.org/licenses/by-nc-sa/3.0/"));
 			}
 			var source = bar(0, null, wiki, null, license);
@@ -467,12 +468,11 @@ final class SlayerPanel extends JPanel
 	static String named(String name, FontMetrics metrics)
 	{
 		int cut = name.lastIndexOf(' ', name.lastIndexOf(' ') - 1);
-		if (cut < 0 || metrics.stringWidth(name) < WIDTH)
+		if (cut < 0 || metrics.stringWidth(name) < CARD_WIDTH)
 		{
-			return html(name, WIDTH);
+			return html(name, CARD_WIDTH);
 		}
-		return "<html><body width='" + WIDTH + "'>" + escape(name.substring(0, cut))
-			+ "<br>" + escape(name.substring(cut + 1)) + "</body></html>";
+		return htmlBox(CARD_WIDTH, escape(name.substring(0, cut)) + "<br>" + escape(name.substring(cut + 1)));
 	}
 
 	/** A hairline between two places, and between the places, the options and the sources. */
@@ -488,31 +488,33 @@ final class SlayerPanel extends JPanel
 		 * what Stars' Pin destination does, Home's card, the arrow and the world map's pin, and says
 		 * so: a friend's World map draws only that friend's dot, and one name for both would mislead.
 		 */
-		var actions = new JPanel(new GridLayout(1, 0, 4, 0));
-		actions.setOpaque(false);
-		pad(actions, 3, 0, 1, 0);
 		var route = tag(source, smallButton("Route"));
 		var at = new WorldPoint(tile.x, tile.y, tile.plane);
-		onClick(route, () -> { routes.press(id == null ? RoutePress.Target.tile(source, at, name, null, null) : RoutePress.Target.place(source, id, name, at, null)); refresh(connected); });
-		routeButtons.add(route);
-		actions.add(route);
-		var pin = smallButton("Pin");
-		hint(pin, Words.of("slayer.pinTip"));
-		pin.setName(source + ".map");
+		onClick(route, () ->
+		{
+			routes.press(id == null ? RoutePress.Target.tile(source, at, name, null, null)
+				: RoutePress.Target.place(source, id, name, at, null));
+			refresh(connected);
+		});
+		var pin = tag(source + ".map", smallButton("Pin"));
+		hint(pin, phrase("slayer.pinTip"));
 		onClick(pin, () ->
 		{
 			var next = new Destination();
-			next.x = tile.x; next.y = tile.y; next.plane = tile.plane; next.name = name;
-			destinations.pin(next); clientThread.invokeLater(marker::sync);
+			next.x = tile.x;
+			next.y = tile.y;
+			next.plane = tile.plane;
+			next.name = name;
+			destinations.pin(next);
+			clientThread.invokeLater(marker::sync);
 		});
-		pinButtons.add(pin);
-		actions.add(pin);
-		capped(actions);
-		parent.add(left(actions));
+		var actions = row(null, route, pin);
+		actions.setOpaque(false);
+		pad(actions, 3, 0, 1, 0);
 		var feedback = tag(source, line("", MUTED));
 		visible(false, feedback);
-		parent.add(feedback);
-		routeMessages.add(feedback);
+		stack(parent, left(capped(actions)), feedback);
+		rows.add(new Actions(route, pin, feedback));
 	}
 
 	private void choose(String order, boolean hide)
@@ -531,13 +533,13 @@ final class SlayerPanel extends JPanel
 	{
 		if (!Objects.equals(previous.order, order))
 		{
-			return "single".equals(order) ? Words.of("slayer.rankingSingle") : Words.of("slayer.rankingBest");
+			return "single".equals(order) ? phrase("slayer.rankingSingle") : phrase("slayer.rankingBest");
 		}
 		if (previous.hideWilderness != hide)
 		{
-			return hide ? Words.of("slayer.rankingSafe") : Words.of("slayer.rankingAll");
+			return hide ? phrase("slayer.rankingSafe") : phrase("slayer.rankingAll");
 		}
-		return Words.of("slayer.waiting");
+		return phrase("slayer.waiting");
 	}
 
 	static String wikiUrl(String page)
@@ -554,13 +556,6 @@ final class SlayerPanel extends JPanel
 
 	private static JLabel line(String text, Color color)
 	{
-		return wrapped(text, color, WIDTH);
-	}
-	private static JPanel column()
-	{
-		var panel = new JPanel();
-		panel.setOpaque(false);
-		panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
-		return left(panel);
+		return wrapped(text, color, CARD_WIDTH);
 	}
 }

@@ -27,6 +27,8 @@ package com.pbolduc.mapcompanion;
 
 import java.util.*;
 import lombok.*;
+import static com.pbolduc.mapcompanion.MapCompanionConfig.*;
+import static com.pbolduc.mapcompanion.MapCompanionPanel.escape;
 import static com.pbolduc.mapcompanion.SharingFields.*;
 
 /**
@@ -87,8 +89,6 @@ final class SharingSummary
 		var switches = switches(config, store);
 		var on = new ArrayList<String>();
 		var notOn = new ArrayList<String>();
-		int whole = 0;
-		int part = 0;
 		for (var one : switches)
 		{
 			if (!one.none())
@@ -99,8 +99,6 @@ final class SharingSummary
 			{
 				notOn.add(one.missing());
 			}
-			whole += one.whole() ? 1 : 0;
-			part += !one.whole() && !one.none() ? 1 : 0;
 		}
 		if (on.isEmpty())
 		{
@@ -118,38 +116,34 @@ final class SharingSummary
 		{
 			return "Sharing " + String.join(", ", on);
 		}
+		int whole = switches.size() - notOn.size();
+		int part = on.size() - whole;
 		return "Sharing " + whole + " of " + switches.size() + " choices" + (part == 0 ? "" : ", " + part + " in part");
 	}
 
 	/** The line's tooltip: each switch on a line of its own, in Settings' words, wrapped to fit. */
 	static String list(MapCompanionConfig config, ConfigStore store)
 	{
-		var list = new StringBuilder("<html><body width='220'>");
+		var list = new StringBuilder();
 		var first = true;
 		for (var one : switches(config, store))
 		{
-			list.append(first ? "" : "<br>").append(MapCompanionPanel.escape(one.title)).append(": ")
-				.append(one.whole() ? "on" : one.none() ? "off" : MapCompanionPanel.escape(SharingControls.partly(one.fields, one.sent, "all but ", "")));
+			list.append(first ? "" : "<br>").append(escape(one.title)).append(": ")
+				.append(one.whole() ? "on" : one.none() ? "off" : escape(SharingControls.partly(one.fields, one.sent, "all but ", "")));
 			first = false;
 		}
 		var alias = SnapshotBuilder.alias(config);
-		list.append("<br>Shown as: ").append(config.shareName() ? "your character name" : alias.isEmpty() ? "Member" : MapCompanionPanel.escape(alias));
-		return list.append("</body></html>").toString();
+		list.append("<br>Shown as: ").append(config.shareName() ? "your character name" : alias.isEmpty() ? "Member" : escape(alias));
+		return MapCompanionPanel.htmlBox(220, list.toString());
 	}
 
 	private static List<Switch> switches(MapCompanionConfig config, ConfigStore store)
 	{
 		var switches = new ArrayList<Switch>();
-		for (var toggle : SharingFields.TOGGLES)
+		for (var toggle : TOGGLES)
 		{
-			var sent = new ArrayList<Field>();
-			for (var field : SharingGroups.shared(toggle.fields, config, store))
-			{
-				if (goesOut(field, store))
-				{
-					sent.add(field);
-				}
-			}
+			var sent = SharingGroups.shared(toggle.fields, config, store);
+			sent.removeIf(field -> !goesOut(field, store));
 			switches.add(new Switch(toggle.title, toggle.fields, sent));
 		}
 		return switches;
@@ -158,7 +152,7 @@ final class SharingSummary
 	/** Pets and collection additions ride on Notable drops and levels: with it off, neither is sent. */
 	private static boolean goesOut(Field field, ConfigStore store)
 	{
-		var riding = MapCompanionConfig.KEY_SHARE_PETS.equals(field.key) || MapCompanionConfig.KEY_SHARE_COLLECTION.equals(field.key);
-		return !riding || store.on(MapCompanionConfig.KEY_SHARE_MILESTONES);
+		var riding = KEY_SHARE_PETS.equals(field.key) || KEY_SHARE_COLLECTION.equals(field.key);
+		return !riding || store.on(KEY_SHARE_MILESTONES);
 	}
 }

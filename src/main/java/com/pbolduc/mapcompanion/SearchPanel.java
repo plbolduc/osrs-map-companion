@@ -71,7 +71,6 @@ import static net.runelite.client.ui.ColorScheme.*;
  */
 final class SearchPanel extends JPanel
 {
-	private static final int WIDTH = CARD_TEXT_WIDTH;
 	static final String SOURCE = "search";
 
 	/** A row's picture column: the widest sprite it holds, an item's, fitted to this square. */
@@ -115,8 +114,8 @@ final class SearchPanel extends JPanel
 		box.putClientProperty("JTextField.leadingIcon", SidebarIcons.magnifier());
 		box.putClientProperty("JTextField.showClearButton", true);
 		box.setBackground(SURFACE);
-		searchSize(box, CARD_TEXT_WIDTH + 16);
-		hint(box, Words.of("search.boxTip"));
+		searchSize(box, TEXT_WIDTH);
+		hint(box, phrase("search.boxTip"));
 		left(box);
 		onEdit(box.getDocument(), this::changed);
 		box.addActionListener(e ->
@@ -175,7 +174,7 @@ final class SearchPanel extends JPanel
 		boolean refused = shown != null && (shown.planning || shown.message != null) ? shown.refused()
 			: !result.searching && result.refused;
 		/* Drawn on every refresh rather than with the rows: a wait it says counts its seconds down. */
-		showKeeping(status, line, WIDTH + 16);
+		showKeeping(status, line, TEXT_WIDTH);
 		tone(status, refused);
 		boolean live = press.ready();
 		var words = folded + "|" + live + "|" + result.query + "|" + result.suggestion + "|"
@@ -195,7 +194,7 @@ final class SearchPanel extends JPanel
 			{
 				if (hit.section != null && !hit.section.equals(section))
 				{
-					var head = bold(wrapped(hit.section, SUBTLE, WIDTH));
+					var head = bold(wrapped(hit.section, SUBTLE, CARD_WIDTH));
 					pad(head, 4, 0, 1, 0);
 					rows.add(head);
 				}
@@ -242,7 +241,7 @@ final class SearchPanel extends JPanel
 	private void holdTips(long now)
 	{
 		long wait = press.waitMs(now);
-		heldRows.forEach(row -> hint(row, wait > 0L ? MapWait.tip(wait) : Words.of("search.held")));
+		heldRows.forEach(row -> hint(row, wait > 0L ? MapWait.tip(wait) : phrase("search.held")));
 	}
 
 	/**
@@ -307,7 +306,7 @@ final class SearchPanel extends JPanel
 		picture(picture, hit, PICTURE);
 		var words = column(SURFACE);
 		words.setOpaque(false);
-		int width = WIDTH - PICTURE - 6;
+		int width = CARD_WIDTH - PICTURE - 6;
 		var far = tag("search.far", label(SUBTLE));
 		far.setText(hit.far);
 		top(far);

@@ -314,7 +314,7 @@ public class RouteStepsViewTest
 		view.show(route.view(), null);
 		List<JButton> chips = chips();
 		assertEquals(4, chips.size());
-		assertEquals("the widest name is cut to the card", MapCompanionPanel.CARD_TEXT_WIDTH, chips.get(3).getPreferredSize().width);
+		assertEquals("the widest name is cut to the card", MapCompanionPanel.CARD_WIDTH, chips.get(3).getPreferredSize().width);
 		assertTrue("and said whole when pointed at", tips().get(3).startsWith(names[3]));
 		List<Container> rows = new ArrayList<>();
 		for (JButton chip : chips)
@@ -328,7 +328,7 @@ public class RouteStepsViewTest
 		for (Container row : rows)
 		{
 			assertTrue("a row fits the card: " + row.getPreferredSize().width,
-				row.getPreferredSize().width <= MapCompanionPanel.CARD_TEXT_WIDTH);
+				row.getPreferredSize().width <= MapCompanionPanel.CARD_WIDTH);
 		}
 		assertSame("and a row is filled before the next is started", chips.get(0).getParent(), chips.get(1).getParent());
 	}

@@ -36,9 +36,8 @@ import lombok.experimental.*;
  *
  * <p>Why they live there rather than in Java: the Plugin Hub reviews an update automatically only
  * below a size it counts in the source, and it does not count resources. Only a player's words move.
- * Where a sentence has a name or a number in it, the words around it move and the Java still puts
- * the sentence together. What the map's own tests read in this source, and what is not a player's
- * words, such as a log line, a pattern, a key or a header, stays beside the code that uses it.
+ * Sidebar phrases use %s for player names and other values. Keep the entire sentence together
+ * so the punctuation and spacing stay with the text. The format comes from the bundled file.
  *
  * <p>The table is read once, when a word is first asked for, and only read after that, so any thread
  * may ask. A key the file lacks is its own text rather than an exception, so a missing line costs a
@@ -72,6 +71,12 @@ class Words
 	}
 
 	/** Some fields use spaces literally. Only trim where the caller explicitly asks. */
+	String format(String key, Object... values)
+	{
+		var text = of(key);
+		return values.length == 0 ? text : String.format(Locale.ROOT, text, values);
+	}
+
 	boolean empty(@Nullable String value)
 	{
 		return value == null || value.isEmpty();

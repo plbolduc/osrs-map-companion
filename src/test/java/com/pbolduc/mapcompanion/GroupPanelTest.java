@@ -352,13 +352,13 @@ public class GroupPanelTest
 			panel.get().remover(new GroupPanel.Remover()
 			{
 				@Override
-				public boolean offered()
+				public boolean offersRemove()
 				{
 					return runs.get();
 				}
 
 				@Override
-				public void remove(String memberId, String name)
+				public void removeMember(String memberId, String name)
 				{
 					removed.add(memberId + "/" + name);
 				}
@@ -620,7 +620,7 @@ public class GroupPanelTest
 			assertNull("the later one is folded", namedComponent(panel.get(), "group.meetup.raids"));
 			AbstractButton line = named(panel.get(), "group.meetupFold.raids");
 			long raidAt = destinations.getEvents().stream().filter(m -> m.id.equals("raids")).findFirst().get().startsAtMs;
-			String at = GroupPanel.dayAndClock(raidAt, System.currentTimeMillis(), ZoneId.systemDefault(),
+			String at = MapCompanionPanel.meetupStarts(raidAt, System.currentTimeMillis(), ZoneId.systemDefault(),
 				Locale.getDefault(Locale.Category.FORMAT));
 			/*
 			 * The triangle and the world held to the line with no-break spaces: a wrap had left "W416"
@@ -1242,7 +1242,7 @@ public class GroupPanelTest
 		assertEquals("Going: Ash, Tove · On my way: Rob · Maybe: Sunday · Can't: Dax · Here: Cara", GroupPanel.rollUpWords(who));
 		/* A tooltip that starts with <html> is markup to Swing, and a disc's starts with the name a member typed. */
 		GroupPanel.RollUp typed = new GroupPanel.RollUp(Collections.singletonList(
-			face("<html><img src='https://example.invalid/x.png'>Rob", "going")), MapCompanionPanel.CARD_TEXT_WIDTH);
+			face("<html><img src='https://example.invalid/x.png'>Rob", "going")), MapCompanionPanel.CARD_WIDTH);
 		for (Component part : typed.getComponents())
 		{
 			String tip = ((javax.swing.JLabel) part).getToolTipText();
@@ -1262,7 +1262,7 @@ public class GroupPanelTest
 				javax.swing.JLabel label = (javax.swing.JLabel) part;
 				seen.add(label.getIcon() == null ? label.getText() : "(" + label.getToolTipText() + ")");
 				assertTrue(label.getToolTipText() + " stays inside the card",
-					part.getX() + part.getWidth() <= MapCompanionPanel.CARD_TEXT_WIDTH);
+					part.getX() + part.getWidth() <= MapCompanionPanel.CARD_WIDTH);
 			}
 			assertEquals(Arrays.asList("On my way", "(Rob)", "Maybe", "(Sunday (you))", "Can't", "(Dax)", "Here", "(Cara)"), seen);
 		});

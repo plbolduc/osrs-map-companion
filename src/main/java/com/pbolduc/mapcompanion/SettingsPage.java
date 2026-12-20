@@ -29,6 +29,7 @@ import com.google.gson.*;
 import java.util.*;
 import java.util.function.*;
 import javax.annotation.*;
+import javax.inject.Inject;
 import javax.swing.*;
 import lombok.*;
 import lombok.experimental.*;
@@ -59,17 +60,50 @@ import static net.runelite.client.ui.ColorScheme.*;
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 final class SettingsPage extends JPanel
 {
-	MapCompanionConfig config;
-	DestinationState destinationState;
-	LootLog lootLog;
-	SnapshotBuilder snapshotBuilder;
-	ClientThread clientThread;
-	ConfigStore settings;
-	MemberIdentity identity;
-	Pairing pairing;
-	Gson gson;
-	FarmRunState farmRunState;
-	FarmRunClient farmRunClient;
+	/** Settings actions share the same profile, readers and run state as the live plugin. */
+	@RequiredArgsConstructor(onConstructor_ = @Inject)
+	static final class Actions
+	{
+		final MapCompanionConfig config;
+		final ConfigStore settings;
+		final LootLog lootLog;
+		final Pairing pairing;
+		final MemberIdentity identity;
+		final SnapshotBuilder snapshotBuilder;
+		final ClientThread clientThread;
+		final Gson gson;
+		final FarmRunState farmRunState;
+		final FarmRunClient farmRunClient;
+		final DestinationState destinationState;
+
+		Iterable<Pairing.Signed> leave()
+		{
+			// Clearing the code raises ConfigChanged, which stops the stream and resets the relay.
+			var held = pairing.leave();
+			identity.forget();
+			farmRunClient.clear();
+			farmRunState.clear();
+			destinationState.clear();
+			return held;
+		}
+
+		@Nullable
+		String preview()
+		{
+			try
+			{
+				var snapshot = snapshotBuilder.build(nowMs());
+				return snapshot == null ? null : gson.newBuilder().setPrettyPrinting().create().toJson(snapshot);
+			}
+			catch (RuntimeException e)
+			{
+				log.debug("could not build a preview snapshot", e);
+				return null;
+			}
+		}
+	}
+
+	Actions actions;
 	/** Where Leave group and a new map address say what they did, under the join field on the daily page. */
 	ConnectCard connectCard;
 	/** The sidebar's refresh, run after a press has changed what it should say. */
@@ -82,37 +116,23 @@ final class SettingsPage extends JPanel
 	JCheckBox fairyRing = small(new JCheckBox("Fairy ring"));
 	JCheckBox spiritTree = small(new JCheckBox("Spirit tree"));
 	JLabel gardenHint = wrapped("Turn on Your account to sync these with your map.",
-		SUBTLE, CARD_TEXT_WIDTH + 16);
+		SUBTLE, TEXT_WIDTH);
 
 	/* The reset actions are the page's foot: neither is a thing a player does every session. */
 	JPanel foot = row(PANEL);
-	@NonFinal
-	List<JButton> shownFoot = new ArrayList<>();
 	JButton leaveButton = smallButton("Leave group");
 	JLabel logNotice = label(BRAND_ORANGE);
 	/** Only ever present once there is a log to forget. */
 	JButton forgetLootButton = smallButton("Forget kill log");
 
-	SettingsPage(MapCompanionConfig config, DestinationState destinationState, LootLog lootLog,
-		SnapshotBuilder snapshotBuilder, ClientThread clientThread, ConfigStore settings, MemberIdentity identity,
-		Pairing pairing, Gson gson, FarmRunState farmRunState, FarmRunClient farmRunClient, ConnectCard connectCard,
-		Runnable refresh, Consumer<Boolean> settingsOpen, Supplier<String> mapUrl, BooleanSupplier paths)
+	SettingsPage(Actions actions, ConnectCard connectCard, Runnable refresh, Consumer<Boolean> settingsOpen,
+		Supplier<String> mapUrl, BooleanSupplier paths)
 	{
-		this.config = config;
-		this.destinationState = destinationState;
-		this.lootLog = lootLog;
-		this.snapshotBuilder = snapshotBuilder;
-		this.clientThread = clientThread;
-		this.settings = settings;
-		this.identity = identity;
-		this.pairing = pairing;
-		this.gson = gson;
-		this.farmRunState = farmRunState;
-		this.farmRunClient = farmRunClient;
+		this.actions = actions;
 		this.connectCard = connectCard;
 		this.refresh = refresh;
 		this.settingsOpen = settingsOpen;
-		sharingControls = new SharingControls(config, settings, paths);
+		sharingControls = new SharingControls(actions.config, actions.settings, paths);
 		column(this, PANEL);
 
 		/*
@@ -121,21 +141,17 @@ final class SettingsPage extends JPanel
 		 */
 		var whatsNew = tag("settings.whatsNew", linkButton("What's new in " + CompanionVersion.VERSION + " ›"));
 		whatsNew.setForeground(BRAND_ORANGE);
-		hint(whatsNew, Words.of("settings.whatsNewTip"));
+		hint(whatsNew, phrase("settings.whatsNewTip"));
 		onClick(whatsNew, () -> LinkBrowser.browse(mapUrl.get() + "/whats-new"));
-		add(whatsNew);
-		add(gap(4));
-		add(sectionHead("What you share"));
+		stack(this, whatsNew, gap(4), sectionHead("What you share"));
 		previewButton.setForeground(BRAND_ORANGE);
 		sharingControls.addBelowSwitches(previewButton);
-		add(sharingControls);
-		add(gap(8));
-		add(sectionHead("Player-owned house"));
+		stack(this, sharingControls, gap(8), sectionHead("Player-owned house"));
 		for (var box : Arrays.asList(fairyRing, spiritTree))
 		{
 			box.setBackground(PANEL);
 			hint(box, "Tick what you built. The map uses your house town for these routes.");
-			onClick(box, () -> GardenChoices.choose(settings.character(), box == fairyRing, box.isSelected()));
+			onClick(box, () -> GardenChoices.choose(actions.settings.character(), box == fairyRing, box.isSelected()));
 		}
 		add(left(row(PANEL, fairyRing, spiritTree)));
 		/* Only when the boxes would not reach the map: synced is what a player expects, and needs no line. */
@@ -144,16 +160,14 @@ final class SettingsPage extends JPanel
 		 * The foot: the three presses that are about trust or about leaving, none a setting. The map
 		 * address is in RuneLite's own list alone: only somebody running a map of their own changes it.
 		 */
-		add(gap(8));
-		add(left(foot));
-		add(logNotice);
+		stack(this, gap(8), left(foot), logNotice);
 
-		hint(previewButton, Words.of("settings.previewTip"));
+		hint(previewButton, phrase("settings.previewTip"));
 		onClick(previewButton, this::showSnapshotPreview);
 		onClick(leaveButton, this::leaveGroup);
 		onClick(forgetLootButton, () ->
 		{
-			forgetKillLog(lootLog, this::confirmForgetKillLog);
+			forgetKillLog(actions.lootLog, this::confirmForgetKillLog);
 			refresh.run();
 		});
 	}
@@ -162,31 +176,22 @@ final class SettingsPage extends JPanel
 	void refresh(boolean paired)
 	{
 		sharingControls.refresh();
-		var profile = settings.character();
+		var profile = actions.settings.character();
 		var choices = GardenChoices.read(profile);
 		var available = profile.scopeKey() != null;
 		fairyRing.setEnabled(available);
 		spiritTree.setEnabled(available);
 		fairyRing.setSelected(choices.fairyRing > 0);
 		spiritTree.setSelected(choices.spiritTree > 0);
-		visible(!settings.on("sharePermanentTravel"), gardenHint);
+		visible(!actions.settings.on("sharePermanentTravel"), gardenHint);
 
-		var footRow = new ArrayList<JButton>();
-		if (paired)
-		{
-			footRow.add(leaveButton);
-		}
-		if (lootLog.hasLog())
-		{
-			footRow.add(forgetLootButton);
-		}
-		shownFoot = syncRow(foot, footRow, shownFoot);
-		visible(!footRow.isEmpty(), foot);
-		var issue = lootLog.warning();
+		syncRow(foot, paired ? leaveButton : null, actions.lootLog.hasLog() ? forgetLootButton : null);
+		visible(foot.getComponentCount() > 0, foot);
+		var issue = actions.lootLog.warning();
 		visible(issue != null, logNotice);
 		if (issue != null)
 		{
-			setWrapped(logNotice, issue, CARD_TEXT_WIDTH + 16);
+			setWrapped(logNotice, issue, TEXT_WIDTH);
 		}
 	}
 
@@ -203,32 +208,21 @@ final class SettingsPage extends JPanel
 	 */
 	private void showSnapshotPreview()
 	{
-		clientThread.invoke(() ->
+		actions.clientThread.invoke(() ->
 		{
-			String json;
-			try
-			{
-				var snapshot = snapshotBuilder.build(nowMs());
-				json = snapshot == null
-				? null
-				: gson.newBuilder().setPrettyPrinting().create().toJson(snapshot);
-			}
-			catch (RuntimeException e)
-			{
-				log.debug("could not build a preview snapshot", e);
-				json = null;
-			}
-			String finished = json;
-			SwingUtilities.invokeLater(() -> presentPreview(finished));
+			var json = actions.preview();
+			SwingUtilities.invokeLater(() -> presentPreview(json));
 		});
 	}
 
 	private void presentPreview(@Nullable String json)
 	{
+		var pairing = actions.pairing;
+		var code = Pairing.codeIn(actions.config);
 		var suffix = pairing.suffix();
-		var text = previewText(json, !Pairing.codeIn(config).isEmpty(), pairing.hasServerConsent(), pairing.serverLabel(),
-			suffix == null ? null : Pairing.codeIn(config) + "-" + masked(suffix), pairing.secret(identity.id()) != null,
-			config.shareName(), gson);
+		var text = previewText(json, !code.isEmpty(), pairing.hasServerConsent(), pairing.serverLabel(),
+			suffix == null ? null : code + "-" + masked(suffix), pairing.secret(actions.identity.id()) != null,
+			actions.config.shareName(), actions.gson);
 		var area = new JTextArea(text, 22, 44);
 		area.setEditable(false);
 		area.setLineWrap(true);
@@ -263,36 +257,36 @@ final class SettingsPage extends JPanel
 	{
 		if (json == null)
 		{
-			return Words.of("settings.loggedOut");
+			return phrase("settings.loggedOut");
 		}
 		var text = new StringBuilder();
 		if (!grouped)
 		{
-			text.append(Words.of("settings.notGrouped") + " ").append(server).append(":\n\n");
+			text.append(phrase("settings.notGrouped", server));
 		}
 		else if (!approved)
 		{
-			text.append("You're not connected to ").append(server).append(Words.of("settings.notConnected"));
+			text.append(phrase("settings.notConnected", server));
 		}
 		else
 		{
-			text.append("This goes to ").append(server).append(Words.of("settings.sendsEvery"));
+			text.append(phrase("settings.sendsEvery", server));
 		}
 		text.append(memberKey
-			? Words.of("settings.twoKeys")
-			: Words.of("settings.oneKey") + (grouped ? " Leave group replaces it." : ""));
+			? phrase("settings.twoKeys")
+			: phrase("settings.oneKey") + (grouped ? " Leave group replaces it." : ""));
 		text.append("\n\n");
 		/* It stops being sent the moment the map says it has connected this RuneLite to a browser. */
 		if (runeLiteCode != null)
 		{
-			text.append(Words.of("settings.codeGoes") + " ").append(runeLiteCode)
-				.append(Words.of("settings.codeDeleted"));
+			text.append(phrase("settings.codeGoes") + " ").append(runeLiteCode)
+				.append(phrase("settings.codeDeleted"));
 		}
 		text.append(json);
 		var nick = nick(json, gson);
 		if (SnapshotBuilder.NO_NICKNAME.equals(nick))
 		{
-			text.append(Words.of("settings.meMeans") + " ").append(nameShared ? "your character name." : "Member.");
+			text.append(phrase("settings.meMeans") + " ").append(nameShared ? "your character name." : "Member.");
 		}
 		return text.toString();
 	}
@@ -337,7 +331,8 @@ final class SettingsPage extends JPanel
 	 */
 	private void leaveGroup()
 	{
-		var code = Pairing.codeIn(config);
+		var pairing = actions.pairing;
+		var code = Pairing.codeIn(actions.config);
 		int others = 0;
 		for (var held : pairing.codesHoldingSecrets())
 		{
@@ -351,12 +346,7 @@ final class SettingsPage extends JPanel
 		{
 			return;
 		}
-		/* Clearing the code raises a ConfigChanged, which is what stops the stream and resets the relay. */
-		var held = pairing.leave();
-		identity.forget();
-		farmRunClient.clear();
-		farmRunState.clear();
-		destinationState.clear();
+		var held = actions.leave();
 		connectCard.confirm("Left the group.");
 		settingsOpen.accept(false);
 		refresh.run();
@@ -371,9 +361,9 @@ final class SettingsPage extends JPanel
 	 */
 	static String leaveMessage(int others)
 	{
-		return Words.of("settings.leaving")
-			+ (others == 1 ? Words.of("settings.leaveOther")
-			: others > 1 ? " Your " + others + Words.of("settings.leaveOthers")
+		return phrase("settings.leaving")
+			+ (others == 1 ? phrase("settings.leaveOther")
+			: others > 1 ? phrase("settings.leaveOthers", others)
 			: "")
 			+ " Your kill log stays.";
 	}
@@ -388,7 +378,7 @@ final class SettingsPage extends JPanel
 	private boolean confirmForgetKillLog()
 	{
 		return confirm(SwingUtilities.getWindowAncestor(this),
-			Words.of("settings.forgetLoot"), "Forget kill log", "Forget kill log");
+			phrase("settings.forgetLoot"), "Forget kill log", "Forget kill log");
 	}
 
 	/** Clear the kill log once the player has said yes, and only then. True when it was cleared. */

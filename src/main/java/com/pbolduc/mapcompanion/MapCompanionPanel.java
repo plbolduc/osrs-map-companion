@@ -25,7 +25,6 @@
  */
 package com.pbolduc.mapcompanion;
 
-import com.google.gson.*;
 import com.google.inject.Inject;
 import java.awt.*;
 import java.awt.event.*;
@@ -34,7 +33,6 @@ import java.time.chrono.IsoChronology;
 import java.time.format.*;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
-import java.util.List;
 import javax.annotation.*;
 import javax.swing.*;
 import javax.swing.Timer;
@@ -75,10 +73,10 @@ public class MapCompanionPanel extends PluginPanel
 	 * explicitly because a JLabel does not wrap on its own — without it a long place name is not
 	 * shortened, it is simply cut off mid-word.
 	 */
-	private static final int TEXT_WIDTH = PluginPanel.PANEL_WIDTH - 30;
+	static final int COLUMN_WIDTH = PluginPanel.PANEL_WIDTH - 20, TEXT_WIDTH = COLUMN_WIDTH - 10;
 
 	/** The same, inside a card, which takes eight pixels a side for its own inset. */
-	static final int CARD_TEXT_WIDTH = TEXT_WIDTH - 16;
+	static final int CARD_WIDTH = TEXT_WIDTH - 16;
 
 	/** Shared palette for the page, the cards on it and secondary text. */
 	static final Color PANEL = DARK_GRAY_COLOR, SURFACE = DARKER_GRAY_COLOR, SUBTLE = LIGHT_GRAY_COLOR;
@@ -166,12 +164,11 @@ public class MapCompanionPanel extends PluginPanel
 		DestinationState destinationState,
 		LootLog lootLog,
 		DeathWatcher deathWatcher,
-		SnapshotBuilder snapshotBuilder,
+		SettingsPage.Actions actions,
 		ClientThread clientThread,
 		ConfigStore settings,
 		MemberIdentity identity,
 		Pairing pairing,
-		Gson gson,
 		DestinationMarker destinationMarker,
 		RelayClient relay,
 		DirectiveStream directiveStream,
@@ -186,8 +183,6 @@ public class MapCompanionPanel extends PluginPanel
 		GameSprites sprites,
 		FarmRunPanel farmRunPanel,
 		FarmRunRoute farmRunRoute,
-		FarmRunState farmRunState,
-		FarmRunClient farmRunClient,
 		SlayerPanel slayerPanel,
 		PortTasksPanel portTasksPanel,
 		ConnectClient connectClient)
@@ -207,20 +202,7 @@ public class MapCompanionPanel extends PluginPanel
 		connectCard = new ConnectCard(this, config, settings, plugin, identity, pairing, relay, directiveStream, connectClient,
 			recommendedSharing, this::refresh, this::openSettings, this::mapUrl);
 		groupPanel = new GroupPanel(destinationState, groupState, routePress, meetupClient, config, sprites);
-		groupPanel.remover(new GroupPanel.Remover()
-		{
-			@Override
-			public boolean offered()
-			{
-				return connectCard.offersRemove();
-			}
-
-			@Override
-			public void remove(String memberId, String name)
-			{
-				connectCard.removeMember(memberId, name);
-			}
-		});
+		groupPanel.remover(connectCard);
 		nowCards = new NowCards(config, destinationState, deathWatcher, destinationMarker, destinationRoute,
 			shortestPath, routePress, clueReader, farmRunRoute, sprites, this::refresh, this::mapUrl);
 		nowCards.world(groupState::world);
@@ -231,7 +213,7 @@ public class MapCompanionPanel extends PluginPanel
 		this.starsPanel.pictures(sprites);
 
 		setLayout(new BorderLayout());
-		setBorder(new EmptyBorder(10, 10, 10, 10));
+		pad(this, 10, 10, 10, 10);
 
 		/*
 		 * No title. RuneLite's sidebar button already names the plugin, and the row it took is the
@@ -272,8 +254,8 @@ public class MapCompanionPanel extends PluginPanel
 		views = new CompanionViews(overview, group, starsPanel, starsPanel::selected);
 		body.add(views);
 
-		settingsPage = new SettingsPage(config, destinationState, lootLog, snapshotBuilder, clientThread, settings,
-			identity, pairing, gson, farmRunState, farmRunClient, connectCard, this::refresh, this::openSettings, this::mapUrl, shortestPath::installed);
+		settingsPage = new SettingsPage(actions, connectCard,
+			this::refresh, this::openSettings, this::mapUrl, shortestPath::installed);
 		pages = new SidebarPages(body, settingsPage);
 
 		add(pages, NORTH);
@@ -365,14 +347,26 @@ public class MapCompanionPanel extends PluginPanel
 		return left(panel);
 	}
 
+	static JPanel clearColumn()
+	{
+		var content = column(SURFACE);
+		content.setOpaque(false);
+		return content;
+	}
+
 	/**
 	 * A block of the darker grey RuneLite's own panels group things with — the loot tracker's
 	 * boxes, the XP tracker's — so a fact and the action that belongs to it read as one thing.
 	 */
 	static JPanel card()
 	{
+		return card(7, 7);
+	}
+
+	static JPanel card(int top, int bottom)
+	{
 		var card = column(SURFACE);
-		pad(card, 7, 8, 7, 8);
+		pad(card, top, 8, bottom, 8);
 		return card;
 	}
 
@@ -398,10 +392,7 @@ public class MapCompanionPanel extends PluginPanel
 	{
 		var row = new JPanel(new GridLayout(1, 0, 4, 0));
 		row.setBackground(bg);
-		for (JComponent item : items)
-		{
-			row.add(item);
-		}
+		stack(row, items);
 		return row;
 	}
 
@@ -492,10 +483,29 @@ public class MapCompanionPanel extends PluginPanel
 		return component;
 	}
 
+	/** The line below a card's buttons, hidden until there is feedback for the player. */
+	static JLabel feedback()
+	{
+		var line = label(SUBTLE);
+		pad(line, 4, 0, 0, 0);
+		visible(false, line);
+		return line;
+	}
+
 	/** A line in the small face and one ink, its words set later: the shape most of the sidebar's labels start from. */
 	static JLabel label(Color colour)
 	{
-		var label = small(new JLabel());
+		return label("", colour);
+	}
+
+	static JLabel label(String text)
+	{
+		return label(text, SUBTLE);
+	}
+
+	static JLabel label(String text, Color colour)
+	{
+		var label = small(new JLabel(text));
 		label.setForeground(colour);
 		return label;
 	}
@@ -527,18 +537,14 @@ public class MapCompanionPanel extends PluginPanel
 		heading.setForeground(Color.WHITE);
 		bold(heading);
 		sprites.skill(heading, skill, 16);
-		var content = column(null);
-		content.setOpaque(false);
+		var content = clearColumn();
 		var key = name + "Folded";
-		var fold = linkButton("");
-		fold.setName(key);
-		/* A button is never narrower than the look and feel's least: the arrow sits at its right, on the card's edge. */
-		fold.setHorizontalAlignment(JLabel.RIGHT);
+		var fold = foldButton(key);
 		Runnable draw = () ->
 		{
-			visible(!settings.on(key), content);
-			fold.setText(settings.on(key) ? "▸" : "▾");
-			hint(fold, settings.on(key) ? "Show" : "Hide");
+			boolean folded = settings.on(key);
+			visible(!folded, content);
+			showFold(fold, folded);
 		};
 		onClick(fold, () ->
 		{
@@ -554,9 +560,14 @@ public class MapCompanionPanel extends PluginPanel
 	/** A hairline over a row, with {@code above} clear pixels over the line and {@code below} under it. */
 	static <T extends JComponent> T ruled(T row, int above, int below)
 	{
+		return ruled(row, above, below, 0);
+	}
+
+	static <T extends JComponent> T ruled(T row, int above, int below, int bottom)
+	{
 		row.setBorder(createCompoundBorder(createEmptyBorder(above, 0, 0, 0),
 			createCompoundBorder(createMatteBorder(1, 0, 0, 0, MEDIUM_GRAY_COLOR),
-				createEmptyBorder(below, 0, 0, 0))));
+				createEmptyBorder(below, 0, bottom, 0))));
 		return row;
 	}
 
@@ -577,6 +588,20 @@ public class MapCompanionPanel extends PluginPanel
 	}
 
 	/** A button that reads as a line of text, for a fold's own opener. */
+	static JButton foldButton(String name)
+	{
+		var fold = tag(name, linkButton(""));
+		// Keep the arrow at the edge even when the look and feel sets a minimum width.
+		fold.setHorizontalAlignment(JLabel.RIGHT);
+		return fold;
+	}
+
+	static void showFold(JButton fold, boolean folded)
+	{
+		fold.setText(folded ? "▸" : "▾");
+		hint(fold, folded ? "Show" : "Hide");
+	}
+
 	static JButton linkButton(String text)
 	{
 		var button = small(new JButton(text));
@@ -628,8 +653,6 @@ public class MapCompanionPanel extends PluginPanel
 
 	/**
 	 * "Today 7:52 PM": a meetup's day and clock in the player's zone, as the Group tab's line begins.
-	 * That line and a later meetup's folded one take these very words, through
-	 * {@link GroupPanel#dayAndClock}.
 	 *
 	 * <p>The note a Route press writes under the destination's name is written once and never
 	 * redrawn, so it carries no countdown: a day and a clock stay true however long the card is up.
@@ -881,26 +904,17 @@ public class MapCompanionPanel extends PluginPanel
 		return true;
 	}
 
-	/**
-	 * Put a row of buttons in one known order, and only touch it when that order changes.
-	 *
-	 * <p>A grid appends, so a button that comes back after being hidden would come back at the end
-	 * of the row instead of where the player last saw it; comparing the whole list and rebuilding
-	 * in one fixed order costs nothing at one refresh a second and keeps the layout still. It was
-	 * one row of seven, which is where the rule was learned; it is three short rows now, each
-	 * beside the facts it acts on, and the rule is the same.
-	 */
-	static List<JButton> syncRow(JPanel row, List<JButton> wanted, List<JButton> shown)
+	/** Compare against the buttons Swing actually holds. An unchanged row keeps its keyboard focus. */
+	static void syncRow(JPanel row, JButton... choices)
 	{
-		if (wanted.equals(shown))
+		var buttons = Arrays.stream(choices).filter(Objects::nonNull).toArray(JButton[]::new);
+		if (!Arrays.equals(buttons, row.getComponents()))
 		{
-			return shown;
+			row.removeAll();
+			stack(row, buttons);
+			capped(row);
+			relayout(row);
 		}
-		row.removeAll();
-		wanted.forEach(row::add);
-		capped(row);
-		relayout(row);
-		return wanted;
 	}
 
 	/**
@@ -924,7 +938,11 @@ public class MapCompanionPanel extends PluginPanel
 	 */
 	static void setWrapped(JLabel label, String text, int width)
 	{
-		var html = html(text, width);
+		setLine(label, html(text, width));
+	}
+
+	static void setLine(JLabel label, String html)
+	{
 		if (!html.equals(label.getText()))
 		{
 			label.setText(html);
@@ -934,7 +952,13 @@ public class MapCompanionPanel extends PluginPanel
 	/** The markup that wraps {@code text} at {@code width}, escaped: a button's words wrap by it too. */
 	static String html(@Nullable String text, int width)
 	{
-		return "<html><body width='" + width + "'>" + escape(text) + "</body></html>";
+		return htmlBox(width, escape(text));
+	}
+
+	/** Only for trusted markup. Escape all player and map text before inserting it. */
+	static String htmlBox(int width, String markup)
+	{
+		return "<html><body width='" + width + "'>" + markup + "</body></html>";
 	}
 
 	/**
@@ -998,6 +1022,28 @@ public class MapCompanionPanel extends PluginPanel
 		button.addActionListener(e -> action.run());
 	}
 
+	/** A popup can start on any child. Ordinary card clicks leave buttons to their own actions. */
+	static void listenOnCard(Component part, boolean includeButtons, MouseAdapter listener)
+	{
+		if (!includeButtons && part instanceof JButton)
+		{
+			return;
+		}
+		part.addMouseListener(listener);
+		if (part instanceof Container)
+		{
+			for (var child : ((Container) part).getComponents())
+			{
+				listenOnCard(child, includeButtons, listener);
+			}
+		}
+	}
+
+	static void frame(JComponent component, Border edge, int top, int left, int bottom, int right)
+	{
+		component.setBorder(createCompoundBorder(edge, createEmptyBorder(top, left, bottom, right)));
+	}
+
 	static void pad(JComponent component, int top, int left, int bottom, int right)
 	{
 		component.setBorder(new EmptyBorder(top, left, bottom, right));
@@ -1010,6 +1056,12 @@ public class MapCompanionPanel extends PluginPanel
 		{
 			box.add(child);
 		}
+	}
+
+	/** UI phrases have literal keys. Only the bundled text is a format string. */
+	static String phrase(String key, Object... values)
+	{
+		return Words.format(key, values);
 	}
 
 	static void hint(JComponent component, @Nullable String text)

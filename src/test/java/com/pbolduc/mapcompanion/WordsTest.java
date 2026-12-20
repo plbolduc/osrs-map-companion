@@ -45,7 +45,7 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 /**
- * The words file and the source that reads it agree: every key a {@code Words.of} call names is a
+ * The words file and the source that reads it agree: each literal key in {@code Words.of} or {@code phrase} is a
  * line of words.txt, and every line is named by a call.
  *
  * <p>A key the file lacks is no exception in a player's client: {@link Words#of} answers with the
@@ -58,8 +58,8 @@ public class WordsTest
 	private static final Path FILE = Paths.get("src/main/resources/words.txt");
 	private static final String KEY = "[a-z]+\\.[A-Za-z0-9]+";
 	/** A call, wherever it is; the key it is handed must be a literal, or this test cannot see it. */
-	private static final Pattern CALL = Pattern.compile("\\bWords\\.of\\(");
-	private static final Pattern LITERAL_KEY = Pattern.compile("\"(" + KEY + ")\"\\)");
+	private static final Pattern CALL = Pattern.compile("\\b(?:Words\\.of|(?<!String )phrase)\\(");
+	private static final Pattern LITERAL_KEY = Pattern.compile("\"(" + KEY + ")\"[),]");
 	/** A key, =, and words that do not end in a space, which an editor would trim without a word. */
 	private static final Pattern LINE = Pattern.compile("(" + KEY + ")=(.*\\S)");
 
@@ -116,6 +116,15 @@ public class WordsTest
 		assertEquals("route.noSuchLine", Words.of("route.noSuchLine"));
 	}
 
+	@Test
+	public void namesInAPhraseStayLiteral()
+	{
+		assertEquals("Remove Tor%sa from Group%s?\nTheir dot leaves everyone's map.\nOnly a new invite lets them back.",
+			Words.format("connect.removeFollows", "Tor%sa", "Group%s"));
+		assertEquals("Ask someone in Test for an invite and paste it here.",
+			Words.format("connect.askInvite", "Test"));
+	}
+
 	/** Every key a call in the main source names, with comments left out so prose cannot count. */
 	private static Set<String> asked() throws IOException
 	{
@@ -144,7 +153,7 @@ public class WordsTest
 				}
 			}
 		}
-		assertEquals("Words.of is handed its key as a literal, so this test sees every one", new ArrayList<String>(), notLiteral);
+		assertEquals("Each lookup needs a literal key so the test can see it", new ArrayList<String>(), notLiteral);
 		assertTrue("no Words.of call was found, so the pattern no longer matches the source", keys.size() > 10);
 		return keys;
 	}

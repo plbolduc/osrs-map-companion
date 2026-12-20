@@ -189,22 +189,25 @@ public class RelayClient extends CompanionHttp
 	private volatile Refused refused;
 
 	/** The refusals {@link #getRefused} names: those the map holds to that a player can see a reason for. */
+	@RequiredArgsConstructor
 	enum Refused
 	{
 		/** 403 needs_code: a group that keeps members, and does not know this one. An invite answers it. */
-		NEEDS_INVITE,
+		NEEDS_INVITE(Words.of("refused.needsInvite")),
 		/** 410 removed: an owner removed this member. */
-		REMOVED,
+		REMOVED(Words.of("refused.removed")),
 		/** 410 closed: its owner ended it, or the map closed it after months without a post. */
-		CLOSED,
+		CLOSED(Words.of("refused.closed")),
 		/** 410 with any other word, or none. */
-		GONE,
+		GONE(Words.of("refused.gone")),
 		/** 507 group_full, or a 507 from a map older than the words: no room for another member. */
-		FULL,
+		FULL(Words.of("refused.full")),
 		/** 400: the code is not the shape of one. */
-		BAD_CODE,
+		BAD_CODE(Words.of("refused.badCode")),
 		/** 422: the map cannot read what this version sends. */
-		OUT_OF_DATE;
+		OUT_OF_DATE(Words.of("refused.outOfDate"));
+
+		final String label;
 
 		/** Removed, closed or gone: the code has no way back, so the orange button starts a new group. */
 		boolean over()

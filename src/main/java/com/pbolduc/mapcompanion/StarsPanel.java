@@ -38,7 +38,6 @@ import lombok.*;
 import lombok.experimental.*;
 import net.runelite.api.gameval.SpriteID;
 import net.runelite.client.callback.*;
-import net.runelite.client.ui.*;
 import static com.pbolduc.mapcompanion.MapCompanionPanel.*;
 import static net.runelite.client.ui.ColorScheme.*;
 
@@ -101,10 +100,8 @@ final class StarsPanel extends JPanel
 	/** The world the player is on: the Group tab's green for a meetup's. */
 	static final Color HERE = new Color(0x34d399);
 	private static final Color EDGE = new Color(65, 65, 65), MUTED = new Color(160, 160, 160);
-	/** The column inside the sidebar's 10px border, and the text width that fits it. */
-	private static final int COLUMN = PluginPanel.PANEL_WIDTH - 20, TEXT = COLUMN - 10;
 	/** A line the width of a site card's inside. */
-	private static final int CARD_WIDE = COLUMN - 14;
+	private static final int CARD_WIDE = COLUMN_WIDTH - 14;
 	/** Package-private for the plugin turning off, which stops it; everything else about it is this tab's. */
 	@PackagePrivate
 	StarsClient service;
@@ -197,7 +194,7 @@ final class StarsPanel extends JPanel
 	@NonFinal
 	@Nullable
 	JComponent pickedCard;
-	private static final String STAR_ROUTE_TIP = Words.of("stars.routeTip");
+	private static final String STAR_ROUTE_TIP = phrase("stars.routeTip");
 
 	/**
 	 * @param shortestPath and {@code config}, for the line under the steps saying Shortest Path draws
@@ -255,7 +252,7 @@ final class StarsPanel extends JPanel
 		add(fill(controls));
 		hint(members, "Show members worlds");
 		hint(free, "Show free-to-play worlds");
-		hint(safe, Words.of("stars.safeTip"));
+		hint(safe, phrase("stars.safeTip"));
 		tip(filters, "More filters");
 
 		/*
@@ -276,11 +273,7 @@ final class StarsPanel extends JPanel
 		regular(count);
 		/* How old the list is and how much of it shows, on one line; the list's own column of times says its order. */
 		updated.setName("stars.updated");
-		add(fill(bar(0, getBackground(), updated, null, count)));
-		add(status);
-		add(gap(2));
-		add(rows);
-		add(gap(8));
+		stack(this, fill(bar(0, getBackground(), updated, null, count)), status, gap(2), rows, gap(8));
 		var source = label("Data from Star Miners");
 		source.setHorizontalAlignment(JLabel.CENTER);
 		add(fill(source));
@@ -389,7 +382,7 @@ final class StarsPanel extends JPanel
 		var gameName = gameName(model.playerGame);
 		game.setText(gameName == null ? "" : gameName);
 		visible(gameName != null && feed != null, game);
-		setWrapped(levels, levelsLine(model.miningLevel, model.skillTotal), TEXT);
+		setWrapped(levels, levelsLine(model.miningLevel, model.skillTotal), TEXT_WIDTH);
 		var sites = model.sites();
 		long elapsed = model.elapsed();
 		int stars = 0, locations = 0;
@@ -414,9 +407,9 @@ final class StarsPanel extends JPanel
 		 */
 		String notice = loggedOut ? LOG_IN
 			: feed == null ? message
-			: f.safe() && !feed.worldsAvailable ? Words.of("stars.noWorldList")
+			: f.safe() && !feed.worldsAvailable ? phrase("stars.noWorldList")
 			: message != null ? "Couldn't refresh, retrying" : feed.stale ? "Star Miners not answering" : null;
-		showKeeping(status, notice, TEXT);
+		showKeeping(status, notice, TEXT_WIDTH);
 		/* Pink only for why there is no list: a held list, and how old it is, is not a refusal. */
 		tone(status, !loggedOut && feed == null && message != null);
 		/* Why the refresh failed is a hover away, so the line over the list stays short. */
@@ -499,7 +492,7 @@ final class StarsPanel extends JPanel
 			/* Wrapped, because the game's sentence is longer than the column the other two fit in. */
 			var none = label("");
 			setWrapped(none, empty ? "No stars reported right now."
-				: model.noneInGame() ? noneInGame(model.playerGame) : Words.of("stars.noMatch"), TEXT);
+				: model.noneInGame() ? noneInGame(model.playerGame) : phrase("stars.noMatch"), TEXT_WIDTH);
 			rows.add(none);
 		}
 		if (pinned != null)
@@ -611,9 +604,7 @@ final class StarsPanel extends JPanel
 		Star picked = worlds.stream().filter(star -> star.id.equals(service.model.selected)).findFirst().orElse(null);
 		var box = column();
 		box.setBackground(SURFACE);
-		box.setBorder(new CompoundBorder(
-			new LineBorder(picked != null || worlds.contains(pinned) ? GOLD.darker() : EDGE),
-			new EmptyBorder(4, 6, 4, 4)));
+		frame(box, new LineBorder(picked != null || worlds.contains(pinned) ? GOLD.darker() : EDGE), 4, 6, 4, 4);
 		var ground = box.getBackground();
 		var name = label("");
 		setWrapped(name, site.name, CARD_WIDE - 22);
@@ -629,7 +620,7 @@ final class StarsPanel extends JPanel
 		JComponent head;
 		if (primary == null)
 		{
-			var idle = cell(site.hiddenByFilters ? "Hidden by filters" : "No star right now", MUTED);
+			var idle = label(site.hiddenByFilters ? "Hidden by filters" : "No star right now", MUTED);
 			head = bar(0, ground, null, top, null);
 			head.add(idle, BorderLayout.SOUTH);
 		}
@@ -672,10 +663,10 @@ final class StarsPanel extends JPanel
 			 * of it, with what a press does.
 			 */
 			clock(now -> pick.getAccessibleContext().setAccessibleName("W" + primary.world + " at " + site.name
-				+ ", reported " + age(primary.ageMs + now) + (primary.precise ? Words.of("stars.pressTip") : "")), elapsed);
+				+ ", reported " + age(primary.ageMs + now) + (primary.precise ? phrase("stars.pressTip") : "")), elapsed);
 			onClick(pick, () -> select(primary));
 			pick.add(top, BorderLayout.CENTER);
-			pick.add(facts(primary, elapsed, ground, expand, primary.wilderness ? cell("Wilderness", REFUSED) : null), BorderLayout.SOUTH);
+			pick.add(facts(primary, elapsed, ground, expand, primary.wilderness ? label("Wilderness", REFUSED) : null), BorderLayout.SOUTH);
 			head = pick;
 		}
 		box.add(fill(head));
@@ -683,7 +674,7 @@ final class StarsPanel extends JPanel
 		{
 			var list = column();
 			list.setBackground(box.getBackground());
-			list.setBorder(new CompoundBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, EDGE), new EmptyBorder(3, 0, 0, 0)));
+			frame(list, new MatteBorder(1, 0, 0, 0, EDGE), 3, 0, 0, 0);
 			/* The worlds besides the first, which the card itself is: the fold's count is the rows it opens. */
 			for (var star : worlds.subList(1, worlds.size()))
 			{
@@ -708,14 +699,12 @@ final class StarsPanel extends JPanel
 		Color ground = picked ? PICKED : background;
 		var world = new Whole();
 		world.setLayout(new BorderLayout());
-		var aged = cell("", MUTED);
+		var aged = label("", MUTED);
 		clock(now -> aged.setText(age(star.ageMs + now)), elapsed);
 		world.add(facts(star, elapsed, ground, null, aged));
 		world.setName("stars.world." + star.id);
 		world.setBackground(ground);
-		world.setBorder(new CompoundBorder(
-			picked ? new LineBorder(GOLD.darker()) : new EmptyBorder(1, 1, 1, 1),
-			new EmptyBorder(2, 3, 2, 3)));
+		frame(world, picked ? new LineBorder(GOLD.darker()) : new EmptyBorder(1, 1, 1, 1), 2, 3, 2, 3);
 		world.setContentAreaFilled(picked);
 		world.setOpaque(picked);
 		world.setFocusPainted(false);
@@ -746,12 +735,12 @@ final class StarsPanel extends JPanel
 	private JComponent facts(Star star, long elapsed, Color ground, @Nullable JComponent after, @Nullable JLabel between)
 	{
 		int level = star.tier(elapsed);
-		var tier = tag("star.tier", cell("T" + level, tierColour(level)));
+		var tier = tag("star.tier", label("T" + level, tierColour(level)));
 		bold(tier);
 		tier.setPreferredSize(new Dimension(15, 16));
 		Integer here = service.model.playerWorld;
 		Integer kind = sprites == null ? null : worldStar(star);
-		var world = cell((kind == null ? "W" : "") + star.world, here != null && here == star.world ? HERE : Color.WHITE);
+		var world = label((kind == null ? "W" : "") + star.world, here != null && here == star.world ? HERE : Color.WHITE);
 		world.setName("star.world");
 		bold(world);
 		JComponent at = world;
@@ -764,7 +753,7 @@ final class StarsPanel extends JPanel
 			at = bar(3, ground, mark, world, null);
 			at.setOpaque(false);
 		}
-		var left = tag("star.left", cell("", CARD_INK));
+		var left = tag("star.left", label("", CARD_INK));
 		clock(now ->
 		{
 			left.setText(StarsModel.timeLeft(star.left(now)));
@@ -899,14 +888,14 @@ final class StarsPanel extends JPanel
 	private void act(JPanel box, Star star)
 	{
 		var open = tag("stars.open", button(OPEN_WEBSITE));
-		hint(open, Words.of("stars.openTip"));
+		hint(open, phrase("stars.openTip"));
 		onClick(open, () -> net.runelite.client.util.LinkBrowser.browse(mapUrl.get() + "/map?q="
 			+ java.net.URLEncoder.encode(star.name, java.nio.charset.StandardCharsets.UTF_8)));
 		var actions = row(box.getBackground());
 		actions.add(open);
 		stack(box, gap(5, box.getBackground()), fill(actions));
 		var note = label("");
-		setWrapped(note, Words.of("stars.approximate"), CARD_WIDE);
+		setWrapped(note, phrase("stars.approximate"), CARD_WIDE);
 		box.add(note);
 	}
 
@@ -936,12 +925,10 @@ final class StarsPanel extends JPanel
 	/** The pinned star at the head of the tab: its live line, then its way, or Route while it has none. */
 	private void pinned(Star star, long elapsed, boolean routed, boolean paused)
 	{
-		selection.setBorder(new CompoundBorder(
-			new CompoundBorder(new EmptyBorder(0, 0, 8, 0), BorderFactory.createMatteBorder(0, 0, 1, 0, EDGE)),
-			new EmptyBorder(0, 0, 8, 0)));
+		frame(selection, new CompoundBorder(new EmptyBorder(0, 0, 8, 0), new MatteBorder(0, 0, 1, 0, EDGE)), 0, 0, 8, 0);
 		selection.add(heading("Pinned destination"));
 		var name = label("");
-		setWrapped(name, star.name, TEXT);
+		setWrapped(name, star.name, TEXT_WIDTH);
 		name.setForeground(GOLD);
 		small(name);
 		stack(selection, name, gap(3), fill(facts(star, elapsed, getBackground(), null, null)), gap(6));
@@ -1037,7 +1024,7 @@ final class StarsPanel extends JPanel
 	static String noneInGame(String game)
 	{
 		var name = gameName(game);
-		return StarsModel.NONE.equals(game) ? Words.of("stars.speedrunning")
+		return StarsModel.NONE.equals(game) ? phrase("stars.speedrunning")
 			: "No star has been called on " + (name == null ? "the main game" : name) + " yet.";
 	}
 
@@ -1051,7 +1038,7 @@ final class StarsPanel extends JPanel
 			: "For Mining " + mining + ": " + (mining >= 90 ? "every tier" : mining < 10 ? "T1 needs 10" : "up to T" + mining / 10);
 		if (total == null)
 		{
-			return tiers == null ? Words.of("stars.noLevels") : tiers;
+			return tiers == null ? phrase("stars.noLevels") : tiers;
 		}
 		return tiers == null ? "Worlds up to " + total + " total" : tiers + " · worlds up to " + total + " total";
 	}
@@ -1101,19 +1088,6 @@ final class StarsPanel extends JPanel
 	{
 		hint(component, tip);
 		component.getAccessibleContext().setAccessibleName(tip);
-	}
-
-	private static JLabel cell(String text, Color color)
-	{
-		var cell = new JLabel(text);
-		small(cell);
-		cell.setForeground(color);
-		return cell;
-	}
-
-	private static JLabel label(String text)
-	{
-		return cell(text, SUBTLE);
 	}
 
 	private static JComponent heading(String text)

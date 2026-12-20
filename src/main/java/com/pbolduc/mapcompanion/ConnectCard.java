@@ -68,7 +68,7 @@ import static net.runelite.client.ui.ColorScheme.*;
  */
 @Slf4j
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
-final class ConnectCard extends JPanel
+final class ConnectCard extends JPanel implements GroupPanel.Remover
 {
 	MapCompanionConfig config;
 	/** RuneLite's settings, where the sharing fields are read; see {@link SharingFields}. */
@@ -143,12 +143,10 @@ final class ConnectCard extends JPanel
 	@PackagePrivate
 	JPanel groupActions = column();
 	JPanel groupButtons = row(PANEL);
-	@NonFinal
-	List<JButton> shownGroupActions = new ArrayList<>();
 	/** What Copy invite and the menu's Rename group… said, under the row they are pressed in. */
-	Said groupMessage = new Said("group.message", CARD_TEXT_WIDTH + 16);
+	Said groupMessage = new Said("group.message", TEXT_WIDTH);
 	/** What the status card's own Rename group… and Open the map said, in the card. */
-	Said cardMessage = new Said("companion.cardMessage", CARD_TEXT_WIDTH);
+	Said cardMessage = new Said("companion.cardMessage", CARD_WIDTH);
 	/** Whether a character was logged in at the last refresh. */
 	@NonFinal
 	boolean loggedIn;
@@ -209,7 +207,7 @@ final class ConnectCard extends JPanel
 	JTextField joinField = tag("join.field", new JTextField());
 	static final String JOIN_PLACEHOLDER = "Paste an invite or code";
 	JButton pasteButton = smallButton("Paste"), joinButton = tag("join.button", smallButton("Join"));
-	Said joinMessage = new Said(null, CARD_TEXT_WIDTH + 16);
+	Said joinMessage = new Said(null, TEXT_WIDTH);
 	/**
 	 * Over the field, before a group: the orange button makes one, and this is the other way in. And
 	 * over it while the map refuses the group, when the field is the way back in.
@@ -264,7 +262,7 @@ final class ConnectCard extends JPanel
 		pad(dot, drop, 0, 0, 0);
 		top(statusLabel);
 		pad(statusLabel, drop, 0, 0, 0);
-		hint(gearButton, Words.of("connect.settingsTip"));
+		hint(gearButton, phrase("connect.settingsTip"));
 		gearButton.getAccessibleContext().setAccessibleName("Settings");
 		bare(gearButton, 0, 4, 0).setFocusPainted(false);
 		gearButton.setVerticalAlignment(JButton.TOP);
@@ -272,7 +270,7 @@ final class ConnectCard extends JPanel
 		small(groupLabel);
 		stack(status, groupLabel, sharingLabel);
 		nameLink.setForeground(BRAND_ORANGE);
-		hint(nameLink, Words.of("connect.renameTip"));
+		hint(nameLink, phrase("connect.renameTip"));
 		onClick(nameLink, () -> renameGroup(true));
 		visible(false, nameLink);
 		stack(status, nameLink, cardMessage);
@@ -301,15 +299,14 @@ final class ConnectCard extends JPanel
 		capped(knownGroupsRow);
 		add(left(knownGroupsRow));
 
-		groupActions.add(left(groupButtons));
-		groupActions.add(groupMessage);
+		stack(groupActions, left(groupButtons), groupMessage);
 		pad(fieldBelow, 6, 0, 0, 0);
 		visible(false, fieldBelow);
 		groupActions.add(fieldBelow);
 		copiedFlash.setRepeats(false);
 
 		onClick(openMapButton, this::pressOrange);
-		hint(pasteButton, Words.of("connect.pasteTip"));
+		hint(pasteButton, phrase("connect.pasteTip"));
 		onClick(pasteButton, this::pasteIntoJoinField);
 		onClick(joinButton, this::joinFromField);
 		onClick(copyInviteButton, this::copyInvite);
@@ -330,8 +327,8 @@ final class ConnectCard extends JPanel
 	{
 		var block = column();
 		stack(block, joinHeading, gap(3));
-		hint(joinField, Words.of("connect.joinFieldTip"));
-		hint(joinButton, Words.of("connect.joinTip"));
+		hint(joinField, phrase("connect.joinFieldTip"));
+		hint(joinButton, phrase("connect.joinTip"));
 		joinField.putClientProperty("JTextField.placeholderText", JOIN_PLACEHOLDER);
 		joinField.addActionListener(e -> joinFromField());
 		/* Connect joins an invite in the field, so its tooltip follows a paste or a keystroke at once. */
@@ -375,7 +372,7 @@ final class ConnectCard extends JPanel
 	 */
 	static String otherMapQuestion(String server)
 	{
-		return "Send your data to " + server + Words.of("connect.otherMap");
+		return phrase("connect.otherMap", server);
 	}
 
 	/** The map the plugin is installed for, whose install warning already said all of this. */
@@ -603,7 +600,7 @@ final class ConnectCard extends JPanel
 			/* No secret before the first login after Connect: the plain map opens, and this says why. */
 			if (as == null && !loggedIn)
 			{
-				under(cardMessage, Words.of("connect.openLogIn") + " " + OPEN_MAP + " opens your group.", true, false);
+				under(cardMessage, phrase("connect.openLogIn", OPEN_MAP), true, false);
 			}
 			browse.accept(mapUrl.get() + "/map?task=companion");
 			return;
@@ -680,7 +677,7 @@ final class ConnectCard extends JPanel
 		var answer = pasteAnswer(pairingCode(), pasted);
 		if (answer == PasteAnswer.NOTHING)
 		{
-			refuse(Words.of("connect.nothingToPaste"));
+			refuse(phrase("connect.nothingToPaste"));
 			return;
 		}
 		joinField.setText(pasted.trim());
@@ -688,7 +685,7 @@ final class ConnectCard extends JPanel
 		joinField.setCaretPosition(0);
 		if (answer == PasteAnswer.NO_INVITE)
 		{
-			refuse(Words.of("connect.noInvite"));
+			refuse(phrase("connect.noInvite"));
 			return;
 		}
 		if (answer == PasteAnswer.JOIN)
@@ -715,7 +712,7 @@ final class ConnectCard extends JPanel
 		var joined = parse(entered.isEmpty() ? pairingCode() : entered);
 		if (joined == null)
 		{
-			refuse(pairingCode().isEmpty() ? Words.of("connect.pasteOrStart") : Words.of("connect.pasteOrCode"));
+			refuse(pairingCode().isEmpty() ? phrase("connect.pasteOrStart") : phrase("connect.pasteOrCode"));
 			return;
 		}
 		if (joined.invite != null)
@@ -881,7 +878,7 @@ final class ConnectCard extends JPanel
 			}
 			else
 			{
-				hint(item, Words.of("connect.switchTip"));
+				hint(item, phrase("connect.switchTip"));
 				onClick(item, () ->
 				{
 					if (!connect(parse(code)))
@@ -898,7 +895,7 @@ final class ConnectCard extends JPanel
 		{
 			menu.addSeparator();
 			var another = groupMenuItem(joinMenuWords(joinOpen));
-			hint(another, Words.of("connect.anotherTip"));
+			hint(another, phrase("connect.anotherTip"));
 			onClick(another, () ->
 			{
 				joinOpen = !joinOpen;
@@ -909,7 +906,7 @@ final class ConnectCard extends JPanel
 			if (plugin.runsGroup(pairing.serverUrl(), active))
 			{
 				var rename = groupMenuItem(RENAME);
-				hint(rename, Words.of("connect.renameTip"));
+				hint(rename, phrase("connect.renameTip"));
 				onClick(rename, () -> renameGroup(false));
 				menu.add(rename);
 			}
@@ -959,7 +956,7 @@ final class ConnectCard extends JPanel
 		var as = asPlayer();
 		if (as == null)
 		{
-			under(line, Words.of("connect.renameLogIn"), true, false);
+			under(line, phrase("connect.renameLogIn"), true, false);
 			return;
 		}
 		var typed = nameField(pairing.name(as.code));
@@ -1006,7 +1003,8 @@ final class ConnectCard extends JPanel
 	 * Whether a friend's card offers Remove from group…: to whoever the map said runs the group, as
 	 * Rename group… is, so nobody is offered a press it would refuse.
 	 */
-	boolean offersRemove()
+	@Override
+	public boolean offersRemove()
 	{
 		var code = pairingCode();
 		return !code.isEmpty() && plugin.runsGroup(pairing.serverUrl(), code);
@@ -1023,12 +1021,13 @@ final class ConnectCard extends JPanel
 	 *
 	 * <p>What it says is said under Copy invite and Switch ▾, where Rename's menu row says its own.
 	 */
-	void removeMember(String friendId, String friendName)
+	@Override
+	public void removeMember(String friendId, String friendName)
 	{
 		var as = asPlayer();
 		if (as == null)
 		{
-			under(groupMessage, Words.of("connect.removeLogIn"), true, false);
+			under(groupMessage, phrase("connect.removeLogIn"), true, false);
 			return;
 		}
 		var name = MapPin.safe(friendName);
@@ -1064,7 +1063,7 @@ final class ConnectCard extends JPanel
 	static String removeQuestion(String name, String group)
 	{
 		var from = group.isEmpty() ? "the group" : group;
-		return "Remove " + name + " from " + from + "?\n" + Words.of("connect.removeFollows");
+		return phrase("connect.removeFollows", name, from);
 	}
 
 	/** What Rename asks, with the one rule a name has. */
@@ -1211,23 +1210,7 @@ final class ConnectCard extends JPanel
 	 */
 	static String refusedWords(RelayClient.Refused refusal)
 	{
-		switch (refusal)
-		{
-			case NEEDS_INVITE:
-				return "Needs an invite";
-			case REMOVED:
-				return "Removed from this group";
-			case CLOSED:
-				return "This group was closed";
-			case GONE:
-				return "Group gone from the map";
-			case FULL:
-				return "Group is full";
-			case BAD_CODE:
-				return "Group code not accepted";
-			default:
-				return "Plugin out of date";
-		}
+		return refusal.label;
 	}
 
 	/**
@@ -1241,25 +1224,20 @@ final class ConnectCard extends JPanel
 	@Nullable
 	static String refusedNextStep(@Nullable RelayClient.Refused refusal, String group)
 	{
-		if (refusal == null)
+		if (refusal == null || refusal == RelayClient.Refused.OUT_OF_DATE)
 		{
 			return null;
 		}
-		switch (refusal)
+		if (refusal.over())
 		{
-			case NEEDS_INVITE:
-				return "Ask someone in " + group + Words.of("connect.askInvite");
-			case FULL:
-				return "Ask someone in " + group + Words.of("connect.makeRoom");
-			case BAD_CODE:
-				return "Paste the invite again.";
-			case REMOVED:
-			case CLOSED:
-			case GONE:
-				return Words.of("connect.startOver");
-			default:
-				return null;
+			return phrase("connect.startOver");
 		}
+		if (refusal == RelayClient.Refused.BAD_CODE)
+		{
+			return "Paste the invite again.";
+		}
+		return refusal == RelayClient.Refused.FULL
+			? phrase("connect.makeRoom", group) : phrase("connect.askInvite", group);
 	}
 
 	/**
@@ -1285,7 +1263,7 @@ final class ConnectCard extends JPanel
 			 * which it would open. Said again each refresh while the map holds to it, and let go as
 			 * a confirmation is once the map reads this version.
 			 */
-			under(cardMessage, Words.of("connect.update"), false, true);
+			under(cardMessage, phrase("connect.update"), false, true);
 		}
 		Health shown = refused == null ? health : asking ? Health.WAITING : Health.ERROR;
 		dot.setForeground(dotHealth(paired, asking, shown).getColor());
@@ -1305,12 +1283,12 @@ final class ConnectCard extends JPanel
 		var group = paired ? statusGroup(code, pairing.name(code)) : null;
 		setWrapped(statusLabel, refused == null
 			? statusWords(paired, ready, asking, connectFailed, health, plugin.getStatus(), group)
-			: asking ? "Connecting…" : refusedWords(refused), CARD_TEXT_WIDTH - 18 - SidebarIcons.SIZE - 4);
+			: asking ? "Connecting…" : refusedWords(refused), CARD_WIDTH - 18 - SidebarIcons.SIZE - 4);
 		statusLabel.setForeground(paired && shown == Health.ERROR ? REFUSED : statusInk);
 		hint(statusLabel, live ? "Group code " + forDisplay(code) + " · " + dot.getToolTipText()
 			: dot.getToolTipText());
 		/* Before a group, no second line: the map's address is in Settings, and is not news. */
-		showKeeping(groupLabel, paired && !live ? group : null, CARD_TEXT_WIDTH);
+		showKeeping(groupLabel, paired && !live ? group : null, CARD_WIDTH);
 		hint(groupLabel, paired ? "Group code " + forDisplay(code) : null);
 		/* Not under a group that refuses the player: the map would refuse the rename too. */
 		nameLink.setVisible(refused == null
@@ -1320,7 +1298,7 @@ final class ConnectCard extends JPanel
 		 * Character fields are separate from membership: all opt-ins off still sends the latter
 		 * after Connect. The tooltip and Advanced preview keep the precise disclosure reachable.
 		 */
-		showKeeping(sharingLabel, live ? SharingSummary.line(config, settings) : null, CARD_TEXT_WIDTH);
+		showKeeping(sharingLabel, live ? SharingSummary.line(config, settings) : null, CARD_WIDTH);
 		hint(sharingLabel, paired ? SharingSummary.list(config, settings) : null);
 	}
 
@@ -1335,18 +1313,10 @@ final class ConnectCard extends JPanel
 		this.loggedIn = loggedIn;
 		copyInviteButton.setEnabled(paired && loggedIn && pairing.hasServerConsent() && !copyingInvite);
 		/* Only for want of a character: it is greyed before the map is approved too, and the orange button answers that. */
-		hint(copyInviteButton, loggedIn ? null : Words.of("connect.inviteLogIn"));
+		hint(copyInviteButton, loggedIn ? null : phrase("connect.inviteLogIn"));
 		visible(!paired && !known.isEmpty(), knownGroupsRow);
-		var groupRow = new ArrayList<JButton>();
-		if (paired)
-		{
-			/* Both, in a group of one too: the row is where an invite is looked for, on every tab. */
-			groupRow.add(copyInviteButton);
-			groupRow.add(switchButton);
-		}
-		shownGroupActions = syncRow(groupButtons, groupRow, shownGroupActions);
-		visible(!groupRow.isEmpty(), groupButtons);
-		visible(paired, groupActions);
+		syncRow(groupButtons, paired ? copyInviteButton : null, paired ? switchButton : null);
+		visible(paired, groupButtons, groupActions);
 		/* A line about one group is not news in the next, nor after leaving it. */
 		if (!paired || !saidFor.equalsIgnoreCase(pairingCode()))
 		{
@@ -1359,12 +1329,13 @@ final class ConnectCard extends JPanel
 		 * A refusal the field can answer opens it under the card that says so, as before a group: the
 		 * field Join another group… opens, with its heading, because it is the way back in.
 		 */
-		var step = refusedNextStep(refused, statusGroup(pairingCode(), pairing.name(pairingCode())));
+		var code = pairingCode();
+		var step = refusedNextStep(refused, statusGroup(code, pairing.name(code)));
 		visible(!paired || !pairing.hasServerConsent() || joinOpen || step != null, joinBlock);
 		/* "Have an invite?" says which way in the field is; once in a group it is only Join another. */
 		visible(!paired || step != null, joinHeading);
 		visible(step != null, refusedGap);
-		showKeeping(nextStep, step, CARD_TEXT_WIDTH + 16);
+		showKeeping(nextStep, step, TEXT_WIDTH);
 		/* A line about a field that has folded away has nothing to point at. */
 		if (!joinBlock.isVisible())
 		{
@@ -1376,10 +1347,10 @@ final class ConnectCard extends JPanel
 		openMapButton.setText(asking ? (ready ? "Opening…" : "Connecting…") : over ? "Start a new group" : ready ? OPEN_MAP : CONNECT);
 		openMapButton.setEnabled(!asking);
 		var pasted = joinsInstead(joinField.getText());
-		hint(openMapButton, ready && !over ? "Open " + pairing.serverLabel() + Words.of("connect.openTip")
+		hint(openMapButton, ready && !over ? phrase("connect.openTip", pairing.serverLabel())
 			: pasted != null ? "Join the group this " + (pasted.invite != null ? "invite" : "code") + " is for"
 			: paired && !over ? "Connect to this group again"
-			: "Make a group for you on " + pairing.serverLabel() + Words.of("connect.playAlone"));
+			: phrase("connect.playAlone", pairing.serverLabel()));
 		/* While the step after Connect is up, its press has the orange and this waits, plain, by name. */
 		RecommendedSharing.orange(openMapButton, !recommendedSharing.isVisible());
 	}
@@ -1461,7 +1432,7 @@ final class ConnectCard extends JPanel
 		var memberId = identity.id();
 		if (memberId == null)
 		{
-			refuseUnderGroup(Words.of("connect.inviteLogIn"));
+			refuseUnderGroup(phrase("connect.inviteLogIn"));
 			return;
 		}
 		copyingInvite = true;
@@ -1488,7 +1459,7 @@ final class ConnectCard extends JPanel
 	}
 
 	/** What Copy invite says when the map made no invite a friend could use: the clipboard is as it was. */
-	static final String INVITE_FAILED = Words.of("connect.inviteFailed");
+	static final String INVITE_FAILED = phrase("connect.inviteFailed");
 
 	/**
 	 * What Copy invite puts on the clipboard for the map's answer, or null for nothing at all: the
@@ -1538,7 +1509,7 @@ final class ConnectCard extends JPanel
 		catch (RuntimeException e)
 		{
 			log.debug("could not copy invite", e);
-			refuseUnderGroup(Words.of("connect.clipboardFailed"));
+			refuseUnderGroup(phrase("connect.clipboardFailed"));
 			return;
 		}
 		showCopied(true);
