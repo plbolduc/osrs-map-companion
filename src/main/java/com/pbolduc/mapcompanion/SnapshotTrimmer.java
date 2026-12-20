@@ -25,13 +25,13 @@
  */
 package com.pbolduc.mapcompanion;
 
-import com.google.gson.Gson;
+import com.google.gson.*;
 import com.google.inject.*;
-import java.nio.charset.StandardCharsets;
-import java.util.*;
-import java.util.function.IntConsumer;
-import java.util.stream.Collectors;
 import com.pbolduc.mapcompanion.CompanionSnapshot.*;
+import java.nio.charset.*;
+import java.util.*;
+import java.util.function.*;
+import java.util.stream.*;
 
 /**
  * Making a snapshot fit, and saying so when something had to go.
@@ -142,12 +142,12 @@ public class SnapshotTrimmer
 		{
 			return;
 		}
-		Map<String, String> questLog = s.questLog;
-		Map<Integer, Boolean> stash = s.stashUnits;
+		var questLog = s.questLog;
+		var stash = s.stashUnits;
 		List<Patch> patches = s.farming == null ? new ArrayList<>() : s.farming.patches;
 		List<Npc> npcs = s.loot == null ? new ArrayList<>() : s.loot.npcs;
-		List<Patch> byAge = new ArrayList<>(patches);
-		List<Npc> log = new ArrayList<>(npcs);
+		var byAge = new ArrayList<Patch>(patches);
+		var log = new ArrayList<Npc>(npcs);
 		byAge.sort(BY_AGE_THEN_ID);
 		patches.clear();
 		npcs.clear();
@@ -159,7 +159,7 @@ public class SnapshotTrimmer
 		 * freshest observations, then the quest log, then the kill log. Dailies and Mortimer's offer are
 		 * a few hundred bytes together and are never dropped: the worst case fits with both kept.
 		 */
-		boolean lost = !fits(s) && s.seaCharts != null;
+		var lost = !fits(s) && s.seaCharts != null;
 		if (lost)
 		{
 			s.seaCharts = null;
@@ -184,8 +184,8 @@ public class SnapshotTrimmer
 		 * and a collection row has no rate, so the map never reads its absence, which makes the 40th
 		 * monster's rated rows worth more than the 1st's collection rows.
 		 */
-		List<List<Drop>> whole = new ArrayList<>();
-		List<List<Drop>> rated = new ArrayList<>();
+		var whole = new ArrayList<List<Drop>>();
+		var rated = new ArrayList<List<Drop>>();
 		for (Npc npc : log)
 		{
 			whole.add(npc.drops);

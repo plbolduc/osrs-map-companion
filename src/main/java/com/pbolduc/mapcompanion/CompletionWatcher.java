@@ -26,7 +26,7 @@
 package com.pbolduc.mapcompanion;
 
 import java.util.*;
-import javax.annotation.Nullable;
+import javax.annotation.*;
 
 /**
  * The quests and achievement diary tiers this client watched being finished.
@@ -56,12 +56,8 @@ import javax.annotation.Nullable;
 final class CompletionWatcher
 {
 	/** The quest-state words {@link QuestReader} reports. Only the first is done. */
-	private static final String FINISHED = "finished";
-	private static final String IN_PROGRESS = "in_progress";
-	private static final String NOT_STARTED = "not_started";
-
-	/** RuneLite's prefix for the parts of Recipe for Disaster, which the whole is announced for. */
-	private static final String SUBQUEST_PREFIX = "Recipe for Disaster - ";
+	private static final String FINISHED = "finished", IN_PROGRESS = "in_progress",
+		NOT_STARTED = "not_started";
 
 	/** The last reading of each quest, by the map's name for it; null until there is one. */
 	private Map<String, String> quests;
@@ -81,21 +77,21 @@ final class CompletionWatcher
 	{
 		if (states == null)
 		{
-			return Collections.emptyList();
+			return List.of();
 		}
-		List<String> finished = new ArrayList<>();
-		Map<String, String> next = new HashMap<>();
-		for (Map.Entry<String, String> entry : states.entrySet())
+		var finished = new ArrayList<String>();
+		var next = new HashMap<String, String>();
+		for (var entry : states.entrySet())
 		{
-			String name = entry.getKey();
-			String state = entry.getValue();
+			var name = entry.getKey();
+			var state = entry.getValue();
 			if (name == null || !(FINISHED.equals(state) || IN_PROGRESS.equals(state) || NOT_STARTED.equals(state)))
 			{
 				continue;
 			}
-			String before = quests == null ? null : quests.get(name);
+			var before = quests == null ? null : quests.get(name);
 			if (FINISHED.equals(state) && (IN_PROGRESS.equals(before) || NOT_STARTED.equals(before))
-				&& !name.startsWith(SUBQUEST_PREFIX))
+				&& !name.startsWith("Recipe for Disaster - "))
 			{
 				finished.add(name);
 			}
@@ -116,18 +112,18 @@ final class CompletionWatcher
 	{
 		if (tiers == null)
 		{
-			return Collections.emptyList();
+			return List.of();
 		}
-		List<String[]> finished = new ArrayList<>();
-		Map<String, Boolean[]> next = new HashMap<>();
-		for (Map.Entry<String, Boolean[]> entry : tiers.entrySet())
+		var finished = new ArrayList<String[]>();
+		var next = new HashMap<String, Boolean[]>();
+		for (var entry : tiers.entrySet())
 		{
-			Boolean[] now = entry.getValue();
+			var now = entry.getValue();
 			if (entry.getKey() == null || now == null)
 			{
 				continue;
 			}
-			Boolean[] before = diaries == null ? null : diaries.get(entry.getKey());
+			var before = diaries == null ? null : diaries.get(entry.getKey());
 			for (int i = 0; i < now.length && i < DiaryReader.TIERS.length; i++)
 			{
 				if (Boolean.TRUE.equals(now[i]) && before != null && i < before.length && Boolean.FALSE.equals(before[i]))

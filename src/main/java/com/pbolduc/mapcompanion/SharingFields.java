@@ -26,8 +26,10 @@
 package com.pbolduc.mapcompanion;
 
 import java.util.*;
-import java.util.function.Predicate;
-import javax.annotation.Nullable;
+import java.util.function.*;
+import javax.annotation.*;
+import lombok.experimental.*;
+import static com.pbolduc.mapcompanion.MapCompanionConfig.*;
 
 /**
  * Every sharing choice the sidebar offers, by its setting key and in the words the sidebar uses.
@@ -40,18 +42,13 @@ import javax.annotation.Nullable;
  * {@code SharingGroupsTest} holds it to. The keys are the existing settings; nothing here is stored.
  * The fields under the groups but the position are read by key, as {@link MapCompanionConfig} says why.
  */
-final class SharingFields
+@UtilityClass
+class SharingFields
 {
-	private SharingFields()
-	{
-	}
-
 	/** One setting: its key, the sidebar's label for it, and the line that says what it sends. */
-	static final class Field
+	final class Field
 	{
-		final String key;
-		final String label;
-		final String detail;
+		final String key, label, detail;
 		/** The config's own getter, or null for a field RuneLite does not declare, which is read by key. */
 		@Nullable
 		private final Predicate<MapCompanionConfig> read;
@@ -61,8 +58,8 @@ final class SharingFields
 		private Field(String key, @Nullable Predicate<MapCompanionConfig> read, boolean notification)
 		{
 			this.key = key;
-			this.label = WORDS.get(key)[1];
-			this.detail = WORDS.get(key)[2];
+			label = WORDS.get(key)[1];
+			detail = WORDS.get(key)[2];
 			this.read = read;
 			this.notification = notification;
 		}
@@ -79,21 +76,19 @@ final class SharingFields
 	 * own stored setting, which {@link SharingGroups} keeps in step with the fields. The fields are
 	 * what is sent; the switch is only what the list draws.
 	 */
-	static final class Section
+	final class Section
 	{
-		final String id;
-		final String title;
-		final String key;
+		final String id, title, key;
 		final Predicate<MapCompanionConfig> read;
 		final List<Field> fields;
 
 		private Section(String id, String key, Predicate<MapCompanionConfig> read, Field... fields)
 		{
 			this.id = id;
-			this.title = WORDS.get(key)[1];
+			title = WORDS.get(key)[1];
 			this.key = key;
 			this.read = read;
-			this.fields = Collections.unmodifiableList(Arrays.asList(fields));
+			this.fields = List.of(fields);
 		}
 	}
 
@@ -103,52 +98,52 @@ final class SharingFields
 	 * decides whether an update can be reviewed automatically. {FEED_KEPT} in a line is
 	 * {@link MapCompanionConfig#FEED_KEPT}, so that sentence is still written once.
 	 */
-	private static final Map<String, String[]> WORDS = new HashMap<>();
+	private final Map<String, String[]> WORDS = new HashMap<>();
 
 	static
 	{
-		for (String line : Resources.lines("/sharing-fields.txt"))
+		for (var line : Resources.lines("/sharing-fields.txt"))
 		{
-			String[] row = line.replace("{FEED_KEPT}", MapCompanionConfig.FEED_KEPT).split("\\|", 3);
+			var row = line.replace("{FEED_KEPT}", FEED_KEPT).split("\\|", 3);
 			WORDS.put(row[0], row);
 		}
 	}
 
-	private static Field field(String key, Predicate<MapCompanionConfig> read)
+	private Field field(String key, Predicate<MapCompanionConfig> read)
 	{
 		return new Field(key, read, false);
 	}
 
 	/** A field RuneLite does not declare, read by its key. */
-	private static Field field(String key)
+	private Field field(String key)
 	{
 		return new Field(key, null, false);
 	}
 
-	static final Section PRESENCE = new Section("presence", MapCompanionConfig.KEY_SHARE_MAP_PRESENCE,
+	final Section PRESENCE = new Section("presence", KEY_SHARE_MAP_PRESENCE,
 		MapCompanionConfig::shareMapPresence,
 		field("sharePosition", MapCompanionConfig::sharePosition), field("shareActivity"), field("shareAccountType"));
 
-	static final Section PROGRESS = new Section("progress", MapCompanionConfig.KEY_SHARE_PROGRESS,
+	final Section PROGRESS = new Section("progress", KEY_SHARE_PROGRESS,
 		MapCompanionConfig::shareProgressAndTravel,
 		field("shareSkills"), field("shareQuests"), field("shareQuestLog"), field("shareDiaries"), field("sharePermanentTravel"),
 		field("shareCapabilities"), field("shareStash"), field("shareBoats"), field("shareSeaCharts"));
 
-	static final Section TASKS = new Section("tasks", MapCompanionConfig.KEY_SHARE_TASKS,
+	final Section TASKS = new Section("tasks", KEY_SHARE_TASKS,
 		MapCompanionConfig::shareTasksAndTimers,
 		field("shareSlayer"), field("shareClue"), field("shareFarming"), field("shareBirdhouses"), field("shareHunterRumours"),
 		field("shareMahoganyHomes"), field("shareFarmingContracts"), field("sharePortTasks"), field("shareDailies"));
 
-	static final Section LOOT = new Section("loot", MapCompanionConfig.KEY_SHARE_LOOT_GROUP,
+	final Section LOOT = new Section("loot", KEY_SHARE_LOOT_GROUP,
 		MapCompanionConfig::shareLootAndMilestones,
-		field("shareLoot"), field(MapCompanionConfig.KEY_SHARE_MILESTONES), field(MapCompanionConfig.KEY_SHARE_PETS),
-		field(MapCompanionConfig.KEY_SHARE_COLLECTION));
+		field("shareLoot"), field(KEY_SHARE_MILESTONES), field(KEY_SHARE_PETS),
+		field(KEY_SHARE_COLLECTION));
 
 	/** The four groups, in the order both Settings and the Connect step draw them. */
-	static final List<Section> GROUPS = Collections.unmodifiableList(Arrays.asList(PRESENCE, PROGRESS, TASKS, LOOT));
+	final List<Section> GROUPS = List.of(PRESENCE, PROGRESS, TASKS, LOOT);
 
-	static final Field NAME = field(MapCompanionConfig.KEY_SHARE_NAME, MapCompanionConfig::shareName);
-	static final Field DEATH = field("shareDeath", MapCompanionConfig::shareDeath);
+	final Field NAME = field(KEY_SHARE_NAME, MapCompanionConfig::shareName),
+		DEATH = field("shareDeath", MapCompanionConfig::shareDeath);
 
 	/**
 	 * One of the sidebar's switches: a question a player can answer at a glance, over the fields of
@@ -156,10 +151,9 @@ final class SharingFields
 	 * are three. One is on while every field under it is, and a press writes them all, so nothing
 	 * changes for anyone until they press. RuneLite's list keeps the groups apart, for half a switch.
 	 */
-	static final class Toggle
+	final class Toggle
 	{
-		final String id;
-		final String title;
+		final String id, title;
 		/** Under the title, in grey: what the switch covers, in a few words. */
 		final String note;
 		final List<Field> fields = new ArrayList<>();
@@ -170,7 +164,7 @@ final class SharingFields
 			this.id = id;
 			title = WORDS.get("switch." + id)[1];
 			note = WORDS.get("switch." + id)[2];
-			for (List<Field> part : parts)
+			for (var part : parts)
 			{
 				fields.addAll(part);
 			}
@@ -178,40 +172,42 @@ final class SharingFields
 	}
 
 	/** Sharing, as Settings and the step after Connect draw it. Where you died is with the position it is a tile of. */
-	static final List<Toggle> TOGGLES = Arrays.asList(new Toggle("where", PRESENCE.fields, Arrays.asList(DEATH)),
+	final List<Toggle> TOGGLES = List.of(new Toggle("where", PRESENCE.fields, List.of(DEATH)),
 		new Toggle("account", PROGRESS.fields, TASKS.fields), new Toggle("loot", LOOT.fields));
 
 	/*
 	 * What this client draws or does. The first two open the receive stream, and Route here asks the map
 	 * on a press, as every Route does; the rest stay here.
 	 */
-	static final Field DESTINATIONS = field("showDestination", MapCompanionConfig::showDestination);
-	static final Field GROUP_ON_WORLD_MAP = field("showGroupOnWorldMap", MapCompanionConfig::showGroupOnWorldMap);
-	static final Field BOATS_ON_WORLD_MAP = field("showBoatsOnWorldMap", MapCompanionConfig::showBoatsOnWorldMap);
-	static final Field HINT_ARROW = field("destinationHintArrow", MapCompanionConfig::destinationHintArrow);
-	static final Field STEP_ON_SCREEN = field("showStepOnScreen", MapCompanionConfig::showStepOnScreen);
-	static final Field STEP_TELEPORT = field("outlineStepTeleport", MapCompanionConfig::outlineStepTeleport);
-	static final Field SHORTEST_PATH = field(MapCompanionConfig.KEY_SHORTEST_PATH, MapCompanionConfig::drawWithShortestPath);
-	static final Field ROUTE_HERE = field("routeHereOnWorldMap", MapCompanionConfig::routeHereOnWorldMap);
-	static final Field NOTIFY_MEETUPS = new Field("notifyMeetups", config -> config.notifyMeetups().isEnabled(), true);
-	static final Field BANK_MARKS = field("markFarmRunInBank", MapCompanionConfig::markFarmRunInBank);
+	final Field DESTINATIONS = field("showDestination", MapCompanionConfig::showDestination),
+		GROUP_ON_WORLD_MAP = field("showGroupOnWorldMap", MapCompanionConfig::showGroupOnWorldMap),
+		BOATS_ON_WORLD_MAP = field("showBoatsOnWorldMap", MapCompanionConfig::showBoatsOnWorldMap),
+		HINT_ARROW = field("destinationHintArrow", MapCompanionConfig::destinationHintArrow);
+	final Field STEP_ON_SCREEN = field("showStepOnScreen", MapCompanionConfig::showStepOnScreen),
+		STEP_TELEPORT = field("outlineStepTeleport", MapCompanionConfig::outlineStepTeleport),
+		SHORTEST_PATH = field(KEY_SHORTEST_PATH, MapCompanionConfig::drawWithShortestPath),
+		ROUTE_HERE = field("routeHereOnWorldMap", MapCompanionConfig::routeHereOnWorldMap);
+	final Field NOTIFY_MEETUPS = new Field("notifyMeetups", config -> config.notifyMeetups().isEnabled(), true),
+		DROP_LUCK_BOX = field("dropLuckBox", MapCompanionConfig::dropLuckBox),
+		DROP_LUCK_CHAT = field("dropLuckChat", MapCompanionConfig::dropLuckChat),
+		BANK_MARKS = field("markFarmRunInBank", MapCompanionConfig::markFarmRunInBank);
 
 	/**
 	 * This client's settings as the sidebar's rows: one box over each, or over a few that answer one
-	 * question. Eleven boxes in a row were eleven decisions; these are seven. A box is on while every
+	 * question. Eleven boxes in a row were eleven decisions; these are eight. A box is on while every
 	 * setting under it is, and a press writes them all, so nothing changes for anyone until they press.
 	 * RuneLite's own list keeps each setting apart, for a player who wants half a box.
 	 */
-	static final List<List<Field>> CLIENT_ROWS = Arrays.asList(
-		Arrays.asList(DESTINATIONS, GROUP_ON_WORLD_MAP), Arrays.asList(NOTIFY_MEETUPS), Arrays.asList(STEP_ON_SCREEN, STEP_TELEPORT, BANK_MARKS),
-		Arrays.asList(HINT_ARROW), Arrays.asList(SHORTEST_PATH), Arrays.asList(BOATS_ON_WORLD_MAP, ROUTE_HERE));
+	final List<List<Field>> CLIENT_ROWS = List.of(
+		List.of(DESTINATIONS, GROUP_ON_WORLD_MAP), List.of(NOTIFY_MEETUPS), List.of(STEP_ON_SCREEN, STEP_TELEPORT, BANK_MARKS),
+		List.of(HINT_ARROW), List.of(SHORTEST_PATH), List.of(BOATS_ON_WORLD_MAP, ROUTE_HERE), List.of(DROP_LUCK_CHAT), List.of(DROP_LUCK_BOX));
 
 	/** The step after Connect's one row for this client: the group's places and friends, drawn in the game. */
-	static final Toggle IN_GAME = new Toggle("group", CLIENT_ROWS.get(0));
+	final Toggle IN_GAME = new Toggle("group", CLIENT_ROWS.get(0));
 
 	/** A row's heading and its box's words, by its first setting; null for a setting under its own name with no heading. */
 	@Nullable
-	static String[] row(List<Field> row)
+	String[] row(List<Field> row)
 	{
 		return WORDS.get("row." + row.get(0).key);
 	}

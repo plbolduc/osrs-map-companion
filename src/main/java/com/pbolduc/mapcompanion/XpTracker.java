@@ -27,8 +27,8 @@ package com.pbolduc.mapcompanion;
 
 import com.google.inject.Singleton;
 import java.util.*;
-import javax.annotation.Nullable;
-import lombok.AllArgsConstructor;
+import javax.annotation.*;
+import lombok.*;
 import net.runelite.api.Skill;
 
 /**
@@ -68,10 +68,10 @@ public class XpTracker
 	 */
 	private final Map<Skill, Integer> lastSeenLevel = new HashMap<>();
 
-	private Skill lastSkill = null;
-	private long lastDropAtMs = 0L;
+	private Skill lastSkill;
+	private long lastDropAtMs;
 	/** Any movement or experience gain; what the map's "idle 12m" chip counts from. */
-	private long lastActivityAtMs = 0L;
+	private long lastActivityAtMs;
 
 	/**
 	 * The overall sentinel, under either shape the client has given it: an enum constant before
@@ -181,7 +181,7 @@ public class XpTracker
 		}
 
 		int gained = 0;
-		for (Drop d : window)
+		for (var d : window)
 		{
 			if (d.skill == lastSkill)
 			{
@@ -189,11 +189,7 @@ public class XpTracker
 			}
 		}
 
-		CompanionSnapshot.ActiveSkill active = new CompanionSnapshot.ActiveSkill();
-		active.skill = displayName(lastSkill);
-		active.xpGained5m = gained;
-		active.msSinceLastDrop = nowMs - lastDropAtMs;
-		return active;
+		return new CompanionSnapshot.ActiveSkill(displayName(lastSkill), gained, nowMs - lastDropAtMs);
 	}
 
 	@Nullable
@@ -215,7 +211,7 @@ public class XpTracker
 	 */
 	static String displayName(Skill skill)
 	{
-		String name = skill.name().toLowerCase();
+		var name = skill.name().toLowerCase();
 		return Character.toUpperCase(name.charAt(0)) + name.substring(1);
 	}
 }

@@ -27,7 +27,7 @@ package com.pbolduc.mapcompanion;
 
 import com.google.inject.*;
 import java.util.*;
-import javax.annotation.Nullable;
+import javax.annotation.*;
 import net.runelite.api.Client;
 
 /**
@@ -89,10 +89,10 @@ public class DailyReader extends SettlingReader
 		{
 			return null;
 		}
-		Map<String, Boolean> out = new LinkedHashMap<>();
+		var out = new LinkedHashMap<String, Boolean>();
 		try
 		{
-			for (String[] row : ROWS)
+			for (var row : ROWS)
 			{
 				int allowance = Integer.parseInt(row[2]);
 				if (row.length > 3)

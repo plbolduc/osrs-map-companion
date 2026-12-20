@@ -27,7 +27,7 @@ package com.pbolduc.mapcompanion;
 
 import java.awt.Color;
 import lombok.*;
-import net.runelite.client.ui.ColorScheme;
+import static net.runelite.client.ui.ColorScheme.*;
 
 /**
  * What the dot in the sidebar is coloured by.
@@ -42,11 +42,11 @@ import net.runelite.client.ui.ColorScheme;
 enum Health
 {
 	/** Nothing is meant to be happening: no pairing code, or the plugin is off. */
-	IDLE(ColorScheme.LIGHT_GRAY_COLOR),
+	IDLE(LIGHT_GRAY_COLOR),
 	/** Something is meant to be happening and has not yet: connecting, or waiting for a login. */
-	WAITING(ColorScheme.PROGRESS_INPROGRESS_COLOR),
+	WAITING(PROGRESS_INPROGRESS_COLOR),
 	/** A post has succeeded, so the map is being fed. */
-	LIVE(ColorScheme.PROGRESS_COMPLETE_COLOR),
+	LIVE(PROGRESS_COMPLETE_COLOR),
 	/**
 	 * Was live; the last post did not land. Retrying.
 	 *
@@ -54,9 +54,9 @@ enum Health
 	 * beside the dot is what distinguishes "have not connected yet" from "was connected and
 	 * the last post missed". A third colour for that would be a legend nobody reads.
 	 */
-	DEGRADED(ColorScheme.PROGRESS_INPROGRESS_COLOR),
+	DEGRADED(PROGRESS_INPROGRESS_COLOR),
 	/** The relay refused in a way retrying will not fix. */
-	ERROR(ColorScheme.PROGRESS_ERROR_COLOR);
+	ERROR(PROGRESS_ERROR_COLOR);
 
 	private final Color color;
 }

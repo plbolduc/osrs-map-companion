@@ -71,7 +71,7 @@ public class SharingControlsTest
 			}
 			/*
 			 * Every setting RuneLite's list shows is under a box here: its row's, or the switch its
-			 * group is under. This asserted a box for each of this client's eleven settings, then seven
+			 * group is under. This asserted a box for each of this client's eleven settings, then eight
 			 * rows and six sharing switches. The character name is the one with no box: it is a line and
 			 * a link under the switches, since the step after Connect shares it with whatever is ticked.
 			 */
@@ -89,9 +89,18 @@ public class SharingControlsTest
 				under.add(box.getName());
 			}
 			assertEquals("and every box is over a setting RuneLite's list shows", actual, under);
-			/* Three sharing switches and six local rows. Drop Luck owns the chat preference. */
-			assertEquals(9, actual.size());
-			assertNull(find(controls, "dropLuckChat"));
+			/*
+			 * Sharing's three switches — where you are, your account, loot and milestones — and this
+			 * client's eight rows: the group in RuneLite, which is the two settings that receive from the
+			 * map; the meetup reminder; the followed step's box over the game, with its teleport outlined
+			 * where it is clicked and a farm run's in the bank; the destination's hint arrow; a followed
+			 * route's walks handed to Shortest Path, which is a plugin message inside the client rather
+			 * than anything sent; your boats and Route here on the world map, the second asking the map
+			 * only on a press of its own, as every Route does; and Drop luck's chat line. It was 34 while
+			 * each field had a box, 17 while each of this client's settings had one, and 13 while the
+			 * name, each of RuneLite's four groups and where you died had a switch each.
+			 */
+			assertEquals(11, actual.size());
 			for (SharingFields.Section section : SharingFields.GROUPS)
 			{
 				assertNull("no box of its own, only its switch's: " + section.key, find(controls, section.key));
@@ -119,11 +128,11 @@ public class SharingControlsTest
 		});
 	}
 
-	/** Drop Luck owns its chat control in its own sidebar. Each of this client's settings, named one by one so that a row that leaves one out is seen. */
+	/** Each of this client's settings, named one by one so that a row that leaves one out is seen. */
 	private static final List<SharingFields.Field> CLIENT = Arrays.asList(SharingFields.DESTINATIONS,
 		SharingFields.GROUP_ON_WORLD_MAP, SharingFields.BOATS_ON_WORLD_MAP, SharingFields.HINT_ARROW, SharingFields.STEP_ON_SCREEN,
 		SharingFields.STEP_TELEPORT, SharingFields.SHORTEST_PATH, SharingFields.ROUTE_HERE, SharingFields.NOTIFY_MEETUPS,
-		SharingFields.BANK_MARKS);
+		SharingFields.DROP_LUCK_CHAT, SharingFields.DROP_LUCK_BOX, SharingFields.BANK_MARKS);
 
 	/** The sidebar's rows hold every one of this client's settings, each under one box. */
 	@Test
@@ -457,7 +466,7 @@ public class SharingControlsTest
 
 	/**
 	 * This client's settings were eleven boxes in a row, in no order, under a fold named "In RuneLite"
-	 * that did not say how it differed from the sharing above it. They are seven rows in three groups
+	 * that did not say how it differed from the sharing above it. They are eight rows in three groups
 	 * under "In your game", a heading that already says they change only the game. A row over several
 	 * settings is on while all of them are and writes them all on a press; partly on, it draws the dash
 	 * a partly shared group does, so nothing changes for anyone until they press. Shortest Path's row
@@ -571,8 +580,7 @@ public class SharingControlsTest
 				assertFalse("choosing data is not permission to connect", pairing.hasServerConsent());
 			}
 			/* Every setting above, each by what it is under: a switch's or a row's box is pressed once for each of its settings. */
-			assertEquals("every remaining setting, with chat now in Drop Luck", 16, pressed);
-			assertNull("the old preference is left intact", store.get("dropLuckChat"));
+			assertEquals(18, pressed);
 			assertNull(store.get(Pairing.KEY_SERVER_CONSENT));
 		});
 	}

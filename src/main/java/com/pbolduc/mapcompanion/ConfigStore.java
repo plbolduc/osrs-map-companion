@@ -25,8 +25,8 @@
  */
 package com.pbolduc.mapcompanion;
 
-import javax.annotation.Nullable;
-import net.runelite.client.config.ConfigManager;
+import javax.annotation.*;
+import net.runelite.client.config.*;
 import static com.pbolduc.mapcompanion.MapCompanionConfig.GROUP;
 
 /**
@@ -127,8 +127,8 @@ interface ConfigStore
 			public String scopeKey()
 			{
 				/* The empty scope is reserved for ordinary settings, never a character. */
-				String key = configManager.getRSProfileKey();
-				return key == null || key.isEmpty() ? null : key;
+				var key = configManager.getRSProfileKey();
+				return Words.empty(key) ? null : key;
 			}
 
 			@Override

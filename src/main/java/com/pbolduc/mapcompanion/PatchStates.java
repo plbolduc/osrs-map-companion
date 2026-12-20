@@ -26,7 +26,8 @@
 package com.pbolduc.mapcompanion;
 
 import java.util.*;
-import lombok.AllArgsConstructor;
+import lombok.*;
+import lombok.experimental.*;
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -39,47 +40,43 @@ import lombok.extern.slf4j.Slf4j;
  * The source, licence and regeneration command are recorded with the table.
  */
 @Slf4j
-final class PatchStates
+@UtilityClass
+class PatchStates
 {
-	static final String EMPTY = "empty";
-	static final String GROWING = "growing";
-	static final String READY = "ready";
-	static final String DISEASED = "diseased";
-	static final String DEAD = "dead";
-	static final String UNKNOWN = "unknown";
-	static final Decoded UNREADABLE = new Decoded(UNKNOWN, null, null, false, null);
-	private static final Map<String, Decoded[]> TABLE = load();
+	final String EMPTY = "empty", GROWING = "growing", READY = "ready", DISEASED = "diseased",
+		DEAD = "dead", UNKNOWN = "unknown";
+	final Decoded UNREADABLE = new Decoded(UNKNOWN, null, null, false, null);
+	private final Map<String, Decoded[]> TABLE = load();
 
 	@AllArgsConstructor
-	static final class Decoded
+	final class Decoded
 	{
-		final String state;
-		final String produce;
+		final String state, produce;
 		final Integer stagesLeft;
 		final boolean newlyPlanted;
 		final Integer growthMinutes;
 	}
 
-	static Decoded decode(String kind, int value)
+	Decoded decode(String kind, int value)
 	{
-		Decoded[] values = TABLE.get(kind);
+		var values = TABLE.get(kind);
 		return values == null || value < 0 || value >= values.length || values[value] == null
 			   ? UNREADABLE : values[value];
 	}
 
-	private static Map<String, Decoded[]> load()
+	private Map<String, Decoded[]> load()
 	{
-		Map<String, Decoded[]> table = new HashMap<>();
+		var table = new HashMap<String, Decoded[]>();
 		try
 		{
 			/* A missing or unreadable resource is no lines, and so no states: every crop unreadable. */
-			for (String line : Resources.lines("/farming-crops.txt"))
+			for (var line : Resources.lines("/farming-crops.txt"))
 			{
-				String[] row = line.split("\\|");
+				var row = line.split("\\|");
 				int value = Integer.parseInt(row[1]);
 				int stage = Integer.parseInt(row[4]);
 				int stages = Integer.parseInt(row[5]);
-				boolean weeds = "Weeds".equals(row[3]);
+				var weeds = "Weeds".equals(row[3]);
 				String state;
 				if (weeds || "EMPTY".equals(row[2]))
 				{
@@ -120,5 +117,4 @@ final class PatchStates
 		return table;
 	}
 
-	private PatchStates() {}
 }

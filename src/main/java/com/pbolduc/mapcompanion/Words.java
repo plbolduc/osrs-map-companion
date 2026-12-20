@@ -26,6 +26,8 @@
 package com.pbolduc.mapcompanion;
 
 import java.util.*;
+import javax.annotation.*;
+import lombok.experimental.*;
 
 /**
  * The longer things the plugin says to a player, by key, from words.txt:
@@ -42,13 +44,14 @@ import java.util.*;
  * may ask. A key the file lacks is its own text rather than an exception, so a missing line costs a
  * player one odd label and never the sidebar; {@code WordsTest} fails the build on it first.
  */
-final class Words
+@UtilityClass
+class Words
 {
-	private static final Map<String, String> WORDS = new HashMap<>();
+	private final Map<String, String> WORDS = new HashMap<>();
 
 	static
 	{
-		for (String line : Resources.lines("/words.txt"))
+		for (var line : Resources.lines("/words.txt"))
 		{
 			int split = line.indexOf('=');
 			if (split > 0)
@@ -58,12 +61,35 @@ final class Words
 		}
 	}
 
-	private Words()
+	String capitalise(String text)
 	{
+		return text.isEmpty() ? text : Character.toUpperCase(text.charAt(0)) + text.substring(1);
 	}
 
-	static String of(String key)
+	String of(String key)
 	{
 		return WORDS.getOrDefault(key, key);
+	}
+
+	/** Some fields use spaces literally. Only trim where the caller explicitly asks. */
+	boolean empty(@Nullable String value)
+	{
+		return value == null || value.isEmpty();
+	}
+
+	boolean blank(@Nullable String value)
+	{
+		return trim(value).isEmpty();
+	}
+
+	String trim(@Nullable String value)
+	{
+		return value == null ? "" : value.trim();
+	}
+
+	/** Simple regular plurals, with any trailing qualifier added by the caller. */
+	String count(long n, String noun)
+	{
+		return n + " " + noun + (n == 1 ? "" : "s");
 	}
 }

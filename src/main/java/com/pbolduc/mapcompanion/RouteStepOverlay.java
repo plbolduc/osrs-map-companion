@@ -27,15 +27,15 @@ package com.pbolduc.mapcompanion;
 
 import java.awt.*;
 import java.awt.Point;
-import java.awt.image.BufferedImage;
+import java.awt.image.*;
 import java.util.*;
 import java.util.List;
-import java.util.function.Consumer;
-import javax.annotation.Nullable;
+import java.util.function.*;
+import javax.annotation.*;
 import javax.inject.Inject;
-import lombok.AllArgsConstructor;
+import lombok.*;
 import net.runelite.api.*;
-import net.runelite.client.ui.FontManager;
+import net.runelite.client.ui.*;
 import net.runelite.client.ui.overlay.*;
 import net.runelite.client.ui.overlay.components.*;
 import net.runelite.client.ui.overlay.components.ComponentOrientation;
@@ -83,8 +83,7 @@ class RouteStepOverlay extends OverlayPanel
 	/** Wide enough for most names and steps on one line; longer ones wrap. */
 	private static final int WIDTH = 180;
 	/** A step's picture, at the sidebar's size, and the gap RuneLite's own XP box leaves beside its icon. */
-	private static final int PICTURE = RouteStepsView.PICTURE;
-	private static final int PICTURE_GAP = 4;
+	private static final int PICTURE = RouteStepsView.PICTURE, PICTURE_GAP = 4;
 	private static final BufferedImage NO_PICTURE_YET = new BufferedImage(PICTURE, PICTURE, BufferedImage.TYPE_INT_ARGB);
 
 	/**
@@ -132,7 +131,7 @@ class RouteStepOverlay extends OverlayPanel
 	/** The menu for a destination's route or a run's leg, which ends in Dismiss or End run as its card does. */
 	private void menu(boolean leg)
 	{
-		String end = leg ? "End run" : "Dismiss";
+		var end = leg ? "End run" : "Dismiss";
 		if (end.equals(endWord))
 		{
 			return;
@@ -156,13 +155,13 @@ class RouteStepOverlay extends OverlayPanel
 		{
 			return null;
 		}
-		WorldView view = client.getTopLevelWorldView();
+		var view = client.getTopLevelWorldView();
 		if (view != null && view.isInstance())
 		{
 			return null;
 		}
-		RelayResponse.Destination destination = destinations.getDestination();
-		DestinationRoute.View steps = route.view();
+		var destination = destinations.getDestination();
+		var steps = route.view();
 		boolean leg = run.ownsDestinationRoute(steps);
 		Box box = box(steps, destination == null ? null : destination.name);
 		if (box == null)
@@ -170,7 +169,7 @@ class RouteStepOverlay extends OverlayPanel
 			return null;
 		}
 		menu(leg);
-		boolean pictured = box.itemId != null || box.spriteId != null || box.rideIcon != null;
+		var pictured = box.itemId != null || box.spriteId != null || box.rideIcon != null;
 		/* Wider by the picture, so the words keep the width they have without one. */
 		panelComponent.setPreferredSize(new Dimension(WIDTH + (pictured ? PICTURE + PICTURE_GAP : 0), 0));
 		/*
@@ -182,13 +181,13 @@ class RouteStepOverlay extends OverlayPanel
 			.left(title(box, destination, client.getWorld()))
 			.leftFont(FontManager.getRunescapeBoldFont())
 			.build());
-		List<LineComponent> words = new ArrayList<>();
+		var words = new ArrayList<LineComponent>();
 		words.add(LineComponent.builder().left(box.step).right(box.count).rightColor(MapPin.AMBER).build());
 		if (box.detail != null)
 		{
 			words.add(LineComponent.builder().left(box.detail).leftColor(Color.LIGHT_GRAY).build());
 		}
-		for (String note : box.notes)
+		for (var note : box.notes)
 		{
 			words.add(LineComponent.builder().left(note)
 				.leftColor(note.contains("Wilderness") ? REFUSED : Color.LIGHT_GRAY).build());
@@ -236,7 +235,7 @@ class RouteStepOverlay extends OverlayPanel
 				sprites.sprite(box.spriteId, PICTURE, drawn);
 			}
 		}
-		BufferedImage picture = pictures.get(key);
+		var picture = pictures.get(key);
 		return picture == null ? NO_PICTURE_YET : picture;
 	}
 
@@ -244,8 +243,7 @@ class RouteStepOverlay extends OverlayPanel
 	@AllArgsConstructor
 	static final class Box
 	{
-		final String title;
-		final String step;
+		final String title, step;
 		/** "2/3": the step's number, of the steps in the way followed. */
 		final String count;
 		@Nullable
@@ -254,9 +252,7 @@ class RouteStepOverlay extends OverlayPanel
 		final List<String> notes;
 		/** The step's picture by the id the map sent, the item clicked, spell cast or local ride picture. */
 		@Nullable
-		final Integer itemId;
-		@Nullable
-		final Integer spriteId;
+		final Integer itemId, spriteId;
 		@Nullable
 		final String rideIcon;
 	}
@@ -265,24 +261,24 @@ class RouteStepOverlay extends OverlayPanel
 	@Nullable
 	static Box box(@Nullable DestinationRoute.View view, @Nullable String name)
 	{
-		RelayResponse.RouteStep step = followed(view);
+		var step = followed(view);
 		if (step == null)
 		{
 			return null;
 		}
-		String named = DestinationSceneOverlay.name(name, NAME_MAX);
-		String title = named == null ? "Route" : named;
-		List<String> notes = new ArrayList<>();
-		for (String note : step.notes == null ? Collections.<String>emptyList() : step.notes)
+		var named = DestinationSceneOverlay.name(name, NAME_MAX);
+		var title = named == null ? "Route" : named;
+		var notes = new ArrayList<String>();
+		for (var note : step.notes == null ? Collections.<String>emptyList() : step.notes)
 		{
-			String said = said(note);
+			var said = said(note);
 			if (said != null)
 			{
 				notes.add(said);
 			}
 		}
 		/* The step's number as its pin wears it, a walk's the step it walks to, of the numbered steps. */
-		int[] numbers = RouteWire.numbers(view.steps());
+		var numbers = RouteWire.numbers(view.steps());
 		return new Box(title, Text.removeTags(step.title), RouteWire.pin(numbers, view.step) + "/" + Arrays.stream(numbers).max().orElse(0), said(step.detail),
 			notes, step.itemId, step.spriteId, step.rideIcon);
 	}
@@ -298,7 +294,7 @@ class RouteStepOverlay extends OverlayPanel
 	@Nullable
 	private static String said(@Nullable String text)
 	{
-		String said = text == null ? "" : Text.removeTags(text).trim();
+		var said = text == null ? "" : Text.removeTags(text).trim();
 		return said.isEmpty() ? null : said;
 	}
 

@@ -25,9 +25,9 @@
  */
 package com.pbolduc.mapcompanion;
 
-import com.google.gson.Gson;
-import javax.inject.*;
+import com.google.gson.*;
 import com.pbolduc.mapcompanion.CompanionSnapshot.*;
+import javax.inject.*;
 
 /**
  * Whether two snapshots say the same thing about the player, ignoring clocks.
@@ -66,7 +66,7 @@ public class SnapshotFingerprint
 
 	String of(CompanionSnapshot snapshot)
 	{
-		CompanionSnapshot copy = gson.fromJson(gson.toJson(snapshot), CompanionSnapshot.class);
+		var copy = gson.fromJson(gson.toJson(snapshot), CompanionSnapshot.class);
 		copy.sentAtMs = 0L;
 		copy.idleMs = null;
 		if (copy.activeSkill != null)
@@ -75,7 +75,7 @@ public class SnapshotFingerprint
 		}
 		if (copy.farming != null && copy.farming.patches != null)
 		{
-			for (Patch patch : copy.farming.patches)
+			for (var patch : copy.farming.patches)
 			{
 				patch.observedMsAgo = 0L;
 				/**
@@ -92,9 +92,9 @@ public class SnapshotFingerprint
 		}
 		if (copy.birdhouses != null)
 		{
-			for (Birdhouse house : copy.birdhouses) house.observedMsAgo = 0L;
+			for (var house : copy.birdhouses) house.observedMsAgo = 0L;
 		}
-		for (Assignment assignment : new Assignment[] {copy.hunterRumour, copy.mahoganyHome, copy.farmingContract})
+		for (var assignment : new Assignment[] {copy.hunterRumour, copy.mahoganyHome, copy.farmingContract})
 		{
 			if (assignment != null)
 			{
@@ -103,7 +103,7 @@ public class SnapshotFingerprint
 		}
 		if (copy.milestones != null)
 		{
-			for (Milestone milestone : copy.milestones)
+			for (var milestone : copy.milestones)
 			{
 				/**
 				 * The id is the content: a new event changes this fingerprint and gets posted at

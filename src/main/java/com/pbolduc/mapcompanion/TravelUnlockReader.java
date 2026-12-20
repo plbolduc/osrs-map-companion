@@ -27,7 +27,7 @@ package com.pbolduc.mapcompanion;
 
 import com.google.inject.*;
 import java.util.*;
-import javax.annotation.Nullable;
+import javax.annotation.*;
 import net.runelite.api.Client;
 
 /**
@@ -54,8 +54,7 @@ public class TravelUnlockReader extends SettlingReader
 	/** Hero is rank 9 or higher. The client's gameval names this {@code COLOSSEUM_HIGHEST_WAVE}. */
 	static final int COLOSSEUM_GLORY_VARBIT = 11410;
 	/** Barbarian Assault's tutorial, finished at 11; gameval's {@code BARBASSAULT_ARENANEWB}. */
-	static final int BA_TUTORIAL_VARBIT = 3264;
-	static final int HOUSE_LOCATION_VARBIT = 2187;
+	static final int BA_TUTORIAL_VARBIT = 3264, HOUSE_LOCATION_VARBIT = 2187;
 	/**
 	 * Mor Ul Rek's inner city: 0 is no access, 1 a fire cape shown to the guard, 2 one sacrificed to the
 	 * Inferno, which also keeps the city open. Gameval's {@code INFERNO_SACRIFICED_FIRECAPE} names only the last.
@@ -75,10 +74,10 @@ public class TravelUnlockReader extends SettlingReader
 		{
 			return null;
 		}
-		Map<String, Boolean> out = new LinkedHashMap<>();
+		var out = new LinkedHashMap<String, Boolean>();
 		for (int i = 0; i < BITS.length; i++)
 		{
-			int value = bit(BITS[i]);
+			int value = GameReads.bit(client, BITS[i]);
 			if (value == 0 || value == 1)
 			{
 				out.put(FLAGS.get(i)[0], value == 1);
@@ -95,22 +94,22 @@ public class TravelUnlockReader extends SettlingReader
 		}
 		if (quetzals >= 0)
 		{
-			for (String[] landing : QUETZALS)
+			for (var landing : QUETZALS)
 			{
 				out.put(landing[0], (quetzals & Integer.parseInt(landing[1])) != 0);
 			}
 		}
-		int hero = bit(COLOSSEUM_GLORY_VARBIT);
+		int hero = GameReads.bit(client, COLOSSEUM_GLORY_VARBIT);
 		if (hero >= 0)
 		{
 			out.put("colosseum-hero-title", hero > 8);
 		}
-		int tutorial = bit(BA_TUTORIAL_VARBIT);
+		int tutorial = GameReads.bit(client, BA_TUTORIAL_VARBIT);
 		if (tutorial >= 0 && tutorial <= 11)
 		{
 			out.put("barbarian-assault-tutorial", tutorial == 11);
 		}
-		int city = bit(MOR_UL_REK_ACCESS_VARBIT);
+		int city = GameReads.bit(client, MOR_UL_REK_ACCESS_VARBIT);
 		if (city >= 0 && city <= 2)
 		{
 			out.put("mor-ul-rek-inner-city", city > 0);
@@ -121,24 +120,12 @@ public class TravelUnlockReader extends SettlingReader
 	@Nullable
 	public String house(long nowMs)
 	{
-		return settle.settled(nowMs) ? houseFrom(bit(HOUSE_LOCATION_VARBIT)) : null;
+		return settle.settled(nowMs) ? houseFrom(GameReads.bit(client, HOUSE_LOCATION_VARBIT)) : null;
 	}
 
 	@Nullable
 	static String houseFrom(int value)
 	{
 		return value > 0 && value <= HOUSES.size() ? HOUSES.get(value - 1)[0] : null;
-	}
-
-	private int bit(int id)
-	{
-		try
-		{
-			return client.getVarbitValue(id);
-		}
-		catch (RuntimeException ex)
-		{
-			return -1;
-		}
 	}
 }

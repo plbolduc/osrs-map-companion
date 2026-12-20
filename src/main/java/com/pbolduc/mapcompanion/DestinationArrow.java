@@ -25,11 +25,11 @@
  */
 package com.pbolduc.mapcompanion;
 
-import javax.annotation.Nullable;
-import lombok.*;
+import javax.annotation.*;
 import javax.inject.*;
+import lombok.*;
 import net.runelite.api.*;
-import net.runelite.api.coords.WorldPoint;
+import net.runelite.api.coords.*;
 
 /**
  * The game's own hint arrow, pointed at the destination once the game has loaded it.
@@ -73,7 +73,7 @@ public class DestinationArrow
 			ours = null;
 		}
 
-		WorldPoint wanted = wanted();
+		var wanted = wanted();
 		if (wanted == null)
 		{
 			clear();
@@ -100,23 +100,23 @@ public class DestinationArrow
 	@Nullable
 	private WorldPoint wanted()
 	{
-		if (!config.destinationHintArrow() || (!config.showDestination() && !state.hasLocalDestination()))
+		if (!config.destinationHintArrow())
 		{
 			return null;
 		}
-		RelayResponse.Destination destination = state.getDestination();
+		var destination = state.shown(config);
 		if (destination == null)
 		{
 			return null;
 		}
-		WorldPoint aim = new WorldPoint(destination.x, destination.y, destination.plane);
-		DestinationRoute.View steps = route.view();
+		var aim = destination.point();
+		var steps = route.view();
 		if (steps != null && steps.key.equals(DestinationRoute.keyOf(destination)))
 		{
-			WorldPoint next = steps.next();
+			var next = steps.next();
 			aim = next == null ? aim : next;
 		}
-		WorldView view = client.getTopLevelWorldView();
+		var view = client.getTopLevelWorldView();
 		if (view == null || view.getPlane() != aim.getPlane()
 			|| !WorldPoint.isInScene(view, aim.getX(), aim.getY()))
 		{

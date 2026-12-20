@@ -26,9 +26,10 @@
 package com.pbolduc.mapcompanion;
 
 import java.util.List;
-import javax.annotation.Nullable;
+import javax.annotation.*;
+import lombok.experimental.*;
 import net.runelite.api.Client;
-import net.runelite.api.gameval.DBTableID;
+import net.runelite.api.gameval.DBTableID.*;
 
 /**
  * Turning a slayer id into the name a master would say.
@@ -53,16 +54,17 @@ import net.runelite.api.gameval.DBTableID;
  * confident wrong answer. So a client version whose table this cannot read degrades to "the map
  * shows no slayer task", never to "the map sends you to the wrong monster".
  */
-final class SlayerTaskNames
+@UtilityClass
+class SlayerTaskNames
 {
 	/** An ordinary assignment: the task row whose id column holds the varp's value. */
 	@Nullable
-	static String forTaskId(Client client, int taskId)
+	String forTaskId(Client client, int taskId)
 	{
 		try
 		{
 			Integer row = firstRow(client.getDBRowsByValue(
-				DBTableID.SlayerTask.ID, DBTableID.SlayerTask.COL_ID, 0, taskId));
+				SlayerTask.ID, SlayerTask.COL_ID, 0, taskId));
 			return row == null ? null : taskName(client, row);
 		}
 		catch (RuntimeException | LinkageError e)
@@ -79,17 +81,17 @@ final class SlayerTaskNames
 	 * where the name is — so a boss is named exactly as the game's own helper names it.
 	 */
 	@Nullable
-	static String forBossId(Client client, int bossId)
+	String forBossId(Client client, int bossId)
 	{
 		try
 		{
 			Integer sublistRow = firstRow(client.getDBRowsByValue(
-				DBTableID.SlayerTaskSublist.ID, DBTableID.SlayerTaskSublist.COL_TASK_SUBTABLE_ID, 0, bossId));
+				SlayerTaskSublist.ID, SlayerTaskSublist.COL_TASK_SUBTABLE_ID, 0, bossId));
 			if (sublistRow == null)
 			{
 				return null;
 			}
-			Object taskRow = PortTaskReader.first(client.getDBTableField(sublistRow, DBTableID.SlayerTaskSublist.COL_TASK, 0));
+			Object taskRow = PortTaskReader.first(client.getDBTableField(sublistRow, SlayerTaskSublist.COL_TASK, 0));
 			return taskRow instanceof Integer ? taskName(client, (Integer) taskRow) : null;
 		}
 		catch (RuntimeException | LinkageError e)
@@ -100,15 +102,15 @@ final class SlayerTaskNames
 
 	/** The area a master restricted the task to, by the name the game's slayer helper shows. */
 	@Nullable
-	static String forAreaId(Client client, int areaId)
+	String forAreaId(Client client, int areaId)
 	{
 		try
 		{
 			Integer row = firstRow(client.getDBRowsByValue(
-				DBTableID.SlayerArea.ID, DBTableID.SlayerArea.COL_AREA_ID, 0, areaId));
+				SlayerArea.ID, SlayerArea.COL_AREA_ID, 0, areaId));
 			return row == null
 				   ? null
-				   : PortTaskReader.string(client.getDBTableField(row, DBTableID.SlayerArea.COL_AREA_NAME_IN_HELPER, 0));
+				   : PortTaskReader.string(client.getDBTableField(row, SlayerArea.COL_AREA_NAME_IN_HELPER, 0));
 		}
 		catch (RuntimeException | LinkageError e)
 		{
@@ -117,9 +119,9 @@ final class SlayerTaskNames
 	}
 
 	@Nullable
-	private static String taskName(Client client, int row)
+	private String taskName(Client client, int row)
 	{
-		return PortTaskReader.string(client.getDBTableField(row, DBTableID.SlayerTask.COL_NAME_UPPERCASE, 0));
+		return PortTaskReader.string(client.getDBTableField(row, SlayerTask.COL_NAME_UPPERCASE, 0));
 	}
 
 	/**
@@ -129,12 +131,9 @@ final class SlayerTaskNames
 	 * and the integration harness's fake, both answer that way.
 	 */
 	@Nullable
-	private static Integer firstRow(@Nullable List<Integer> rows)
+	private Integer firstRow(@Nullable List<Integer> rows)
 	{
 		return rows == null || rows.isEmpty() ? null : rows.get(0);
 	}
 
-	private SlayerTaskNames()
-	{
-	}
 }

@@ -65,12 +65,8 @@ final class VarbitIds
 	 * the slots this plugin actually reads are listed — an unused constant is one more number
 	 * nobody will re-check on the next client release.
 	 */
-	static final int FARMING_TRANSMIT_A = 4771;
-	static final int FARMING_TRANSMIT_B = 4772;
-	static final int FARMING_TRANSMIT_D = 4774;
-	static final int FARMING_TRANSMIT_E = 4775;
-	static final int FARMING_TRANSMIT_G = 7905;
-	static final int FARMING_TRANSMIT_K = 7909;
+	static final int FARMING_TRANSMIT_A = 4771, FARMING_TRANSMIT_B = 4772, FARMING_TRANSMIT_D = 4774,
+		FARMING_TRANSMIT_E = 4775, FARMING_TRANSMIT_G = 7905, FARMING_TRANSMIT_K = 7909;
 
 	private VarbitIds()
 	{

@@ -28,15 +28,13 @@ package com.pbolduc.mapcompanion;
 import com.google.inject.*;
 import java.util.*;
 import java.util.regex.*;
-import javax.annotation.Nullable;
+import javax.annotation.*;
 import lombok.*;
 import net.runelite.api.*;
-import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.events.ChatMessage;
 import net.runelite.api.gameval.*;
-import net.runelite.api.widgets.Widget;
 import net.runelite.client.plugins.timetracking.farming.Produce;
-import net.runelite.client.util.Text;
+import net.runelite.client.util.*;
 import static com.pbolduc.mapcompanion.CompanionSnapshot.Assignment;
 
 /**
@@ -55,20 +53,18 @@ import static com.pbolduc.mapcompanion.CompanionSnapshot.Assignment;
 public class AssignmentReader extends SettlingReader
 {
 	private static final long MAX_AGE_MS = 2 * 60 * 60_000L;
-	private static final List<String> RUMOURS = names("assignment-rumours.txt");
-	private static final List<String> HOMES = names("assignment-homes.txt");
+	private static final List<String> RUMOURS = names("assignment-rumours.txt"),
+		HOMES = names("assignment-homes.txt");
 	private static final String[] HUNTERS = {"Wolf", "Teco", "Aco", "Cervus", "Ornus", "Gilman"};
 	static final int[] HUNTER_IDS = {13126, 13125, 13124, 13123, 13122, 13121};
-	private static final Pattern HOME_ASSIGNED = GameReads.pattern("home assigned");
-	private static final Pattern HOME_DIALOG = GameReads.pattern("home dialog");
-	private static final Pattern HOME_REMINDER = GameReads.pattern("home reminder");
-	private static final Pattern HOME_FINISHED = GameReads.pattern("home finished");
+	private static final Pattern HOME_ASSIGNED = GameReads.pattern("home assigned"),
+		HOME_DIALOG = GameReads.pattern("home dialog"),
+		HOME_REMINDER = GameReads.pattern("home reminder"),
+		HOME_FINISHED = GameReads.pattern("home finished");
 	private final Client client;
 	private final ConfigStore settings;
-	private Assignment rumour;
-	private Assignment home;
-	private long rumourAt;
-	private long homeAt;
+	private Assignment rumour, home;
+	private long rumourAt, homeAt;
 	private String lastHomeDialog;
 
 	@Override
@@ -112,7 +108,7 @@ public class AssignmentReader extends SettlingReader
 
 	void observe(long now)
 	{
-		if (client.getGameState() != GameState.LOGGED_IN)
+		if (!GameReads.playing(client))
 		{
 			return;
 		}
@@ -120,8 +116,8 @@ public class AssignmentReader extends SettlingReader
 		onSharingChanged();
 		if (settings.on("shareMahoganyHomes"))
 		{
-			Widget dialog = client.getWidget(InterfaceID.ChatLeft.TEXT);
-			String text = dialog == null ? null : Text.sanitizeMultilineText(dialog.getText());
+			var dialog = client.getWidget(InterfaceID.ChatLeft.TEXT);
+			var text = dialog == null ? null : Text.sanitizeMultilineText(dialog.getText());
 			if (text != null && !text.equals(lastHomeDialog))
 			{
 				readHomeDialog(text, now);
@@ -132,22 +128,22 @@ public class AssignmentReader extends SettlingReader
 
 	void onChatMessage(ChatMessage event, long now)
 	{
-		if (client.getGameState() != GameState.LOGGED_IN || event.getMessage() == null)
+		if (!GameReads.playing(client) || event.getMessage() == null)
 		{
 			return;
 		}
-		String text = Text.removeTags(event.getMessage());
-		String lower = text.toLowerCase(Locale.ROOT);
+		var text = Text.removeTags(event.getMessage());
+		var lower = text.toLowerCase(Locale.ROOT);
 		if (event.getType() == ChatMessageType.GAMEMESSAGE)
 		{
 			if (settings.on("shareHunterRumours"))
 			{
 				if (text.startsWith("Your current rumour target is"))
 				{
-					String name = referenced(RUMOURS, lower);
-					String hunter = referenced(Arrays.asList(HUNTERS), lower);
+					var name = referenced(RUMOURS, lower);
+					var hunter = referenced(Arrays.asList(HUNTERS), lower);
 					// Rechecking the same assignment cannot un-find an observed rare part.
-					boolean same = rumour != null && rumour.name.equals(name) && Objects.equals(rumour.detail, hunter);
+					var same = rumour != null && rumour.name.equals(name) && Objects.equals(rumour.detail, hunter);
 					if (!same)
 					{
 						rumour = name == null ? null : assignment(name, hunter);
@@ -162,7 +158,7 @@ public class AssignmentReader extends SettlingReader
 			}
 			if (settings.on("shareMahoganyHomes"))
 			{
-				Matcher assigned = HOME_ASSIGNED.matcher(text);
+				var assigned = HOME_ASSIGNED.matcher(text);
 				if (assigned.matches())
 				{
 					setHome(assigned.group(2), assigned.group(1), now);
@@ -189,8 +185,8 @@ public class AssignmentReader extends SettlingReader
 
 	void readHomeDialog(String text, long now)
 	{
-		Matcher reminder = HOME_REMINDER.matcher(text);
-		Matcher assigned = HOME_DIALOG.matcher(text);
+		var reminder = HOME_REMINDER.matcher(text);
+		var assigned = HOME_DIALOG.matcher(text);
 		if (reminder.matches())
 		{
 			setHome(reminder.group(2), reminder.group(1), now);
@@ -239,12 +235,12 @@ public class AssignmentReader extends SettlingReader
 			{
 				return null;
 			}
-			for (Produce produce : Produce.values())
+			for (var produce : Produce.values())
 			{
 				if (produce.getContractVarbitValue() == value)
 				{
-					String crop = String.valueOf(produce.getPatchImplementation()).toLowerCase(Locale.ROOT).replace('_', ' ');
-					Assignment contract = assignment(produce.getName(), crop);
+					var crop = String.valueOf(produce.getPatchImplementation()).toLowerCase(Locale.ROOT).replace('_', ' ');
+					var contract = assignment(produce.getName(), crop);
 					// The shared assignment vocabulary calls work ready to hand in "return".
 					contract.state = complete == 1 ? "return" : "active";
 					return contract;
@@ -260,18 +256,14 @@ public class AssignmentReader extends SettlingReader
 
 	private boolean inBurrows()
 	{
-		WorldPoint tile = client.getLocalPlayer() == null ? null : client.getLocalPlayer().getWorldLocation();
+		var tile = client.getLocalPlayer() == null ? null : client.getLocalPlayer().getWorldLocation();
 		return tile != null && tile.getPlane() == 0 && tile.getX() >= 1549 && tile.getX() <= 1565
 			&& tile.getY() >= 9449 && tile.getY() <= 9464;
 	}
 
 	static Assignment assignment(String name, String detail)
 	{
-		Assignment result = new Assignment();
-		result.name = name;
-		result.detail = detail;
-		result.state = "active";
-		return result;
+		return new Assignment(name, detail, "active", 0L);
 	}
 
 	private static Assignment aged(Assignment source, long at, long now)
@@ -280,7 +272,7 @@ public class AssignmentReader extends SettlingReader
 		{
 			return null;
 		}
-		Assignment result = assignment(source.name, source.detail);
+		var result = assignment(source.name, source.detail);
 		result.state = source.state;
 		result.observedMsAgo = now - at;
 		return result;
@@ -288,7 +280,7 @@ public class AssignmentReader extends SettlingReader
 
 	private static String referenced(List<String> names, String lower)
 	{
-		for (String name : names)
+		for (var name : names)
 		{
 			if (Pattern.compile("(?<![a-z])" + Pattern.quote(name.toLowerCase(Locale.ROOT)) + "(?![a-z])").matcher(lower).find())
 			{
@@ -300,7 +292,7 @@ public class AssignmentReader extends SettlingReader
 
 	private static List<String> names(String resource)
 	{
-		List<String> names = Resources.lines("/" + resource);
+		var names = Resources.lines("/" + resource);
 		// A red salamander must not be accepted as a generic salamander by substring order.
 		names.sort(Comparator.comparingInt(String::length).reversed());
 		return names;

@@ -26,17 +26,15 @@
 package com.pbolduc.mapcompanion;
 
 import com.google.inject.*;
-import java.awt.image.BufferedImage;
-import java.util.List;
-import java.util.Locale;
-import java.util.function.Consumer;
-import javax.annotation.Nullable;
-import lombok.*;
+import java.awt.image.*;
+import java.util.*;
+import java.util.function.*;
+import javax.annotation.*;
 import javax.swing.*;
+import lombok.*;
 import net.runelite.api.Skill;
 import net.runelite.client.game.*;
 import net.runelite.client.util.*;
-import net.runelite.http.api.item.ItemPrice;
 
 /**
  * The game's own pictures for the sidebar and the box over the game: an item's sprite from
@@ -52,8 +50,8 @@ import net.runelite.http.api.item.ItemPrice;
  * drawn over the game is handed its picture on the client thread instead, where it is drawn.
  */
 @Singleton
-@RequiredArgsConstructor(access = AccessLevel.PACKAGE, onConstructor_ = @Inject)
-class GameSprites
+@RequiredArgsConstructor(onConstructor_ = @Inject)
+class GameSprites implements DropLuckPanel.Pictures
 {
 	@Nullable
 	private final ItemManager items;
@@ -91,7 +89,7 @@ class GameSprites
 		{
 			return;
 		}
-		AsyncBufferedImage image = items.getImage(itemId);
+		var image = items.getImage(itemId);
 		image.onLoaded(() -> show(label, image, box));
 		show(label, image, box);
 	}
@@ -109,7 +107,7 @@ class GameSprites
 			return;
 		}
 		Integer found = null;
-		for (ItemPrice price : items.search(name))
+		for (var price : items.search(name))
 		{
 			if (price.getName().equalsIgnoreCase(name))
 			{
@@ -145,7 +143,7 @@ class GameSprites
 
 	static int farmTravelItemId(String name)
 	{
-		for (String[] row : TRAVEL_ITEMS)
+		for (var row : TRAVEL_ITEMS)
 		{
 			if (row[0].equalsIgnoreCase(name))
 			{
@@ -158,21 +156,13 @@ class GameSprites
 	/** An interface sprite — its archive in {@code net.runelite.api.gameval.SpriteID}, frame 0. */
 	void sprite(JLabel label, int spriteId, int box)
 	{
-		if (sprites == null || spriteId <= 0)
-		{
-			return;
-		}
-		sprites.getSpriteAsync(spriteId, 0, (Consumer<BufferedImage>) image -> show(label, image, box));
+		sprite(spriteId, box, image -> paint(label::setIcon, image));
 	}
 
 	/** The same, on a button: a filter chip that carries the game's own mark beside its word. */
 	void sprite(AbstractButton button, int spriteId, int box)
 	{
-		if (sprites == null || spriteId <= 0)
-		{
-			return;
-		}
-		sprites.getSpriteAsync(spriteId, 0, (Consumer<BufferedImage>) image -> show(button, image, box));
+		sprite(spriteId, box, image -> paint(button::setIcon, image));
 	}
 
 	/**
@@ -186,7 +176,7 @@ class GameSprites
 		{
 			return;
 		}
-		AsyncBufferedImage image = items.getImage(itemId);
+		var image = items.getImage(itemId);
 		if (image != null)
 		{
 			image.onLoaded(() -> use.accept(fit(image, box)));
@@ -203,7 +193,13 @@ class GameSprites
 		{
 			return;
 		}
-		sprites.getSpriteAsync(spriteId, 0, (Consumer<BufferedImage>) image -> use.accept(fit(image, box)));
+		sprites.getSpriteAsync(spriteId, 0, (Consumer<BufferedImage>) image ->
+		{
+			if (image != null)
+			{
+				use.accept(fit(image, box));
+			}
+		});
 	}
 
 	/** Set on the event thread, at the sprite's own size when it fits, so pixel art stays crisp. */
@@ -213,26 +209,44 @@ class GameSprites
 		{
 			return;
 		}
-		BufferedImage fitted = fit(image, box);
-		SwingUtilities.invokeLater(() -> label.setIcon(new ImageIcon(fitted)));
+		paint(label::setIcon, fit(image, box));
 	}
 
-	static void show(AbstractButton button, @Nullable BufferedImage image, int box)
+	private static void paint(Consumer<Icon> apply, BufferedImage image)
 	{
-		if (image == null)
-		{
-			return;
-		}
-		BufferedImage fitted = fit(image, box);
-		SwingUtilities.invokeLater(() -> button.setIcon(new ImageIcon(fitted)));
+		SwingUtilities.invokeLater(() -> apply.accept(new ImageIcon(image)));
 	}
 
 	static BufferedImage fit(BufferedImage image, int box)
 	{
-		if (image.getWidth() <= box && image.getHeight() <= box)
+		return image.getWidth() <= box && image.getHeight() <= box
+			? image : ImageUtil.resizeImage(image, box, box, true);
+	}
+
+	@Override
+	public BufferedImage image(int itemId, Runnable loaded)
+	{
+		var image = items == null ? null : items.getImage(itemId);
+		if (image != null)
 		{
-			return image;
+			image.onLoaded(loaded);
 		}
-		return ImageUtil.resizeImage(image, box, box, true);
+		return image;
+	}
+
+	@Override
+	public boolean hasMonster(String npc)
+	{
+		return sprites != null && MonsterIcons.spriteFor(npc) != null;
+	}
+
+	@Override
+	public void monster(String npc, JLabel label)
+	{
+		var id = MonsterIcons.spriteFor(npc);
+		if (id != null && sprites != null)
+		{
+			sprites.addSpriteTo(label, id, 0);
+		}
 	}
 }

@@ -26,14 +26,13 @@
 package com.pbolduc.mapcompanion;
 
 import com.google.gson.*;
-import com.google.gson.reflect.TypeToken;
-import com.google.gson.stream.*;
-import java.io.IOException;
-import java.util.*;
-import java.util.regex.Pattern;
-import javax.annotation.Nullable;
 import com.pbolduc.mapcompanion.RelayResponse.*;
-import static com.pbolduc.mapcompanion.RouteWire.text;
+import java.lang.reflect.Type;
+import java.util.*;
+import java.util.regex.*;
+import javax.annotation.*;
+import lombok.experimental.*;
+import static com.pbolduc.mapcompanion.RouteWire.*;
 
 /**
  * The map's ordered run, bounded independently of the envelope it arrived in.
@@ -50,78 +49,58 @@ import static com.pbolduc.mapcompanion.RouteWire.text;
  * stop ticked by the map's {@code visited} alone, sent when this character's charts say its task
  * is charted.
  */
-final class FarmRunWire
+@UtilityClass
+class FarmRunWire
 {
-	static final int MAX_STOPS = 40;
-	static final int MAX_STEPS = 8;
+	final int MAX_STOPS = 40, MAX_STEPS = 8;
 	/** Hosidius has twelve grape patches, which must all finish before its stop is done. */
-	static final int MAX_PATCH_IDS = 16;
-	private static final Pattern ID = Pattern.compile("[A-Za-z0-9_-]{4,64}");
-	private static final Pattern PATCH = Pattern.compile("[a-z0-9]+(?:-[a-z0-9]+)*");
+	final int MAX_PATCH_IDS = 16;
+	private final Pattern ID = Pattern.compile("[A-Za-z0-9_-]{4,64}"),
+		PATCH = Pattern.compile("[a-z0-9]+(?:-[a-z0-9]+)*");
 	/** The one run kind that is not a farm run: the Sailing port tasks this character holds. */
-	static final String PORT_TASKS = "port-tasks";
+	final String PORT_TASKS = "port-tasks";
 	/**
 	 * A sea charting run: the map ticks its stops, as the game's charts say each task is charted, and
 	 * this client never does, since a boat sails past one task's crate on its way to the next.
 	 */
-	static final String SEA_CHARTS = "sea-charts";
-	static final List<String> KINDS = Arrays.asList("sent", "ready-now", "preset", "birdhouses", "contract", PORT_TASKS, SEA_CHARTS);
+	final String SEA_CHARTS = "sea-charts";
+	final List<String> KINDS = Arrays.asList("sent", "ready-now", "preset", "birdhouses", "contract", PORT_TASKS, SEA_CHARTS);
 	/** The slot counters a port-task stop is ticked by; see {@link RelayResponse.RunTask}. */
-	static final List<String> COUNTERS = Arrays.asList("taken", "delivered", "remaining", "held");
+	final List<String> COUNTERS = Arrays.asList("taken", "delivered", "remaining", "held");
 	/** The ways a charting leg goes, the map's {@code FARM_RUN_LEG_WAYS}; a leg by any other is dropped, and its stop says its method. */
-	static final List<String> LEGS = Arrays.asList("sail", "walk");
+	final List<String> LEGS = Arrays.asList("sail", "walk");
 	/** Five task slots, each served at most twice at one port: a pickup and a drop-off. */
-	static final int MAX_TICKS = 10;
+	final int MAX_TICKS = 10;
 	/**
 	 * A stop's name, longer than a run's: a sea charting stop is named by its task's sentence, at
 	 * most 102 characters. Every other stop's name is under sixty. The map's {@code MAX_STOP_NAME}.
 	 */
-	static final int MAX_STOP_NAME = 110;
+	final int MAX_STOP_NAME = 110;
 
 	/** A malformed counter is unknown, not a reason to lose the surrounding pairing reply. */
-	public static final class Revision implements TypeAdapterFactory
+	public final class Revision extends SocialWire.Field<Long>
 	{
 		@Override
-		@SuppressWarnings("unchecked")
-		public <T> TypeAdapter<T> create(Gson gson, TypeToken<T> type)
+		public Long deserialize(JsonElement value, Type type, JsonDeserializationContext context)
 		{
-			if (type.getRawType() != long.class && type.getRawType() != Long.class)
+			if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isNumber())
 			{
-				return null;
+				return 0L;
 			}
-			TypeAdapter<JsonElement> whole = gson.getAdapter(JsonElement.class);
-			return (TypeAdapter<T>) new TypeAdapter<Long>()
+			try
 			{
-				@Override
-				public void write(JsonWriter out, Long value) throws IOException
-				{
-					out.value(value);
-				}
-
-				@Override
-				public Long read(JsonReader in) throws IOException
-				{
-					JsonElement value = whole.read(in);
-					try
-					{
-						if (value == null || !value.isJsonPrimitive() || !value.getAsJsonPrimitive().isNumber())
-						{
-							return 0L;
-						}
-						long revision = value.getAsBigDecimal().longValueExact();
-						return revision > 0 && revision <= 9_007_199_254_740_991L ? revision : 0L;
-					}
-					catch (ArithmeticException | NumberFormatException unreadable)
-					{
-						return 0L;
-					}
-				}
-			};
+				long revision = value.getAsBigDecimal().longValueExact();
+				return revision > 0 && revision <= 9_007_199_254_740_991L ? revision : 0L;
+			}
+			catch (ArithmeticException | NumberFormatException unreadable)
+			{
+				return 0L;
+			}
 		}
 	}
 
 	@Nullable
-	static FarmRun normalize(@Nullable FarmRun run)
+	FarmRun normalize(@Nullable FarmRun run)
 	{
 		if (run == null || run.id == null || !ID.matcher(run.id).matches() || run.stops == null
 			|| !KINDS.contains(run.kind)
@@ -129,16 +108,16 @@ final class FarmRunWire
 		{
 			return null;
 		}
-		String name = text(run.name, 60);
+		var name = text(run.name, 60);
 		if (name == null)
 		{
 			return null;
 		}
-		List<FarmStop> stops = new ArrayList<>();
-		Set<Integer> taken = new HashSet<>();
-		for (FarmStop stop : RouteWire.first(run.stops, MAX_STOPS))
+		var stops = new ArrayList<FarmStop>();
+		var taken = new HashSet<Integer>();
+		for (var stop : RouteWire.first(run.stops, MAX_STOPS))
 		{
-			FarmStop clean = stop(stop);
+			var clean = stop(stop);
 			if (clean != null && taken.add(clean.n))
 			{
 				stops.add(clean);
@@ -149,58 +128,48 @@ final class FarmRunWire
 			return null;
 		}
 		stops.sort(Comparator.comparingInt(stop -> stop.n));
-		FarmRun clean = new FarmRun();
-		clean.id = run.id;
-		clean.kind = run.kind;
-		clean.name = name;
-		clean.startedAtMs = run.startedAtMs;
-		clean.stops = stops;
-		clean.bring = new ArrayList<>();
+		var clean = new FarmRun(run.id, run.kind, name, run.startedAtMs, new ArrayList<>(), stops);
 		if (run.bring != null)
 		{
-			for (FarmBring line : run.bring.subList(0, Math.min(24, run.bring.size())))
+			for (var line : run.bring.subList(0, Math.min(24, run.bring.size())))
 			{
 				if (line == null || !Arrays.asList("teleport", "supply").contains(line.kind))
 				{
 					continue;
 				}
-				String item = text(line.name, 80);
+				var item = text(line.name, 80);
 				if (item == null)
 				{
 					continue;
 				}
-				FarmBring kept = new FarmBring();
-				kept.kind = line.kind;
-				kept.name = item;
-				kept.note = text(line.note, 120);
-				kept.uses = line.uses != null && line.uses >= 1 && line.uses <= MAX_STOPS ? line.uses : null;
-				clean.bring.add(kept);
+				Integer uses = line.uses != null && line.uses >= 1 && line.uses <= MAX_STOPS ? line.uses : null;
+				clean.bring.add(new FarmBring(line.kind, item, uses, text(line.note, 120)));
 			}
 		}
 		return clean;
 	}
 
 	@Nullable
-	private static FarmStop stop(@Nullable FarmStop stop)
+	private FarmStop stop(@Nullable FarmStop stop)
 	{
 		if (stop == null || stop.n < 1 || stop.n > MAX_STOPS)
 		{
 			return null;
 		}
-		String name = text(stop.name, MAX_STOP_NAME);
-		RouteTile tile = RouteWire.tile(stop.tile);
+		var name = text(stop.name, MAX_STOP_NAME);
+		var tile = RouteWire.tile(stop.tile);
 		if (name == null || tile == null)
 		{
 			return null;
 		}
-		FarmStop clean = new FarmStop();
+		var clean = new FarmStop();
 		clean.n = stop.n;
 		clean.name = name;
 		clean.tile = tile;
 		clean.patchIds = new ArrayList<>();
 		if (stop.patchIds != null)
 		{
-			for (String id : stop.patchIds)
+			for (var id : stop.patchIds)
 			{
 				if (id != null && id.length() <= 80 && PATCH.matcher(id).matches()
 					&& !clean.patchIds.contains(id) && clean.patchIds.size() < MAX_PATCH_IDS)
@@ -222,7 +191,7 @@ final class FarmRunWire
 			clean.leg = stop.leg;
 			clean.leg.more = text(stop.leg.more, 120);
 		}
-		boolean tracked = !clean.patchIds.isEmpty() || clean.birdhouseId != null || !clean.tasks.isEmpty();
+		var tracked = !clean.patchIds.isEmpty() || clean.birdhouseId != null || !clean.tasks.isEmpty();
 		clean.done = stop.done && tracked;
 		clean.visited = stop.visited && !tracked;
 		clean.steps = RouteWire.cleaned(stop.steps, MAX_STEPS, RouteWire::step);
@@ -230,23 +199,15 @@ final class FarmRunWire
 	}
 
 	@Nullable
-	private static RunTask tick(@Nullable RunTask tick)
+	private RunTask tick(@Nullable RunTask tick)
 	{
-		String text = tick == null ? null : text(tick.text, 120);
+		var text = tick == null ? null : text(tick.text, 120);
 		if (text == null || tick.slot < 0 || tick.slot >= PortTaskReader.SLOT_IDS.length || tick.taskId <= 0 || tick.taskId > 100_000
 			|| !COUNTERS.contains(tick.counter) || tick.n < 0 || tick.n > 255)
 		{
 			return null;
 		}
-		RunTask clean = new RunTask();
-		clean.slot = tick.slot;
-		clean.taskId = tick.taskId;
-		clean.counter = tick.counter;
-		clean.n = tick.n;
-		clean.ends = tick.ends;
-		clean.text = text;
-		return clean;
+		return new RunTask(tick.slot, tick.taskId, tick.counter, tick.n, tick.ends, text);
 	}
 
-	private FarmRunWire() {}
 }

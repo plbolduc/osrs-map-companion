@@ -25,15 +25,15 @@
  */
 package com.pbolduc.mapcompanion;
 
-import com.google.gson.Gson;
+import com.google.gson.*;
 import com.google.inject.*;
-import java.io.IOException;
+import java.io.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.*;
-import java.util.function.Consumer;
-import javax.annotation.Nullable;
+import java.util.function.*;
+import javax.annotation.*;
+import lombok.*;
 import lombok.extern.slf4j.Slf4j;
-import lombok.Getter;
 import okhttp3.*;
 import okio.BufferedSource;
 import static com.pbolduc.mapcompanion.RelayResponse.StreamDirective;
@@ -73,7 +73,7 @@ import static com.pbolduc.mapcompanion.RelayResponse.StreamDirective;
  */
 @Slf4j
 @Singleton
-public class DirectiveStream
+public class DirectiveStream extends CompanionHttp
 {
 	/**
 	 * The credential that says which member of the group is listening.
@@ -110,8 +110,6 @@ public class DirectiveStream
 	/** Longest stream line read. A frame for a full group is a few kilobytes. */
 	static final long MAX_LINE_BYTES = 262_144L;
 
-	private final OkHttpClient httpClient;
-	private final Gson gson;
 	private final ReconnectScheduler reconnectScheduler;
 
 	private final AtomicBoolean running = new AtomicBoolean(false);
@@ -129,7 +127,7 @@ public class DirectiveStream
 
 	/** True while a stream is actually delivering, which is what lets the heartbeat relax. */
 	@Getter
-	private volatile boolean connected = false;
+	private volatile boolean connected;
 	/** A keep-alive proves unchanged positions are still the live stream's answer. */
 	private volatile long lastReadAtMs;
 
@@ -144,16 +142,15 @@ public class DirectiveStream
 	 * without a socket, a server or a client. Guice does not care either way.
 	 */
 	@Inject
-	DirectiveStream(OkHttpClient httpClient, Gson gson, ScheduledExecutorService executor)
+	DirectiveStream(OkHttpClient http, Gson gson, ScheduledExecutorService executor)
 	{
-		this(httpClient, gson, (action, delay) -> executor.schedule(action, delay, TimeUnit.MILLISECONDS));
+		this(http, gson, (action, delay) -> executor.schedule(action, delay, TimeUnit.MILLISECONDS));
 	}
 
 	/** Tests can deliver a queued task even after its cancellation. */
-	DirectiveStream(OkHttpClient httpClient, Gson gson, ReconnectScheduler reconnectScheduler)
+	DirectiveStream(OkHttpClient http, Gson gson, ReconnectScheduler reconnectScheduler)
 	{
-		this.httpClient = CompanionHttp.pinnedToServer(httpClient);
-		this.gson = gson;
+		super(http, gson);
 		this.reconnectScheduler = reconnectScheduler;
 	}
 
@@ -189,15 +186,15 @@ public class DirectiveStream
 		boolean withMembers,
 		Consumer<? super StreamDirective> onDirective)
 	{
-		if (code == null || code.isEmpty())
+		if (Words.empty(code))
 		{
 			/** No code, no connection. The same guarantee RelayClient makes about posting. */
 			stop();
 			return;
 		}
 
-		String secret = JoinCode.isWellFormedSecret(memberSecret) ? memberSecret : null;
-		String key = baseUrl + "|" + code + "|" + memberId + "|" + (secret == null ? "" : secret)
+		var secret = JoinCode.isWellFormedSecret(memberSecret) ? memberSecret : null;
+		var key = baseUrl + "|" + code + "|" + memberId + "|" + (secret == null ? "" : secret)
 			+ (withMembers ? "|members" : "");
 		if (running.get() && key.equals(activeKey))
 		{
@@ -207,7 +204,7 @@ public class DirectiveStream
 		stop();
 		activeKey = key;
 
-		HttpUrl url = streamUrl(baseUrl, code, memberId, withMembers);
+		var url = streamUrl(baseUrl, code, memberId, withMembers);
 		if (url == null)
 		{
 			return;
@@ -224,7 +221,7 @@ public class DirectiveStream
 		connected = false;
 		lastReadAtMs = 0L;
 		activeKey = null;
-		Future<?> pending = reconnectTask;
+		var pending = reconnectTask;
 		reconnectTask = null;
 		if (pending != null)
 		{
@@ -250,25 +247,25 @@ public class DirectiveStream
 		{
 			return;
 		}
-		Request.Builder builder = CompanionHttp.request(url)
+		var builder = request(url)
 		.header("Accept", "text/event-stream");
 		if (secret != null)
 		{
 			/** Already checked in {@link #start}; a stream is not the place to re-decide it. */
 			builder.header(MEMBER_SECRET_HEADER, secret);
 		}
-		Request request = builder.build();
+		var request = builder.build();
 
 		/** A client of its own, for a read deadline measured in keep-alives; see READ_TIMEOUT_MS. */
-		OkHttpClient streaming = httpClient.newBuilder()
+		var streaming = http.newBuilder()
 								 .readTimeout(READ_TIMEOUT_MS, TimeUnit.MILLISECONDS)
 								 .retryOnConnectionFailure(true)
 								 .build();
 
-		Call started = streaming.newCall(request);
+		var started = streaming.newCall(request);
 		call = started;
 
-		CompanionHttp.enqueue(started, (c, e) ->
+		enqueue(started, (c, e) ->
 			{
 				synchronized (DirectiveStream.this)
 				{
@@ -290,7 +287,7 @@ public class DirectiveStream
 			(c, response) ->
 			{
 				try
-					(Response r = response)
+					(var r = response)
 				{
 					if (!r.isSuccessful())
 					{
@@ -347,25 +344,25 @@ public class DirectiveStream
 	private void read(Response response, long streamGeneration, Consumer<? super StreamDirective> onDirective)
 	throws IOException
 	{
-		ResponseBody body = response.body();
+		var body = response.body();
 		if (body == null)
 		{
 			return;
 		}
-		BufferedSource source = body.source();
-		boolean heard = false;
+		var source = body.source();
+		var heard = false;
 
 		while (isCurrent(streamGeneration) && !source.exhausted())
 		{
 			/* A frame is one group's dots; a line this long is a server that never sent a newline. */
-			String line = source.readUtf8LineStrict(MAX_LINE_BYTES);
+			var line = source.readUtf8LineStrict(MAX_LINE_BYTES);
 			synchronized (this)
 			{
 				if (!isCurrent(streamGeneration))
 				{
 					return;
 				}
-				lastReadAtMs = System.currentTimeMillis();
+				lastReadAtMs = nowMs();
 			}
 			if (!heard)
 			{
@@ -381,14 +378,14 @@ public class DirectiveStream
 			{
 				continue;
 			}
-			String json = line.substring(6).trim();
+			var json = line.substring(6).trim();
 			if (json.isEmpty())
 			{
 				continue;
 			}
 			try
 			{
-				StreamDirective directive =
+				var directive =
 					gson.fromJson(json, StreamDirective.class);
 				synchronized (this)
 				{
@@ -468,12 +465,12 @@ public class DirectiveStream
 	@Nullable
 	static HttpUrl streamUrl(String baseUrl, String code, String memberId, boolean withMembers)
 	{
-		HttpUrl parsed = HttpUrl.parse(baseUrl == null ? "" : baseUrl.trim());
+		var parsed = HttpUrl.parse(Words.trim(baseUrl));
 		if (parsed == null)
 		{
 			return null;
 		}
-		HttpUrl.Builder url = parsed.newBuilder()
+		var url = parsed.newBuilder()
 			   .addPathSegments("api/companion/stream")
 			   /**
 			    * The code rides in the query here, which is the one place this feature allows it —

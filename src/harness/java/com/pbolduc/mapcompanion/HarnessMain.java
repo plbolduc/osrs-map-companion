@@ -53,7 +53,8 @@ import net.runelite.api.Quest;
 import net.runelite.api.QuestState;
 import net.runelite.api.Skill;
 import net.runelite.client.config.Notification;
-import net.runelite.client.eventbus.EventBus;
+import net.runelite.client.events.ServerNpcLoot;
+import net.runelite.client.game.ItemStack;
 import okhttp3.Interceptor;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
@@ -79,7 +80,7 @@ import okhttp3.Response;
  * of a contract and by nothing that had ever seen both sides at once. This is the thing that sees
  * both: the map's own dev server, a real browser driven beside it, and <em>this</em> plugin's real
  * {@link CompanionLoop}, {@link RelayClient}, {@link SnapshotBuilder}, {@link DirectiveStream},
- * {@link Pairing}, {@link JoinCode}, {@link MilestoneOutbox}, {@link DropLuckReceiver} and readers, wired to
+ * {@link Pairing}, {@link JoinCode}, {@link MilestoneOutbox}, {@link LootLog} and readers, wired to
  * {@link HarnessGame} instead of to a game.
  *
  * <h2>What is real and what is not</h2>
@@ -157,6 +158,7 @@ public final class HarnessMain implements CompanionLoop.Surface
 	private final MilestoneOutbox milestones;
 	private final XpTracker xpTracker;
 	private final QuestReader questReader;
+	private final LootLog lootLog;
 	private final MemberIdentity identity;
 	private final Pairing pairing;
 	private final ConnectClient connectClient;
@@ -246,6 +248,7 @@ public final class HarnessMain implements CompanionLoop.Surface
 				bind(ConfigStore.class).toInstance(store);
 				bind(MemberIdentity.class).toInstance(new MemberIdentity(store));
 				bind(Pairing.class).toInstance(new Pairing(store, gson, config::relayUrl));
+				bind(LootLog.class).toInstance(new LootLog(game.client(), store, gson, LootLog.NotableItems.NONE));
 				bind(FarmingObserver.class).toInstance(new FarmingObserver(game.client(), store, gson));
 				bind(BirdhouseReader.class).toInstance(new BirdhouseReader(key -> null));
 			}
@@ -271,7 +274,7 @@ public final class HarnessMain implements CompanionLoop.Surface
 		this.milestones = loop.milestones;
 		this.xpTracker = loop.xpTracker;
 		this.questReader = loop.questReader;
-		loop.dropLuck.start(new EventBus());
+		this.lootLog = loop.lootLog;
 		this.identity = loop.identity;
 		this.pairing = loop.pairing;
 		this.connectClient = injector.getInstance(ConnectClient.class);
@@ -631,26 +634,29 @@ public final class HarnessMain implements CompanionLoop.Surface
 		loop.dirty = true;
 	}
 
-	/** Drop Luck's real counts, plus the settled reward fixture for the outbox story. */
+	/** Legacy NPC protocol fixture plus the real local kill log; not the new reward observer. */
 	private void loot(JsonObject command)
 	{
 		String npc = text(command, "npc", "Zulrah");
 		String item = text(command, "item", "Tanzanite fang");
 		int itemId = number(command, "itemId", 12_922);
 		int quantity = number(command, "quantity", 1);
-		long now = System.currentTimeMillis();
-		loop.dropLuck.receive(HarnessLoot.message(now));
-		CompanionSnapshot.Loot loot = loop.dropLuck.snapshot(false, now);
-		boolean notable = loot != null && loot.npcs.stream().anyMatch(n -> npc.equals(n.npc) && n.drops.stream()
-			.anyMatch(d -> item.equals(d.item) && d.obtained > 0 && !d.collection));
-		if (notable && sharingMilestones())
+		game.nameItem(itemId, item);
+		List<ItemStack> items = new ArrayList<>();
+		items.add(new ItemStack(itemId, quantity));
+		List<LootLog.Notable> notable = lootLog.record(new ServerNpcLoot(game.npc(npc), items), null);
+		if (sharingMilestones())
 		{
-			milestones.npcDrop(npc, item, itemId, quantity, now);
+			long now = System.currentTimeMillis();
+			for (LootLog.Notable drop : notable)
+			{
+				milestones.npcDrop(drop.npc, drop.item, drop.itemId, drop.quantity, now);
+			}
 		}
 		Map<String, Object> event = new LinkedHashMap<>();
 		event.put("npc", npc);
 		event.put("item", item);
-		event.put("notable", notable ? 1 : 0);
+		event.put("notable", notable.size());
 		event.put("pending", milestones.pendingCount());
 		emit("loot", event);
 		loop.dirty = true;

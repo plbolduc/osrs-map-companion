@@ -26,10 +26,10 @@
 package com.pbolduc.mapcompanion;
 
 import com.google.inject.Singleton;
-import java.util.Objects;
-import javax.annotation.Nullable;
-import lombok.AllArgsConstructor;
 import com.pbolduc.mapcompanion.CompanionSnapshot.*;
+import java.util.Objects;
+import javax.annotation.*;
+import lombok.*;
 import static com.pbolduc.mapcompanion.RelayResponse.SlayerOptions;
 
 /**
@@ -52,14 +52,10 @@ import static com.pbolduc.mapcompanion.RelayResponse.SlayerOptions;
 final class SlayerState
 {
 	private final DirectiveEpoch epoch = new DirectiveEpoch();
-	private String member;
-	private String task;
-	private String area;
-	private String order = "best";
+	private String member, task, area, order = "best";
 	private boolean hideWilderness = true;
 	private Integer remaining;
-	private long revision;
-	private long seenRevision;
+	private long revision, seenRevision;
 	private SlayerOptions options;
 	/** The places the last choice change or hop hid, for the task the card shows; display only. */
 	private SlayerOptions previous;
@@ -76,9 +72,7 @@ final class SlayerState
 	static final class Reading
 	{
 		@Nullable
-		final String task;
-		@Nullable
-		final String area;
+		final String task, area;
 		@Nullable
 		final Integer remaining;
 		/** Taken after the session settled; before that a missing task says nothing about the game. */
@@ -88,8 +82,7 @@ final class SlayerState
 	@AllArgsConstructor
 	static final class View
 	{
-		final String task;
-		final String area;
+		final String task, area;
 		final Integer remaining;
 		final SlayerOptions options;
 		final boolean stale;
@@ -148,8 +141,8 @@ final class SlayerState
 			clear();
 			member = incomingMember;
 		}
-		String nextTask = local == null ? null : local.taskName;
-		String nextArea = local == null ? null : local.areaName;
+		var nextTask = local == null ? null : local.taskName;
+		var nextArea = local == null ? null : local.areaName;
 		if (!Objects.equals(task, nextTask) || !Objects.equals(area, nextArea))
 		{
 			options = null;
@@ -192,7 +185,7 @@ final class SlayerState
 	/** Places kept to show stay only while they are for the task the card shows: never another task's. */
 	private void dropPlacesOfAnotherTask()
 	{
-		Reading shown = shown();
+		var shown = shown();
 		if (previous != null && !(Objects.equals(previous.taskName, shown.task) && Objects.equals(previous.areaName, shown.area)))
 		{
 			previous = null;
@@ -227,7 +220,7 @@ final class SlayerState
 
 	synchronized SlayerPreferences preferences()
 	{
-		SlayerPreferences preferences = new SlayerPreferences();
+		var preferences = new SlayerPreferences();
 		preferences.order = order;
 		preferences.hideWilderness = hideWilderness;
 		preferences.seenRevision = seenRevision;
@@ -240,7 +233,7 @@ final class SlayerState
 		{
 			return;
 		}
-		DirectiveEpoch.Seen scope = epoch.accept(directive.relayEpoch);
+		var scope = epoch.accept(directive.relayEpoch);
 		if (scope == DirectiveEpoch.Seen.INVALID)
 		{
 			return;
@@ -256,7 +249,7 @@ final class SlayerState
 		{
 			return;
 		}
-		SlayerOptions incoming = directive.slayerOptions;
+		var incoming = directive.slayerOptions;
 		if (incoming != null && (!Objects.equals(task, incoming.taskName) || !Objects.equals(area, incoming.areaName)
 								 || !Objects.equals(order, incoming.order) || hideWilderness != incoming.hideWilderness))
 		{

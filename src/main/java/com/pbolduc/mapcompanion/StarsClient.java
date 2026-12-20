@@ -25,14 +25,16 @@
  */
 package com.pbolduc.mapcompanion;
 
-import com.google.gson.Gson;
+import com.google.gson.*;
 import com.google.inject.*;
-import java.nio.charset.StandardCharsets;
+import com.pbolduc.mapcompanion.StarsModel.*;
+import com.pbolduc.mapcompanion.StarsModel.Preferences;
+import java.nio.charset.*;
 import java.util.*;
 import javax.swing.SwingUtilities;
 import net.runelite.api.*;
-import net.runelite.client.callback.ClientThread;
-import net.runelite.client.config.ConfigManager;
+import net.runelite.client.callback.*;
+import net.runelite.client.config.*;
 import okhttp3.*;
 
 /**
@@ -43,20 +45,14 @@ import okhttp3.*;
  * are never sent: the list is fetched whole and filtered here.
  */
 @Singleton
-final class StarsClient
+final class StarsClient extends CompanionHttp.InGame
 {
 	/** What a character's filters are kept as. A save from a release that synced them reads the same. */
 	static final class Saved
 	{
-		StarsModel.Preferences preferences = new StarsModel.Preferences();
+		Preferences preferences = new Preferences();
 	}
 
-	private final OkHttpClient http;
-	private final Gson gson;
-	private final Client client;
-	private final ClientThread clientThread;
-	private final Pairing pairing;
-	private final MemberIdentity identity;
 	private final ConfigStore store;
 	final StarsModel model = new StarsModel();
 	/**
@@ -87,12 +83,7 @@ final class StarsClient
 	StarsClient(OkHttpClient http, Gson gson, Client client, ClientThread clientThread,
 		MapCompanionConfig config, Pairing pairing, MemberIdentity identity, ConfigStore store)
 	{
-		this.http = CompanionHttp.pinnedToServer(http);
-		this.gson = gson;
-		this.client = client;
-		this.clientThread = clientThread;
-		this.pairing = pairing;
-		this.identity = identity;
+		super(http, gson, client, clientThread, pairing, identity);
 		this.store = store;
 	}
 
@@ -147,16 +138,16 @@ final class StarsClient
 		if (!active) return;
 		clientThread.invokeLater(() -> {
 			String server = pairing.serverUrl(), code = pairing.code(), profile = store.scopeKey();
-			GameState state = client.getGameState();
-			boolean connected = profile != null && code != null && !code.isEmpty() && pairing.hasServerConsent(server, code);
-			boolean allowed = connected && state == GameState.LOGGED_IN;
-			boolean between = connected && betweenWorlds(state);
+			var state = client.getGameState();
+			var connected = profile != null && !Words.empty(code) && pairing.hasServerConsent(server, code);
+			var allowed = connected && state == GameState.LOGGED_IN;
+			var between = connected && betweenWorlds(state);
 			Integer mining = allowed ? client.getRealSkillLevel(Skill.MINING) : null;
 			Integer total = allowed ? client.getTotalLevel() : null;
 			if (mining != null && mining < 1) mining = null;
 			if (total != null && total < 1) total = null;
 			Integer knownMining = mining, knownTotal = total;
-			String game = allowed ? gameOf(client.getWorldType()) : null;
+			var game = allowed ? gameOf(client.getWorldType()) : null;
 			Integer world = allowed ? (Integer) client.getWorld() : null;
 			SwingUtilities.invokeLater(() -> update(server, code, profile, allowed, between, knownMining, knownTotal, game, world));
 		});
@@ -191,7 +182,7 @@ final class StarsClient
 		if (!active) return;
 		known = true;
 		/* The list is a character's: none until RuneLite names the one logged in. */
-		String member = allowed || between ? identity.id() : null;
+		var member = allowed || between ? identity.id() : null;
 		if (member == null)
 		{
 			eligible = false;
@@ -200,7 +191,7 @@ final class StarsClient
 			message = null;
 			return;
 		}
-		String incoming = server + "\n" + code + "\n" + member + "\n" + profile;
+		var incoming = server + "\n" + code + "\n" + member + "\n" + profile;
 		if (!incoming.equals(connection))
 		{
 			cancel();
@@ -220,7 +211,7 @@ final class StarsClient
 			{
 				/* An unreadable save starts from the defaults rather than from half of one. */
 			}
-			model.preferences = saved == null ? new StarsModel.Preferences() : validPreferences(saved.preferences);
+			model.preferences = saved == null ? new Preferences() : validPreferences(saved.preferences);
 		}
 		eligible = true;
 		/*
@@ -233,23 +224,23 @@ final class StarsClient
 		model.skillTotal = total;
 		model.playerWorld = world;
 		if (game != null) model.playerGame = game;
-		if (feedCall == null && System.currentTimeMillis() >= nextFeed) fetchFeed(server);
+		if (feedCall == null && nowMs() >= nextFeed) fetchFeed(server);
 	}
 
 	/** A filter or a favourite changed on the tab: kept for this character, on this machine. */
 	void changed()
 	{
 		if (scope == null || storageKey == null) return;
-		Saved saved = new Saved();
+		var saved = new Saved();
 		saved.preferences = model.preferences;
 		store.setScoped(scope, storageKey, gson.toJson(saved));
 	}
 
-	static StarsModel.Preferences validPreferences(StarsModel.Preferences preferences)
+	static Preferences validPreferences(Preferences preferences)
 	{
 		if (preferences == null || preferences.filters == null || preferences.favorites == null || preferences.favorites.size() > 200)
-			return new StarsModel.Preferences();
-		StarsModel.Filters f = preferences.filters;
+			return new Preferences();
+		var f = preferences.filters;
 		f.minTier = Math.max(1, Math.min(9, f.minTier));
 		if (!f.showMembers && !f.showFreeToPlay) f.showMembers = true;
 		preferences.favorites.removeIf(favorite -> favorite == null || favorite.key == null || favorite.name == null
@@ -259,17 +250,17 @@ final class StarsClient
 
 	private Request.Builder request(String server, String path)
 	{
-		HttpUrl url = HttpUrl.parse(server + path);
+		var url = HttpUrl.parse(server + path);
 		if (url == null) throw new IllegalArgumentException("Invalid map address");
-		return CompanionHttp.request(url);
+		return request(url);
 	}
 
 	private void fetchFeed(String server)
 	{
 		long epoch = generation;
-		nextFeed = System.currentTimeMillis() + 60_000;
+		nextFeed = nowMs() + 60_000;
 		feedCall = http.newCall(request(server, "/api/companion/stars").get().build());
-		CompanionHttp.ask(feedCall, 30_000, "The map is unreachable.", RoutePress.UNREADABLE, reply ->
+		ask(feedCall, 30_000, "The map is unreachable.", RoutePress.UNREADABLE, reply ->
 		{
 			long delay = MapWait.retryDelay(reply.header("Retry-After"));
 			if (!reply.isSuccessful())
@@ -278,7 +269,7 @@ final class StarsClient
 			}
 			else
 			{
-				finish(epoch, CompanionHttp.readBounded(reply.body()), null, delay);
+				finish(epoch, readBounded(reply.body()), null, delay);
 			}
 		}, (why, wait) -> finish(epoch, null, why, wait));
 	}
@@ -297,9 +288,9 @@ final class StarsClient
 			{
 				try
 				{
-					StarsModel.Feed incoming = gson.fromJson(text, StarsModel.Feed.class);
+					Feed incoming = gson.fromJson(text, Feed.class);
 					model.accept(incoming);
-					nextFeed = System.currentTimeMillis() + Math.max(60_000, Math.min(300_000, incoming.pollIntervalMs));
+					nextFeed = nowMs() + Math.max(60_000, Math.min(300_000, incoming.pollIntervalMs));
 					message = null;
 					return;
 				}
@@ -309,7 +300,7 @@ final class StarsClient
 				}
 			}
 			message = said;
-			nextFeed = System.currentTimeMillis() + Math.max(60_000, delay);
+			nextFeed = nowMs() + Math.max(60_000, delay);
 		});
 	}
 }

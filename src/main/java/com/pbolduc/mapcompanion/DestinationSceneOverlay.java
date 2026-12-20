@@ -28,13 +28,12 @@ package com.pbolduc.mapcompanion;
 import java.awt.*;
 import java.util.*;
 import java.util.List;
-import javax.annotation.Nullable;
+import javax.annotation.*;
 import javax.inject.Inject;
 import net.runelite.api.*;
-import net.runelite.api.Point;
 import net.runelite.api.coords.*;
 import net.runelite.client.ui.overlay.*;
-import net.runelite.client.util.Text;
+import net.runelite.client.util.*;
 import static com.pbolduc.mapcompanion.RelayResponse.Destination;
 
 /**
@@ -71,17 +70,14 @@ public class DestinationSceneOverlay extends Overlay
 	@Override
 	public Dimension render(Graphics2D graphics)
 	{
-		Destination destination = shown(config, state);
+		var destination = state.shown(config);
 		if (destination == null)
 		{
 			return null;
 		}
 		try
 		{
-			for (LocalPoint local : localPoints(client, destination))
-			{
-				draw(graphics, destination, local);
-			}
+			localPoints(client, destination).forEach(local -> draw(graphics, destination, local));
 		}
 		catch (RuntimeException | LinkageError e)
 		{
@@ -94,13 +90,13 @@ public class DestinationSceneOverlay extends Overlay
 	/** The destination at one of the tiles it is drawn on: here its tile, and its name over it. */
 	void draw(Graphics2D graphics, Destination destination, LocalPoint local)
 	{
-		String label = label(destination) + elsewhere(destination, client.getWorld());
-		Polygon poly = Perspective.getCanvasTilePoly(client, local);
+		var label = label(destination) + elsewhere(destination, client.getWorld());
+		var poly = Perspective.getCanvasTilePoly(client, local);
 		if (poly != null)
 		{
 			OverlayUtil.renderPolygon(graphics, poly, MARKER);
 		}
-		Point text = Perspective.getCanvasTextLocation(client, graphics, local, label, 0);
+		var text = Perspective.getCanvasTextLocation(client, graphics, local, label, 0);
 		if (text != null)
 		{
 			OverlayUtil.renderTextLocation(graphics, text, label, Color.WHITE);
@@ -126,7 +122,7 @@ public class DestinationSceneOverlay extends Overlay
 		@Override
 		void draw(Graphics2D graphics, Destination destination, LocalPoint local)
 		{
-			Point mini = Perspective.localToMinimap(client, local);
+			var mini = Perspective.localToMinimap(client, local);
 			if (mini != null)
 			{
 				OverlayUtil.renderMinimapLocation(graphics, mini, MARKER);
@@ -134,16 +130,6 @@ public class DestinationSceneOverlay extends Overlay
 		}
 	}
 
-	/** The destination to draw, or null when there is none or it is not to be shown. */
-	@Nullable
-	static Destination shown(MapCompanionConfig config, DestinationState state)
-	{
-		if (!config.showDestination() && !state.hasLocalDestination())
-		{
-			return null;
-		}
-		return state.getDestination();
-	}
 
 	/**
 	 * The name as drawn in the game scene, cut to a label's length: one line over the scene, where a
@@ -151,7 +137,7 @@ public class DestinationSceneOverlay extends Overlay
 	 */
 	static String label(Destination destination)
 	{
-		String name = name(destination.name, 40);
+		var name = name(destination.name, 40);
 		return name == null ? "Destination" : name;
 	}
 
@@ -164,7 +150,7 @@ public class DestinationSceneOverlay extends Overlay
 	@Nullable
 	static String name(@Nullable String typed, int max)
 	{
-		String name = typed == null ? "" : RouteWire.oneLine(Text.removeTags(typed));
+		var name = typed == null ? "" : RouteWire.oneLine(Text.removeTags(typed));
 		if (name.isEmpty())
 		{
 			return null;
@@ -192,21 +178,21 @@ public class DestinationSceneOverlay extends Overlay
 	 */
 	static List<LocalPoint> localPoints(Client client, Destination destination)
 	{
-		WorldView view = client.getTopLevelWorldView();
+		var view = client.getTopLevelWorldView();
 		if (view == null)
 		{
-			return Collections.emptyList();
+			return List.of();
 		}
-		WorldPoint target = new WorldPoint(destination.x, destination.y, destination.plane);
-		Collection<WorldPoint> locals = WorldPoint.toLocalInstance(view, target);
-		List<LocalPoint> out = new ArrayList<>(locals.size());
-		for (WorldPoint wp : locals)
+		var target = destination.point();
+		var locals = WorldPoint.toLocalInstance(view, target);
+		var out = new ArrayList<LocalPoint>(locals.size());
+		for (var wp : locals)
 		{
 			if (wp.getPlane() != view.getPlane())
 			{
 				continue;
 			}
-			LocalPoint local = LocalPoint.fromWorld(view, wp);
+			var local = LocalPoint.fromWorld(view, wp);
 			if (local != null && view.contains(local))
 			{
 				out.add(local);

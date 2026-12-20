@@ -187,10 +187,88 @@ Patch tracking includes hops, bushes, hardwood and spirit trees, cactus and the 
 special patches, alongside herbs, allotments, flowers and trees.
 Completed farming contracts point back to Guildmaster Jane to hand them in.
 
-## Drop Luck
+## Drop luck
 
-[Drop Luck](https://github.com/plbolduc/osrs-map-drop-luck) keeps the counter, card, pin, chat and
-**Forget kill log** button. It copies each character’s old log once. Leaving a group keeps the log.
-To also see the totals on the website, enable **Observed kills and drops** in Companion. Pet rows
-and a pet pin need **Notable drops and levels** and **Include pet rewards** as well. Companion’s
-group announcements still work with Drop Luck off.
+See how lucky or dry you are on the monster you are killing, with sourced drop odds, a dry-streak
+comparison and the chance over your next kills. Each drop shows its rate as the wiki prints it, and
+**Any unique** adds up the ones the wiki lists as the monster's uniques, the pet and the tertiaries
+(a jar, a curved bone) apart: Nex's six uniques are 1 in 43, plus 10% as her MVP. The
+card opens on it, since a dry spell at a boss is felt across its whole table. A monster whose page
+lists no uniques, such as the Kraken, has no Any unique, and its card opens on a drop. A drake's,
+a wyrm's or a hydra's uniques are all better on a Slayer task, so their Any unique has both rates,
+1 in 1,019 off task and 1 in 204 on for a drake. **All monsters** opens your recorded history.
+There, a **Dry now** chip is about the drop outlined in its colour, and a monster with several drops
+needs a longer wait to earn one. Any unique is judged on its own wait as well, so a monster the card
+calls dry right now carries the chip too, its commonest unique outlined for it. Pin a drop and its
+monster is judged on that drop alone. A table longer than ten rows, such as Barrows' 24 pieces,
+shows its first eight and the selected and pinned drops, then **Show all**, so the verdict sits
+just under the drop it is about; the card of another monster opens folded again.
+Press the monster's name, or the arrow beside it, to fold the card down to its verdict and the drop
+it is about, as the task cards fold; it stays as you left it, and a monster opened from **All
+monsters** opens in full.
+A pet counts from the game's own message, against the kill it came with. A set that falls a piece
+at a time — the brimstone ring, the noxious halberd — is one row, whichever piece fell. A boss
+that hands its drops out by damage — Callisto, Venenatis, Vet'ion, the Hueycoatl, Nex, Yama — counts a
+kill shared with others as your share of it, your damage over everyone's, and Nex's MVP keeps her
+10% bonus; their pets, but for Nexling and Huberte, and every drop at other group bosses count
+only the kills nobody else hit. A Yama fight a contract was
+spent on is not counted, since its reward was guaranteed. A Royal Titan counts when you loot it,
+not when you take pages or sacrifice, and its crown counts your share of a duo. Bran is rolled once
+a fight, whichever titan you loot, so it is its own monster, **Royal Titans**, counting every fight
+you fought alone and looted or took pages from. A fight you sacrifice is not counted: it doubles
+the pet's chance, and the plugin cannot tell it from the rest. A Barrows chest
+counts when all six brothers died first, and a Doom of Mokhaiotl run counts when you claim it, worth every delve it went
+through. A destroyed Araxxor corpse is not a kill,
+and a lizardman shaman in the Chambers of Xeric is not counted. An awakened Desert Treasure II
+boss is its own monster, at three times the unique odds, and a fight in the quest is not counted.
+A vestige counts each of the three steps the game shows — a gold ring, two, then the vestige — as
+one drop of its progress.
+Optional chat lines report your luck when a drop lands. Drop luck also works without connecting
+to the website.
+
+### While you play
+
+On **Home**, a boss icon appears beside the name when RuneLite has one. Open **All monsters**
+to search, sort by recency, count or dryness, and pick a drop to pin. The total uses each
+activity’s own unit. A log with several kinds of activity calls the combined count *attempts*.
+A solo Royal Titans fight can appear under the titan and under **Royal Titans** for Bran.
+The total counts that fight once. If the boss name needs more room, the count and age
+move below it.
+
+The on-screen box follows the current source for ten minutes after a recorded reward.
+It shows the wait for your pin there, then *Any unique* if available, then the first rated
+drop. Amber means dry and red means very dry. Hover for the comparison. Turn off
+**Drop luck on-screen box** under **In your game** to hide it without changing chat.
+
+### Raids and reward searches
+
+- The Gauntlet chest counts under Crystalline Hunllef or Corrupted Hunllef. Dusk’s loot
+  counts once under Grotesque Guardians.
+- Turn on RuneLite’s **Loot Tracker** for activity rewards. Tempoross and Wintertodt count
+  the rewards spent on each search. A Big-search spends five. A Wintertodt supply crate
+  does not count.
+- Chambers of Xeric needs the raid completion message, mode, points and chest. Tombs of
+  Amascut uses the raid level and points. Team Tombs also needs the **Tombs of Amascut**
+  plugin to supply matching team points. If these are missing, a message explains why
+  once per session. Solo Tombs works without that extra plugin.
+- Odds reflect the raids you completed. When the points needed to price a raid are missing,
+  it adds no attempt. Theatre of Blood has no supported points reading.
+
+### Keeping your history
+
+Companion uses your existing Companion log and pin for this character. It does not merge
+a separate Drop Luck plugin’s history. Running only Companion avoids duplicate on-screen boxes.
+
+Older kills listed under **Dusk** now appear under **Grotesque Guardians**, even if your
+log already has both names. Those kills count toward your total. A drop’s odds and dry
+streak start when Companion began tracking that drop at its listed rate. An earlier
+collection sighting on its own can’t establish that history.
+
+If a read fails, the plugin tries again. If it still cannot read the log, it pauses counting
+and shows a warning. Kills during that pause are not reconstructed. It checks again every
+30 seconds. If the stored text is damaged, choosing **Forget kill log** keeps a recovery
+copy of the damaged text in that character's settings before clearing the log. A normal
+reset cannot be undone. Switching characters or logging out cancels an open confirmation.
+
+Failed saves stay in memory under the original character and are retried. Keep the client
+open until the warning clears. An update still unsaved when the process exits can be lost.

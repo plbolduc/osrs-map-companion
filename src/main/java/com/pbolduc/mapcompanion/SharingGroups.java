@@ -26,9 +26,9 @@
 package com.pbolduc.mapcompanion;
 
 import java.util.*;
-import javax.annotation.Nullable;
-import static com.pbolduc.mapcompanion.SharingFields.Field;
-import static com.pbolduc.mapcompanion.SharingFields.Section;
+import javax.annotation.*;
+import lombok.experimental.*;
+import static com.pbolduc.mapcompanion.SharingFields.*;
 
 /**
  * Each sharing group's switch in RuneLite's list, kept in step with the fields it stands for.
@@ -72,40 +72,37 @@ import static com.pbolduc.mapcompanion.SharingFields.Section;
  * its switch off, which is what lets a switch's fan-out finish; and a switch moved because of a field
  * agrees with its fields, so its own event writes nothing.
  */
-final class SharingGroups
+@UtilityClass
+class SharingGroups
 {
 	/**
 	 * Stored once a profile's choices have been read as groups. Deliberately not one of RuneLite's
 	 * settings: RuneLite writes every setting's default into a profile it loads, and resets them all on
 	 * Reset, and either would make an untouched profile look read. Never renamed.
 	 */
-	static final String KEY_SETTLED = "sharingGroups";
+	final String KEY_SETTLED = "sharingGroups";
 
 	/**
 	 * Which release's field list {@link #KEY_SETTLED} was written with: 1 for the groups as they first
 	 * shipped, one more each release that adds a field to a group or, as 3 did, moves one. Never lowered.
 	 */
-	static final int GENERATION = 3;
+	final int GENERATION = 3;
 
 	/** Each field added to a group after the first generation, with the generation that added it. */
-	static final Map<String, Integer> ADDED = Collections.unmodifiableMap(added());
+	final Map<String, Integer> ADDED = Collections.unmodifiableMap(added());
 
-	private static Map<String, Integer> added()
+	private Map<String, Integer> added()
 	{
-		Map<String, Integer> added = new HashMap<>();
+		var added = new HashMap<String, Integer>();
 		added.put("shareDailies", 2);
 		added.put("shareSeaCharts", 2);
 		return added;
 	}
 
-	private SharingGroups()
-	{
-	}
-
 	/** Every field in the group on: the only state its switch shows as on. */
-	static boolean on(Section section, MapCompanionConfig config, ConfigStore store)
+	boolean on(Section section, MapCompanionConfig config, ConfigStore store)
 	{
-		for (Field field : section.fields)
+		for (var field : section.fields)
 		{
 			if (!field.on(config, store))
 			{
@@ -116,10 +113,10 @@ final class SharingGroups
 	}
 
 	/** The fields that are on, in their own order: what a partly shared switch names. */
-	static List<Field> shared(List<Field> fields, MapCompanionConfig config, ConfigStore store)
+	List<Field> shared(List<Field> fields, MapCompanionConfig config, ConfigStore store)
 	{
-		List<Field> on = new ArrayList<>();
-		for (Field field : fields)
+		var on = new ArrayList<Field>();
+		for (var field : fields)
 		{
 			if (field.on(config, store))
 			{
@@ -130,9 +127,9 @@ final class SharingGroups
 	}
 
 	/** Every one of the fields to {@code on}, writing only those that differ, as a press of their switch does. */
-	static void choose(List<Field> fields, boolean on, MapCompanionConfig config, ConfigStore store)
+	void choose(List<Field> fields, boolean on, MapCompanionConfig config, ConfigStore store)
 	{
-		for (Field field : fields)
+		for (var field : fields)
 		{
 			if (field.on(config, store) != on)
 			{
@@ -145,20 +142,20 @@ final class SharingGroups
 	 * At a start, and when RuneLite changes profile: make each switch agree with its fields, the first
 	 * time by writing the switch, and after that by writing the fields.
 	 */
-	static void settle(MapCompanionConfig config, ConfigStore store)
+	void settle(MapCompanionConfig config, ConfigStore store)
 	{
 		settle(config, store, ADDED, GENERATION);
 	}
 
 	/** {@link #settle(MapCompanionConfig, ConfigStore)} with the generations named, so a test can add a field. */
-	static void settle(MapCompanionConfig config, ConfigStore store, Map<String, Integer> added, int generation)
+	void settle(MapCompanionConfig config, ConfigStore store, Map<String, Integer> added, int generation)
 	{
-		String marker = store.get(KEY_SETTLED);
-		boolean read = marker != null;
+		var marker = store.get(KEY_SETTLED);
+		var read = marker != null;
 		int settledWith = marker == null ? 0 : marker.matches("[0-9]{1,4}") ? Integer.parseInt(marker) : 1;
-		for (Section section : SharingFields.GROUPS)
+		for (var section : SharingFields.GROUPS)
 		{
-			boolean fields = on(section, config, store);
+			var fields = on(section, config, store);
 			boolean shown = section.read.test(config);
 			if (fields == shown)
 			{
@@ -167,15 +164,15 @@ final class SharingGroups
 			if (read)
 			{
 				/* The switch wins over the fields it stood for, never over one added since. */
-				for (Field field : section.fields)
+				for (var field : section.fields)
 				{
-					boolean known = added.getOrDefault(field.key, 1) <= settledWith;
+					var known = added.getOrDefault(field.key, 1) <= settledWith;
 					if (known && field.on(config, store) != shown)
 					{
 						store.set(field.key, Boolean.toString(shown));
 					}
 				}
-				boolean now = on(section, config, store);
+				var now = on(section, config, store);
 				if (now != shown)
 				{
 					store.set(section.key, Boolean.toString(now));
@@ -205,9 +202,9 @@ final class SharingGroups
 	 * is how Reset starts, and a profile not yet read is one RuneLite may just have written defaults
 	 * into, which the start that reads it decides about.
 	 */
-	static void changed(String key, @Nullable String value, MapCompanionConfig config, ConfigStore store)
+	void changed(String key, @Nullable String value, MapCompanionConfig config, ConfigStore store)
 	{
-		for (Section section : SharingFields.GROUPS)
+		for (var section : SharingFields.GROUPS)
 		{
 			if (section.key.equals(key))
 			{
@@ -217,7 +214,7 @@ final class SharingGroups
 				}
 				return;
 			}
-			for (Field field : section.fields)
+			for (var field : section.fields)
 			{
 				if (!field.key.equals(key))
 				{

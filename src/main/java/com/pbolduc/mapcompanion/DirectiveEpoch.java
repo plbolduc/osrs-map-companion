@@ -26,12 +26,10 @@
 package com.pbolduc.mapcompanion;
 
 import com.google.gson.*;
-import com.google.gson.reflect.TypeToken;
-import com.google.gson.stream.*;
-import java.io.IOException;
+import java.lang.reflect.Type;
 import java.util.*;
-import java.util.regex.Pattern;
-import javax.annotation.Nullable;
+import java.util.regex.*;
+import javax.annotation.*;
 
 /**
  * A relay process owns its in-memory counters. A restart starts them again.
@@ -82,33 +80,12 @@ final class DirectiveEpoch
 	}
 
 	/** Consume a malformed field without losing the reply's pairing secret or acknowledgements. */
-	public static final class Lenient implements TypeAdapterFactory
+	public static final class Lenient extends SocialWire.Field<String>
 	{
 		@Override
-		@SuppressWarnings("unchecked")
-		public <T> TypeAdapter<T> create(Gson gson, TypeToken<T> type)
+		public String deserialize(JsonElement value, Type type, JsonDeserializationContext context)
 		{
-			if (type.getRawType() != String.class)
-			{
-				return null;
-			}
-			TypeAdapter<JsonElement> whole = gson.getAdapter(JsonElement.class);
-			return (TypeAdapter<T>) new TypeAdapter<String>()
-			{
-				@Override
-				public void write(JsonWriter out, String value) throws IOException
-				{
-					out.value(value);
-				}
-
-				@Override
-				public String read(JsonReader in) throws IOException
-				{
-					JsonElement value = whole.read(in);
-					return value != null && value.isJsonPrimitive() && value.getAsJsonPrimitive().isString()
-						   ? clean(value.getAsString()) : null;
-				}
-			};
+			return value.isJsonPrimitive() && value.getAsJsonPrimitive().isString() ? clean(value.getAsString()) : null;
 		}
 	}
 }

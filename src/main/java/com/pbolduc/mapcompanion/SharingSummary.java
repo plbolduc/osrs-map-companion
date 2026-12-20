@@ -26,8 +26,8 @@
 package com.pbolduc.mapcompanion;
 
 import java.util.*;
-import lombok.AllArgsConstructor;
-import static com.pbolduc.mapcompanion.SharingFields.Field;
+import lombok.*;
+import static com.pbolduc.mapcompanion.SharingFields.*;
 
 /**
  * What the status card's second line says is shared, in the three switches Settings has.
@@ -54,8 +54,7 @@ final class SharingSummary
 	private static final class Switch
 	{
 		final String title;
-		final List<Field> fields;
-		final List<Field> sent;
+		final List<Field> fields, sent;
 
 		boolean whole()
 		{
@@ -69,14 +68,14 @@ final class SharingSummary
 
 		String inLine()
 		{
-			String name = title.toLowerCase(Locale.ROOT);
+			var name = title.toLowerCase(Locale.ROOT);
 			return whole() || none() ? name : "part of " + name;
 		}
 
 		/** Among what is not shared: the one field of it that is off by its own name, as "where you died" is. */
 		String missing()
 		{
-			List<Field> off = new ArrayList<>(fields);
+			var off = new ArrayList<Field>(fields);
 			off.removeAll(sent);
 			return off.size() == 1 && !none() ? off.get(0).label.toLowerCase(Locale.ROOT) : inLine();
 		}
@@ -85,12 +84,12 @@ final class SharingSummary
 	/** The line under the group's name: never more than two names, and never a count of fields. */
 	static String line(MapCompanionConfig config, ConfigStore store)
 	{
-		List<Switch> switches = switches(config, store);
-		List<String> on = new ArrayList<>();
-		List<String> notOn = new ArrayList<>();
+		var switches = switches(config, store);
+		var on = new ArrayList<String>();
+		var notOn = new ArrayList<String>();
 		int whole = 0;
 		int part = 0;
-		for (Switch one : switches)
+		for (var one : switches)
 		{
 			if (!one.none())
 			{
@@ -125,26 +124,26 @@ final class SharingSummary
 	/** The line's tooltip: each switch on a line of its own, in Settings' words, wrapped to fit. */
 	static String list(MapCompanionConfig config, ConfigStore store)
 	{
-		StringBuilder list = new StringBuilder("<html><body width='220'>");
-		boolean first = true;
-		for (Switch one : switches(config, store))
+		var list = new StringBuilder("<html><body width='220'>");
+		var first = true;
+		for (var one : switches(config, store))
 		{
 			list.append(first ? "" : "<br>").append(MapCompanionPanel.escape(one.title)).append(": ")
 				.append(one.whole() ? "on" : one.none() ? "off" : MapCompanionPanel.escape(SharingControls.partly(one.fields, one.sent, "all but ", "")));
 			first = false;
 		}
-		String alias = SnapshotBuilder.alias(config);
+		var alias = SnapshotBuilder.alias(config);
 		list.append("<br>Shown as: ").append(config.shareName() ? "your character name" : alias.isEmpty() ? "Member" : MapCompanionPanel.escape(alias));
 		return list.append("</body></html>").toString();
 	}
 
 	private static List<Switch> switches(MapCompanionConfig config, ConfigStore store)
 	{
-		List<Switch> switches = new ArrayList<>();
-		for (SharingFields.Toggle toggle : SharingFields.TOGGLES)
+		var switches = new ArrayList<Switch>();
+		for (var toggle : SharingFields.TOGGLES)
 		{
-			List<Field> sent = new ArrayList<>();
-			for (Field field : SharingGroups.shared(toggle.fields, config, store))
+			var sent = new ArrayList<Field>();
+			for (var field : SharingGroups.shared(toggle.fields, config, store))
 			{
 				if (goesOut(field, store))
 				{
@@ -159,7 +158,7 @@ final class SharingSummary
 	/** Pets and collection additions ride on Notable drops and levels: with it off, neither is sent. */
 	private static boolean goesOut(Field field, ConfigStore store)
 	{
-		boolean riding = MapCompanionConfig.KEY_SHARE_PETS.equals(field.key) || MapCompanionConfig.KEY_SHARE_COLLECTION.equals(field.key);
+		var riding = MapCompanionConfig.KEY_SHARE_PETS.equals(field.key) || MapCompanionConfig.KEY_SHARE_COLLECTION.equals(field.key);
 		return !riding || store.on(MapCompanionConfig.KEY_SHARE_MILESTONES);
 	}
 }

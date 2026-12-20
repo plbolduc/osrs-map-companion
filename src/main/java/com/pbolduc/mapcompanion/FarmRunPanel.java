@@ -28,9 +28,8 @@ package com.pbolduc.mapcompanion;
 import com.google.inject.Inject;
 import java.awt.BorderLayout;
 import java.util.List;
-import javax.annotation.Nullable;
+import javax.annotation.*;
 import javax.swing.*;
-import net.runelite.client.ui.ColorScheme;
 import static com.pbolduc.mapcompanion.MapCompanionPanel.*;
 
 /**
@@ -48,10 +47,9 @@ final class FarmRunPanel extends JPanel
 {
 	static final String AFTER_PORT_RUN = Words.of("farm.afterPortRun");
 	/* Settings names its switches, not their fields: patches, contracts and sea charts all share under Your account. */
-	static final String NEEDS_PATCHES = Words.of("farm.needsPatches");
-	static final String NEEDS_CONTRACT = Words.of("farm.needsContract");
-	static final String NEEDS_SEA_CHARTS = Words.of("farm.needsSeaCharts");
-	static final String PICKED = "Run: ";
+	static final String NEEDS_PATCHES = Words.of("farm.needsPatches"),
+		NEEDS_CONTRACT = Words.of("farm.needsContract"),
+		NEEDS_SEA_CHARTS = Words.of("farm.needsSeaCharts"), PICKED = "Run: ";
 	/** The picker's runs, in its order: the kind the map plans, then its name in the list. */
 	private static final List<String> STARTS = Resources.lines("/farm-starts.txt");
 
@@ -62,7 +60,7 @@ final class FarmRunPanel extends JPanel
 	/* A button under the picker, the picker's width: it acts, and a link is a fold's own opener. */
 	private final JButton start = smallButton("Start run");
 	/* Under Start run while the kind chosen plans from a sharing choice that is off. */
-	private final JLabel needs = label(ColorScheme.LIGHT_GRAY_COLOR);
+	private final JLabel needs = label(SUBTLE);
 	/** Connected and free to press, as of the last refresh: a new pick of kind is offered by it. EDT. */
 	private boolean ready;
 	/** The wait every Route shares, as that refresh found it: what Start run says while it is greyed. EDT. */
@@ -76,7 +74,7 @@ final class FarmRunPanel extends JPanel
 	 */
 	private final JPanel picker = new JPanel(new BorderLayout(0, 4));
 	/* Where the picker was while the Port tasks card's run is going, so its absence is explained. */
-	private final JLabel waiting = wrapped(AFTER_PORT_RUN, ColorScheme.LIGHT_GRAY_COLOR,
+	private final JLabel waiting = wrapped(AFTER_PORT_RUN, SUBTLE,
 		CARD_TEXT_WIDTH);
 	private final RunView run;
 
@@ -87,32 +85,28 @@ final class FarmRunPanel extends JPanel
 		this.client = client;
 		this.routes = routes;
 		this.settings = settings;
-		this.run = new RunView(false, state, client, follower, routes, shortest, sprites, config);
-		JPanel card = taskCard(this, "farmRun", run.heading, sprites, "Farming", settings);
+		run = new RunView(false, state, client, follower, routes, shortest, sprites, config);
+		var card = taskCard(this, "farmRun", run.heading, sprites, "Farming", settings);
 		picker.setBackground(getBackground());
-		for (String choice : STARTS)
-		{
-			kind.addItem(choice.split("\\|")[1]);
-		}
+		STARTS.forEach(choice -> kind.addItem(choice.split("\\|")[1]));
 		small(kind);
-		kind.setToolTipText(Words.of("farm.kindTip"));
+		hint(kind, Words.of("farm.kindTip"));
 		/* Closed, the picker names what it picks: "Ready now" alone reads as a status. The list stays plain. */
-		ListCellRenderer<? super String> rows = kind.getRenderer();
+		var rows = kind.getRenderer();
 		kind.setRenderer((list, value, index, selected, focused) ->
 			rows.getListCellRendererComponent(list, index < 0 && value != null ? PICKED + value : value, index, selected, focused));
 		picker.add(kind, BorderLayout.CENTER);
 		picker.add(start, BorderLayout.SOUTH);
-		picker.setBorder(BorderFactory.createEmptyBorder(5, 0, 5, 0));
+		pad(picker, 5, 0, 5, 0);
 		card.add(left(picker));
-		needs.setVisible(false);
+		visible(false, needs);
 		card.add(needs);
-		waiting.setBorder(BorderFactory.createEmptyBorder(5, 0, 5, 0));
-		card.add(waiting);
-		card.add(run);
+		pad(waiting, 5, 0, 5, 0);
+		stack(card, waiting, run);
 
-		start.addActionListener(e ->
+		onClick(start, () ->
 		{
-			String[] chosen = STARTS.get(kind.getSelectedIndex()).split("\\|");
+			var chosen = STARTS.get(kind.getSelectedIndex()).split("\\|");
 			if (needs(chosen[0], settings) == null)
 			{
 				client.start(chosen[0], chosen[1]);
@@ -122,8 +116,7 @@ final class FarmRunPanel extends JPanel
 		kind.addActionListener(e ->
 		{
 			offer();
-			revalidate();
-			repaint();
+			relayout(this);
 		});
 	}
 
@@ -150,21 +143,17 @@ final class FarmRunPanel extends JPanel
 		{
 			return NEEDS_CONTRACT;
 		}
-		if (FarmRunWire.SEA_CHARTS.equals(kind) && !settings.on("shareSeaCharts"))
-		{
-			return NEEDS_SEA_CHARTS;
-		}
-		return null;
+		return FarmRunWire.SEA_CHARTS.equals(kind) && !settings.on("shareSeaCharts") ? NEEDS_SEA_CHARTS : null;
 	}
 
 	/** Start run, and the line under it, for the kind chosen now. EDT. */
 	private void offer()
 	{
-		String missing = needs(STARTS.get(kind.getSelectedIndex()).split("\\|")[0], settings);
+		var missing = needs(STARTS.get(kind.getSelectedIndex()).split("\\|")[0], settings);
 		start.setEnabled(ready && missing == null);
 		/* Greyed by the wait alone, it says how long is left; a choice that is off has the line under it. Else what the press asks. */
 		MapWait.tip(start, tip, missing == null ? wait : 0L);
-		needs.setVisible(picker.isVisible() && missing != null);
+		visible(picker.isVisible() && missing != null, needs);
 		setWrapped(needs, missing == null ? "" : missing, CARD_TEXT_WIDTH);
 	}
 
@@ -181,12 +170,12 @@ final class FarmRunPanel extends JPanel
 	 */
 	void refresh(boolean connected, boolean loggedIn)
 	{
-		boolean showing = run.refresh(connected, loggedIn, System.currentTimeMillis());
+		boolean showing = run.refresh(connected, loggedIn, nowMs());
 		setVisible(connected || showing);
-		picker.setVisible(!run.busy() && !run.otherBusy());
-		waiting.setVisible(!run.busy() && run.otherBusy());
+		visible(!run.busy() && !run.otherBusy(), picker);
+		visible(!run.busy() && run.otherBusy(), waiting);
 		ready = connected && loggedIn && client.ready();
-		wait = routes.pressWait(System.currentTimeMillis());
+		wait = routes.pressWait(nowMs());
 		tip = loggedIn ? Words.of("farm.startTip") : RoutePress.LOG_IN;
 		/* Choosing asks the map nothing, so the wait between presses holds Start run and not the picker. */
 		kind.setEnabled(connected && loggedIn);

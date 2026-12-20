@@ -25,7 +25,7 @@
  */
 package com.pbolduc.mapcompanion;
 
-import javax.annotation.Nullable;
+import javax.annotation.*;
 import lombok.*;
 
 /**
@@ -38,16 +38,11 @@ import lombok.*;
 @AllArgsConstructor(access = AccessLevel.PACKAGE)
 public final class RewardObservation
 {
-	public final String rewardType;
-	public final String item;
+	public final String rewardType, item;
 	@Nullable
-	public final Integer itemId;
+	public final Integer itemId, quantity;
 	@Nullable
-	public final Integer quantity;
-	@Nullable
-	public final String sourceKind;
-	@Nullable
-	public final String sourceName;
+	public final String sourceKind, sourceName;
 	@Nullable
 	public final Boolean collectionNew;
 	public final long at;

@@ -26,7 +26,7 @@
 package com.pbolduc.mapcompanion;
 
 import java.util.*;
-import lombok.RequiredArgsConstructor;
+import lombok.*;
 
 /**
  * The Stars tab's local view of the map's resolved feed. The server supplies site identities,
@@ -40,12 +40,8 @@ final class StarsModel
 	static final class Filters
 	{
 		int minTier = 1;
-		boolean showMembers = true;
-		boolean showFreeToPlay;
-		boolean hideWilderness;
-		boolean hidePvpWorlds;
-		boolean hideDeadmanWorlds;
-		boolean hideDepleted = true;
+		boolean showMembers = true, showFreeToPlay, hideWilderness, hidePvpWorlds;
+		boolean hideDeadmanWorlds, hideDepleted = true;
 
 		boolean safe()
 		{
@@ -62,9 +58,7 @@ final class StarsModel
 
 	static final class Favorite
 	{
-		String key;
-		String name;
-		String siteKey;
+		String key, name, siteKey;
 
 		Favorite(String key, String name)
 		{
@@ -82,24 +76,16 @@ final class StarsModel
 	static final class Feed
 	{
 		int version;
-		boolean worldsAvailable;
-		boolean stale;
-		long snapshotAgeSeconds;
-		long pollIntervalMs = 60_000;
+		boolean worldsAvailable, stale;
+		long snapshotAgeSeconds, pollIntervalMs = 60_000;
 		List<Star> rows;
 	}
 
 	static final class Star
 	{
-		String id;
-		String siteKey;
-		String name;
-		String favoriteKey;
-		int rank;
-		int world;
-		int calledTier;
-		long ageMs;
-		long remainingMs;
+		String id, siteKey, name, favoriteKey;
+		int rank, world, calledTier;
+		long ageMs, remainingMs;
 		boolean precise;
 		int x, y, plane;
 		Boolean members;
@@ -156,8 +142,8 @@ final class StarsModel
 	{
 		if (incoming == null || incoming.version != 1 || incoming.rows == null || incoming.rows.size() > 2000)
 			throw new IllegalArgumentException("Unreadable star feed");
-		List<Star> valid = new ArrayList<>();
-		for (Star star : incoming.rows) if (star != null && star.valid()) valid.add(star);
+		var valid = new ArrayList<Star>();
+		for (var star : incoming.rows) if (star != null && star.valid()) valid.add(star);
 		if (!incoming.rows.isEmpty() && valid.isEmpty()) throw new IllegalArgumentException("No readable stars");
 		incoming.rows = valid;
 		feed = incoming;
@@ -179,13 +165,13 @@ final class StarsModel
 
 	Star find(String id)
 	{
-		if (feed != null && id != null) for (Star star : feed.rows) if (id.equals(star.id)) return star;
+		if (feed != null && id != null) for (var star : feed.rows) if (id.equals(star.id)) return star;
 		return null;
 	}
 
 	boolean passes(Star star, long elapsed)
 	{
-		Filters f = preferences.filters;
+		var f = preferences.filters;
 		int tier = star.tier(elapsed);
 		if (tier < f.minTier || miningLevel != null && tier * 10 > miningLevel) return false;
 		if (f.hideDepleted && star.left(elapsed) <= 0 || f.hideWilderness && star.wilderness
@@ -216,7 +202,7 @@ final class StarsModel
 
 	boolean favorite(String key, String tile)
 	{
-		for (Favorite favorite : preferences.favorites) if (favorite.key.equals(key) || tile.equals(favorite.siteKey)) return true;
+		for (var favorite : preferences.favorites) if (favorite.key.equals(key) || tile.equals(favorite.siteKey)) return true;
 		return false;
 	}
 
@@ -224,7 +210,7 @@ final class StarsModel
 	{
 		if (!preferences.favorites.removeIf(favorite -> favorite.key.equals(key) || tile != null && tile.equals(favorite.siteKey)) && preferences.favorites.size() < 200)
 		{
-			Favorite favorite = new Favorite(key, name);
+			var favorite = new Favorite(key, name);
 			favorite.siteKey = tile;
 			preferences.favorites.add(favorite);
 		}
@@ -232,22 +218,22 @@ final class StarsModel
 
 	List<Site> sites()
 	{
-		if (feed == null) return Collections.emptyList();
+		if (feed == null) return List.of();
 		long elapsed = elapsed();
-		List<Star> ranked = new ArrayList<>(feed.rows);
+		var ranked = new ArrayList<Star>(feed.rows);
 		ranked.sort(Comparator.comparingLong((Star star) -> star.left(elapsed)).reversed().thenComparingInt(star -> star.rank));
-		Map<String, Site> groups = new LinkedHashMap<>();
-		for (Star star : ranked)
+		var groups = new LinkedHashMap<String, Site>();
+		for (var star : ranked)
 		{
 			if (!passes(star, elapsed)) continue;
 			Site site = groups.computeIfAbsent(star.siteKey, key -> new Site(key, star.name, favorite(star.favoriteKey, star.siteKey)));
 			site.worlds.add(star);
 		}
 		List<Site> favorites = new ArrayList<>(), rest = new ArrayList<>();
-		for (Site site : groups.values()) (site.favorite ? favorites : rest).add(site);
-		for (Favorite favorite : preferences.favorites)
+		for (var site : groups.values()) (site.favorite ? favorites : rest).add(site);
+		for (var favorite : preferences.favorites)
 		{
-			boolean visible = favorites.stream().anyMatch(site -> site.worlds.stream().anyMatch(star -> star.favoriteKey.equals(favorite.key) || star.siteKey.equals(favorite.siteKey)));
+			var visible = favorites.stream().anyMatch(site -> site.worlds.stream().anyMatch(star -> star.favoriteKey.equals(favorite.key) || star.siteKey.equals(favorite.siteKey)));
 			if (visible) continue;
 			Site cold = new Site("favorite:" + favorite.key, favorite.name, true);
 			cold.hiddenByFilters = ranked.stream().anyMatch(star -> star.favoriteKey.equals(favorite.key) || star.siteKey.equals(favorite.siteKey));
@@ -282,8 +268,7 @@ final class StarsModel
 	}
 
 	/** The website's FADING_MINUTES and DYING_MINUTES: minutes on the clock, whatever the tier. */
-	static final int FADING_MINUTES = 20;
-	static final int DYING_MINUTES = 5;
+	static final int FADING_MINUTES = 20, DYING_MINUTES = 5;
 
 	/**
 	 * A time left's tone, judged on the minutes {@link #minutes} prints rather than the milliseconds

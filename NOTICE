@@ -75,3 +75,12 @@ src/main/java/thestonedturtle/mahoganyhomes/Home.java (Copyright (c) 2020, TheSt
 Both are BSD 2-Clause; their full notices are bundled in
 src/main/resources/assignments-LICENSE.txt, and the conditions and disclaimer printed above
 apply.
+
+
+OSRS Wiki — drop rates
+----------------------
+
+src/main/resources/unique-rates.json holds drop rates transcribed from Old School RuneScape Wiki
+pages (https://oldschool.runescape.wiki), each row naming the page it came from. Wiki content is
+licensed CC BY-NC-SA 3.0 (https://creativecommons.org/licenses/by-nc-sa/3.0/); that table is
+offered under the same licence, and the plugin is distributed free of charge.

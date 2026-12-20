@@ -25,10 +25,10 @@
  */
 package com.pbolduc.mapcompanion;
 
-import com.google.gson.Gson;
+import com.google.gson.*;
 import com.google.inject.*;
-import javax.annotation.Nullable;
-import lombok.Getter;
+import javax.annotation.*;
+import lombok.*;
 import static com.pbolduc.mapcompanion.RelayResponse.Destination;
 
 /**
@@ -127,7 +127,7 @@ public class DestinationState
 
 	public synchronized void accept(@Nullable RelayResponse.Directive directive)
 	{
-		DirectiveEpoch.Seen seen = directive == null ? null : epoch.accept(directive.relayEpoch);
+		var seen = directive == null ? null : epoch.accept(directive.relayEpoch);
 		/* A well-formed epoch the map has moved on from: the old process's late answer changes nothing. */
 		if (seen == DirectiveEpoch.Seen.INVALID && directive.relayEpoch != null)
 		{
@@ -148,7 +148,7 @@ public class DestinationState
 			lastRemoteFingerprint = null;
 			return;
 		}
-		String incoming = fingerprint(directive.destination);
+		var incoming = fingerprint(directive.destination);
 		if (localDestination != null && incoming.equals(lastRemoteFingerprint))
 		{
 			destination = localDestination;
@@ -175,7 +175,7 @@ public class DestinationState
 	@Nullable
 	synchronized Destination takeArrival()
 	{
-		Destination taken = arrival;
+		var taken = arrival;
 		arrival = null;
 		return taken;
 	}
@@ -217,7 +217,7 @@ public class DestinationState
 	 */
 	public synchronized void dismiss()
 	{
-		Destination current = destination;
+		var current = destination;
 		if (current == null)
 		{
 			return;
@@ -247,7 +247,7 @@ public class DestinationState
 	 */
 	private String fingerprint(Destination dest)
 	{
-		Destination place = new Destination();
+		var place = new Destination();
 		place.x = dest.x;
 		place.y = dest.y;
 		place.plane = dest.plane;
@@ -255,5 +255,12 @@ public class DestinationState
 		place.world = dest.world;
 		place.note = dest.note;
 		return gson.toJson(place);
+	}
+
+	/** Local pins stay visible even when the player declines shared destinations. */
+	@Nullable
+	Destination shown(MapCompanionConfig config)
+	{
+		return config.showDestination() || hasLocalDestination() ? destination : null;
 	}
 }

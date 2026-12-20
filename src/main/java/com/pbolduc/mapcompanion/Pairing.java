@@ -26,15 +26,18 @@
 package com.pbolduc.mapcompanion;
 
 import com.google.gson.*;
-import com.google.gson.reflect.TypeToken;
+import com.google.gson.reflect.*;
 import com.google.inject.*;
 import java.lang.reflect.Type;
 import java.util.*;
 import java.util.function.*;
-import javax.annotation.Nullable;
+import javax.annotation.*;
 import lombok.*;
-import net.runelite.client.config.ConfigManager;
+import net.runelite.client.config.*;
 import okhttp3.HttpUrl;
+import okhttp3.Request;
+import static com.pbolduc.mapcompanion.JoinCode.*;
+import static com.pbolduc.mapcompanion.MapCompanionConfig.*;
 
 /**
  * Which group this installation is posting to, which groups it remembers, and the one-time code
@@ -117,11 +120,9 @@ public class Pairing
 	 * for; the README says it is kept and what it is for, which is where a reader is owed the fact.
 	 */
 	/* Older unscoped credentials have no trustworthy destination and are never migrated. */
-	static final String KEY_MEMBER_SECRETS = "serverMemberSecrets";
-	static final String KEY_SERVER_CONSENT = "serverConsent";
-	private static final String KEY_ACTIVE_CONNECTION = "activeConnection";
-	private static final String KEY_SUFFIX_CONNECTION = "suffixConnection";
-	private static final String DISCLOSURE_VERSION = "1";
+	static final String KEY_MEMBER_SECRETS = "serverMemberSecrets", KEY_SERVER_CONSENT = "serverConsent";
+	private static final String KEY_ACTIVE_CONNECTION = "activeConnection",
+		KEY_SUFFIX_CONNECTION = "suffixConnection", DISCLOSURE_VERSION = "1";
 
 	private static final Type SECRETS_TYPE = new TypeToken<Map<String, String>>()
 	{
@@ -153,7 +154,7 @@ public class Pairing
 
 	Pairing(ConfigStore store, Gson gson)
 	{
-		this(store, gson, () -> store.get(MapCompanionConfig.KEY_RELAY_URL));
+		this(store, gson, () -> store.get(KEY_RELAY_URL));
 	}
 
 	private static boolean isLoopback(String host)
@@ -169,9 +170,9 @@ public class Pairing
 	@Nullable
 	static String normalizeServer(@Nullable String address)
 	{
-		String value = address == null || address.trim().isEmpty()
-			? MapCompanionConfig.DEFAULT_MAP_URL : address.trim();
-		HttpUrl url = HttpUrl.parse(withScheme(value));
+		String value = Words.blank(address)
+			? DEFAULT_MAP_URL : address.trim();
+		var url = HttpUrl.parse(withScheme(value));
 		if (url == null || !url.username().isEmpty() || !url.password().isEmpty()
 			|| url.query() != null || url.fragment() != null)
 		{
@@ -182,11 +183,7 @@ public class Pairing
 		 * would hand them to anyone on the network. Loopback is the one exception: a map running
 		 * on this machine for development has no network to cross.
 		 */
-		if (!url.isHttps() && !isLoopback(url.host()))
-		{
-			return null;
-		}
-		return url.toString().replaceAll("/+$", "");
+		return !url.isHttps() && !isLoopback(url.host()) ? null : url.toString().replaceAll("/+$", "");
 	}
 
 	/**
@@ -197,12 +194,12 @@ public class Pairing
 	 */
 	static String withScheme(@Nullable String typed)
 	{
-		String value = typed == null ? "" : typed.trim();
+		var value = Words.trim(typed);
 		if (value.isEmpty() || value.contains("://"))
 		{
 			return value;
 		}
-		HttpUrl local = HttpUrl.parse("http://" + value);
+		var local = HttpUrl.parse("http://" + value);
 		return (local != null && isLoopback(local.host()) ? "http://" : "https://") + value;
 	}
 
@@ -214,7 +211,7 @@ public class Pairing
 
 	public String serverLabel()
 	{
-		String server = serverUrl();
+		var server = serverUrl();
 		return server == null ? "an invalid map address" : server.replaceFirst("^https?://", "");
 	}
 
@@ -249,12 +246,8 @@ public class Pairing
 	/** The approval precedes any group change; declining writes nothing. */
 	public boolean connect(JoinCode joined, BooleanSupplier confirm)
 	{
-		String server = serverUrl();
-		if (server == null)
-		{
-			return false;
-		}
-		if (!approvedMap(server) && !confirm.getAsBoolean())
+		var server = serverUrl();
+		if (server == null || (!approvedMap(server) && !confirm.getAsBoolean()))
 		{
 			return false;
 		}
@@ -280,11 +273,11 @@ public class Pairing
 
 	private synchronized void approveServer(String server)
 	{
-		if (server == null || !server.equals(serverUrl()) || !JoinCode.isWellFormedCode(tidyCode(code())))
+		if (server == null || !server.equals(serverUrl()) || !isWellFormedCode(tidyCode(code())))
 		{
 			return;
 		}
-		Map<String, String> approved = readMap(KEY_SERVER_CONSENT);
+		var approved = readMap(KEY_SERVER_CONSENT);
 		approved.remove(server);
 		approved.put(server, DISCLOSURE_VERSION);
 		while (approved.size() > MAX_KNOWN_CODES)
@@ -303,15 +296,15 @@ public class Pairing
 	/** The code snapshots are posted to, or "" when this installation is not in a group. */
 	public String code()
 	{
-		String value = store.get(MapCompanionConfig.KEY_PAIRING_CODE);
-		return value == null ? "" : value.trim();
+		var value = store.get(KEY_PAIRING_CODE);
+		return Words.trim(value);
 	}
 
 	/** The same code as the settings hold it, for the panels and handlers that read the config. */
 	static String codeIn(MapCompanionConfig config)
 	{
-		String value = config.pairingCode();
-		return value == null ? "" : value.trim();
+		var value = config.pairingCode();
+		return Words.trim(value);
 	}
 
 	/**
@@ -324,9 +317,9 @@ public class Pairing
 	@Nullable
 	public String suffix()
 	{
-		String value = store.get(MapCompanionConfig.KEY_PAIRING_SUFFIX);
-		String tidy = tidyCode(value);
-		return JoinCode.isWellFormedSuffix(tidy) ? tidy : null;
+		var value = store.get(KEY_PAIRING_SUFFIX);
+		var tidy = tidyCode(value);
+		return isWellFormedSuffix(tidy) ? tidy : null;
 	}
 
 	/**
@@ -361,18 +354,20 @@ public class Pairing
 		{
 			return null;
 		}
-		String held = secrets().get(secretKey(server, code, memberId));
-		return JoinCode.isWellFormedSecret(held) ? held : null;
+		var held = secrets().get(secretKey(server, code, memberId));
+		return isWellFormedSecret(held) ? held : null;
 	}
 
 	/** What a member's request is signed with: the map's address, the group's code, the member id and its secret. */
 	@AllArgsConstructor
 	static final class Signed
 	{
-		final String server;
-		final String code;
-		final String member;
-		final String secret;
+		final String server, code, member, secret;
+
+		Request.Builder at(String path)
+		{
+			return CompanionHttp.member(server + path, code, member, secret);
+		}
 	}
 
 	/**
@@ -383,9 +378,9 @@ public class Pairing
 	@Nullable
 	Signed signed(@Nullable String member)
 	{
-		String server = serverUrl();
-		String code = code();
-		String secret = member == null ? null : secret(server, code, member);
+		var server = serverUrl();
+		var code = code();
+		var secret = member == null ? null : secret(server, code, member);
 		return server == null || code.isEmpty() || !hasServerConsent(server, code) || secret == null
 			? null : new Signed(server, code, member, secret);
 	}
@@ -416,11 +411,11 @@ public class Pairing
 		{
 			return current;
 		}
-		String prefix = scopedKey(server, code) + "#";
+		var prefix = scopedKey(server, code) + "#";
 		String found = null;
-		for (Map.Entry<String, String> held : secrets().entrySet())
+		for (var held : secrets().entrySet())
 		{
-			if (held.getKey().startsWith(prefix) && JoinCode.isWellFormedSecret(held.getValue()))
+			if (held.getKey().startsWith(prefix) && isWellFormedSecret(held.getValue()))
 			{
 				found = held.getKey().substring(prefix.length());
 			}
@@ -432,14 +427,14 @@ public class Pairing
 	public String suffix(String server, String code)
 	{
 		/* One stored value keeps the proof and destination together across concurrent config writes. */
-		String held = store.get(KEY_SUFFIX_CONNECTION);
-		String prefix = scopedKey(server, code) + "|";
+		var held = store.get(KEY_SUFFIX_CONNECTION);
+		var prefix = scopedKey(server, code) + "|";
 		if (held == null || !held.startsWith(prefix))
 		{
 			return null;
 		}
-		String proof = held.substring(prefix.length());
-		return JoinCode.isWellFormedSuffix(proof) ? proof : null;
+		var proof = held.substring(prefix.length());
+		return isWellFormedSuffix(proof) ? proof : null;
 	}
 
 	/**
@@ -464,15 +459,15 @@ public class Pairing
 	 */
 	public synchronized void rememberSecret(String server, String code, @Nullable String memberId, @Nullable String secret)
 	{
-		String normalized = normalizeServer(server);
-		String tidySecret = secret == null ? "" : secret.trim();
-		if (server == null || normalized == null || !JoinCode.isWellFormedCode(tidyCode(code))
-			|| memberId == null || memberId.isEmpty() || !JoinCode.isWellFormedSecret(tidySecret))
+		var normalized = normalizeServer(server);
+		var tidySecret = Words.trim(secret);
+		if (server == null || normalized == null || !isWellFormedCode(tidyCode(code))
+			|| Words.empty(memberId) || !isWellFormedSecret(tidySecret))
 		{
 			return;
 		}
-		String key = secretKey(normalized, code, memberId);
-		Map<String, String> secrets = secrets();
+		var key = secretKey(normalized, code, memberId);
+		var secrets = secrets();
 		if (tidySecret.equals(secrets.get(key)))
 		{
 			return;
@@ -527,14 +522,14 @@ public class Pairing
 
 	public synchronized void rememberName(String server, String code, @Nullable String name)
 	{
-		String normalized = normalizeServer(server);
-		String key = scopedKey(normalized, code);
-		String tidy = tidyName(name);
-		if (server == null || normalized == null || !JoinCode.isWellFormedCode(tidyCode(code)) || tidy == null)
+		var normalized = normalizeServer(server);
+		var key = scopedKey(normalized, code);
+		var tidy = tidyName(name);
+		if (server == null || normalized == null || !isWellFormedCode(tidyCode(code)) || tidy == null)
 		{
 			return;
 		}
-		Map<String, String> names = names();
+		var names = names();
 		if (tidy.equals(names.get(key)))
 		{
 			return;
@@ -551,7 +546,7 @@ public class Pairing
 	@Nullable
 	static String tidyName(@Nullable String name)
 	{
-		String tidy = RouteWire.oneLine(name);
+		var tidy = RouteWire.oneLine(name);
 		return tidy.isEmpty() || tidy.length() > MAX_GROUP_NAME ? null : tidy;
 	}
 
@@ -563,8 +558,8 @@ public class Pairing
 
 	private Map<String, String> readMap(String setting)
 	{
-		String json = store.get(setting);
-		if (json == null || json.trim().isEmpty())
+		var json = store.get(setting);
+		if (Words.blank(json))
 		{
 			return new LinkedHashMap<>();
 		}
@@ -594,7 +589,7 @@ public class Pairing
 	 */
 	private static String tidyCode(@Nullable String code)
 	{
-		return code == null ? "" : code.trim().toUpperCase(Locale.ROOT);
+		return Words.trim(code).toUpperCase(Locale.ROOT);
 	}
 
 	/** What is stored, as a map. Anything unreadable is simply not there, as with the code list. */
@@ -616,14 +611,14 @@ public class Pairing
 	private Map<String, String> bounded(Map<String, String> secrets)
 	{
 		/* Keep remembered groups across at most eight servers; a URL change cannot re-key a secret. */
-		Map<String, String> kept = new LinkedHashMap<>();
-		List<String> codes = new ArrayList<>(knownCodes());
+		var kept = new LinkedHashMap<String, String>();
+		var codes = new ArrayList<String>(knownCodes());
 		codes.add(tidyCode(code()));
-		for (Map.Entry<String, String> entry : secrets.entrySet())
+		for (var entry : secrets.entrySet())
 		{
-			String key = entry.getKey();
+			var key = entry.getKey();
 			/* A name is filed under server|code, a secret under server|code#member; both keep by code. */
-			String scoped = key == null ? null : key.indexOf('#') < 0 ? key : key.substring(0, key.indexOf('#'));
+			var scoped = key == null ? null : key.indexOf('#') < 0 ? key : key.substring(0, key.indexOf('#'));
 			if (scoped != null && scoped.contains("|") && codes.contains(scoped.substring(scoped.lastIndexOf('|') + 1)))
 			{
 				kept.put(key, entry.getValue());
@@ -648,11 +643,11 @@ public class Pairing
 	 */
 	synchronized void join(JoinCode joined, String server)
 	{
-		store.set(MapCompanionConfig.KEY_PAIRING_CODE, joined.code);
+		store.set(KEY_PAIRING_CODE, joined.code);
 		clearSuffix();
 		if (joined.suffix != null)
 		{
-			store.set(MapCompanionConfig.KEY_PAIRING_SUFFIX, joined.suffix);
+			store.set(KEY_PAIRING_SUFFIX, joined.suffix);
 			store.set(KEY_SUFFIX_CONNECTION, scopedKey(server, joined.code) + "|" + joined.suffix);
 		}
 		remember(joined.code);
@@ -667,9 +662,9 @@ public class Pairing
 	public synchronized void clearSuffix()
 	{
 		store.unset(KEY_SUFFIX_CONNECTION);
-		if (store.get(MapCompanionConfig.KEY_PAIRING_SUFFIX) != null)
+		if (store.get(KEY_PAIRING_SUFFIX) != null)
 		{
-			store.unset(MapCompanionConfig.KEY_PAIRING_SUFFIX);
+			store.unset(KEY_PAIRING_SUFFIX);
 		}
 	}
 
@@ -682,8 +677,8 @@ public class Pairing
 	 */
 	public synchronized void clearStaleSuffix()
 	{
-		String held = store.get(KEY_SUFFIX_CONNECTION);
-		String code = code();
+		var held = store.get(KEY_SUFFIX_CONNECTION);
+		var code = code();
 		if (held != null && code != null && held.startsWith(scopedKey(serverUrl(), code) + "|"))
 		{
 			return;
@@ -717,23 +712,20 @@ public class Pairing
 	 */
 	public synchronized List<Signed> leave()
 	{
-		List<Signed> held = new ArrayList<>();
-		for (Map.Entry<String, String> secret : secrets().entrySet())
+		var held = new ArrayList<Signed>();
+		for (var secret : secrets().entrySet())
 		{
 			/* Filed as server|code#member, see secretKey; a key of any other shape is nobody's to tell. */
-			String[] key = secret.getKey().split("[|#]");
-			if (key.length == 3 && approvedMap(key[0]) && JoinCode.isWellFormedSecret(secret.getValue()))
+			var key = secret.getKey().split("[|#]");
+			if (key.length == 3 && approvedMap(key[0]) && isWellFormedSecret(secret.getValue()))
 			{
 				held.add(new Signed(key[0], key[1], key[2], secret.getValue()));
 			}
 		}
-		List<String> keptMembers = codesHoldingSecrets();
+		var keptMembers = codesHoldingSecrets();
 		drop();
 		forgetSecrets();
-		for (String code : keptMembers)
-		{
-			forget(code);
-		}
+		keptMembers.forEach(this::forget);
 		return held;
 	}
 
@@ -744,8 +736,8 @@ public class Pairing
 	 */
 	public synchronized void drop()
 	{
-		String code = code();
-		store.set(MapCompanionConfig.KEY_PAIRING_CODE, "");
+		var code = code();
+		store.set(KEY_PAIRING_CODE, "");
 		clearSuffix();
 		forget(code);
 		store.set(KEY_MEMBER_SECRETS, gson.toJson(bounded(secrets()), SECRETS_TYPE));
@@ -757,15 +749,15 @@ public class Pairing
 	 */
 	public List<String> codesHoldingSecrets()
 	{
-		List<String> held = new ArrayList<>();
-		Map<String, String> secrets = secrets();
-		for (String code : knownCodes())
+		var held = new ArrayList<String>();
+		var secrets = secrets();
+		for (var code : knownCodes())
 		{
-			for (Map.Entry<String, String> secret : secrets.entrySet())
+			for (var secret : secrets.entrySet())
 			{
-				String key = secret.getKey();
+				var key = secret.getKey();
 				int member = key == null ? -1 : key.indexOf('#');
-				if (member > 0 && key.substring(0, member).endsWith("|" + code) && JoinCode.isWellFormedSecret(secret.getValue()))
+				if (member > 0 && key.substring(0, member).endsWith("|" + code) && isWellFormedSecret(secret.getValue()))
 				{
 					held.add(code);
 					break;
@@ -778,10 +770,10 @@ public class Pairing
 	/** The remembered codes, most recent first. Anything unreadable is simply not there. */
 	public List<String> knownCodes()
 	{
-		String json = store.get(KEY_KNOWN_CODES);
-		if (json == null || json.trim().isEmpty())
+		var json = store.get(KEY_KNOWN_CODES);
+		if (Words.blank(json))
 		{
-			return Collections.emptyList();
+			return List.of();
 		}
 		String[] parsed;
 		try
@@ -791,17 +783,17 @@ public class Pairing
 		catch (JsonParseException e)
 		{
 			/** A hand-edited or half-written value is not worth a stack trace or a crash. */
-			return Collections.emptyList();
+			return List.of();
 		}
 		if (parsed == null)
 		{
-			return Collections.emptyList();
+			return List.of();
 		}
-		List<String> codes = new ArrayList<>();
-		for (String candidate : parsed)
+		var codes = new ArrayList<String>();
+		for (var candidate : parsed)
 		{
-			String tidy = tidyCode(candidate);
-			if (JoinCode.isWellFormedCode(tidy) && !codes.contains(tidy) && codes.size() < MAX_KNOWN_CODES)
+			var tidy = tidyCode(candidate);
+			if (isWellFormedCode(tidy) && !codes.contains(tidy) && codes.size() < MAX_KNOWN_CODES)
 			{
 				codes.add(tidy);
 			}
@@ -812,14 +804,14 @@ public class Pairing
 	/** Put a code at the head of the list, keeping it unique and bounded. */
 	public void remember(String code)
 	{
-		String tidy = tidyCode(code);
-		if (!JoinCode.isWellFormedCode(tidy))
+		var tidy = tidyCode(code);
+		if (!isWellFormedCode(tidy))
 		{
 			return;
 		}
-		List<String> codes = new ArrayList<>();
+		var codes = new ArrayList<String>();
 		codes.add(tidy);
-		for (String existing : knownCodes())
+		for (var existing : knownCodes())
 		{
 			if (!existing.equals(tidy) && codes.size() < MAX_KNOWN_CODES)
 			{
@@ -831,9 +823,9 @@ public class Pairing
 
 	public synchronized void forget(String code)
 	{
-		String tidy = tidyCode(code);
-		List<String> codes = new ArrayList<>();
-		for (String existing : knownCodes())
+		var tidy = tidyCode(code);
+		var codes = new ArrayList<String>();
+		for (var existing : knownCodes())
 		{
 			if (!existing.equals(tidy))
 			{
@@ -845,7 +837,7 @@ public class Pairing
 		 * And its name, now rather than at the next write: a group forgotten from the list is one
 		 * nothing will ever name again, so waiting for {@link #bounded} would keep it indefinitely.
 		 */
-		Map<String, String> names = names();
+		var names = names();
 		if (names.keySet().removeIf(key -> key != null && key.endsWith("|" + tidy)))
 		{
 			store.set(KEY_GROUP_NAMES, gson.toJson(names, SECRETS_TYPE));

@@ -25,18 +25,22 @@
  */
 package com.pbolduc.mapcompanion;
 
+import com.pbolduc.mapcompanion.RelayResponse.Destination;
+import com.pbolduc.mapcompanion.StarsModel.*;
 import java.awt.*;
 import java.util.*;
 import java.util.List;
 import java.util.function.*;
-import javax.annotation.Nullable;
-import javax.swing.border.*;
+import javax.annotation.*;
 import javax.swing.*;
+import javax.swing.border.*;
+import lombok.*;
+import lombok.experimental.*;
 import net.runelite.api.gameval.SpriteID;
-import net.runelite.client.callback.ClientThread;
+import net.runelite.client.callback.*;
 import net.runelite.client.ui.*;
-import com.pbolduc.mapcompanion.StarsModel.*;
 import static com.pbolduc.mapcompanion.MapCompanionPanel.*;
+import static net.runelite.client.ui.ColorScheme.*;
 
 /**
  * One native, narrow list of landing sites, with their worlds underneath and favourites first.
@@ -69,6 +73,7 @@ import static com.pbolduc.mapcompanion.MapCompanionPanel.*;
  * shifts the whole stack right by half its width and the right-hand edge of every line is cut
  * off — which is what the first build of this tab looked like in RuneLite's own look and feel.
  */
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 final class StarsPanel extends JPanel
 {
 	private static final Color GOLD = new Color(237, 189, 100);
@@ -90,98 +95,108 @@ final class StarsPanel extends JPanel
 	 * is deeper than the pink the sidebar writes a refusal and the Wilderness in, so neither is taken
 	 * for the other. Twenty minutes or more keeps the line's own ink, so a colour only ever says hurry.
 	 */
-	static final Color FADING_TONE = new Color(252, 187, 0);
-	static final Color DYING_TONE = new Color(255, 101, 104);
+	static final Color FADING_TONE = new Color(252, 187, 0), DYING_TONE = new Color(255, 101, 104);
 	/** A time left with time to spare, and the rest of a card's small print. */
 	private static final Color CARD_INK = new Color(184, 184, 184);
 	/** The world the player is on: the Group tab's green for a meetup's. */
 	static final Color HERE = new Color(0x34d399);
-	private static final Color EDGE = new Color(65, 65, 65);
-	private static final Color MUTED = new Color(160, 160, 160);
+	private static final Color EDGE = new Color(65, 65, 65), MUTED = new Color(160, 160, 160);
 	/** The column inside the sidebar's 10px border, and the text width that fits it. */
-	private static final int COLUMN = PluginPanel.PANEL_WIDTH - 20;
-	private static final int TEXT = COLUMN - 10;
+	private static final int COLUMN = PluginPanel.PANEL_WIDTH - 20, TEXT = COLUMN - 10;
 	/** A line the width of a site card's inside. */
 	private static final int CARD_WIDE = COLUMN - 14;
 	/** Package-private for the plugin turning off, which stops it; everything else about it is this tab's. */
-	final StarsClient service;
-	private final DestinationState destinations;
-	private final ClientThread clientThread;
-	private final DestinationMarker marker;
-	private final RoutePress press;
-	private final Supplier<String> mapUrl;
-	private final DestinationRoute route;
+	@PackagePrivate
+	StarsClient service;
+	DestinationState destinations;
+	ClientThread clientThread;
+	DestinationMarker marker;
+	RoutePress press;
+	Supplier<String> mapUrl;
+	DestinationRoute route;
 	@Nullable
-	private final ShortestPath shortestPath;
+	ShortestPath shortestPath;
 	@Nullable
-	private final MapCompanionConfig config;
+	MapCompanionConfig config;
 	/**
 	 * Home's destination card's Follow (false) or Reroute (true) while that card offers it, else
 	 * null: {@link NowCards#actButton}. The buttons under a routed star press these very buttons, as a
 	 * key does, so the rules for when each is offered and pressable are written once, on Home.
 	 */
-	private final Function<Boolean, JButton> homeButton;
+	Function<Boolean, JButton> homeButton;
 	/** The sidebar's own refresh, so a way chosen here is the way Home's card shows at once. */
-	private final Runnable sidebar;
+	Runnable sidebar;
 	/** The client's pictures, for the star beside a world; null draws a W there. */
 	@Nullable
-	private final GameSprites sprites;
+	GameSprites sprites;
 	/** The way to the pinned star, kept across rebuilds of the block it sits in; see {@link #selection}. */
-	private final RouteStepsView steps;
+	RouteStepsView steps;
 	/** How long a pressed star stays the destination before its way is asked for: longer than a press on the way down a list. */
 	static final int DWELL_MS = 700;
 	/** What runs the dwell: Swing's timer in the client, a list in a test. */
+	@NonFinal
+	@PackagePrivate
 	SearchClient.Debouncer dwell = SearchClient.SWING;
 	/** Stops the dwell still waiting, if one is. */
-	private Runnable waiting = () -> { };
+	@NonFinal
+	Runnable waiting = () -> { };
 	/** The pin the last press made, while the way to it is still to be asked for; see {@link #ask}. */
+	@NonFinal
 	@Nullable
-	private RelayResponse.Destination asking;
-	private final JComboBox<String> tier = new JComboBox<>(new String[]{"T1+", "T2+", "T3+", "T4+", "T5+", "T6+", "T7+", "T8+", "T9+"});
-	private final JToggleButton members = chip("P2P"), free = chip("F2P"), safe = chip("Safe");
-	private final JToggleButton filters = toggle("⋯");
-	private final JPanel more = column(), rows = column(), selection = column();
-	private final JLabel levels = label(""), updated = label(""), count = label(""), status = label("");
+	Destination asking;
+	JComboBox<String> tier = new JComboBox<>(new String[]{"T1+", "T2+", "T3+", "T4+", "T5+", "T6+", "T7+", "T8+", "T9+"});
+	JToggleButton members = tag("stars.members", chip("P2P")), free = tag("stars.free", chip("F2P")), safe = tag("stars.safe", chip("Safe"));
+	JToggleButton filters = tag("stars.filters", toggle("⋯"));
+	JPanel more = column(), rows = column(), selection = column();
+	JLabel levels = tag("stars.levels", label("")), updated = label(""), count = tag("stars.count", label("")), status = tag("stars.status", label(""));
 	/**
 	 * The game the list is about, in gold over it, only when it is not the main game: on a Hardcore
 	 * or League world the list is a different one, and nothing else on the tab would say why.
 	 */
-	private final JLabel game = label("");
-	private final JCheckBox wilderness = check("Wilderness", (f, on) -> f.hideWilderness = on),
+	JLabel game = tag("stars.game", label(""));
+	JCheckBox wilderness = check("Wilderness", (f, on) -> f.hideWilderness = on),
 		pvp = check("PvP and high-risk worlds", (f, on) -> f.hidePvpWorlds = on),
 		deadman = check("Deadman worlds", (f, on) -> f.hideDeadmanWorlds = on),
 		depleted = check("Depleted stars", (f, on) -> f.hideDepleted = on);
-	private final Set<String> expanded = new HashSet<>();
-	private boolean selected, active, updating;
-	private String rendered;
+	Set<String> expanded = new HashSet<>();
+	@NonFinal
+	boolean selected, active, updating;
+	@NonFinal
+	String rendered;
 	/** The feed the rows were drawn from: its stars are the ones the rows and their {@link #clocks} hold. */
-	private Feed drawn;
+	@NonFinal
+	Feed drawn;
 	/* One card per site in the current feed. Several presses on the same list can hide and
 	 * restore a site without rebuilding every Swing button or asking for its pictures again. */
-	private final Map<String, SiteCard> cards = new HashMap<>();
+	Map<String, SiteCard> cards = new HashMap<>();
 	/**
 	 * Route beside Unpin and the line the map's last answer left, while they are drawn: a wait counts
 	 * down in them on every refresh, where rebuilding the list each second would eat a press.
 	 */
+	@NonFinal
 	@Nullable
-	private JButton starRoute;
+	JButton starRoute;
 	/**
 	 * The words drawn that age by the minute, a time left, an age and a row's tooltip, each as the way
 	 * to say it again as of a time since the feed. A refresh that finds nothing else changed runs
 	 * these, where a rebuild for each star's turning minute would be one most seconds.
 	 */
-	private final List<LongConsumer> clocks = new ArrayList<>();
+	List<LongConsumer> clocks = new ArrayList<>();
+	@NonFinal
 	@Nullable
-	private JLabel starSaid;
+	JLabel starSaid;
 	/** The star the way was last asked for, which is where what the map said is drawn. */
+	@NonFinal
 	@Nullable
-	private String asked;
+	String asked;
 	/** The star pinned at the last refresh; see {@link #refresh}. */
+	@NonFinal
 	@Nullable
-	private String wasPinned;
+	String wasPinned;
 	/** The picked star's card, to bring its button into view. */
+	@NonFinal
 	@Nullable
-	private JComponent pickedCard;
+	JComponent pickedCard;
 	private static final String STAR_ROUTE_TIP = Words.of("stars.routeTip");
 
 	/**
@@ -208,37 +223,25 @@ final class StarsPanel extends JPanel
 		this.homeButton = homeButton;
 		this.sidebar = sidebar;
 		this.sprites = sprites;
-		this.steps = new RouteStepsView(way ->
-		{
-			route.choose(way);
-			sidebar.run();
-		}, sprites, (view, way) -> press.directions(view, way), prefer ->
-		{
-			route.preferCarried(prefer);
-			sidebar.run();
-		});
+		steps = new RouteStepsView(route, press, sprites, sidebar);
 		setName("companionStars");
-		column(this, ColorScheme.DARK_GRAY_COLOR);
+		column(this, PANEL);
 		/* The pinned star first, above the filters: it is the one being walked to. */
 		add(selection);
-		levels.setName("stars.levels");
-		count.setName("stars.count");
-		status.setName("stars.status");
-		game.setName("stars.game");
 
 		/*
 		 * The tier picker keeps the width its longest value needs, not the 72px the look and feel gives any
 		 * box, and the three chips share the rest: at 72 the row is wider than the sidebar, and GridBag
 		 * takes the difference from the chips until P2P reads "P…".
 		 */
-		JPanel controls = new JPanel(new GridBagLayout());
+		var controls = new JPanel(new GridBagLayout());
 		controls.setBackground(getBackground());
 		tier.setName("stars.tier");
 		small(tier);
 		tier.setPrototypeDisplayValue("T9+");
 		tier.putClientProperty("JComponent.minimumWidth", 0);
-		tier.setToolTipText("Lowest tier shown");
-		GridBagConstraints c = new GridBagConstraints();
+		hint(tier, "Lowest tier shown");
+		var c = new GridBagConstraints();
 		c.fill = GridBagConstraints.BOTH;
 		c.insets = new Insets(0, 0, 0, 2);
 		controls.add(tier, c);
@@ -250,36 +253,26 @@ final class StarsPanel extends JPanel
 		c.insets = new Insets(0, 0, 0, 0);
 		controls.add(filters, c);
 		add(fill(controls));
-		members.setName("stars.members");
-		free.setName("stars.free");
-		safe.setName("stars.safe");
-		members.setToolTipText("Show members worlds");
-		free.setToolTipText("Show free-to-play worlds");
-		safe.setToolTipText(Words.of("stars.safeTip"));
+		hint(members, "Show members worlds");
+		hint(free, "Show free-to-play worlds");
+		hint(safe, Words.of("stars.safeTip"));
 		tip(filters, "More filters");
-		filters.setName("stars.filters");
 
 		/*
 		 * The levels the list is filtered by are read once, so they sit with the filters set once
 		 * rather than above the list as daily controls.
 		 */
-		more.setBorder(new EmptyBorder(6, 0, 0, 0));
-		more.add(levels);
-		more.add(gap(6));
-		more.add(heading("Hide"));
-		more.add(wilderness);
-		more.add(pvp);
-		more.add(deadman);
-		more.add(depleted);
-		more.setVisible(false);
+		pad(more, 6, 0, 0, 0);
+		stack(more, levels, gap(6), heading("Hide"), wilderness, pvp, deadman, depleted);
+		visible(false, more);
 		add(more);
 
 		add(gap(6));
 		game.setForeground(GOLD);
 		small(game);
-		game.setVisible(false);
+		visible(false, game);
 		add(fill(game));
-		count.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
+		count.setForeground(SUBTLE);
 		regular(count);
 		/* How old the list is and how much of it shows, on one line; the list's own column of times says its order. */
 		updated.setName("stars.updated");
@@ -288,27 +281,26 @@ final class StarsPanel extends JPanel
 		add(gap(2));
 		add(rows);
 		add(gap(8));
-		JLabel source = label("Data from Star Miners");
-		source.setHorizontalAlignment(SwingConstants.CENTER);
+		var source = label("Data from Star Miners");
+		source.setHorizontalAlignment(JLabel.CENTER);
 		add(fill(source));
 
 		tier.addActionListener(e -> change(() -> service.model.preferences.filters.minTier = tier.getSelectedIndex() + 1));
-		members.addActionListener(e -> change(() -> {
-			Filters f = service.model.preferences.filters;
+		onClick(members, () -> change(() -> {
+			var f = service.model.preferences.filters;
 			f.showMembers = members.isSelected();
 			if (!f.showMembers && !f.showFreeToPlay) f.showFreeToPlay = true;
 		}));
-		free.addActionListener(e -> change(() -> {
-			Filters f = service.model.preferences.filters;
+		onClick(free, () -> change(() -> {
+			var f = service.model.preferences.filters;
 			f.showFreeToPlay = free.isSelected();
 			if (!f.showMembers && !f.showFreeToPlay) f.showMembers = true;
 		}));
-		safe.addActionListener(e -> change(() -> service.model.preferences.filters.safe(safe.isSelected())));
-		filters.addActionListener(e ->
+		onClick(safe, () -> change(() -> service.model.preferences.filters.safe(safe.isSelected())));
+		onClick(filters, () ->
 		{
-			more.setVisible(filters.isSelected());
-			revalidate();
-			repaint();
+			visible(filters.isSelected(), more);
+			relayout(this);
 		});
 	}
 
@@ -354,10 +346,12 @@ final class StarsPanel extends JPanel
 
 	private void draw()
 	{
-		StarsModel model = service.model;
-		RelayResponse.Destination destination = destinations.getDestination();
+		var model = service.model;
+		var feed = model.feed;
+		var message = service.message;
+		var destination = destinations.getDestination();
 		Star pinned = null;
-		for (Star star : model.feed == null ? List.<Star>of() : model.feed.rows)
+		for (var star : feed == null ? List.<Star>of() : feed.rows)
 		{
 			if (pinned == null && pins(destination, star))
 			{
@@ -365,8 +359,8 @@ final class StarsPanel extends JPanel
 			}
 		}
 		/* A star pinned from far down the list brings its way, at the head of the tab, into view. */
-		String pinnedNow = pinned == null ? null : pinned.id;
-		boolean headed = selected && pinnedNow != null && !pinnedNow.equals(wasPinned);
+		var pinnedNow = pinned == null ? null : pinned.id;
+		var headed = selected && pinnedNow != null && !pinnedNow.equals(wasPinned);
 		wasPinned = pinnedNow;
 		/*
 		 * The sidebar refreshes every card each second whichever tab shows. Open on another tab, only
@@ -377,7 +371,7 @@ final class StarsPanel extends JPanel
 		{
 			return;
 		}
-		Filters f = model.preferences.filters;
+		var f = model.preferences.filters;
 		updating = true;
 		int index = Math.max(0, Math.min(8, f.minTier - 1));
 		if (tier.getSelectedIndex() != index) tier.setSelectedIndex(index);
@@ -392,69 +386,68 @@ final class StarsPanel extends JPanel
 		deadman.setSelected(f.hideDeadmanWorlds);
 		depleted.setSelected(f.hideDepleted);
 		updating = false;
-		String gameName = gameName(model.playerGame);
+		var gameName = gameName(model.playerGame);
 		game.setText(gameName == null ? "" : gameName);
-		game.setVisible(gameName != null && model.feed != null);
+		visible(gameName != null && feed != null, game);
 		setWrapped(levels, levelsLine(model.miningLevel, model.skillTotal), TEXT);
-		List<Site> sites = model.sites();
+		var sites = model.sites();
 		long elapsed = model.elapsed();
 		int stars = 0, locations = 0;
-		boolean loggedOut = !service.eligible() && service.known() && active;
-		boolean empty = model.feed != null && model.feed.rows.isEmpty();
-		StringBuilder signature = new StringBuilder().append(model.feed != null).append(loggedOut).append(empty).append(service.message)
-			.append(model.playerGame).append(model.playerWorld);
-		for (Site site : sites)
+		var loggedOut = !service.eligible() && service.known() && active;
+		var empty = feed != null && feed.rows.isEmpty();
+		var signature = new ViewKey();
+		signature.add(feed != null, loggedOut, empty, message, model.playerGame, model.playerWorld);
+		for (var site : sites)
 		{
 			stars += site.worlds.size();
 			if (!site.worlds.isEmpty()) locations++;
-			signature.append(site.key).append(site.name).append(site.favorite).append(site.hiddenByFilters).append(expanded.contains(site.key));
-			for (Star star : site.worlds) signature.append(star.id).append(star.tier(elapsed)).append(star.left(elapsed) > 0);
+			signature.add(site.key, site.name, site.favorite, site.hiddenByFilters, expanded.contains(site.key));
+			site.worlds.forEach(star -> signature.add(star.id, star.tier(elapsed), star.left(elapsed) > 0));
 		}
 		/* Nothing is counted, and no age given, until the map has answered once: there is no list yet. */
-		count.setText(model.feed == null ? "" : locations + (locations == 1 ? " site · " : " sites · ") + stars + (stars == 1 ? " star" : " stars"));
+		count.setText(feed == null ? "" : Words.count(locations, "site") + " · " + Words.count(stars, "star"));
 		/* A list it holds says how old it is, the same when Star Miners or the last refresh failed. */
-		updated.setText(model.feed == null ? "" : "Updated " + age(model.feed.snapshotAgeSeconds * 1000 + elapsed));
+		updated.setText(feed == null ? "" : "Updated " + age(feed.snapshotAgeSeconds * 1000 + elapsed));
 		/*
 		 * Under that, a line only for what is wrong; a list with nothing wrong has none. The tab is a
 		 * member's, so the group is there: logging in is the one thing left to do.
 		 */
 		String notice = loggedOut ? LOG_IN
-			: model.feed == null ? service.message
-			: f.safe() && !model.feed.worldsAvailable ? Words.of("stars.noWorldList")
-			: service.message != null ? "Couldn't refresh, retrying" : model.feed.stale ? "Star Miners not answering" : null;
+			: feed == null ? message
+			: f.safe() && !feed.worldsAvailable ? Words.of("stars.noWorldList")
+			: message != null ? "Couldn't refresh, retrying" : feed.stale ? "Star Miners not answering" : null;
 		showKeeping(status, notice, TEXT);
 		/* Pink only for why there is no list: a held list, and how old it is, is not a refusal. */
-		tone(status, !loggedOut && model.feed == null && service.message != null);
+		tone(status, !loggedOut && feed == null && message != null);
 		/* Why the refresh failed is a hover away, so the line over the list stays short. */
-		status.setToolTipText(model.feed != null && service.message != null ? service.message : null);
-		signature.append(model.selected).append(destination == null ? "" : destination.name + destination.world + destination.x + destination.y);
-		RoutePress.Said said = press.said(SOURCE);
-		signature.append(press.ready()).append(said == null ? "" : said.planning + "|" + said.message).append(asked).append(asking == destination);
+		hint(status, feed != null && message != null ? message : null);
+		signature.add(model.selected,
+			destination == null ? "" : destination.name + destination.world + destination.x + destination.y);
+		var said = press.said(SOURCE);
+		signature.add(press.ready(), said == null ? "" : said.planning + "|" + said.message, asked,
+			asking == destination);
 		/*
 		 * The steps are drawn only under the star they lead to, and only the route of the destination
 		 * being shown: for a tick after a change the two can differ, as on Home's card. The view says
 		 * itself on every refresh, as Home's does, and rebuilds only when its words change.
 		 */
-		DestinationRoute.View way = route.view();
-		boolean routed = pinned != null && way != null && way.hasRoute() && way.key.equals(DestinationRoute.keyOf(destination));
-		boolean drawable = routed && way.canFollow() && config != null && shortestPath != null && config.drawWithShortestPath()
+		var way = route.view();
+		var routed = pinned != null && way != null && way.hasRoute() && way.key.equals(DestinationRoute.keyOf(destination));
+		var drawable = routed && way.canFollow() && config != null && shortestPath != null && config.drawWithShortestPath()
 			&& shortestPath.installed() && !way.arrived();
 		steps.show(routed ? way : null, routed ? RouteStepsView.shortestPathLine(way, drawable, drawable ? shortestPath.drawing() : 0) : null);
-		signature.append(routed).append(routed && way.following).append(offered(routed, false)).append(offered(routed, true));
-		if (model.feed == drawn && signature.toString().equals(rendered))
+		signature.add(routed, routed && way.following, offered(routed, false), offered(routed, true));
+		if (feed == drawn && signature.toString().equals(rendered))
 		{
-			for (LongConsumer clock : clocks)
-			{
-				clock.accept(elapsed);
-			}
+			clocks.forEach(clock -> clock.accept(elapsed));
 			countDown(said);
 			return;
 		}
 		/* A press that explicitly asked to redraw, or an incoming feed, replaces the listeners
 		 * too. Equal-looking stars from different snapshots have different clocks. */
-		if (rendered == null || drawn != model.feed) cards.clear();
+		if (rendered == null || drawn != feed) cards.clear();
 		rendered = signature.toString();
-		drawn = model.feed;
+		drawn = feed;
 		rows.removeAll();
 		selection.removeAll();
 		starRoute = null;
@@ -462,15 +455,14 @@ final class StarsPanel extends JPanel
 		starSaid = null;
 		pickedCard = null;
 		selection.setBorder(null);
-		if (model.feed == null)
+		if (feed == null)
 		{
 			if (notice == null) rows.add(label("Loading stars…"));
-			revalidate();
-			repaint();
+			relayout(this);
 			return;
 		}
 		boolean favoritesHeading = false, restHeading = false;
-		for (Site site : sites)
+		for (var site : sites)
 		{
 			if (site.favorite && !favoritesHeading)
 			{
@@ -487,7 +479,7 @@ final class StarsPanel extends JPanel
 				rows.add(gap(6));
 				restHeading = true;
 			}
-			SiteCard card = cards.get(site.key);
+			var card = cards.get(site.key);
 			if (card == null || !card.matches(site, elapsed, pinned))
 			{
 				card = new SiteCard(site, elapsed, pinned);
@@ -496,17 +488,16 @@ final class StarsPanel extends JPanel
 			else
 			{
 				/* Hidden cards have no running clocks. Catch up once before showing one again. */
-				for (LongConsumer time : card.times) clock(time, elapsed);
+				for (var time : card.times) clock(time, elapsed);
 				if (card.picked != null) pickedCard = card.picked;
 			}
-			rows.add(card.row);
-			rows.add(gap(4));
+			stack(rows, card.row, gap(4));
 		}
 		/* An hour with no stars at all, or none in the player's game, is not the player's filters, and says so. */
 		if (stars == 0)
 		{
 			/* Wrapped, because the game's sentence is longer than the column the other two fit in. */
-			JLabel none = label("");
+			var none = label("");
 			setWrapped(none, empty ? "No stars reported right now."
 				: model.noneInGame() ? noneInGame(model.playerGame) : Words.of("stars.noMatch"), TEXT);
 			rows.add(none);
@@ -516,8 +507,7 @@ final class StarsPanel extends JPanel
 			pinned(pinned, elapsed, routed, routed && way.canFollow() && !way.following);
 		}
 		countDown(said);
-		revalidate();
-		repaint();
+		relayout(this);
 		if (headed)
 		{
 			SwingUtilities.invokeLater(() -> selection.scrollRectToVisible(new Rectangle(selection.getSize())));
@@ -527,7 +517,7 @@ final class StarsPanel extends JPanel
 	/** The pinned star's Route and its line as of now: how long the map's wait has left, in each. */
 	private void countDown(@Nullable RoutePress.Said said)
 	{
-		long now = System.currentTimeMillis();
+		var now = nowMs();
 		if (starRoute != null)
 		{
 			MapWait.tip(starRoute, STAR_ROUTE_TIP, press.waitMs(now));
@@ -552,7 +542,7 @@ final class StarsPanel extends JPanel
 	}
 
 	/** Whether the destination is this star: its tile and its world, which a name cannot tell apart. */
-	private static boolean pins(@Nullable RelayResponse.Destination destination, Star star)
+	private static boolean pins(@Nullable Destination destination, Star star)
 	{
 		return destination != null && destination.world != null && destination.world == star.world
 			&& destination.x == star.x && destination.y == star.y;
@@ -604,7 +594,7 @@ final class StarsPanel extends JPanel
 				return false;
 			}
 			/* Ages update in place. A tier or a press becoming unavailable changes the row itself. */
-			for (Star star : site.worlds)
+			for (var star : site.worlds)
 			{
 				if (star.tier(then) != star.tier(elapsed) || (star.left(then) > 0) != (star.left(elapsed) > 0)) return false;
 			}
@@ -614,45 +604,46 @@ final class StarsPanel extends JPanel
 
 	private JComponent site(Site site, long elapsed, @Nullable Star pinned)
 	{
-		boolean open = expanded.contains(site.key);
-		Star primary = site.worlds.isEmpty() ? null : site.worlds.get(0);
+		var open = expanded.contains(site.key);
+		var worlds = site.worlds;
+		Star primary = worlds.isEmpty() ? null : worlds.get(0);
 		/* The world picked here, one whose tile is a guess: the first, or any of them once they are listed. */
-		Star picked = site.worlds.stream().filter(star -> star.id.equals(service.model.selected)).findFirst().orElse(null);
-		JPanel box = column();
-		box.setBackground(ColorScheme.DARKER_GRAY_COLOR);
+		Star picked = worlds.stream().filter(star -> star.id.equals(service.model.selected)).findFirst().orElse(null);
+		var box = column();
+		box.setBackground(SURFACE);
 		box.setBorder(new CompoundBorder(
-			new LineBorder(picked != null || site.worlds.contains(pinned) ? GOLD.darker() : EDGE),
+			new LineBorder(picked != null || worlds.contains(pinned) ? GOLD.darker() : EDGE),
 			new EmptyBorder(4, 6, 4, 4)));
-		Color ground = box.getBackground();
-		JLabel name = label("");
+		var ground = box.getBackground();
+		var name = label("");
 		setWrapped(name, site.name, CARD_WIDE - 22);
 		small(name);
 		name.setForeground(primary == null ? MUTED : primary.wilderness ? REFUSED : Color.WHITE);
-		JButton favorite = flat(site.favorite ? "★" : "☆");
+		var favorite = flat(site.favorite ? "★" : "☆");
 		favorite.setForeground(site.favorite ? GOLD : MUTED);
 		tip(favorite, (site.favorite ? "Unfavourite " : "Favourite ") + site.name);
 		favorite.setName("stars.favorite." + site.key);
 		favorite.setPreferredSize(new Dimension(20, 16));
-		favorite.addActionListener(e -> change(() -> service.model.toggleFavorite(primary == null ? site.key.substring("favorite:".length()) : primary.favoriteKey, site.name, primary == null ? null : primary.siteKey)));
-		JPanel top = bar(2, ground, null, name, hug(favorite, ground));
+		onClick(favorite, () -> change(() -> service.model.toggleFavorite(primary == null ? site.key.substring("favorite:".length()) : primary.favoriteKey, site.name, primary == null ? null : primary.siteKey)));
+		var top = bar(2, ground, null, name, hug(favorite, ground));
 		JComponent head;
 		if (primary == null)
 		{
-			JLabel idle = cell(site.hiddenByFilters ? "Hidden by filters" : "No star right now", MUTED);
+			var idle = cell(site.hiddenByFilters ? "Hidden by filters" : "No star right now", MUTED);
 			head = bar(0, ground, null, top, null);
 			head.add(idle, BorderLayout.SOUTH);
 		}
 		else
 		{
 			JButton expand = null;
-			if (site.worlds.size() > 1)
+			if (worlds.size() > 1)
 			{
 				/* How many more worlds than the one printed beside it; the arrow is every fold's, down while open. */
-				expand = flat("+" + (site.worlds.size() - 1) + (open ? " ▾" : " ▸"));
-				expand.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
+				expand = flat("+" + (worlds.size() - 1) + (open ? " ▾" : " ▸"));
+				expand.setForeground(SUBTLE);
 				expand.setName("stars.expand." + site.key);
-				tip(expand, (open ? "Hide the other " : "Show the other ") + (site.worlds.size() - 1) + " at " + site.name);
-				expand.addActionListener(e ->
+				tip(expand, (open ? "Hide the other " : "Show the other ") + (worlds.size() - 1) + " at " + site.name);
+				onClick(expand, () ->
 				{
 					if (!expanded.remove(site.key))
 					{
@@ -670,7 +661,7 @@ final class StarsPanel extends JPanel
 			 * The whole card is the press, with the favourite and the fold inside it as buttons of
 			 * their own: the name alone was a target two lines tall beside two more.
 			 */
-			JButton pick = bare(new Whole(), 0, 0, 0);
+			var pick = bare(new Whole(), 0, 0, 0);
 			pick.setFocusPainted(false);
 			pick.setLayout(new BorderLayout(0, 2));
 			pick.setName("stars.site." + site.key);
@@ -682,24 +673,23 @@ final class StarsPanel extends JPanel
 			 */
 			clock(now -> pick.getAccessibleContext().setAccessibleName("W" + primary.world + " at " + site.name
 				+ ", reported " + age(primary.ageMs + now) + (primary.precise ? Words.of("stars.pressTip") : "")), elapsed);
-			pick.addActionListener(e -> select(primary));
+			onClick(pick, () -> select(primary));
 			pick.add(top, BorderLayout.CENTER);
 			pick.add(facts(primary, elapsed, ground, expand, primary.wilderness ? cell("Wilderness", REFUSED) : null), BorderLayout.SOUTH);
 			head = pick;
 		}
 		box.add(fill(head));
-		if (site.worlds.size() > 1 && open)
+		if (worlds.size() > 1 && open)
 		{
-			JPanel list = column();
+			var list = column();
 			list.setBackground(box.getBackground());
 			list.setBorder(new CompoundBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, EDGE), new EmptyBorder(3, 0, 0, 0)));
 			/* The worlds besides the first, which the card itself is: the fold's count is the rows it opens. */
-			for (Star star : site.worlds.subList(1, site.worlds.size()))
+			for (var star : worlds.subList(1, worlds.size()))
 			{
 				list.add(fill(world(site, star, elapsed, box.getBackground(), star == pinned)));
 			}
-			box.add(gap(4, box.getBackground()));
-			box.add(fill(list));
+			stack(box, gap(4, box.getBackground()), fill(list));
 		}
 		/* Only a guess is picked: a star with a tile of its own is pinned by the press, and heads the tab. */
 		if (picked != null && !picked.precise)
@@ -714,11 +704,11 @@ final class StarsPanel extends JPanel
 	private JButton world(Site site, Star star, long elapsed, Color background, boolean pinned)
 	{
 		/* The pinned world is marked as a picked one is, since under a fold nothing else says which was pressed. */
-		boolean picked = pinned || star.id.equals(service.model.selected);
+		var picked = pinned || star.id.equals(service.model.selected);
 		Color ground = picked ? PICKED : background;
-		JButton world = new Whole();
+		var world = new Whole();
 		world.setLayout(new BorderLayout());
-		JLabel aged = cell("", MUTED);
+		var aged = cell("", MUTED);
 		clock(now -> aged.setText(age(star.ageMs + now)), elapsed);
 		world.add(facts(star, elapsed, ground, null, aged));
 		world.setName("stars.world." + star.id);
@@ -729,10 +719,10 @@ final class StarsPanel extends JPanel
 		world.setContentAreaFilled(picked);
 		world.setOpaque(picked);
 		world.setFocusPainted(false);
-		world.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+		world.setCursor(HAND);
 		tip(world, site.name + " · W" + star.world + (star.requiredTotal > 0 ? " · " + star.requiredTotal + "+ skill total" : "")
 			+ (Boolean.FALSE.equals(star.members) ? " · Free to play" : "") + (star.pvp ? " · PvP / high-risk" : "") + (star.deadman ? " · Deadman" : ""));
-		world.addActionListener(e -> select(star));
+		onClick(world, () -> select(star));
 		return world;
 	}
 
@@ -756,35 +746,32 @@ final class StarsPanel extends JPanel
 	private JComponent facts(Star star, long elapsed, Color ground, @Nullable JComponent after, @Nullable JLabel between)
 	{
 		int level = star.tier(elapsed);
-		JLabel tier = cell("T" + level, tierColour(level));
-		tier.setName("star.tier");
+		var tier = tag("star.tier", cell("T" + level, tierColour(level)));
 		bold(tier);
 		tier.setPreferredSize(new Dimension(15, 16));
 		Integer here = service.model.playerWorld;
 		Integer kind = sprites == null ? null : worldStar(star);
-		JLabel world = cell((kind == null ? "W" : "") + star.world, here != null && here == star.world ? HERE : Color.WHITE);
+		var world = cell((kind == null ? "W" : "") + star.world, here != null && here == star.world ? HERE : Color.WHITE);
 		world.setName("star.world");
 		bold(world);
 		JComponent at = world;
 		if (kind != null)
 		{
 			/* Its place is kept at the star's size, so the number does not move when the cache answers. */
-			JLabel mark = new JLabel();
-			mark.setName("star.kind");
+			var mark = tag("star.kind", new JLabel());
 			mark.setPreferredSize(new Dimension(WORLD_STAR, WORLD_STAR));
 			sprites.sprite(mark, kind, WORLD_STAR);
 			at = bar(3, ground, mark, world, null);
 			at.setOpaque(false);
 		}
-		JLabel left = cell("", CARD_INK);
-		left.setName("star.left");
+		var left = tag("star.left", cell("", CARD_INK));
 		clock(now ->
 		{
 			left.setText(StarsModel.timeLeft(star.left(now)));
 			left.setForeground(lifeColour(star.left(now), CARD_INK));
 		}, elapsed);
-		JPanel lead = bar(6, ground, tier, at, after);
-		JPanel line = bar(6, ground, lead, between, left);
+		var lead = bar(6, ground, tier, at, after);
+		var line = bar(6, ground, lead, between, left);
 		line.setOpaque(false);
 		lead.setOpaque(false);
 		return line;
@@ -861,7 +848,7 @@ final class StarsPanel extends JPanel
 		 * note once and never again, and a tier and a time left age by the minute; the world is
 		 * printed from its own field, and this tab keeps the star's line live.
 		 */
-		RelayResponse.Destination pin = RoutePress.destination(target(star), null, null);
+		var pin = RoutePress.destination(target(star), null, null);
 		destinations.pin(pin);
 		clientThread.invokeLater(marker::sync);
 		service.model.selected = null;
@@ -879,13 +866,13 @@ final class StarsPanel extends JPanel
 	 * question is handed back and waits again, while the pin stands. Sent, it is the map's to answer
 	 * and is not asked again from here.
 	 */
-	private void ask(Star star, RelayResponse.Destination pin)
+	private void ask(Star star, Destination pin)
 	{
 		waiting.run();
 		asking = pin;
 		waiting = dwell.schedule(() ->
 		{
-			boolean stands = destinations.getDestination() == pin;
+			var stands = destinations.getDestination() == pin;
 			if (stands && !press.ready())
 			{
 				ask(star, pin);
@@ -905,22 +892,20 @@ final class StarsPanel extends JPanel
 				});
 			}
 			redraw();
-		}, Math.max(DWELL_MS, press.waitMs(System.currentTimeMillis())));
+		}, Math.max(DWELL_MS, press.waitMs(nowMs())));
 	}
 
 	/** A picked guess's card: the map instead of a pin, since the website can say where the star might be. */
 	private void act(JPanel box, Star star)
 	{
-		JButton open = button(OPEN_WEBSITE);
-		open.setName("stars.open");
-		open.setToolTipText(Words.of("stars.openTip"));
-		open.addActionListener(e -> net.runelite.client.util.LinkBrowser.browse(mapUrl.get() + "/map?q="
+		var open = tag("stars.open", button(OPEN_WEBSITE));
+		hint(open, Words.of("stars.openTip"));
+		onClick(open, () -> net.runelite.client.util.LinkBrowser.browse(mapUrl.get() + "/map?q="
 			+ java.net.URLEncoder.encode(star.name, java.nio.charset.StandardCharsets.UTF_8)));
-		JPanel actions = row(box.getBackground());
+		var actions = row(box.getBackground());
 		actions.add(open);
-		box.add(gap(5, box.getBackground()));
-		box.add(fill(actions));
-		JLabel note = label("");
+		stack(box, gap(5, box.getBackground()), fill(actions));
+		var note = label("");
 		setWrapped(note, Words.of("stars.approximate"), CARD_WIDE);
 		box.add(note);
 	}
@@ -932,14 +917,13 @@ final class StarsPanel extends JPanel
 	 */
 	private JButton route(Star star, long elapsed)
 	{
-		RoutePress.Said said = press.said(SOURCE);
-		boolean planning = asking == destinations.getDestination() || said != null && said.planning && star.id.equals(asked);
-		JButton route = button(planning ? "Planning…" : "Route");
-		route.setName("stars.route");
+		var said = press.said(SOURCE);
+		var planning = asking == destinations.getDestination() || said != null && said.planning && star.id.equals(asked);
+		var route = tag("stars.route", button(planning ? "Planning…" : "Route"));
 		route.setEnabled(star.left(elapsed) > 0 && !planning && (said == null || !said.planning) && press.ready());
-		route.setToolTipText(STAR_ROUTE_TIP);
+		hint(route, STAR_ROUTE_TIP);
 		starRoute = route;
-		route.addActionListener(e ->
+		onClick(route, () ->
 		{
 			asked = star.id;
 			/* The way to what is pinned: a star pressed while this is out is not replaced by its answer. */
@@ -956,15 +940,12 @@ final class StarsPanel extends JPanel
 			new CompoundBorder(new EmptyBorder(0, 0, 8, 0), BorderFactory.createMatteBorder(0, 0, 1, 0, EDGE)),
 			new EmptyBorder(0, 0, 8, 0)));
 		selection.add(heading("Pinned destination"));
-		JLabel name = label("");
+		var name = label("");
 		setWrapped(name, star.name, TEXT);
 		name.setForeground(GOLD);
 		small(name);
-		selection.add(name);
-		selection.add(gap(3));
-		selection.add(fill(facts(star, elapsed, getBackground(), null, null)));
-		selection.add(gap(6));
-		JPanel actions = row(getBackground());
+		stack(selection, name, gap(3), fill(facts(star, elapsed, getBackground(), null, null)), gap(6));
+		var actions = row(getBackground());
 		if (routed)
 		{
 			/*
@@ -972,11 +953,10 @@ final class StarsPanel extends JPanel
 			 * buttons that act on the way. On Home the view's top inset parts it from the card's name;
 			 * here it opens the card, so the card's own is the smaller.
 			 */
-			JPanel way = card();
+			var way = card();
 			way.setBorder(RouteChoicesView.insets(2));
 			way.add(steps);
-			selection.add(fill(way));
-			selection.add(gap(5));
+			stack(selection, fill(way), gap(5));
 			/*
 			 * A way asked for here is followed from the press, so there is nothing to start, and
 			 * stopping is Home's, the box over the game's and a key's. Paused from one of those, the
@@ -996,7 +976,7 @@ final class StarsPanel extends JPanel
 		actions.add(unpin());
 		selection.add(fill(actions));
 		/* What the map said of the way here, under the buttons, while no way is drawn. */
-		RoutePress.Said said = press.said(SOURCE);
+		var said = press.said(SOURCE);
 		if (!routed && said != null && said.message != null && star.id.equals(asked))
 		{
 			starSaid = label("");
@@ -1009,10 +989,9 @@ final class StarsPanel extends JPanel
 	/** Unpin, where Dismiss sits on Home's card: the same act, and the map is not told. */
 	private JButton unpin()
 	{
-		JButton unpin = button("Unpin");
-		unpin.setName("stars.unpin");
-		unpin.setToolTipText("Unpin destination");
-		unpin.addActionListener(e ->
+		var unpin = tag("stars.unpin", button("Unpin"));
+		hint(unpin, "Unpin destination");
+		onClick(unpin, () ->
 		{
 			destinations.dismiss();
 			clientThread.invokeLater(marker::sync);
@@ -1027,16 +1006,15 @@ final class StarsPanel extends JPanel
 	 */
 	private void home(JPanel actions, boolean rerouting, String name)
 	{
-		JButton own = homeButton.apply(rerouting);
+		var own = homeButton.apply(rerouting);
 		if (own == null)
 		{
 			return;
 		}
-		JButton here = button(own.getText());
-		here.setName(name);
-		here.setToolTipText(own.getToolTipText());
+		var here = tag(name, button(own.getText()));
+		hint(here, own.getToolTipText());
 		here.setEnabled(own.isEnabled());
-		here.addActionListener(e -> press(homeButton.apply(rerouting)));
+		onClick(here, () -> press(homeButton.apply(rerouting)));
 		/* Home's tip counts a wait down each second: said again here, where a rebuild would eat a press. */
 		clocks.add(at -> here.setToolTipText(homeButton.apply(rerouting) == null ? null : homeButton.apply(rerouting).getToolTipText()));
 		actions.add(here);
@@ -1058,7 +1036,7 @@ final class StarsPanel extends JPanel
 	/** The empty list when stars are up but none in the player's game. */
 	static String noneInGame(String game)
 	{
-		String name = gameName(game);
+		var name = gameName(game);
 		return StarsModel.NONE.equals(game) ? Words.of("stars.speedrunning")
 			: "No star has been called on " + (name == null ? "the main game" : name) + " yet.";
 	}
@@ -1094,7 +1072,7 @@ final class StarsPanel extends JPanel
 			case DYING:
 				return DYING_TONE;
 			case DEPLETED:
-				return ColorScheme.MEDIUM_GRAY_COLOR;
+				return MEDIUM_GRAY_COLOR;
 			default:
 				return ink;
 		}
@@ -1112,23 +1090,22 @@ final class StarsPanel extends JPanel
 	 */
 	private static JComponent fill(JComponent component)
 	{
-		JPanel holder = new Fitted();
+		var holder = new Fitted();
 		holder.setOpaque(false);
 		holder.add(component, BorderLayout.CENTER);
 		return left(holder);
 	}
 
-
 	/** A tip that is also the name a screen reader gives the control. */
 	private static void tip(JComponent component, String tip)
 	{
-		component.setToolTipText(tip);
+		hint(component, tip);
 		component.getAccessibleContext().setAccessibleName(tip);
 	}
 
 	private static JLabel cell(String text, Color color)
 	{
-		JLabel cell = new JLabel(text);
+		var cell = new JLabel(text);
 		small(cell);
 		cell.setForeground(color);
 		return cell;
@@ -1136,30 +1113,30 @@ final class StarsPanel extends JPanel
 
 	private static JLabel label(String text)
 	{
-		return cell(text, ColorScheme.LIGHT_GRAY_COLOR);
+		return cell(text, SUBTLE);
 	}
 
 	private static JComponent heading(String text)
 	{
-		JLabel label = bold(label(text));
-		label.setBorder(new EmptyBorder(6, 0, 4, 0));
+		var label = bold(label(text));
+		pad(label, 6, 0, 4, 0);
 		return label;
 	}
 
 	/** A button that reads as its text, for a card's own controls. */
 	private static JButton flat(String text)
 	{
-		JButton button = new JButton(text);
+		var button = new JButton(text);
 		small(button);
 		button.setFocusPainted(false);
-		button.setHorizontalAlignment(SwingConstants.LEFT);
+		button.setHorizontalAlignment(JLabel.LEFT);
 		return bare(button, 1, 0, 1);
 	}
 
 	/** One of a star's buttons, in small type with the inset Route has always had. */
 	private static JButton button(String text)
 	{
-		JButton button = new JButton(text);
+		var button = new JButton(text);
 		small(button);
 		button.setMargin(new Insets(4, 4, 4, 4));
 		return button;
@@ -1188,11 +1165,11 @@ final class StarsPanel extends JPanel
 	 */
 	private static JToggleButton chip(String text)
 	{
-		JToggleButton chip = toggle(text);
-		Border off = chip.getBorder();
-		Insets inside = off.getBorderInsets(chip);
+		var chip = toggle(text);
+		var off = chip.getBorder();
+		var inside = off.getBorderInsets(chip);
 		chip.putClientProperty(CHIP_OFF, off);
-		chip.putClientProperty(CHIP_ON, new CompoundBorder(new LineBorder(ColorScheme.BRAND_ORANGE),
+		chip.putClientProperty(CHIP_ON, new CompoundBorder(new LineBorder(BRAND_ORANGE),
 			new EmptyBorder(Math.max(0, inside.top - 1), Math.max(0, inside.left - 1),
 				Math.max(0, inside.bottom - 1), Math.max(0, inside.right - 1))));
 		return chip;
@@ -1210,7 +1187,7 @@ final class StarsPanel extends JPanel
 
 	private static JToggleButton toggle(String text)
 	{
-		JToggleButton button = new JToggleButton(text);
+		var button = new JToggleButton(text);
 		small(button);
 		button.setMargin(new Insets(3, 2, 3, 2));
 		return button;
@@ -1219,10 +1196,10 @@ final class StarsPanel extends JPanel
 	/** A filter's box, which sets its own one of the filters when it is pressed. */
 	private JCheckBox check(String text, BiConsumer<Filters, Boolean> set)
 	{
-		JCheckBox check = new JCheckBox(text);
+		var check = new JCheckBox(text);
 		small(check);
-		check.setBackground(ColorScheme.DARK_GRAY_COLOR);
-		check.addActionListener(e -> change(() -> set.accept(service.model.preferences.filters, check.isSelected())));
+		check.setBackground(PANEL);
+		onClick(check, () -> change(() -> set.accept(service.model.preferences.filters, check.isSelected())));
 		return check;
 	}
 }

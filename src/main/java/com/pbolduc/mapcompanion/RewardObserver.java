@@ -27,15 +27,15 @@ package com.pbolduc.mapcompanion;
 
 import java.util.*;
 import java.util.function.*;
-import java.util.regex.Pattern;
+import java.util.regex.*;
 import javax.inject.*;
 import lombok.*;
 import net.runelite.api.*;
 import net.runelite.api.events.*;
 import net.runelite.api.gameval.*;
-import net.runelite.client.events.ServerNpcLoot;
-import net.runelite.client.game.ItemStack;
-import net.runelite.client.plugins.loottracker.LootReceived;
+import net.runelite.client.events.*;
+import net.runelite.client.game.*;
+import net.runelite.client.plugins.loottracker.*;
 import net.runelite.http.api.loottracker.LootRecordType;
 import static com.pbolduc.mapcompanion.CollectionItemCatalog.clean;
 
@@ -67,9 +67,8 @@ public final class RewardObserver
 {
 	static final int SETTLE_TICKS = 6;
 	private static final int MAX_PENDING = 256;
-	private static final String COLLECTION_PREFIX = "New item added to your collection log: ";
-	private static final String POPUP_PREFIX = "New item:";
-	private static final String UNTRADEABLE_PREFIX = "Untradeable drop: ";
+	private static final String COLLECTION_PREFIX = "New item added to your collection log: ",
+		POPUP_PREFIX = "New item:", UNTRADEABLE_PREFIX = "Untradeable drop: ";
 	private static final Set<String> PET_MESSAGES = new HashSet<>(Resources.lines("/pet-messages.txt"));
 
 	/**
@@ -79,7 +78,7 @@ public final class RewardObserver
 	 */
 	static boolean isPetMessage(String message)
 	{
-		String text = clean(message);
+		var text = clean(message);
 		return text != null && PET_MESSAGES.contains(text);
 	}
 	private static final Pattern PICKPOCKET_MESSAGE = GameReads.pattern("pickpocket");
@@ -109,7 +108,7 @@ public final class RewardObserver
 		{
 			return;
 		}
-		String source = clean(event.getComposition().getName());
+		var source = clean(event.getComposition().getName());
 		if (source != null)
 		{
 			readLoot(event.getItems(), "npc", source);
@@ -131,8 +130,8 @@ public final class RewardObserver
 		{
 			return;
 		}
-		Map<Integer, Integer> quantities = new LinkedHashMap<>();
-		for (ItemStack item : items)
+		var quantities = new LinkedHashMap<Integer, Integer>();
+		for (var item : items)
 		{
 			if (item == null || item.getQuantity() <= 0)
 			{
@@ -145,14 +144,14 @@ public final class RewardObserver
 				quantities.put(id, (int) Math.min(Integer.MAX_VALUE, sum));
 			}
 		}
-		for (Map.Entry<Integer, Integer> item : quantities.entrySet())
+		for (var item : quantities.entrySet())
 		{
-			String name = catalog.itemName(item.getKey());
+			var name = catalog.itemName(item.getKey());
 			if (name == null)
 			{
 				continue;
 			}
-			Pending reward = findOrAdd(item.getKey(), name, false, true);
+			var reward = findOrAdd(item.getKey(), name, false, true);
 			if (reward != null)
 			{
 				reward.loot = true;
@@ -178,7 +177,7 @@ public final class RewardObserver
 		{
 			return;
 		}
-		String message = clean(event.getMessage());
+		var message = clean(event.getMessage());
 		if (message == null)
 		{
 			return;
@@ -194,7 +193,7 @@ public final class RewardObserver
 		}
 		if (pets && PET_MESSAGES.contains(message))
 		{
-			Pending pet = findUnclaimedPetItem();
+			var pet = findUnclaimedPetItem();
 			if (pet == null)
 			{
 				pet = add("Pet", null);
@@ -247,7 +246,7 @@ public final class RewardObserver
 			if (started && (mode == 2 || mode == 3) && "Collection log".equalsIgnoreCase(
 					clean(client.getVarcStrValue(VarClientID.NOTIFICATION_TITLE))))
 			{
-				String message = clean(client.getVarcStrValue(VarClientID.NOTIFICATION_MAIN));
+				var message = clean(client.getVarcStrValue(VarClientID.NOTIFICATION_MAIN));
 				if (message != null && message.startsWith(POPUP_PREFIX))
 				{
 					collected(message.substring(POPUP_PREFIX.length()), pets, collections);
@@ -271,13 +270,13 @@ public final class RewardObserver
 
 	private void collection(String itemName)
 	{
-		String name = clean(itemName);
+		var name = clean(itemName);
 		if (name == null || name.length() > 120)
 		{
 			return;
 		}
 		Integer id = catalog.findItemId(name);
-		for (Pending observed : pending)
+		for (var observed : pending)
 		{
 			// Collection additions are unique, unlike loot receipts and duplicate pet rolls. A
 			// repeated notification callback must not attach that one addition to a second receipt.
@@ -287,7 +286,7 @@ public final class RewardObserver
 			}
 		}
 		// A first collection unlock is an achievement even when later copies are ordinary supplies.
-		Pending reward = findOrAdd(id, name, true, false);
+		var reward = findOrAdd(id, name, true, false);
 		if (reward != null)
 		{
 			reward.collection = true;
@@ -300,11 +299,11 @@ public final class RewardObserver
 
 	private void namePet(String itemName)
 	{
-		String name = clean(itemName);
+		var name = clean(itemName);
 		Integer id = catalog.findItemId(name);
 		if (id != null && catalog.isPet(id))
 		{
-			Pending pet = unnamedPet();
+			var pet = unnamedPet();
 			if (pet != null)
 			{
 				pet.item = name;
@@ -317,13 +316,13 @@ public final class RewardObserver
 	public synchronized List<RewardObservation> onGameTick(long nowMillis, int tick)
 	{
 		catalog.onGameTick(tick);
-		List<RewardObservation> result = new ArrayList<>();
-		for (Iterator<Pending> it = pending.iterator(); it.hasNext();)
+		var result = new ArrayList<RewardObservation>();
+		for (var it = pending.iterator(); it.hasNext();)
 		{
-			Pending reward = it.next();
+			var reward = it.next();
 			if (tick - reward.tick >= SETTLE_TICKS)
 			{
-				String type = reward.pet ? "pet" : reward.loot ? "item" : "collection_log";
+				var type = reward.pet ? "pet" : reward.loot ? "item" : "collection_log";
 				result.add(new RewardObservation(type, reward.item, reward.itemId, reward.quantity,
 												 reward.sourceKind, reward.sourceName, reward.collection ? Boolean.TRUE : null,
 												 Math.min(reward.at, nowMillis)));
@@ -348,7 +347,7 @@ public final class RewardObserver
 			// Existing observations keep their order rather than becoming an endless replay backlog.
 			return null;
 		}
-		Pending reward = new Pending(name, id, client.getTickCount(), clock.getAsLong());
+		var reward = new Pending(name, id, client.getTickCount(), clock.getAsLong());
 		pending.add(reward);
 		return reward;
 	}
@@ -356,7 +355,7 @@ public final class RewardObserver
 	/** The recent reward this sighting joins, else a new one for it: null only while the pending list is full. */
 	private Pending findOrAdd(Integer id, String name, boolean needsCollection, boolean needsLoot)
 	{
-		Pending found = only(reward -> recent(reward) && !(needsCollection && reward.collection)
+		var found = only(reward -> recent(reward) && !(needsCollection && reward.collection)
 			&& !(needsLoot && reward.loot) && !reward.ambiguousCollection && matches(reward, id, name));
 		if (found != null && found.itemId == null)
 		{
@@ -374,7 +373,7 @@ public final class RewardObserver
 	private int matchingLootCount(Integer id, String name)
 	{
 		int count = 0;
-		for (Pending reward : pending)
+		for (var reward : pending)
 		{
 			if (recent(reward) && reward.loot && matches(reward, id, name))
 			{
@@ -390,13 +389,13 @@ public final class RewardObserver
 		{
 			return;
 		}
-		for (Pending reward : pending)
+		for (var reward : pending)
 		{
 			if (recent(reward) && reward.loot && reward.collection && matches(reward, id, name))
 			{
 				// The collection signal may arrive first. A later second receipt makes its source
 				// ambiguous before flush, so undo the earlier join without losing either receipt.
-				Pending collection = new Pending(reward.item, reward.itemId, reward.collectionTick,
+				var collection = new Pending(reward.item, reward.itemId, reward.collectionTick,
 												 reward.collectionAt);
 				collection.collection = true;
 				collection.ambiguousCollection = true;
@@ -415,7 +414,7 @@ public final class RewardObserver
 
 	private Pending unnamedPet()
 	{
-		for (Pending reward : pending)
+		for (var reward : pending)
 		{
 			if (recent(reward) && reward.pet && reward.itemId == null)
 			{
@@ -438,7 +437,7 @@ public final class RewardObserver
 	private Pending only(Predicate<Pending> fits)
 	{
 		Pending found = null;
-		for (Pending reward : pending)
+		for (var reward : pending)
 		{
 			if (fits.test(reward))
 			{
@@ -456,7 +455,7 @@ public final class RewardObserver
 	{
 		if (!reward.pet && reward.itemId != null && catalog.isPet(reward.itemId))
 		{
-			Pending pet = unnamedPet();
+			var pet = unnamedPet();
 			if (pet != null)
 			{
 				reward.pet = true;
@@ -468,13 +467,9 @@ public final class RewardObserver
 	private static final class Pending
 	{
 		String item;
-		Integer itemId;
-		Integer quantity;
-		String sourceKind;
-		String sourceName;
-		boolean loot;
-		boolean collection;
-		boolean ambiguousCollection;
+		Integer itemId, quantity;
+		String sourceKind, sourceName;
+		boolean loot, collection, ambiguousCollection;
 		int collectionTick;
 		long collectionAt;
 		boolean pet;

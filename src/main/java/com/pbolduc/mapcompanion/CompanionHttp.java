@@ -27,9 +27,11 @@ package com.pbolduc.mapcompanion;
 
 import com.google.gson.*;
 import java.io.*;
-import java.nio.charset.StandardCharsets;
+import java.nio.charset.*;
 import java.util.function.*;
-import javax.annotation.Nullable;
+import javax.annotation.*;
+import net.runelite.api.Client;
+import net.runelite.client.callback.*;
 import okhttp3.*;
 
 /**
@@ -48,7 +50,7 @@ import okhttp3.*;
  * <p>Derived with {@code newBuilder()}, which keeps RuneLite's dispatcher and connection pool; the
  * Hub asks plugins not to build clients of their own.
  */
-final class CompanionHttp
+abstract class CompanionHttp
 {
 	/**
 	 * The most any reply from the map is read into memory. A group's reply is a few kilobytes and
@@ -62,8 +64,50 @@ final class CompanionHttp
 
 	private static final MediaType JSON = MediaType.get("application/json; charset=utf-8");
 
-	private CompanionHttp()
+	final OkHttpClient http;
+	final Gson gson;
+
+	/** Every endpoint keeps RuneLite's pool and refuses redirects, including clients made for tests. */
+	CompanionHttp(OkHttpClient http, Gson gson)
 	{
+		this.http = pinnedToServer(http);
+		this.gson = gson;
+	}
+
+	/** Requests that take their position and account from the game when the player presses a control. */
+	abstract static class InGame extends CompanionHttp
+	{
+		final Client client;
+		final ClientThread clientThread;
+		final Pairing pairing;
+		final MemberIdentity identity;
+
+		InGame(OkHttpClient http, Gson gson, Client client, ClientThread clientThread, Pairing pairing, MemberIdentity identity)
+		{
+			super(http, gson);
+			this.client = client;
+			this.clientThread = clientThread;
+			this.pairing = pairing;
+			this.identity = identity;
+		}
+
+		/** Read the account once on the client thread. A refusal belongs to the control that was pressed. */
+		@Nullable
+		final Pairing.Signed signed(String path, String login, Consumer<String> refuse)
+		{
+			var user = pairing.signed(identity.id());
+			if (!GameReads.playing(client))
+			{
+				refuse.accept(login);
+				return null;
+			}
+			if (user == null || HttpUrl.parse(user.server + path) == null)
+			{
+				refuse.accept(RoutePress.NOT_CONNECTED);
+				return null;
+			}
+			return user;
+		}
 	}
 
 	static OkHttpClient pinnedToServer(OkHttpClient shared)
@@ -123,7 +167,7 @@ final class CompanionHttp
 	}
 
 	/** A JSON body, as every client sends one. */
-	static RequestBody json(Gson gson, Object body)
+	final RequestBody json(Object body)
 	{
 		return RequestBody.create(JSON, gson.toJson(body));
 	}
@@ -182,7 +226,7 @@ final class CompanionHttp
 	 */
 	static void read(Response response, long failGap, String unreadable, Reply reply, ObjLongConsumer<String> refused)
 	{
-		try (Response close = response)
+		try (var close = response)
 		{
 			if (close.isRedirect())
 			{
@@ -209,8 +253,8 @@ final class CompanionHttp
 	{
 		try
 		{
-			JsonObject refusal = gson.fromJson(body, JsonObject.class);
-			JsonElement error = refusal == null ? null : refusal.get("error");
+			var refusal = gson.fromJson(body, JsonObject.class);
+			var error = refusal == null ? null : refusal.get("error");
 			return error != null && error.isJsonPrimitive() && error.getAsJsonPrimitive().isString()
 				? RouteWire.text(MapPin.plain(error.getAsString()), max) : null;
 		}
@@ -233,19 +277,20 @@ final class CompanionHttp
 		{
 			throw new IOException("Response too large");
 		}
-		try (InputStream stream = body.byteStream(); ByteArrayOutputStream output = new ByteArrayOutputStream())
+		try (var stream = body.byteStream())
 		{
-			byte[] buffer = new byte[4096];
-			int read;
-			while ((read = stream.read(buffer)) != -1)
+			// Read one byte past the boundary to catch unadvertised or chunked oversize replies.
+			var bytes = stream.readNBytes(limit + 1);
+			if (bytes.length > limit)
 			{
-				if (output.size() + read > limit)
-				{
-					throw new IOException("Response too large");
-				}
-				output.write(buffer, 0, read);
+				throw new IOException("Response too large");
 			}
-			return new String(output.toByteArray(), StandardCharsets.UTF_8);
+			return new String(bytes, StandardCharsets.UTF_8);
 		}
+	}
+
+	static long nowMs()
+	{
+		return MapWait.nowMs();
 	}
 }

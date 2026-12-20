@@ -25,26 +25,29 @@
  */
 package com.pbolduc.mapcompanion;
 
-import com.google.gson.Gson;
+import com.google.gson.*;
 import com.google.inject.Inject;
 import java.awt.*;
 import java.awt.event.*;
+import java.time.*;
 import java.time.chrono.IsoChronology;
 import java.time.format.*;
-import java.time.*;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.List;
-import javax.annotation.Nullable;
+import javax.annotation.*;
 import javax.swing.*;
 import javax.swing.Timer;
-import javax.swing.border.EmptyBorder;
+import javax.swing.border.*;
 import javax.swing.event.*;
 import javax.swing.text.Document;
-import net.runelite.client.callback.ClientThread;
-import net.runelite.client.game.ItemManager;
+import lombok.*;
+import lombok.experimental.*;
+import net.runelite.client.callback.*;
 import net.runelite.client.ui.*;
-import static net.runelite.client.ui.ColorScheme.DARK_GRAY_COLOR;
+import static java.awt.BorderLayout.*;
+import static javax.swing.BorderFactory.*;
+import static net.runelite.client.ui.ColorScheme.*;
 
 /**
  * The sidebar, kept deliberately small.
@@ -64,10 +67,9 @@ import static net.runelite.client.ui.ColorScheme.DARK_GRAY_COLOR;
  * status card, the orange button and the join field are {@link ConnectCard}, the cards under Now
  * are {@link NowCards}, and Settings is {@link SettingsPage}.
  */
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class MapCompanionPanel extends PluginPanel
 {
-	/** Swing's, not ours: this panel is never serialised, and the constant only quiets the warning. */
-
 	/**
 	 * The sidebar is 225 wide and this panel insets ten either side. Labels are told that width
 	 * explicitly because a JLabel does not wrap on its own — without it a long place name is not
@@ -78,6 +80,10 @@ public class MapCompanionPanel extends PluginPanel
 	/** The same, inside a card, which takes eight pixels a side for its own inset. */
 	static final int CARD_TEXT_WIDTH = TEXT_WIDTH - 16;
 
+	/** Shared palette for the page, the cards on it and secondary text. */
+	static final Color PANEL = DARK_GRAY_COLOR, SURFACE = DARKER_GRAY_COLOR, SUBTLE = LIGHT_GRAY_COLOR;
+	static final Cursor HAND = Cursor.getPredefinedCursor(Cursor.HAND_CURSOR);
+
 	/**
 	 * The sidebar's one pink, for what did not happen or cannot be done: a press refused, said under
 	 * the button that made it; a requirement not met; a group the map refuses, on the status card;
@@ -87,52 +93,61 @@ public class MapCompanionPanel extends PluginPanel
 	 */
 	static final Color REFUSED = new Color(239, 150, 150);
 
-	private final MapCompanionConfig config;
-	private final MapCompanionPlugin plugin;
-	private final DestinationState destinationState;
-	private final Pairing pairing;
+	MapCompanionConfig config;
+	MapCompanionPlugin plugin;
+	DestinationState destinationState;
+	LootLog lootLog;
+	Pairing pairing;
 
 	/** What is happening now: the destination, a meetup, a death and a clue. See {@link NowCards}. */
-	private final NowCards nowCards;
+	NowCards nowCards;
 	/**
 	 * What there is to start, under what is happening: the farm run, Slayer and port tasks. Each card
 	 * hides while it has nothing to offer, and the heading goes with the last of them.
 	 */
-	private final JPanel tasks = column();
+	JPanel tasks = column();
 	/**
 	 * Every button that opens the browser says so. "Show on map" opened the website here and drew on
 	 * the game's world map on a friend's card, one label for two maps; the game's map is "World map".
 	 */
 	static final String OPEN_WEBSITE = "Open website";
-	private final JComponent searchGap;
-	private final FarmRunPanel farmRunPanel;
-	private final SlayerPanel slayerPanel;
-	private final PortTasksPanel portTasksPanel;
+	JComponent searchGap;
+	FarmRunPanel farmRunPanel;
+	SlayerPanel slayerPanel;
+	PortTasksPanel portTasksPanel;
 	/** The map's search, at the top of Home while paired. */
-	private final SearchPanel searchPanel;
+	SearchPanel searchPanel;
 	/** Each friend's row, the week's meetups and Meet here: the Group tab. */
-	private final GroupPanel groupPanel;
+	GroupPanel groupPanel;
+
+	/* Drop luck: one monster's card, or every monster tracked. See {@link DropLuckPanel}. */
+	JPanel drySection = column();
+	DropLuckPanel dropLuck;
+	JLabel dropLuckPaused = wrapped(LootLog.PAUSED, SUBTLE, TEXT_WIDTH);
+	/** Drop luck's heading, given up while the card's own first row says it (see DropLuckPanel.namesItself). */
+	JLabel dryHeading = sectionHead(DropLuckPanel.HEADING);
+	JPanel dryHeadingGap = gap(3);
 
 	/** The status card, the orange button, the join field and the group's buttons. See {@link ConnectCard}. */
-	private final ConnectCard connectCard;
-	private final CompanionViews views;
+	ConnectCard connectCard;
+	CompanionViews views;
 	/**
 	 * Space under the connect card before a group. It ends on Paste and Join then, with nothing under
 	 * them, and the next thing on Home, Drop luck's heading for most, would sit 2px under them; in a
 	 * group it ends on the orange button's own 10px, and the group's row follows.
 	 */
-	private final JPanel connectFoot = gap(8);
+	JPanel connectFoot = gap(8);
 	/** Copy invite and Switch ▾, between the orange button and the tabs. */
-	private final JPanel groupRow = column();
-	private final SidebarPages pages;
-	private final StarsPanel starsPanel;
+	JPanel groupRow = column();
+	SidebarPages pages;
+	StarsPanel starsPanel;
 	/** Route, pressed anywhere in the sidebar; read here only to bring Home forward for its answer. */
-	private final RoutePress routePress;
+	RoutePress routePress;
 
 	/** The step after a first Connect: the recommended set, ticked, and one press. See {@link RecommendedSharing}. */
-	private final RecommendedSharing recommendedSharing;
+	RecommendedSharing recommendedSharing;
 	/** Every sharing choice, the map address, Show what's sent and the reset actions. See {@link SettingsPage}. */
-	private final SettingsPage settingsPage;
+	SettingsPage settingsPage;
 
 	/**
 	 * Ticks only while the sidebar is open.
@@ -142,13 +157,14 @@ public class MapCompanionPanel extends PluginPanel
 	 * constructor version kept this panel and everything it points at alive after the plugin was
 	 * turned off, and went on recomputing a status line nobody could see.
 	 */
-	private final Timer timer = new Timer(1000, e -> refresh());
+	Timer timer = new Timer(1000, e -> refresh());
 
 	@Inject
 	private MapCompanionPanel(
 		MapCompanionConfig config,
 		MapCompanionPlugin plugin,
 		DestinationState destinationState,
+		LootLog lootLog,
 		DeathWatcher deathWatcher,
 		SnapshotBuilder snapshotBuilder,
 		ClientThread clientThread,
@@ -159,7 +175,6 @@ public class MapCompanionPanel extends PluginPanel
 		DestinationMarker destinationMarker,
 		RelayClient relay,
 		DirectiveStream directiveStream,
-		ItemManager itemManager,
 		StarsClient starsClient,
 		DestinationRoute destinationRoute,
 		ShortestPath shortestPath,
@@ -180,17 +195,18 @@ public class MapCompanionPanel extends PluginPanel
 		this.config = config;
 		this.plugin = plugin;
 		this.destinationState = destinationState;
+		this.lootLog = lootLog;
 		this.pairing = pairing;
 		this.farmRunPanel = farmRunPanel;
 		this.slayerPanel = slayerPanel;
 		this.portTasksPanel = portTasksPanel;
 		this.routePress = routePress;
-		this.searchPanel = new SearchPanel(searchClient, routePress, sprites);
+		searchPanel = new SearchPanel(searchClient, routePress, sprites);
 		/* Before the connect card, which offers it after a first Connect. */
-		this.recommendedSharing = new RecommendedSharing(config, settings, this::refresh);
-		this.connectCard = new ConnectCard(this, config, settings, plugin, identity, pairing, relay, directiveStream, connectClient,
+		recommendedSharing = new RecommendedSharing(config, settings, this::refresh);
+		connectCard = new ConnectCard(this, config, settings, plugin, identity, pairing, relay, directiveStream, connectClient,
 			recommendedSharing, this::refresh, this::openSettings, this::mapUrl);
-		this.groupPanel = new GroupPanel(destinationState, groupState, routePress, meetupClient, config, sprites);
+		groupPanel = new GroupPanel(destinationState, groupState, routePress, meetupClient, config, sprites);
 		groupPanel.remover(new GroupPanel.Remover()
 		{
 			@Override
@@ -205,10 +221,11 @@ public class MapCompanionPanel extends PluginPanel
 				connectCard.removeMember(memberId, name);
 			}
 		});
-		this.nowCards = new NowCards(config, destinationState, deathWatcher, destinationMarker, destinationRoute,
+		nowCards = new NowCards(config, destinationState, deathWatcher, destinationMarker, destinationRoute,
 			shortestPath, routePress, clueReader, farmRunRoute, sprites, this::refresh, this::mapUrl);
 		nowCards.world(groupState::world);
-		this.starsPanel = new StarsPanel(starsClient, destinationState, clientThread, destinationMarker, routePress, this::mapUrl,
+		dropLuck = new DropLuckPanel(lootLog, sprites, settings);
+		starsPanel = new StarsPanel(starsClient, destinationState, clientThread, destinationMarker, routePress, this::mapUrl,
 			destinationRoute, shortestPath, config, sprites,
 			rerouting -> nowCards.actButton(rerouting ? Act.REROUTE : Act.FOLLOW), this::refresh);
 		this.starsPanel.pictures(sprites);
@@ -220,22 +237,16 @@ public class MapCompanionPanel extends PluginPanel
 		 * No title. RuneLite's sidebar button already names the plugin, and the row it took is the
 		 * one the status card now starts on.
 		 */
-		JPanel body = column();
-		body.setName("companionDaily");
+		var body = tag("companionDaily", column());
 
-		body.add(connectCard);
-		body.add(connectFoot);
-		body.add(recommendedSharing);
+		stack(body, connectCard, connectFoot, recommendedSharing);
 		/*
 		 * The group's buttons, over the tabs. An invite is wanted from any tab, and at the foot of the
 		 * Group tab every friend and every meetup put Copy invite a card further down.
 		 */
-		groupRow.add(gap(4));
-		groupRow.add(left(connectCard.groupActions));
-		groupRow.add(gap(4));
+		stack(groupRow, gap(4), left(connectCard.groupActions), gap(4));
 		body.add(groupRow);
-		JPanel overview = column();
-		overview.setName("companionHome");
+		var overview = tag("companionHome", column());
 		/* First, because "where is it and how do I get there" is the question the map answers best. */
 		overview.add(searchPanel);
 		searchGap = gap(8);
@@ -248,25 +259,24 @@ public class MapCompanionPanel extends PluginPanel
 		 * Each card in a slot of its own, as Now's are, so three cards do not read as one dark block
 		 * with two Start runs in it.
 		 */
-		tasks.add(sectionHead("Tasks"));
-		tasks.add(gap(3));
-		tasks.add(slot(farmRunPanel, 8));
-		tasks.add(slot(slayerPanel, 8));
-		tasks.add(slot(portTasksPanel, 8));
-		tasks.add(gap(2));
+		stack(tasks, sectionHead("Tasks"), gap(3), slot(farmRunPanel, 8), slot(slayerPanel, 8),
+			slot(portTasksPanel, 8), gap(2));
 		overview.add(tasks);
 
-		JPanel group = column();
-		group.setName("companionGroupView");
+		/* Drop luck works with no pairing code set, so it sits above everything the group needs. */
+		stack(drySection, dryHeading, dryHeadingGap, dropLuckPaused, dropLuck, dropLuck.total, gap(10));
+		overview.add(drySection);
+
+		var group = tag("companionGroupView", column());
 		group.add(groupPanel);
 		views = new CompanionViews(overview, group, starsPanel, starsPanel::selected);
 		body.add(views);
 
-		settingsPage = new SettingsPage(config, destinationState, snapshotBuilder, clientThread, settings,
+		settingsPage = new SettingsPage(config, destinationState, lootLog, snapshotBuilder, clientThread, settings,
 			identity, pairing, gson, farmRunState, farmRunClient, connectCard, this::refresh, this::openSettings, this::mapUrl, shortestPath::installed);
 		pages = new SidebarPages(body, settingsPage);
 
-		add(pages, BorderLayout.NORTH);
+		add(pages, NORTH);
 
 		refresh();
 	}
@@ -322,13 +332,13 @@ public class MapCompanionPanel extends PluginPanel
 	/** A gap on the sidebar's own grey, the one most of them are on. */
 	static JPanel gap(int height)
 	{
-		return gap(height, DARK_GRAY_COLOR);
+		return gap(height, PANEL);
 	}
 
-	static JPanel gap(int height, Color background)
+	static JPanel gap(int height, Color bg)
 	{
-		JPanel spacer = new JPanel();
-		spacer.setBackground(background);
+		var spacer = new JPanel();
+		spacer.setBackground(bg);
 		spacer.setPreferredSize(new Dimension(1, height));
 		/* A plain panel's FlowLayout asks for 10px at least, and a squeezed column grows a gap to that. */
 		spacer.setMinimumSize(new Dimension(0, height));
@@ -338,20 +348,20 @@ public class MapCompanionPanel extends PluginPanel
 	/** A vertical stack on the sidebar's own grey, the one most of them are on. */
 	static JPanel column()
 	{
-		return column(DARK_GRAY_COLOR);
+		return column(PANEL);
 	}
 
 	/** A vertical stack whose children keep the left margin — see {@link #left}. */
-	static JPanel column(Color background)
+	static JPanel column(Color bg)
 	{
-		return column(new JPanel(), background);
+		return column(new JPanel(), bg);
 	}
 
 	/** Makes {@code panel} one of those columns: every sidebar page and card starts as one. */
-	static <T extends JPanel> T column(T panel, Color background)
+	static <T extends JPanel> T column(T panel, Color bg)
 	{
 		panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
-		panel.setBackground(background);
+		panel.setBackground(bg);
 		return left(panel);
 	}
 
@@ -361,8 +371,8 @@ public class MapCompanionPanel extends PluginPanel
 	 */
 	static JPanel card()
 	{
-		JPanel card = column(ColorScheme.DARKER_GRAY_COLOR);
-		card.setBorder(new EmptyBorder(7, 8, 7, 8));
+		var card = column(SURFACE);
+		pad(card, 7, 8, 7, 8);
 		return card;
 	}
 
@@ -378,16 +388,16 @@ public class MapCompanionPanel extends PluginPanel
 	/** The same with {@code under} pixels beneath it: the task cards are long, and stand further apart. */
 	static JComponent slot(JPanel card, int under)
 	{
-		JPanel slot = bar(0, DARK_GRAY_COLOR, null, card, null);
-		slot.setBorder(new EmptyBorder(0, 0, under, 0));
+		var slot = bar(0, PANEL, null, card, null);
+		pad(slot, 0, 0, under, 0);
 		return left(slot);
 	}
 
 	/** Buttons side by side, sharing the width equally — however many of them are showing. */
-	static JPanel row(Color background, JComponent... items)
+	static JPanel row(Color bg, JComponent... items)
 	{
-		JPanel row = new JPanel(new GridLayout(1, 0, 4, 0));
-		row.setBackground(background);
+		var row = new JPanel(new GridLayout(1, 0, 4, 0));
+		row.setBackground(bg);
 		for (JComponent item : items)
 		{
 			row.add(item);
@@ -400,12 +410,12 @@ public class MapCompanionPanel extends PluginPanel
 	 * taking what is left. A part may be null. They are added west, centre, east, the order every strip
 	 * built by hand added them in, so the children keep the order the tests read their words in.
 	 */
-	static JPanel bar(int gap, Color background, @Nullable Component west, @Nullable Component center, @Nullable Component east)
+	static JPanel bar(int gap, Color bg, @Nullable Component west, @Nullable Component center, @Nullable Component east)
 	{
-		JPanel bar = new JPanel(new BorderLayout(gap, 0));
-		bar.setBackground(background);
+		var bar = new JPanel(new BorderLayout(gap, 0));
+		bar.setBackground(bg);
 		Component[] parts = {west, center, east};
-		String[] places = {BorderLayout.WEST, BorderLayout.CENTER, BorderLayout.EAST};
+		String[] places = {WEST, CENTER, EAST};
 		for (int i = 0; i < 3; i++)
 		{
 			if (parts[i] != null)
@@ -424,10 +434,10 @@ public class MapCompanionPanel extends PluginPanel
 	}
 
 	/** One component the full width of the column, at its own height. */
-	static JPanel fill(JComponent component, Color background)
+	static JPanel fill(JComponent component, Color bg)
 	{
-		JPanel holder = new JPanel(new GridLayout(1, 1));
-		holder.setBackground(background);
+		var holder = new JPanel(new GridLayout(1, 1));
+		holder.setBackground(bg);
 		holder.add(component);
 		return left(capped(holder));
 	}
@@ -452,9 +462,9 @@ public class MapCompanionPanel extends PluginPanel
 	}
 
 	/** One component at its own width, on the left. */
-	static JPanel hug(JComponent component, Color background)
+	static JPanel hug(JComponent component, Color bg)
 	{
-		return left(capped(bar(0, background, component, null, null)));
+		return left(capped(bar(0, bg, component, null, null)));
 	}
 
 	/**
@@ -485,7 +495,7 @@ public class MapCompanionPanel extends PluginPanel
 	/** A line in the small face and one ink, its words set later: the shape most of the sidebar's labels start from. */
 	static JLabel label(Color colour)
 	{
-		JLabel label = small(new JLabel());
+		var label = small(new JLabel());
 		label.setForeground(colour);
 		return label;
 	}
@@ -493,7 +503,7 @@ public class MapCompanionPanel extends PluginPanel
 	/** The same with its words, wrapped at {@code width}: see {@link #setWrapped}. */
 	static JLabel wrapped(String text, Color colour, int width)
 	{
-		JLabel label = label(colour);
+		var label = label(colour);
 		setWrapped(label, text, width);
 		return label;
 	}
@@ -510,67 +520,58 @@ public class MapCompanionPanel extends PluginPanel
 	 */
 	static JPanel taskCard(JPanel card, String name, JLabel heading, GameSprites sprites, String skill, ConfigStore settings)
 	{
-		column(card, ColorScheme.DARKER_GRAY_COLOR);
+		column(card, SURFACE);
 		/* Each card's inset; the gap between cards is the Tasks column's to draw. */
-		card.setBorder(new EmptyBorder(8, 8, 8, 8));
+		pad(card, 8, 8, 8, 8);
 		card.setName(name);
 		heading.setForeground(Color.WHITE);
 		bold(heading);
-		heading.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 		sprites.skill(heading, skill, 16);
-		JPanel content = column(null);
+		var content = column(null);
 		content.setOpaque(false);
-		String key = name + "Folded";
-		JButton fold = linkButton("");
+		var key = name + "Folded";
+		var fold = linkButton("");
 		fold.setName(key);
 		/* A button is never narrower than the look and feel's least: the arrow sits at its right, on the card's edge. */
-		fold.setHorizontalAlignment(SwingConstants.RIGHT);
+		fold.setHorizontalAlignment(JLabel.RIGHT);
 		Runnable draw = () ->
 		{
-			content.setVisible(!settings.on(key));
+			visible(!settings.on(key), content);
 			fold.setText(settings.on(key) ? "▸" : "▾");
-			fold.setToolTipText(settings.on(key) ? "Show" : "Hide");
+			hint(fold, settings.on(key) ? "Show" : "Hide");
 		};
-		fold.addActionListener(e ->
+		onClick(fold, () ->
 		{
 			settings.set(key, Boolean.toString(!settings.on(key)));
 			draw.run();
 		});
-		heading.addMouseListener(new MouseAdapter()
-		{
-			@Override
-			public void mousePressed(MouseEvent e)
-			{
-				fold.doClick(0);
-			}
-		});
+		foldWith(heading, fold);
 		draw.run();
-		card.add(left(capped(bar(0, ColorScheme.DARKER_GRAY_COLOR, null, heading, fold))));
-		card.add(content);
+		stack(card, left(capped(bar(0, SURFACE, null, heading, fold))), content);
 		return content;
 	}
 
 	/** A hairline over a row, with {@code above} clear pixels over the line and {@code below} under it. */
 	static <T extends JComponent> T ruled(T row, int above, int below)
 	{
-		row.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createEmptyBorder(above, 0, 0, 0),
-			BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, ColorScheme.MEDIUM_GRAY_COLOR),
-				BorderFactory.createEmptyBorder(below, 0, 0, 0))));
+		row.setBorder(createCompoundBorder(createEmptyBorder(above, 0, 0, 0),
+			createCompoundBorder(createMatteBorder(1, 0, 0, 0, MEDIUM_GRAY_COLOR),
+				createEmptyBorder(below, 0, 0, 0))));
 		return row;
 	}
 
 	/** A section's name: bold and grey, as RuneLite's own settings name a section. */
 	static JLabel sectionHead(String text)
 	{
-		JLabel heading = bold(new JLabel(text));
-		heading.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
+		var heading = bold(new JLabel(text));
+		heading.setForeground(SUBTLE);
 		return heading;
 	}
 
 	/** A button in the small face, for the actions that sit inside a card or beside a field. */
 	static JButton smallButton(String text)
 	{
-		JButton button = small(new JButton(text));
+		var button = small(new JButton(text));
 		button.setMargin(new Insets(1, 6, 1, 6));
 		return button;
 	}
@@ -578,9 +579,9 @@ public class MapCompanionPanel extends PluginPanel
 	/** A button that reads as a line of text, for a fold's own opener. */
 	static JButton linkButton(String text)
 	{
-		JButton button = small(new JButton(text));
-		button.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
-		button.setHorizontalAlignment(SwingConstants.LEFT);
+		var button = small(new JButton(text));
+		button.setForeground(SUBTLE);
+		button.setHorizontalAlignment(JLabel.LEFT);
 		return bare(button, 3, 0, 3);
 	}
 
@@ -589,8 +590,8 @@ public class MapCompanionPanel extends PluginPanel
 	{
 		button.setBorderPainted(false);
 		button.setContentAreaFilled(false);
-		button.setBorder(new EmptyBorder(top, left, bottom, 0));
-		button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+		pad(button, top, left, bottom, 0);
+		button.setCursor(HAND);
 		return button;
 	}
 
@@ -611,8 +612,8 @@ public class MapCompanionPanel extends PluginPanel
 	static String meetupWhen(long startsAtMs, long nowMs, ZoneId zone, Locale locale, @Nullable Integer world)
 	{
 		/* GroupPanel's countdown, which a meetup card's when line ends with; one already started is now here too. */
-		String countdown = GroupPanel.countdown(startsAtMs, nowMs);
-		String when = "Meetup " + (countdown == null ? startsOn(startsAtMs, nowMs, zone, locale, "today", "tomorrow", "EEE")
+		var countdown = GroupPanel.countdown(startsAtMs, nowMs);
+		var when = "Meetup " + (countdown == null ? startsOn(startsAtMs, nowMs, zone, locale, "today", "tomorrow", "EEE")
 			: "started".equals(countdown) ? "now" : countdown);
 		return world == null ? when : when + " · W" + world;
 	}
@@ -620,7 +621,7 @@ public class MapCompanionPanel extends PluginPanel
 	/** "h:mm a" where the locale's own short time counts twelve hours, "HH:mm" where it counts twenty-four. */
 	static String clockPattern(Locale locale)
 	{
-		String localized = DateTimeFormatterBuilder.getLocalizedDateTimePattern(
+		var localized = DateTimeFormatterBuilder.getLocalizedDateTimePattern(
 							   null, FormatStyle.SHORT, IsoChronology.INSTANCE, locale);
 		return localized.contains("h") || localized.contains("K") ? "h:mm a" : "HH:mm";
 	}
@@ -645,7 +646,7 @@ public class MapCompanionPanel extends PluginPanel
 	private static String startsOn(long startsAtMs, long nowMs, ZoneId zone, Locale locale, String today,
 		String tomorrow, String weekday)
 	{
-		ZonedDateTime at = Instant.ofEpochMilli(startsAtMs).atZone(zone);
+		var at = Instant.ofEpochMilli(startsAtMs).atZone(zone);
 		long days = ChronoUnit.DAYS.between(Instant.ofEpochMilli(nowMs).atZone(zone).toLocalDate(), at.toLocalDate());
 		String day = days == 0 ? today
 			: days == 1 ? tomorrow
@@ -666,10 +667,10 @@ public class MapCompanionPanel extends PluginPanel
 	 */
 	private void refreshNow()
 	{
-		Health health = plugin.getHealth();
-		String code = pairingCode();
-		boolean paired = !code.isEmpty();
-		boolean ready = paired && pairing.hasServerConsent();
+		var health = plugin.getHealth();
+		var code = Pairing.codeIn(config);
+		var paired = !code.isEmpty();
+		var ready = paired && pairing.hasServerConsent();
 
 		connectCard.refreshStatus(health, code, paired, ready);
 		/*
@@ -685,20 +686,19 @@ public class MapCompanionPanel extends PluginPanel
 		 * The search is the map's, asked as a member, and a member is a character: a box that could
 		 * only say "connect" or "log in" is not shown.
 		 */
-		boolean searching = ready && loggedIn;
-		searchPanel.setVisible(searching);
-		searchGap.setVisible(searching);
+		var searching = ready && loggedIn;
+		visible(searching, searchPanel, searchGap);
 		farmRunPanel.refresh(ready, loggedIn);
 		slayerPanel.refresh(ready, loggedIn);
 		portTasksPanel.refresh(ready, loggedIn);
 		/* Each card decides its own visibility; its slot follows, so a hidden card leaves no gap. */
-		boolean anyTask = false;
+		var anyTask = false;
 		for (JComponent card : new JComponent[] {farmRunPanel, slayerPanel, portTasksPanel})
 		{
 			card.getParent().setVisible(card.isVisible());
 			anyTask |= card.isVisible();
 		}
-		tasks.setVisible(anyTask);
+		visible(anyTask, tasks);
 		if (searching)
 		{
 			searchPanel.refresh();
@@ -708,33 +708,43 @@ public class MapCompanionPanel extends PluginPanel
 		/* After Now: under a routed star, Stars offers the destination card's own buttons as they stand. */
 		starsPanel.refresh();
 
+		/* Redraws only when its words change, so a click or a search is never painted over. */
+		var paused = lootLog.paused();
+		dropLuck.refresh();
+		var issue = lootLog.warning();
+		setWrapped(dropLuckPaused, issue == null ? LootLog.PAUSED : issue, TEXT_WIDTH);
+		visible(paused || issue != null, dropLuckPaused);
+		var headed = !paused && dropLuck.namesItself();
+		visible(!headed, dryHeading, dryHeadingGap);
+		visible(dropLuckPaused.isVisible() || dropLuck.hasContent(), drySection);
+
 		/*
 		 * The group. In one: its invite beside the groups menu, which also joins another, over the
 		 * tabs. In none: the join field outright, and the remembered groups under it.
 		 */
-		List<String> known = pairing.knownCodes();
+		var known = pairing.knownCodes();
 		/*
 		 * The tabs are a member's: before a group is joined, Home is the whole page. While the step
 		 * after a first Connect is up it is the page, with nothing under it to scroll past.
 		 */
 		views.tabsShown(ready);
-		views.setVisible(!recommendedSharing.isVisible());
+		visible(!recommendedSharing.isVisible(), views);
 		/* A friend's or a meetup's way, landed while Group still shows: Home, once, with the card in view. */
 		if (views.showAnswer(routePress.last()))
 		{
 			SwingUtilities.invokeLater(this::showNow);
 		}
-		List<RelayResponse.RosterRow> roster = destinationState.getRoster();
+		var roster = destinationState.getRoster();
 		views.groupCount(ready && roster != null ? roster.size() : 0);
-		groupPanel.setVisible(ready);
+		visible(ready, groupPanel);
 		if (ready)
 		{
-			groupPanel.refresh(true, loggedIn, System.currentTimeMillis());
+			groupPanel.refresh(true, loggedIn, nowMs());
 		}
-		connectCard.refreshButtons(paired, ready, loggedIn, known, System.currentTimeMillis());
-		connectFoot.setVisible(!paired);
+		connectCard.refreshButtons(paired, ready, loggedIn, known, nowMs());
+		visible(!paired, connectFoot);
 		/* With the tabs: before a group there are none, and the step after a first Connect is the page. */
-		groupRow.setVisible(ready && views.isVisible());
+		visible(ready && views.isVisible(), groupRow);
 		/* Offered for the group just joined; leaving it, or a changed map, takes the offer away. */
 		if (!ready)
 		{
@@ -749,8 +759,7 @@ public class MapCompanionPanel extends PluginPanel
 		 */
 		if (!isValid())
 		{
-			revalidate();
-			repaint();
+			relayout(this);
 		}
 	}
 
@@ -762,7 +771,7 @@ public class MapCompanionPanel extends PluginPanel
 	 */
 	private void showNow()
 	{
-		JViewport viewport = (JViewport) SwingUtilities.getAncestorOfClass(JViewport.class, nowCards);
+		var viewport = (JViewport) SwingUtilities.getAncestorOfClass(JViewport.class, nowCards);
 		int height = viewport == null ? nowCards.getHeight() : Math.min(nowCards.getHeight(), viewport.getExtentSize().height);
 		nowCards.scrollRectToVisible(new Rectangle(0, 0, nowCards.getWidth(), height));
 	}
@@ -804,7 +813,7 @@ public class MapCompanionPanel extends PluginPanel
 		 * Reroute still greyed by a wait long over.
 		 */
 		refreshNow();
-		JButton button = farmRunPanel.actButton(act);
+		var button = farmRunPanel.actButton(act);
 		if (button == null)
 		{
 			button = portTasksPanel.actButton(act);
@@ -813,7 +822,7 @@ public class MapCompanionPanel extends PluginPanel
 		{
 			button = nowCards.actButton(act);
 		}
-		long wait = routePress.waitMs(System.currentTimeMillis());
+		long wait = routePress.waitMs(nowMs());
 		if (!press(button) && act == Act.REROUTE && button != null && wait > 0L && !isShowing())
 		{
 			/*
@@ -888,13 +897,9 @@ public class MapCompanionPanel extends PluginPanel
 			return shown;
 		}
 		row.removeAll();
-		for (JButton button : wanted)
-		{
-			row.add(button);
-		}
+		wanted.forEach(row::add);
 		capped(row);
-		row.revalidate();
-		row.repaint();
+		relayout(row);
 		return wanted;
 	}
 
@@ -919,7 +924,7 @@ public class MapCompanionPanel extends PluginPanel
 	 */
 	static void setWrapped(JLabel label, String text, int width)
 	{
-		String html = html(text, width);
+		var html = html(text, width);
 		if (!html.equals(label.getText()))
 		{
 			label.setText(html);
@@ -939,14 +944,14 @@ public class MapCompanionPanel extends PluginPanel
 	 */
 	static void showLine(JLabel label, @Nullable String text, int width)
 	{
-		label.setVisible(text != null);
+		visible(text != null, label);
 		setWrapped(label, text, width);
 	}
 
 	/** The same for a line whose hidden words stay as they were: see {@link #showLine}. */
 	static void showKeeping(JLabel label, @Nullable String text, int width)
 	{
-		label.setVisible(text != null);
+		visible(text != null, label);
 		if (text != null)
 		{
 			setWrapped(label, text, width);
@@ -959,7 +964,7 @@ public class MapCompanionPanel extends PluginPanel
 	 */
 	static void tone(JLabel line, boolean refused)
 	{
-		line.setForeground(refused ? REFUSED : ColorScheme.LIGHT_GRAY_COLOR);
+		line.setForeground(refused ? REFUSED : SUBTLE);
 	}
 
 	/** Null-safe: names and titles arrive from the map, and Gson leaves an absent field null. */
@@ -975,14 +980,9 @@ public class MapCompanionPanel extends PluginPanel
 			   .replace(">", "&gt;");
 	}
 
-	private String pairingCode()
-	{
-		return Pairing.codeIn(config);
-	}
-
 	private String mapUrl()
 	{
-		String server = pairing.serverUrl();
+		var server = pairing.serverUrl();
 		return server == null ? MapCompanionConfig.DEFAULT_MAP_URL : server;
 	}
 
@@ -990,5 +990,100 @@ public class MapCompanionPanel extends PluginPanel
 	private void openSettings(boolean open)
 	{
 		pages.open(open);
+	}
+
+	/** Buttons and checkboxes run their action on Swing's event thread. */
+	static void onClick(AbstractButton button, Runnable action)
+	{
+		button.addActionListener(e -> action.run());
+	}
+
+	static void pad(JComponent component, int top, int left, int bottom, int right)
+	{
+		component.setBorder(new EmptyBorder(top, left, bottom, right));
+	}
+
+	/** Add the children to an existing box in display order. */
+	static void stack(JComponent box, Component... children)
+	{
+		for (var child : children)
+		{
+			box.add(child);
+		}
+	}
+
+	static void hint(JComponent component, @Nullable String text)
+	{
+		component.setToolTipText(text);
+	}
+
+	/** Run after adding, removing or resizing children. */
+	static void relayout(JComponent view)
+	{
+		view.revalidate();
+		view.repaint();
+	}
+
+	static JComponent fill(JComponent component)
+	{
+		return fill(component, PANEL);
+	}
+
+	/** Keep the component's stable name next to its creation. */
+	static <T extends JComponent> T tag(String name, T component)
+	{
+		component.setName(name);
+		return component;
+	}
+
+	static void fixed(JComponent view, int width, int height)
+	{
+		var size = new Dimension(width, height);
+		view.setPreferredSize(size);
+		view.setMinimumSize(size);
+		view.setMaximumSize(size);
+	}
+
+	static void searchSize(JComponent field, int width)
+	{
+		field.setPreferredSize(new Dimension(width, 28));
+		field.setMaximumSize(new Dimension(Integer.MAX_VALUE, 28));
+	}
+
+	static void visible(boolean show, Component... views)
+	{
+		for (var view : views)
+		{
+			view.setVisible(show);
+		}
+	}
+
+	/** A title and its arrow both toggle the same card. */
+	static void foldWith(JLabel title, JButton fold)
+	{
+		title.setCursor(HAND);
+		title.addMouseListener(new MouseAdapter()
+		{
+			@Override
+			public void mousePressed(MouseEvent e)
+			{
+				fold.doClick(0);
+			}
+		});
+	}
+
+	static void top(JLabel label)
+	{
+		label.setVerticalAlignment(JLabel.TOP);
+	}
+
+	static long nowMs()
+	{
+		return MapWait.nowMs();
+	}
+
+	static int widthOf(Component view)
+	{
+		return view.getPreferredSize().width;
 	}
 }

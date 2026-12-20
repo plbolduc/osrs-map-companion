@@ -25,12 +25,11 @@
  */
 package com.pbolduc.mapcompanion;
 
-import java.awt.image.BufferedImage;
-import java.util.Map;
-import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
-import javax.annotation.Nullable;
-import net.runelite.client.util.ImageUtil;
+import java.awt.image.*;
+import java.util.*;
+import java.util.concurrent.*;
+import javax.annotation.*;
+import net.runelite.client.util.*;
 
 /**
  * The website's 16px ride pictures. Two ships with the same words can use different docks, so
@@ -56,7 +55,7 @@ final class RideIcons
 
 	static BufferedImage image(String name)
 	{
-		String local = known(name);
+		var local = known(name);
 		return IMAGES.computeIfAbsent(local == null ? "transport_node" : local,
 			key -> ImageUtil.loadImageResource(RideIcons.class, "/rides/" + key + ".png"));
 	}

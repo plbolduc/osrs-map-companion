@@ -27,10 +27,10 @@ package com.pbolduc.mapcompanion;
 
 import java.awt.*;
 import java.util.Locale;
-import java.util.function.Consumer;
-import javax.annotation.Nullable;
+import java.util.function.*;
+import javax.annotation.*;
 import javax.swing.*;
-import net.runelite.client.ui.ColorScheme;
+import static net.runelite.client.ui.ColorScheme.DARK_GRAY_COLOR;
 
 /**
  * The sidebar's three tabs, in three words: Home, what you are doing now; Group, your friends and
@@ -54,14 +54,11 @@ final class CompanionViews extends JPanel
 		STARS
 	}
 
-	private final JPanel home;
-	private final JPanel group;
-	private final JPanel stars;
+	private final JPanel home, group, stars;
 	private final Consumer<Boolean> starsVisibility;
 	private final JPanel tabs = new JPanel(new GridLayout(1, 3, 3, 0));
-	private final JToggleButton homeTab = tab("Home", View.HOME);
-	private final JToggleButton groupTab = tab("Group", View.GROUP);
-	private final JToggleButton starsTab = tab("Stars", View.STARS);
+	private final JToggleButton homeTab = tab("Home", View.HOME), groupTab = tab("Group", View.GROUP),
+		starsTab = tab("Stars", View.STARS);
 	private View selected = View.HOME;
 	/** The last press's answer {@link #showAnswer} has seen, so each answer turns the page at most once. */
 	@Nullable
@@ -74,19 +71,19 @@ final class CompanionViews extends JPanel
 		this.stars = stars;
 		this.starsVisibility = starsVisibility;
 		setLayout(new BorderLayout());
-		setBackground(ColorScheme.DARK_GRAY_COLOR);
+		setBackground(DARK_GRAY_COLOR);
 		setAlignmentX(Component.LEFT_ALIGNMENT);
-		tabs.setBackground(ColorScheme.DARK_GRAY_COLOR);
+		tabs.setBackground(DARK_GRAY_COLOR);
 		tabs.setBorder(BorderFactory.createEmptyBorder(0, 0, 8, 0));
-		ButtonGroup selection = new ButtonGroup();
-		for (JToggleButton tab : new JToggleButton[]{homeTab, groupTab, starsTab})
+		var selection = new ButtonGroup();
+		for (var tab : new JToggleButton[]{homeTab, groupTab, starsTab})
 		{
 			selection.add(tab);
 			tabs.add(tab);
 		}
 		add(tabs, BorderLayout.NORTH);
-		JPanel content = new JPanel();
-		content.setBackground(ColorScheme.DARK_GRAY_COLOR);
+		var content = new JPanel();
+		content.setBackground(DARK_GRAY_COLOR);
 		content.setLayout(new BoxLayout(content, BoxLayout.Y_AXIS));
 		content.add(home);
 		content.add(group);
@@ -98,7 +95,7 @@ final class CompanionViews extends JPanel
 	/** A tab, named for its view, which shows that view when pressed. */
 	private JToggleButton tab(String text, View view)
 	{
-		JToggleButton button = new JToggleButton(text);
+		var button = new JToggleButton(text);
 		button.setName("companionView." + view.name().toLowerCase(Locale.ROOT));
 		button.addActionListener(e -> select(view));
 		MapCompanionPanel.small(button);
@@ -178,7 +175,7 @@ final class CompanionViews extends JPanel
 	/** "Group · 3", the friends the map lists; "Group" while it lists none. */
 	void groupCount(int friends)
 	{
-		String text = friends > 0 ? "Group · " + friends : "Group";
+		var text = friends > 0 ? "Group · " + friends : "Group";
 		if (!text.equals(groupTab.getText()))
 		{
 			groupTab.setText(text);

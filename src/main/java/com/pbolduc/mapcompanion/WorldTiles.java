@@ -25,7 +25,8 @@
  */
 package com.pbolduc.mapcompanion;
 
-import javax.annotation.Nullable;
+import javax.annotation.*;
+import lombok.experimental.*;
 import net.runelite.api.*;
 import net.runelite.api.coords.*;
 
@@ -44,12 +45,13 @@ import net.runelite.api.coords.*;
  * are instanced, which made the feature wrong precisely where it mattered. One implementation, used
  * by both, is what stops that happening again.
  */
-final class WorldTiles
+@UtilityClass
+class WorldTiles
 {
 	/** Whether the player is standing in an instance. */
-	static boolean isInstance(Client client)
+	boolean isInstance(Client client)
 	{
-		WorldView view = client.getTopLevelWorldView();
+		var view = client.getTopLevelWorldView();
 		return view != null && view.isInstance();
 	}
 
@@ -70,15 +72,15 @@ final class WorldTiles
 	 * takes down more than this plugin.
 	 */
 	@Nullable
-	static WorldPoint of(Client client, Player player)
+	WorldPoint of(Client client, Player player)
 	{
 		try
 		{
-			LocalPoint local = player.getLocalLocation();
+			var local = player.getLocalLocation();
 			if (local != null && local.getWorldView() != WorldView.TOPLEVEL)
 			{
-				WorldView world = client.getTopLevelWorldView();
-				WorldEntity boat = world == null ? null : world.worldEntities().byIndex(local.getWorldView());
+				var world = client.getTopLevelWorldView();
+				var boat = world == null ? null : world.worldEntities().byIndex(local.getWorldView());
 				return boat == null ? null : WorldPoint.fromLocalInstance(client, boat.transformToMainWorld(local));
 			}
 			if (isInstance(client))
@@ -98,12 +100,12 @@ final class WorldTiles
 	 * view rather than the world's, the same test {@link #of} makes. False where the client will not
 	 * say; a voyage step waits for a positive reading rather than taking that as one.
 	 */
-	static boolean aboard(Client client)
+	boolean aboard(Client client)
 	{
 		try
 		{
-			Player player = client.getLocalPlayer();
-			LocalPoint local = player == null ? null : player.getLocalLocation();
+			var player = client.getLocalPlayer();
+			var local = player == null ? null : player.getLocalLocation();
 			return local != null && local.getWorldView() != WorldView.TOPLEVEL;
 		}
 		catch (RuntimeException e)
@@ -132,11 +134,11 @@ final class WorldTiles
 	 * exactly, and this reads it.
 	 */
 	@Nullable
-	static String layout(Client client)
+	String layout(Client client)
 	{
 		try
 		{
-			WorldView view = client.getTopLevelWorldView();
+			var view = client.getTopLevelWorldView();
 			return view == null || !view.isInstance() ? null : layout(view.getInstanceTemplateChunks());
 		}
 		catch (RuntimeException e)
@@ -159,13 +161,13 @@ final class WorldTiles
 	 * client, the way {@link SnapshotBuilder#sanitizeCharacterName} is.
 	 */
 	@Nullable
-	static String layout(@Nullable int[][][] chunks)
+	String layout(@Nullable int[][][] chunks)
 	{
 		if (chunks == null)
 		{
 			return null;
 		}
-		boolean seen = false;
+		var seen = false;
 		int dx = 0;
 		int dy = 0;
 		int dz = 0;
@@ -204,7 +206,4 @@ final class WorldTiles
 		return seen ? COPY : null;
 	}
 
-	private WorldTiles()
-	{
-	}
 }

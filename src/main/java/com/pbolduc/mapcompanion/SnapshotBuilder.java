@@ -26,13 +26,13 @@
 package com.pbolduc.mapcompanion;
 
 import com.google.inject.*;
-import java.util.*;
-import java.util.regex.Pattern;
-import javax.annotation.Nullable;
-import lombok.*;
-import net.runelite.api.*;
-import net.runelite.api.coords.WorldPoint;
 import com.pbolduc.mapcompanion.CompanionSnapshot.*;
+import java.util.*;
+import java.util.regex.*;
+import javax.annotation.*;
+import lombok.*;
+import lombok.experimental.*;
+import net.runelite.api.*;
 
 /**
  * Assembling one snapshot — and the only place that decides what leaves this client.
@@ -45,6 +45,7 @@ import com.pbolduc.mapcompanion.CompanionSnapshot.*;
  */
 @Singleton
 @RequiredArgsConstructor(access = AccessLevel.PRIVATE, onConstructor_ = @Inject)
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class SnapshotBuilder
 {
 	/**
@@ -53,32 +54,32 @@ public class SnapshotBuilder
 	 */
 	private static final Pattern CHARACTER_NAME = Pattern.compile("[A-Za-z0-9 _-]{1,12}");
 
-	private final Client client;
-	private final MapCompanionConfig config;
+	Client client;
+	MapCompanionConfig config;
 	/** RuneLite's settings, where the sharing fields but the position are read; see {@link SharingFields}. */
-	private final ConfigStore settings;
-	private final MemberIdentity identity;
-	private final SlayerTaskReader slayerReader;
-	private final SlayerState slayerState;
-	private final ClueReader clueReader;
-	private final QuestReader questReader;
-	private final DiaryReader diaryReader;
-	private final TravelUnlockReader travelUnlockReader;
-	private final StashReader stashReader;
-	private final BoatReader boatReader;
-	private final BirdhouseReader birdhouseReader;
-	private final AssignmentReader assignmentReader;
-	private final PortTaskReader portTaskReader;
-	private final DailyReader dailyReader;
-	private final SeaChartReader seaChartReader;
-	private final MortimerOfferReader mortimerOfferReader;
-	private final CapabilityEvaluator capabilities;
-	private final FarmingObserver farming;
-	private final XpTracker xpTracker;
-	private final DropLuckReceiver dropLuck;
-	private final MilestoneOutbox milestones;
-	private final SnapshotTrimmer trimmer;
-	private final DeathWatcher deathWatcher;
+	ConfigStore settings;
+	MemberIdentity identity;
+	SlayerTaskReader slayerReader;
+	SlayerState slayerState;
+	ClueReader clueReader;
+	QuestReader questReader;
+	DiaryReader diaryReader;
+	TravelUnlockReader travelUnlockReader;
+	StashReader stashReader;
+	BoatReader boatReader;
+	BirdhouseReader birdhouseReader;
+	AssignmentReader assignmentReader;
+	PortTaskReader portTaskReader;
+	DailyReader dailyReader;
+	SeaChartReader seaChartReader;
+	MortimerOfferReader mortimerOfferReader;
+	CapabilityEvaluator capabilities;
+	FarmingObserver farming;
+	XpTracker xpTracker;
+	LootLog lootLog;
+	MilestoneOutbox milestones;
+	SnapshotTrimmer trimmer;
+	DeathWatcher deathWatcher;
 
 	/**
 	 * The last snapshot built in a settled session, kept through a hop and forgotten at every other
@@ -89,12 +90,12 @@ public class SnapshotBuilder
 	 * Slayer count, which the game moves, and not past any other ending, after which they may be
 	 * hours old or another character's. Each still goes only behind its own switch. Client thread.
 	 */
-	private CompanionSnapshot kept;
+	@NonFinal
+	CompanionSnapshot kept;
 
 	/** A session ended: a hop keeps what was last settled, every other ending forgets it. */
 	void ended(SessionEnd end)
 	{
-		dropLuck.clear();
 		if (end != SessionEnd.HOP)
 		{
 			kept = null;
@@ -104,20 +105,20 @@ public class SnapshotBuilder
 	@Nullable
 	public CompanionSnapshot build(long nowMs)
 	{
-		if (client.getGameState() != GameState.LOGGED_IN)
+		if (!GameReads.playing(client))
 		{
 			return null;
 		}
-		Player local = client.getLocalPlayer();
+		var local = client.getLocalPlayer();
 		if (local == null)
 		{
 			return null;
 		}
 
 		boolean settled = questReader.settled(nowMs);
-		CompanionSnapshot k = settled ? null : kept;
-		boolean held = k != null;
-		CompanionSnapshot snapshot = new CompanionSnapshot();
+		var k = settled ? null : kept;
+		var held = k != null;
+		var snapshot = new CompanionSnapshot();
 		snapshot.member = new Member(identity.id(), nickname());
 		snapshot.sentAtMs = nowMs;
 		if (config.showDestination())
@@ -285,10 +286,10 @@ public class SnapshotBuilder
 
 		if (settings.on("shareFarming"))
 		{
-			List<Patch> patches = farming.observations(nowMs);
+			var patches = farming.observations(nowMs);
 			if (!patches.isEmpty())
 			{
-				Farming f = new Farming();
+				var f = new Farming();
 				f.patches = patches;
 				/*
 				 * Stated by the sender rather than inferred by the receiver from a field being
@@ -301,11 +302,17 @@ public class SnapshotBuilder
 			}
 		}
 
-		/* Drop Luck keeps the log locally. The old sharing choices still gate totals and pet rows. */
+		/*
+		 * The tallies are gathered whether or not they are shared — the log is the player's own and
+		 * lives on their disk either way. This toggle decides only whether the totals leave the
+		 * machine, which is the distinction the setting text makes too. A pet's row goes only where
+		 * pets do, on Notable drops and levels with Include pet rewards: that is the switch a player
+		 * turns off to keep a pet to themselves.
+		 */
 		if (settings.on("shareLoot"))
 		{
-			snapshot.loot = dropLuck.snapshot(settings.on(MapCompanionConfig.KEY_SHARE_MILESTONES)
-				&& settings.on(MapCompanionConfig.KEY_SHARE_PETS), nowMs);
+			snapshot.loot = lootLog.snapshot(settings.on(MapCompanionConfig.KEY_SHARE_MILESTONES)
+				&& settings.on(MapCompanionConfig.KEY_SHARE_PETS));
 		}
 
 		/*
@@ -314,7 +321,7 @@ public class SnapshotBuilder
 		 */
 		if (settings.on(MapCompanionConfig.KEY_SHARE_MILESTONES))
 		{
-			List<Milestone> batch = milestones.take(nowMs);
+			var batch = milestones.take(nowMs);
 			if (!batch.isEmpty())
 			{
 				snapshot.milestones = batch;
@@ -364,7 +371,7 @@ public class SnapshotBuilder
 		{
 			return null;
 		}
-		String cleaned = raw.replace('\u00A0', ' ').trim();
+		var cleaned = raw.replace('\u00A0', ' ').trim();
 		return CHARACTER_NAME.matcher(cleaned).matches() ? cleaned : null;
 	}
 
@@ -378,8 +385,8 @@ public class SnapshotBuilder
 	/** The alias the player typed, or "" for none, a saved {@link #NO_NICKNAME} included. */
 	static String alias(MapCompanionConfig config)
 	{
-		String nick = config.nickname();
-		String trimmed = nick == null ? "" : nick.trim();
+		var nick = config.nickname();
+		var trimmed = Words.trim(nick);
 		return trimmed.equals(NO_NICKNAME) ? "" : trimmed;
 	}
 
@@ -391,7 +398,7 @@ public class SnapshotBuilder
 	 */
 	private String nickname()
 	{
-		String alias = alias(config);
+		var alias = alias(config);
 		return config.shareName() || alias.isEmpty() ? NO_NICKNAME : alias;
 	}
 
@@ -406,7 +413,7 @@ public class SnapshotBuilder
 	@Nullable
 	private CompanionSnapshot.Tile position(Player local)
 	{
-		WorldPoint where = WorldTiles.of(client, local);
+		var where = WorldTiles.of(client, local);
 		return where == null
 			   ? null
 			   : new CompanionSnapshot.Tile(where.getX(), where.getY(), where.getPlane());
@@ -415,7 +422,7 @@ public class SnapshotBuilder
 	/** Real levels, not boosted ones: the map is asking what this account can do, not right now. */
 	private Map<String, Integer> skills()
 	{
-		Map<String, Integer> levels = new HashMap<>();
+		var levels = new HashMap<String, Integer>();
 		int total = 0;
 		for (Skill skill : Skill.values())
 		{
@@ -467,15 +474,15 @@ public class SnapshotBuilder
 
 	private List<String> worldFlags()
 	{
-		List<String> flags = new ArrayList<>();
+		var flags = new ArrayList<String>();
 		try
 		{
-			EnumSet<WorldType> types = client.getWorldType();
+			var types = client.getWorldType();
 			if (types == null)
 			{
 				return flags;
 			}
-			for (String[] flag : WORLD_FLAGS)
+			for (var flag : WORLD_FLAGS)
 			{
 				if (types.contains(WorldType.valueOf(flag[1])))
 				{

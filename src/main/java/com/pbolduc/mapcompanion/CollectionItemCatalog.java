@@ -26,10 +26,11 @@
 package com.pbolduc.mapcompanion;
 
 import java.util.*;
-import javax.annotation.Nullable;
+import javax.annotation.*;
 import javax.inject.*;
 import net.runelite.api.*;
-import net.runelite.client.util.Text;
+import net.runelite.client.util.*;
+import static java.util.Collections.*;
 
 /**
  * The game's collection item vocabulary, read from cache rather than from a player's log.
@@ -49,27 +50,20 @@ import net.runelite.client.util.Text;
 @Singleton
 public final class CollectionItemCatalog
 {
-	static final int ROOT_ENUM = 2102;
-	static final int PAGE_ENUM_PARAM = 683;
-	static final int ITEM_ENUM_PARAM = 690;
-	static final int PAGE_NAME_PARAM = 689;
-	static final int REPLACEMENTS_ENUM = 3721;
-	static final int RETRY_TICKS = 10;
-	static final int MAX_ATTEMPTS = 30;
-	private static final int MIN_ITEMS = 1_000;
-	private static final int MIN_PAGES = 50;
+	static final int ROOT_ENUM = 2102, PAGE_ENUM_PARAM = 683, ITEM_ENUM_PARAM = 690, PAGE_NAME_PARAM = 689,
+		REPLACEMENTS_ENUM = 3721, RETRY_TICKS = 10, MAX_ATTEMPTS = 30;
+	private static final int MIN_ITEMS = 1_000, MIN_PAGES = 50;
 	private final Client client;
 	/*
 	 * Built on the client thread and read by the sidebar on the EDT. Volatile, and each assigned
 	 * whole before complete, so the sidebar never sees complete beside a map that has not arrived.
 	 */
-	private volatile Map<Integer, Integer> replacements = Collections.emptyMap();
-	private volatile Map<Integer, String> names = Collections.emptyMap();
-	private volatile Map<String, Integer> idsByName = Collections.emptyMap();
-	private volatile Set<Integer> pets = Collections.emptySet();
+	private volatile Map<Integer, Integer> replacements = emptyMap();
+	private volatile Map<Integer, String> names = emptyMap();
+	private volatile Map<String, Integer> idsByName = emptyMap();
+	private volatile Set<Integer> pets = emptySet();
 	private volatile boolean complete;
-	private int attempts;
-	private int nextAttemptTick = Integer.MIN_VALUE;
+	private int attempts, nextAttemptTick = Integer.MIN_VALUE;
 
 	@Inject
 	public CollectionItemCatalog(Client client)
@@ -90,20 +84,20 @@ public final class CollectionItemCatalog
 		}
 		try
 		{
-			Set<Integer> items = new LinkedHashSet<>();
-			Set<Integer> petItems = new HashSet<>();
-			Set<Integer> pages = new HashSet<>();
-			int[] tabs = enumValues(ROOT_ENUM);
+			var items = new LinkedHashSet<Integer>();
+			var petItems = new HashSet<Integer>();
+			var pages = new HashSet<Integer>();
+			var tabs = enumValues(ROOT_ENUM);
 			require(tabs.length >= 5);
 			for (int tab : tabs)
 			{
 				for (int page : enumValues(struct(tab).getIntValue(PAGE_ENUM_PARAM)))
 				{
 					pages.add(page);
-					StructComposition definition = struct(page);
-					String pageName = clean(definition.getStringValue(PAGE_NAME_PARAM));
+					var definition = struct(page);
+					var pageName = clean(definition.getStringValue(PAGE_NAME_PARAM));
 					require(pageName != null);
-					boolean petPage = "all pets".equals(key(pageName));
+					var petPage = "all pets".equals(key(pageName));
 					for (int id : enumValues(definition.getIntValue(ITEM_ENUM_PARAM)))
 					{
 						require(id > 0);
@@ -115,12 +109,12 @@ public final class CollectionItemCatalog
 					}
 				}
 			}
-			EnumComposition replacementEnum = client.getEnum(REPLACEMENTS_ENUM);
+			var replacementEnum = client.getEnum(REPLACEMENTS_ENUM);
 			require(replacementEnum != null);
-			int[] from = replacementEnum.getKeys();
-			int[] to = replacementEnum.getIntVals();
+			var from = replacementEnum.getKeys();
+			var to = replacementEnum.getIntVals();
 			require(from != null && to != null && from.length == to.length);
-			Map<Integer, Integer> aliases = new HashMap<>();
+			var aliases = new HashMap<Integer, Integer>();
 			for (int i = 0; i < from.length; i++)
 			{
 				require(from[i] > 0 && to[i] > 0 && aliases.put(from[i], to[i]) == null);
@@ -132,29 +126,29 @@ public final class CollectionItemCatalog
 				}
 			}
 			require(items.size() >= MIN_ITEMS && pages.size() >= MIN_PAGES && !petItems.isEmpty());
-			Map<Integer, String> foundNames = new HashMap<>();
-			Map<String, Integer> foundIds = new HashMap<>();
-			Set<String> ambiguous = new HashSet<>();
+			var foundNames = new HashMap<Integer, String>();
+			var foundIds = new HashMap<String, Integer>();
+			var ambiguous = new HashSet<String>();
 			for (int id : items)
 			{
-				String name = definitionName(id);
+				var name = definitionName(id);
 				require(name != null);
 				foundNames.put(id, name);
 				indexName(foundIds, ambiguous, name, id);
 			}
-			for (Map.Entry<Integer, Integer> alias : aliases.entrySet())
+			for (var alias : aliases.entrySet())
 			{
 				// A replacement chain or cycle is an unknown new grammar, not permission to guess.
 				require(!aliases.containsKey(alias.getValue()));
-				String name = definitionName(alias.getKey());
+				var name = definitionName(alias.getKey());
 				require(name != null);
 				indexName(foundIds, ambiguous, name, alias.getValue());
 			}
 			ambiguous.forEach(foundIds::remove);
-			replacements = Collections.unmodifiableMap(aliases);
-			names = Collections.unmodifiableMap(foundNames);
-			idsByName = Collections.unmodifiableMap(foundIds);
-			pets = Collections.unmodifiableSet(petItems);
+			replacements = unmodifiableMap(aliases);
+			names = unmodifiableMap(foundNames);
+			idsByName = unmodifiableMap(foundIds);
+			pets = unmodifiableSet(petItems);
 			complete = true;
 			return true;
 		}
@@ -201,7 +195,7 @@ public final class CollectionItemCatalog
 		}
 		try
 		{
-			ItemComposition item = client.getItemDefinition(itemId);
+			var item = client.getItemDefinition(itemId);
 			if (item == null)
 			{
 				return null;
@@ -218,7 +212,7 @@ public final class CollectionItemCatalog
 	@Nullable
 	public Integer findItemId(String exactName)
 	{
-		String cleaned = clean(exactName);
+		var cleaned = clean(exactName);
 		return cleaned == null ? null : idsByName.get(key(cleaned));
 	}
 
@@ -230,20 +224,20 @@ public final class CollectionItemCatalog
 		{
 			return null;
 		}
-		String known = names.get(id);
+		var known = names.get(id);
 		return known != null ? known : definitionName(id);
 	}
 
 	private boolean ready()
 	{
-		GameState state = client.getGameState();
+		var state = client.getGameState();
 		return client.isClientThread() && state != null && state.getState() >= GameState.LOGIN_SCREEN.getState();
 	}
 
 	private int[] enumValues(int id)
 	{
 		require(id > 0);
-		EnumComposition value = client.getEnum(id);
+		var value = client.getEnum(id);
 		require(value != null && value.getIntVals() != null && value.getIntVals().length > 0);
 		return value.getIntVals();
 	}
@@ -251,7 +245,7 @@ public final class CollectionItemCatalog
 	private StructComposition struct(int id)
 	{
 		require(id > 0);
-		StructComposition value = client.getStructComposition(id);
+		var value = client.getStructComposition(id);
 		require(value != null);
 		return value;
 	}
@@ -259,7 +253,7 @@ public final class CollectionItemCatalog
 	@Nullable
 	private String definitionName(int id)
 	{
-		ItemComposition item = client.getItemDefinition(id);
+		var item = client.getItemDefinition(id);
 		return item == null ? null : clean(item.getMembersName());
 	}
 
@@ -269,7 +263,7 @@ public final class CollectionItemCatalog
 		{
 			return null;
 		}
-		String result = Text.removeTags(text).replace('\u00a0', ' ').trim();
+		var result = Text.removeTags(text).replace('\u00a0', ' ').trim();
 		return result.isEmpty() || "null".equalsIgnoreCase(result) ? null : result;
 	}
 
@@ -280,7 +274,7 @@ public final class CollectionItemCatalog
 
 	private static void indexName(Map<String, Integer> into, Set<String> ambiguous, String name, int id)
 	{
-		String key = key(name);
+		var key = key(name);
 		Integer previous = into.putIfAbsent(key, id);
 		if (previous != null && previous != id)
 		{

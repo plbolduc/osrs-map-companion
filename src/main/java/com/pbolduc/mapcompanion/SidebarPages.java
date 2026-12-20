@@ -27,7 +27,7 @@ package com.pbolduc.mapcompanion;
 
 import java.awt.Color;
 import javax.swing.*;
-import net.runelite.client.ui.ColorScheme;
+import net.runelite.client.ui.*;
 
 /**
  * The sidebar as two pages: the daily one — status, Open the map and the tabs — and Settings,
@@ -40,8 +40,7 @@ import net.runelite.client.ui.ColorScheme;
  */
 final class SidebarPages extends JPanel
 {
-	private final JPanel daily;
-	private final JPanel settings;
+	private final JPanel daily, settings;
 
 	SidebarPages(JPanel daily, JPanel settingsContent)
 	{
@@ -49,7 +48,7 @@ final class SidebarPages extends JPanel
 		MapCompanionPanel.column(this, ColorScheme.DARK_GRAY_COLOR);
 		settings = MapCompanionPanel.column();
 		settings.setName("companionSettings");
-		JButton back = new JButton("Settings", SidebarIcons.back());
+		var back = new JButton("Settings", SidebarIcons.back());
 		back.setName("settings.back");
 		back.setToolTipText("Back");
 		MapCompanionPanel.regular(back);

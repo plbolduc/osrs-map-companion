@@ -26,7 +26,7 @@
 package com.pbolduc.mapcompanion;
 
 import com.google.inject.*;
-import javax.annotation.Nullable;
+import javax.annotation.*;
 import net.runelite.api.Client;
 
 /**
@@ -92,7 +92,7 @@ public class SlayerTaskReader
 						  ? SlayerTaskNames.forBossId(client, client.getVarbitValue(VarbitIds.SLAYER_TARGET_BOSS))
 						  : SlayerTaskNames.forTaskId(client, taskId);
 
-		if (taskName == null || taskName.isEmpty())
+		if (Words.empty(taskName))
 		{
 			/**
 			 * The client could not resolve the name. Reporting the raw id instead would hand the map
@@ -103,12 +103,8 @@ public class SlayerTaskReader
 			return null;
 		}
 
-		CompanionSnapshot.Slayer slayer = new CompanionSnapshot.Slayer();
-		slayer.taskName = taskName;
-		slayer.remaining = remaining;
 		int area = varPlayer(VarPlayerIds.SLAYER_AREA);
-		slayer.areaName = area <= 0 ? null : SlayerTaskNames.forAreaId(client, area);
-		return slayer;
+		return new CompanionSnapshot.Slayer(taskName, remaining, area <= 0 ? null : SlayerTaskNames.forAreaId(client, area));
 	}
 
 	/**

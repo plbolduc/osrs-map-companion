@@ -26,15 +26,14 @@
 package com.pbolduc.mapcompanion;
 
 import java.awt.*;
-import javax.annotation.Nullable;
+import javax.annotation.*;
 import javax.inject.Inject;
 import net.runelite.api.*;
 import net.runelite.api.Point;
-import net.runelite.api.coords.WorldPoint;
+import net.runelite.api.coords.*;
 import net.runelite.api.gameval.InterfaceID;
-import net.runelite.api.widgets.Widget;
 import net.runelite.client.ui.overlay.*;
-import net.runelite.client.ui.overlay.worldmap.WorldMapOverlay;
+import net.runelite.client.ui.overlay.worldmap.*;
 
 /**
  * A voyage's line on the game's world map, from the mooring it boards at to where it docks.
@@ -79,29 +78,29 @@ public class VoyageMapOverlay extends Overlay
 	@Override
 	public Dimension render(Graphics2D graphics)
 	{
-		RelayResponse.Destination destination = DestinationSceneOverlay.shown(config, state);
-		DestinationRoute.View view = destination == null ? null : route.view();
-		int[][] line = line(view, DestinationRoute.keyOf(destination));
+		var destination = state.shown(config);
+		var view = destination == null ? null : route.view();
+		var line = line(view, DestinationRoute.keyOf(destination));
 		if (line == null)
 		{
 			return null;
 		}
 		try
 		{
-			Widget map = client.getWidget(InterfaceID.Worldmap.MAP_CONTAINER);
+			var map = client.getWidget(InterfaceID.Worldmap.MAP_CONTAINER);
 			if (map == null || map.isHidden())
 			{
 				return null;
 			}
-			Shape clip = graphics.getClip();
+			var clip = graphics.getClip();
 			graphics.setClip(map.getBounds());
 			graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 			graphics.setStroke(STROKE);
 			graphics.setColor(sailing(view) ? MapPin.AMBER : DestinationMarker.STEP);
 			Point last = null;
-			for (int[] tile : line)
+			for (var tile : line)
 			{
-				Point at = worldMap.mapWorldPointToGraphicsPoint(new WorldPoint(tile[0], tile[1], 0));
+				var at = worldMap.mapWorldPointToGraphicsPoint(new WorldPoint(tile[0], tile[1], 0));
 				if (last != null && at != null)
 				{
 					graphics.drawLine(last.getX(), last.getY(), at.getX(), at.getY());
@@ -132,15 +131,15 @@ public class VoyageMapOverlay extends Overlay
 		{
 			return null;
 		}
-		RelayResponse.RouteOption way = view.way();
+		var way = view.way();
 		return way == null || way.voyage == null ? null : way.voyage.line;
 	}
 
 	/** Whether the step being followed is one of the voyage's, so the line takes the current step's colour. */
 	static boolean sailing(@Nullable DestinationRoute.View view)
 	{
-		RelayResponse.RouteOption way = view == null || !view.canFollow() ? null : view.way();
-		RelayResponse.RouteStep current = view == null ? null : view.current();
+		var way = view == null || !view.canFollow() ? null : view.way();
+		var current = view == null ? null : view.current();
 		if (way == null || current == null || way.voyage == null)
 		{
 			return false;

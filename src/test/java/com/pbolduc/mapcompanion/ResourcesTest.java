@@ -86,6 +86,20 @@ public class ResourcesTest
 			"You feel something weird sneaking into your backpack."), Resources.lines("/pet-messages.txt"));
 	}
 
+	/**
+	 * The four monsters whose loot can be given up, each with what still falls when it is, as the kill
+	 * log held them in its source; LootLogDropLuckTest holds what a kill of each then counts.
+	 */
+	@Test
+	public void theLootThatCanBeGivenUpIsFourMonstersAndWhatStillFalls()
+	{
+		assertEquals(Arrays.asList(
+			"araxxor|clue scroll (elite),coagulated venom,brimstone key",
+			"royal titans|clue scroll (hard),clue scroll (elite)",
+			"branda the fire queen|clue scroll (hard),clue scroll (elite),desiccated page",
+			"eldric the ice king|clue scroll (hard),clue scroll (elite),desiccated page"), Resources.lines("/loot-forfeits.txt"));
+	}
+
 	/** Every table the source names by a literal is in the jar's resources and has rows. */
 	@Test
 	public void everyTableTheSourceReadsHasRows() throws IOException

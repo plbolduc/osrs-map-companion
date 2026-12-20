@@ -384,11 +384,9 @@ sent** previews the current snapshot; credentials are named without displaying s
 
 ## Storage
 
-Companion keeps pairing settings, credentials, preferences and character-scoped patch observations.
-It leaves the old kill log, pin and diary keys intact for Drop Luck’s one-time import. Drop Luck
-owns subsequent history and **Forget kill log**.
-
-Each sharing group's switch in
+The plugin keeps pairing settings, credentials, preferences, patch observations and a bounded kill
+log in its own RuneLite config group. Kill logs, pins and observations are character-scoped.
+**Forget kill log** clears the current character's counts and pin. Each sharing group's switch in
 RuneLite's list is kept there too, beside the per-field choices it stands for, which stay what is sent;
 the plugin keeps the two in step and never sends a switch. A marker, `sharingGroups`, records that a
 profile's choices have been read as groups, so an update keeps every choice as it was.
@@ -402,22 +400,20 @@ last two weeks.*
 Leaving stops new sharing; retained announcements expire under the server's
 [privacy policy](https://osrs-map.com/privacy).
 
-Drop Luck supplies optional totals on RuneLite’s local PluginMessage bus. Companion posts
-**hello** at startup and in response to **ready**, then **bye** when disabled. Only **Observed
-kills and drops** can put those totals in a snapshot. A missing, empty, expired or incompatible
-reading sends no totals. The last reading is held in memory for up to 15 seconds and cleared on
-a profile, character or world change. Companion never sends either local JSON string directly.
-See the [local message contract](https://github.com/plbolduc/osrs-map-drop-luck/blob/master/docs/companion-bridge.md).
-
-With **Observed kills and drops** shared, each monster's rated drops go as counts and the kills they were
+With **Loot and milestones** shared, each monster's rated drops go as counts and the kills they were
 watched from. A unique watched for longer than its monster's newest unique also carries how many it
 had when that newest one began to be watched (`obtainedAtWindow`), so the map can count *Any unique*
 over the kills every unique was watched for after the bundled table gains a row. Each monster also
-carries a fingerprint of the rated drops Drop Luck watches (`ratedKey`), so a map with another
+carries a fingerprint of the rated drops this plugin watches (`ratedKey`), so a map with another
 table reads a row it has and this one lacks as unknown. A pet row goes only with *Include pet
 rewards* under *Notable drops and levels*; without it the pet is left out of the rows and of the
-fingerprint alike. With pets private, the pin is omitted for a pet or an older producer that
-cannot guarantee a filtered pin.
+fingerprint alike, so the map reads that pet as not shared and every other row as it would.
+
+The same loot choice covers activity counts. Tempoross and Wintertodt use searches.
+Chambers of Xeric and Tombs of Amascut use raids, with per-drop aggregate weights in the
+existing shared fields. Team Tombs can read the Tombs of Amascut plugin’s points message
+inside RuneLite. No individual raid scores, team point totals or plugin messages are
+forwarded. The on-screen box and chat controls are local.
 
 Drop luck pauses on F2P and special worlds. Pet and collection announcements have separate
 switches; collection notices also require the game's chat or popup notification. See

@@ -25,11 +25,12 @@
  */
 package com.pbolduc.mapcompanion;
 
-import java.util.*;
-import java.util.function.UnaryOperator;
-import java.util.regex.Pattern;
-import javax.annotation.Nullable;
 import com.pbolduc.mapcompanion.RelayResponse.*;
+import java.util.*;
+import java.util.function.*;
+import java.util.regex.*;
+import javax.annotation.*;
+import lombok.experimental.*;
 
 /**
  * Reading a route from the map without letting a bad one cost the reply it rides on.
@@ -51,36 +52,24 @@ import com.pbolduc.mapcompanion.RelayResponse.*;
  * id rather than a list: the map names the item or the spell, and an id the client's cache has no
  * picture for draws nothing.
  */
-final class RouteWire
+@UtilityClass
+class RouteWire
 {
-	static final int MAX_WAYS = 4;
-	static final int MAX_RANK = 9;
-	static final int MAX_STEPS = 10;
-	private static final int MAX_NOTES = 4;
-	private static final int MAX_ID = 160;
-	private static final int MAX_LABEL = 120;
-	private static final int MAX_TITLE = 240;
-	private static final int MAX_DETAIL = 200;
-	private static final int MAX_NOTE = 200;
+	final int MAX_WAYS = 4, MAX_RANK = 9, MAX_STEPS = 10;
+	private final int MAX_NOTES = 4, MAX_ID = 160, MAX_LABEL = 120, MAX_TITLE = 240,
+		MAX_DETAIL = 200, MAX_NOTE = 200;
 	/** The game's tile space, overworld and the underground beside it. */
-	private static final int MAX_COORDINATE = 16_383;
+	private final int MAX_COORDINATE = 16_383;
 	/** Above every item and sprite id the game has: a bound, as on the map, not a list of ids. */
-	static final int MAX_GAME_ID = 1_000_000;
-	private static final Pattern SLOT = Pattern.compile("[a-z][a-z-]{0,31}");
+	final int MAX_GAME_ID = 1_000_000;
+	private final Pattern SLOT = Pattern.compile("[a-z][a-z-]{0,31}");
 	/** The map's cap on a voyage's line: a few dozen tiles is what a simplified sail needs. */
-	static final int MAX_VOYAGE_POINTS = 64;
-	private static final int MAX_GATES = 4;
-	private static final int MAX_GATE = 80;
+	final int MAX_VOYAGE_POINTS = 64;
+	private final int MAX_GATES = 4, MAX_GATE = 80;
 	/** A mooring's name, as the map caps a boat's port. */
-	private static final int MAX_PORT = 48;
+	private final int MAX_PORT = 48;
 	/** The rows of a voyage: told and ticked here, never walked, so never Shortest Path's. */
-	static final String BOARD = "board";
-	static final String SAIL = "sail";
-	static final String DOCK = "dock";
-
-	private RouteWire()
-	{
-	}
+	final String BOARD = "board", SAIL = "sail", DOCK = "dock";
 
 	/**
 	 * The number each step wears, as the map numbers them: what the player does, a teleport, a ride, a
@@ -88,10 +77,10 @@ final class RouteWire
 	 * that is only walking still counts its walk. The sidebar, the step pins and the step box all read
 	 * this, so a number means one step everywhere, on the website too ({@code stepOrdinals} there).
 	 */
-	static int[] numbers(List<RouteStep> steps)
+	int[] numbers(List<RouteStep> steps)
 	{
-		boolean walks = steps.stream().allMatch(s -> s.walk);
-		int[] out = new int[steps.size()];
+		var walks = steps.stream().allMatch(s -> s.walk);
+		var out = new int[steps.size()];
 		int n = 0;
 		for (int i = 0; i < out.length; i++)
 		{
@@ -104,7 +93,7 @@ final class RouteWire
 	 * The number a step's pin wears: its own, or a walk's the step it walks to, so the pin where a ride
 	 * is boarded wears the ride's. A walk after the last numbered step takes the one before it.
 	 */
-	static int pin(int[] numbers, int i)
+	int pin(int[] numbers, int i)
 	{
 		for (int at = i; at < numbers.length; at++)
 		{
@@ -125,7 +114,7 @@ final class RouteWire
 
 	/** A route made safe to keep and to draw, or null when nothing in it is a way. */
 	@Nullable
-	static Route normalize(@Nullable Route route)
+	Route normalize(@Nullable Route route)
 	{
 		if (route == null || route.options == null)
 		{
@@ -138,11 +127,11 @@ final class RouteWire
 		}
 		/* Replace a recommendation lost in cleaning only when there was one.
 		 * Descent instructions alone make no promise of reaching their entrance. */
-		boolean ranked = route.options.stream().anyMatch(way -> way != null && way.best);
+		var ranked = route.options.stream().anyMatch(way -> way != null && way.best);
 		int bestAt = -1;
 		for (int i = 0; ranked && i < kept.size(); i++)
 		{
-			RouteOption way = kept.get(i);
+			var way = kept.get(i);
 			if (!way.blocked && (bestAt < 0 || way.best))
 			{
 				bestAt = i;
@@ -152,10 +141,10 @@ final class RouteWire
 				}
 			}
 		}
-		List<RouteOption> ways = new ArrayList<>();
+		var ways = new ArrayList<RouteOption>();
 		for (int i = 0; i < kept.size(); i++)
 		{
-			RouteOption option = kept.get(i);
+			var option = kept.get(i);
 			option.best = i == bestAt;
 			/* The best way is always kept, so until it is reached one place is held for it. */
 			int room = i < bestAt ? MAX_WAYS - 1 : MAX_WAYS;
@@ -164,12 +153,12 @@ final class RouteWire
 				ways.add(option);
 			}
 		}
-		Route clean = new Route();
+		var clean = new Route();
 		clean.origin = "shared".equals(route.origin) || "request".equals(route.origin) ? route.origin : null;
 		clean.options = ways;
-		Set<String> ids = new HashSet<>();
-		Set<Integer> ranks = new HashSet<>();
-		for (RouteOption way : ways)
+		var ids = new HashSet<String>();
+		var ranks = new HashSet<Integer>();
+		for (var way : ways)
 		{
 			ids.add(way.id);
 			if (!ranks.add(rankSlot(way)))
@@ -177,10 +166,10 @@ final class RouteWire
 				way.rank = null;
 			}
 		}
-		List<RoutePreview> more = new ArrayList<>();
-		for (RoutePreview raw : first(route.compare, MAX_RANK))
+		var more = new ArrayList<RoutePreview>();
+		for (var raw : first(route.compare, MAX_RANK))
 		{
-			RoutePreview way = summary(raw, new RoutePreview());
+			var way = summary(raw, new RoutePreview());
 			if (way == null || way.rank == null || way.tiles == null || ids.size() >= MAX_RANK
 				|| ids.contains(way.id) || !ranks.add(rankSlot(way)))
 			{
@@ -199,9 +188,9 @@ final class RouteWire
 	 * Each of {@code from} that {@code clean} keeps, the first {@code max} of them: every list the
 	 * map sends is read this way, so a bad entry costs only itself and a long list only its tail.
 	 */
-	static <T> List<T> cleaned(@Nullable List<T> from, int max, UnaryOperator<T> clean)
+	<T> List<T> cleaned(@Nullable List<T> from, int max, UnaryOperator<T> clean)
 	{
-		List<T> out = new ArrayList<>();
+		var out = new ArrayList<T>();
 		if (from != null)
 		{
 			for (T item : from)
@@ -217,15 +206,15 @@ final class RouteWire
 	}
 
 	/** The first {@code max} of a list the map sent, before any is read; none for a list it left out. */
-	static <T> List<T> first(@Nullable List<T> from, int max)
+	<T> List<T> first(@Nullable List<T> from, int max)
 	{
-		return from == null ? Collections.emptyList() : from.subList(0, Math.min(max, from.size()));
+		return from == null ? List.of() : from.subList(0, Math.min(max, from.size()));
 	}
 
 	@Nullable
-	private static RouteOption option(@Nullable RouteOption option)
+	private RouteOption option(@Nullable RouteOption option)
 	{
-		RouteOption clean = summary(option, new RouteOption());
+		var clean = summary(option, new RouteOption());
 		if (clean == null || option.steps == null)
 		{
 			return null;
@@ -242,25 +231,25 @@ final class RouteWire
 
 	/** The network and garden share one rank. Keep their order and refuse
 	 * another copy of either one, even when the garden's steps arrive first. */
-	static int rankSlot(RouteSummary way)
+	int rankSlot(RouteSummary way)
 	{
 		return way.rank == null ? Integer.MAX_VALUE : way.rank * 2 + (way.viaHouse ? 1 : 0);
 	}
 
 	/** A comparison can never supply directions, a voyage or a recommendation. */
 	@Nullable
-	private static <T extends RouteSummary> T summary(@Nullable T option, T clean)
+	private <T extends RouteSummary> T summary(@Nullable T option, T clean)
 	{
 		if (option == null)
 		{
 			return null;
 		}
 		String id = option.id;
-		if (id == null || id.isEmpty() || id.length() > MAX_ID || id.chars().anyMatch(RouteWire::control))
+		if (!validId(id, MAX_ID))
 		{
 			return null;
 		}
-		String label = text(option.label, MAX_LABEL);
+		var label = text(option.label, MAX_LABEL);
 		if (label == null)
 		{
 			return null;
@@ -279,13 +268,13 @@ final class RouteWire
 			&& (id.startsWith("house:fairy-ring:") || id.startsWith("house:spirit-tree:"));
 		clean.avoid = option.avoid;
 		clean.needs = option.blocked ? cleaned(first(option.needs, MAX_GATES), MAX_GATES, line -> text(line, MAX_GATE))
-			: Collections.emptyList();
+			: List.of();
 		clean.pack = cleaned(first(option.pack, MAX_GATES), MAX_GATES, CapabilityEvaluator::knownFlag);
 		return clean;
 	}
 
 	/** A step of a voyage, which is told and ticked here and never handed to Shortest Path. */
-	static boolean voyageSlot(@Nullable String slot)
+	boolean voyageSlot(@Nullable String slot)
 	{
 		return BOARD.equals(slot) || SAIL.equals(slot) || DOCK.equals(slot);
 	}
@@ -296,20 +285,20 @@ final class RouteWire
 	 * is not one of the three goes, because a tier this cannot draw is one it would draw wrong.
 	 */
 	@Nullable
-	static Voyage voyage(@Nullable Voyage voyage)
+	Voyage voyage(@Nullable Voyage voyage)
 	{
-		String from = voyage == null ? null : text(voyage.from, MAX_PORT);
+		var from = voyage == null ? null : text(voyage.from, MAX_PORT);
 		if (from == null)
 		{
 			return null;
 		}
-		Voyage clean = new Voyage();
+		var clean = new Voyage();
 		clean.from = from;
 		clean.to = text(voyage.to, MAX_PORT);
-		List<int[]> points = new ArrayList<>();
+		var points = new ArrayList<int[]>();
 		if (voyage.line != null)
 		{
-			for (int[] point : voyage.line)
+			for (var point : voyage.line)
 			{
 				if (point != null && point.length == 2 && point[0] > 0 && point[1] > 0
 					&& point[0] <= MAX_COORDINATE && point[1] <= MAX_COORDINATE && points.size() < MAX_VOYAGE_POINTS)
@@ -326,32 +315,29 @@ final class RouteWire
 
 	/** A gate on a voyage as the map may send one: its words and one of the three tiers it knows. */
 	@Nullable
-	private static Gate gate(@Nullable Gate gate)
+	private Gate gate(@Nullable Gate gate)
 	{
-		String said = gate == null ? null : text(gate.text, MAX_GATE);
+		var said = gate == null ? null : text(gate.text, MAX_GATE);
 		if (said == null || !Arrays.asList("met", "unmet", "unknown").contains(gate.tier))
 		{
 			return null;
 		}
-		Gate kept = new Gate();
-		kept.text = said;
-		kept.tier = gate.tier;
-		return kept;
+		return new Gate(said, gate.tier);
 	}
 
 	@Nullable
-	static RouteStep step(@Nullable RouteStep step)
+	RouteStep step(@Nullable RouteStep step)
 	{
 		if (step == null || step.slot == null || !SLOT.matcher(step.slot).matches())
 		{
 			return null;
 		}
-		String title = text(step.title, MAX_TITLE);
+		var title = text(step.title, MAX_TITLE);
 		if (title == null)
 		{
 			return null;
 		}
-		RouteStep clean = new RouteStep();
+		var clean = new RouteStep();
 		clean.slot = step.slot;
 		clean.title = title;
 		clean.detail = text(step.detail, MAX_DETAIL);
@@ -369,32 +355,28 @@ final class RouteWire
 
 	/** A positive id under the bound, or null. */
 	@Nullable
-	static Integer gameId(@Nullable Integer id)
+	Integer gameId(@Nullable Integer id)
 	{
 		return id != null && id > 0 && id <= MAX_GAME_ID ? id : null;
 	}
 
 	/** A step's end on the map and on one of the four floors, or null: the words stay, the pin goes. */
 	@Nullable
-	static RouteTile tile(@Nullable RouteTile at)
+	RouteTile tile(@Nullable RouteTile at)
 	{
 		if (at == null || at.x <= 0 || at.y <= 0 || at.x > MAX_COORDINATE || at.y > MAX_COORDINATE
 			|| (at.plane != null && (at.plane < 0 || at.plane > 3)))
 		{
 			return null;
 		}
-		RouteTile clean = new RouteTile();
-		clean.x = at.x;
-		clean.y = at.y;
-		clean.plane = at.plane;
-		return clean;
+		return new RouteTile(at.x, at.y, at.plane);
 	}
 
 	/** Control bytes out, whitespace runs to one space, cut to a length; null when nothing is left. */
 	@Nullable
-	static String text(@Nullable String value, int max)
+	String text(@Nullable String value, int max)
 	{
-		String kept = oneLine(value);
+		var kept = oneLine(value);
 		if (kept.length() > max)
 		{
 			kept = kept.substring(0, max).trim();
@@ -403,20 +385,26 @@ final class RouteWire
 	}
 
 	/** A run of control bytes and whitespace, as {@link #oneLine} closes it up. Compiled once: a label is tidied every frame. */
-	private static final Pattern BLANK = Pattern.compile("[\\p{Cntrl}\\s]+");
+	private final Pattern BLANK = Pattern.compile("[\\p{Cntrl}\\s]+");
 
 	/**
 	 * Text somebody else typed, as one line: each run of control bytes and whitespace a single space,
 	 * and none at either end. Never null. A name, a title and a search are all tidied by this.
 	 */
-	static String oneLine(@Nullable String value)
+	String oneLine(@Nullable String value)
 	{
 		return value == null ? "" : BLANK.matcher(value).replaceAll(" ").trim();
 	}
 
 	/** A control character, which no id or link the map sends may hold. */
-	static boolean control(int c)
+	boolean control(int c)
 	{
 		return c < 0x20 || c == 0x7f;
+	}
+
+	/** Check the original wire value before a caller strips any outer spaces. */
+	boolean validId(@Nullable String id, int max)
+	{
+		return !Words.empty(id) && id.length() <= max && id.chars().noneMatch(RouteWire::control);
 	}
 }

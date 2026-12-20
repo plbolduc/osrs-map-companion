@@ -25,17 +25,18 @@
  */
 package com.pbolduc.mapcompanion;
 
-import com.google.gson.Gson;
+import com.google.gson.*;
 import com.google.inject.*;
 import java.util.*;
-import java.util.concurrent.Executor;
+import java.util.concurrent.*;
 import java.util.function.*;
-import javax.annotation.Nullable;
+import javax.annotation.*;
 import javax.swing.*;
 import javax.swing.Timer;
-import lombok.AllArgsConstructor;
+import lombok.*;
+import lombok.experimental.*;
 import okhttp3.*;
-import static com.pbolduc.mapcompanion.RouteWire.text;
+import static com.pbolduc.mapcompanion.RouteWire.*;
 
 /**
  * The sidebar's search box, asking the map's own search ({@code GET /api/companion/search}).
@@ -60,24 +61,21 @@ import static com.pbolduc.mapcompanion.RouteWire.text;
  * back to Swing before it touches anything.
  */
 @Singleton
-final class SearchClient
+@FieldDefaults(level = AccessLevel.PRIVATE)
+final class SearchClient extends CompanionHttp
 {
 	static final String PATH = "/api/companion/search";
 	static final long DEBOUNCE_MS = 350L;
-	static final int MIN_QUERY = 2;
-	static final int MAX_QUERY = 64;
+	static final int MIN_QUERY = 2, MAX_QUERY = 64;
 	/** The map's own number: eight rows is the most a narrow panel shows. */
-	static final int MAX_ROWS = 8;
-	static final int MAX_ITEMS = 3;
+	static final int MAX_ROWS = 8, MAX_ITEMS = 3;
 	/** After a failure that named no wait of its own. */
 	static final long FAILURE_GAP_MS = 10_000L;
 
 	/** No character to search as: a search is asked as a member, and a member is a character. */
-	static final String LOG_IN = "Log in to search.";
-	static final String UNREACHABLE = RoutePress.UNREACHABLE;
-	static final String FAILED = Words.of("search.failed");
-	static final String UNREADABLE = RoutePress.UNREADABLE;
-	static final String NOTHING = Words.of("search.nothing");
+	static final String LOG_IN = "Log in to search.", UNREACHABLE = RoutePress.UNREACHABLE,
+		FAILED = Words.of("search.failed"), UNREADABLE = RoutePress.UNREADABLE,
+		NOTHING = Words.of("search.nothing");
 	/** Under a one-letter box: {@link #MIN_QUERY} is two, and a query of one asks nothing. */
 	static final String ONE_MORE = "Type one more letter.";
 
@@ -86,21 +84,15 @@ final class SearchClient
 	{
 		List<Row> rows;
 		List<Item> items;
-		String suggestion;
-		String origin;
+		String suggestion, origin;
 	}
 
 	static final class Row
 	{
-		String id;
-		String kind;
-		String name;
-		String line;
+		String id, kind, name, line;
 		String section;
-		int x;
-		int y;
-		Integer plane;
-		Integer effortTiles;
+		int x, y;
+		Integer plane, effortTiles;
 	}
 
 	static final class Item
@@ -109,8 +101,7 @@ final class SearchClient
 		/** The game's id for the item, where the map's tables name one; it picks the sprite and nothing else. */
 		Integer itemId;
 		String name;
-		int droppedBy;
-		int soldAt;
+		int droppedBy, soldAt;
 	}
 
 	/** The heading item rows sit under, so they are never read as one more shop or monster above them. */
@@ -120,8 +111,7 @@ final class SearchClient
 	@AllArgsConstructor
 	static final class Hit
 	{
-		final String id;
-		final String name;
+		final String id, name;
 		/** The grey line under the name, in the website's words; a pick writes it under the destination's name too. */
 		final String line;
 		/**
@@ -160,9 +150,7 @@ final class SearchClient
 		final String query;
 		final List<Hit> hits;
 		@Nullable
-		final String suggestion;
-		@Nullable
-		final String message;
+		final String suggestion, message;
 		final boolean searching;
 		/**
 		 * The message says the search did not happen: the map refused it, failed or could not be asked.
@@ -186,7 +174,7 @@ final class SearchClient
 	/** Swing's timer, run once: the client's {@link Debouncer}, for the search box and a pressed star's dwell. */
 	static final Debouncer SWING = (action, delayMs) ->
 	{
-		Timer timer = new Timer((int) delayMs, e -> action.run());
+		var timer = new Timer((int) delayMs, e -> action.run());
 		timer.setRepeats(false);
 		timer.start();
 		return timer::stop;
@@ -199,31 +187,28 @@ final class SearchClient
 		Pairing.Signed signed();
 	}
 
-	private final OkHttpClient http;
-	private final Gson gson;
-	private final Credentials credentials;
+	final Credentials credentials;
 	/** Whether there is a character to search as, so a search with no credentials says why. */
-	private final BooleanSupplier character;
-	private final Debouncer debouncer;
-	private final Executor swing;
+	final BooleanSupplier character;
+	final Debouncer debouncer;
+	final Executor swing;
 
-	private Result result = Result.EMPTY;
+	Result result = Result.EMPTY;
 	@Nullable
-	private Runnable onChange;
+	Runnable onChange;
 	/** What the box says, folded: the query the list should be answering. */
-	private String wanted = "";
+	String wanted = "";
 	@Nullable
-	private Runnable pendingTimer;
+	Runnable pendingTimer;
 	@Nullable
-	private Call inFlight;
+	Call inFlight;
 	/** Bumped by {@link #clear}: an answer from before it is thrown away whatever it asked. */
-	private long generation;
-	private long nextAllowedMs;
+	long generation, nextAllowedMs;
 	/** Whether {@link #nextAllowedMs} is a redirect's: see {@link DestinationRoute#addressChanged}. */
-	private boolean redirected;
+	boolean redirected;
 	/** Who the list was searched as: the map, the group and the character. See {@link #checkScope}. */
 	@Nullable
-	private String scope;
+	String scope;
 
 	@Inject
 	SearchClient(OkHttpClient http, Gson gson, Pairing pairing, MemberIdentity identity)
@@ -235,8 +220,7 @@ final class SearchClient
 	SearchClient(OkHttpClient http, Gson gson, Credentials credentials, BooleanSupplier character, Debouncer debouncer,
 		Executor swing)
 	{
-		this.http = CompanionHttp.pinnedToServer(http);
-		this.gson = gson;
+		super(http, gson);
 		this.credentials = credentials;
 		this.character = character;
 		this.debouncer = debouncer;
@@ -257,7 +241,7 @@ final class SearchClient
 	/** The box changed. Asks {@link #DEBOUNCE_MS} after the last change, or after the map's wait. */
 	void typed(String text)
 	{
-		String query = fold(text);
+		var query = fold(text);
 		if (query.isEmpty())
 		{
 			clear();
@@ -271,14 +255,14 @@ final class SearchClient
 			show(new Result(query, Collections.<Hit>emptyList(), null, ONE_MORE, false));
 			return;
 		}
-		long wait = Math.max(DEBOUNCE_MS, nextAllowedMs - System.currentTimeMillis());
+		long wait = Math.max(DEBOUNCE_MS, nextAllowedMs - nowMs());
 		pendingTimer = debouncer.schedule(this::due, wait);
 	}
 
 	/** Enter: ask now, unless the map asked to wait, in which case as soon as it allows. */
 	void enter(String text)
 	{
-		String query = fold(text);
+		var query = fold(text);
 		if (query.length() < MIN_QUERY)
 		{
 			typed(text);
@@ -286,7 +270,7 @@ final class SearchClient
 		}
 		wanted = query;
 		cancelTimer();
-		long wait = nextAllowedMs - System.currentTimeMillis();
+		long wait = nextAllowedMs - nowMs();
 		if (wait > 0)
 		{
 			pendingTimer = debouncer.schedule(this::due, wait);
@@ -359,7 +343,7 @@ final class SearchClient
 
 	private void cancelTimer()
 	{
-		Runnable cancel = pendingTimer;
+		var cancel = pendingTimer;
 		pendingTimer = null;
 		if (cancel != null)
 		{
@@ -376,13 +360,13 @@ final class SearchClient
 		{
 			return;
 		}
-		long wait = nextAllowedMs - System.currentTimeMillis();
+		long wait = nextAllowedMs - nowMs();
 		if (wait > 0)
 		{
 			pendingTimer = debouncer.schedule(this::due, wait);
 			return;
 		}
-		Pairing.Signed held = credentials.signed();
+		var held = credentials.signed();
 		HttpUrl base = held == null ? null : HttpUrl.parse(held.server + PATH);
 		if (base == null)
 		{
@@ -390,16 +374,16 @@ final class SearchClient
 				character.getAsBoolean() ? RoutePress.NOT_CONNECTED : LOG_IN, false, true));
 			return;
 		}
-		Request request = CompanionHttp.member(base.newBuilder().addQueryParameter("q", query).build(), held.code, held.member, held.secret).get()
+		var request = member(base.newBuilder().addQueryParameter("q", query).build(), held.code, held.member, held.secret).get()
 			.build();
 		long asked = generation;
 		scope = scopeOf(held);
 		show(new Result(query, result.hits, null, null, true));
-		Call call = http.newCall(request);
+		var call = http.newCall(request);
 		inFlight = call;
 		ObjLongConsumer<String> refused = (why, gap) ->
-			swing.execute(() -> landed(call, asked, query, null, why, System.currentTimeMillis() + gap));
-		CompanionHttp.ask(call, FAILURE_GAP_MS, UNREACHABLE, UNREADABLE, reply ->
+			swing.execute(() -> landed(call, asked, query, null, why, nowMs() + gap));
+		ask(call, FAILURE_GAP_MS, UNREACHABLE, UNREADABLE, reply ->
 		{
 			if (!reply.isSuccessful())
 			{
@@ -407,7 +391,7 @@ final class SearchClient
 				refused.accept(MapWait.why(reply.code(), FAILED), MapWait.after(reply, FAILURE_GAP_MS));
 				return;
 			}
-			Answer answer = gson.fromJson(CompanionHttp.readBounded(reply.body()), Answer.class);
+			var answer = gson.fromJson(readBounded(reply.body()), Answer.class);
 			swing.execute(() -> landed(call, asked, query, answer, answer == null ? UNREADABLE : null, 0L));
 		}, refused);
 	}
@@ -446,15 +430,15 @@ final class SearchClient
 			show(new Result(query, result.hits, null, why, false, true));
 			return;
 		}
-		List<Hit> hits = normalize(answer);
-		String suggestion = hits.isEmpty() ? text(answer.suggestion, MAX_QUERY) : null;
+		var hits = normalize(answer);
+		var suggestion = hits.isEmpty() ? text(answer.suggestion, MAX_QUERY) : null;
 		show(new Result(query, hits, suggestion, hits.isEmpty() && suggestion == null ? NOTHING : null, false));
 	}
 
 	private void show(Result next)
 	{
 		result = next;
-		Runnable listener = onChange;
+		var listener = onChange;
 		if (listener != null)
 		{
 			listener.run();
@@ -469,7 +453,7 @@ final class SearchClient
 	 */
 	static List<Hit> normalize(Answer answer)
 	{
-		List<Hit> hits = new ArrayList<>();
+		var hits = new ArrayList<Hit>();
 		if (answer.rows != null)
 		{
 			for (Row row : answer.rows)
@@ -478,26 +462,26 @@ final class SearchClient
 				{
 					break;
 				}
-				String id = id(row == null ? null : row.id);
-				String name = row == null ? null : text(row.name, 120);
+				var id = id(row == null ? null : row.id);
+				var name = row == null ? null : text(row.name, 120);
 				if (id == null || name == null)
 				{
 					continue;
 				}
 				int plane = row.plane == null ? 0 : row.plane;
-				boolean onMap = row.x > 0 && row.y > 0 && row.x <= 16_383 && row.y <= 16_383 && plane >= 0 && plane <= 3;
-				String section = "Places".equals(row.section) ? null : text(row.section, 20);
-				String kind = text(row.kind, 20);
+				var onMap = row.x > 0 && row.y > 0 && row.x <= 16_383 && row.y <= 16_383 && plane >= 0 && plane <= 3;
+				var section = "Places".equals(row.section) ? null : text(row.section, 20);
+				var kind = text(row.kind, 20);
 				hits.add(new Hit(id, name, placeLine(row), far(row), section, onMap ? new int[]{row.x, row.y, plane} : null, kind, null));
 			}
 		}
 		if (answer.items != null)
 		{
 			int items = 0;
-			for (Item item : answer.items)
+			for (var item : answer.items)
 			{
-				String id = id(item == null ? null : item.id);
-				String name = item == null ? null : text(item.name, 120);
+				var id = id(item == null ? null : item.id);
+				var name = item == null ? null : text(item.name, 120);
 				if (id == null || name == null || items >= MAX_ITEMS)
 				{
 					continue;
@@ -513,7 +497,7 @@ final class SearchClient
 	/** "Character · Shilo Village": the website's own subtitle, without the effort; see {@link Hit#far}. */
 	static String placeLine(Row row)
 	{
-		String line = text(row.line, 120);
+		var line = text(row.line, 120);
 		return line == null ? "" : line;
 	}
 
@@ -532,30 +516,29 @@ final class SearchClient
 	 */
 	static String itemLine(Item item)
 	{
-		StringBuilder sb = new StringBuilder();
+		var sb = new StringBuilder();
 		if (item.droppedBy > 0)
 		{
-			sb.append("dropped by ").append(item.droppedBy).append(item.droppedBy == 1 ? " monster" : " monsters");
+			sb.append("dropped by ").append(Words.count(item.droppedBy, "monster"));
 		}
 		if (item.soldAt > 0)
 		{
-			sb.append(sb.length() > 0 ? " · " : "").append("sold in ").append(item.soldAt).append(item.soldAt == 1 ? " shop" : " shops");
+			sb.append(sb.length() > 0 ? " · " : "").append("sold in ").append(Words.count(item.soldAt, "shop"));
 		}
-		return sb.length() == 0 ? "" : Character.toUpperCase(sb.charAt(0)) + sb.substring(1);
+		return Words.capitalise(sb.toString());
 	}
 
 	/** An id the route endpoint would accept: non-empty, short, and no control bytes. */
 	@Nullable
 	private static String id(@Nullable String id)
 	{
-		return id == null || id.trim().isEmpty() || id.length() > 160 || id.chars().anyMatch(RouteWire::control) ? null
-			: id.trim();
+		return RouteWire.validId(id, 160) && !Words.blank(id) ? id.trim() : null;
 	}
 
 	/** The box's text as the map reads a query: whitespace folded, trimmed, and no longer than it takes. */
 	static String fold(@Nullable String text)
 	{
-		String folded = RouteWire.oneLine(text);
+		var folded = RouteWire.oneLine(text);
 		return folded.length() > MAX_QUERY ? folded.substring(0, MAX_QUERY).trim() : folded;
 	}
 }

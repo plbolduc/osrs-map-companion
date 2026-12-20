@@ -51,37 +51,10 @@ public class QuestReader extends SettlingReader
 	 */
 	static final Set<String> GATED_QUESTS = Collections.unmodifiableSet(new HashSet<>(Resources.lines("/travel-quests.txt")));
 
-	/**
-	 * Client spelling to the map's, for the quests where the two differ.
-	 *
-	 * <p>Below {@link #GATED_QUESTS} rather than beside it, and that placement is load-bearing: the
-	 * map's contract test reads every quoted string from {@code GATED_QUESTS} to the {@code collect}
-	 * above and fails on any that no transport gates on. A client spelling belongs to the client and
-	 * would fail that check while being exactly right.
-	 *
-	 * <p>Empty since the map's table took the client's spelling of the one quest it held, the King
-	 * Awowogei subquest. It stays a table rather than going, because the next difference will not
-	 * be noticed either — the failure is a quest that is simply never mentioned — and a table is a
-	 * thing {@code QuestReaderTest} can walk.
-	 */
-	private static final Map<String, String> CLIENT_NAMES;
-
-	static
-	{
-		Map<String, String> names = new HashMap<>();
-		CLIENT_NAMES = Collections.unmodifiableMap(names);
-	}
-
-	/**
-	 * What the map calls the quest this client calls {@code clientName}.
-	 *
-	 * <p>The same string back for everything the two already agree on, which today is all of them. Package-private so the test can prove every listed quest is reachable from
-	 * {@code Quest.values()} through it.
-	 */
+	/** The map currently uses every client spelling. QuestReaderTest checks the full list. */
 	static String mapName(String clientName)
 	{
-		String mapped = CLIENT_NAMES.get(clientName);
-		return mapped == null ? clientName : mapped;
+		return clientName;
 	}
 
 	private final Client client;
@@ -126,9 +99,9 @@ public class QuestReader extends SettlingReader
 		if (travel == null || now < travelReadAt || now - travelReadAt >= 30_000L)
 		{
 			travel = new LinkedHashMap<>();
-			for (Quest quest : Quest.values())
+			for (var quest : Quest.values())
 			{
-				String name = mapName(quest.getName());
+				var name = mapName(quest.getName());
 				if (GATED_QUESTS.contains(name))
 				{
 					travel.put(name, stateOf(quest));
@@ -179,7 +152,7 @@ public class QuestReader extends SettlingReader
 		if (log == null || now < logReadAt || now - logReadAt >= 30_000L)
 		{
 			log = new LinkedHashMap<>();
-			for (Quest quest : Quest.values())
+			for (var quest : Quest.values())
 			{
 				log.put(mapName(quest.getName()), stateOf(quest));
 			}
@@ -192,7 +165,7 @@ public class QuestReader extends SettlingReader
 	{
 		try
 		{
-			QuestState state = quest.getState(client);
+			var state = quest.getState(client);
 			if (state == QuestState.FINISHED)
 			{
 				return "finished";

@@ -27,7 +27,7 @@ package com.pbolduc.mapcompanion;
 
 import com.google.inject.*;
 import java.util.*;
-import javax.annotation.Nullable;
+import javax.annotation.*;
 import net.runelite.api.Client;
 
 /**
@@ -61,7 +61,7 @@ public class SeaChartReader extends SettlingReader
 		{
 			return null;
 		}
-		List<Integer> charted = new ArrayList<>();
+		var charted = new ArrayList<Integer>();
 		try
 		{
 			for (int i = 0; i < VARPS.length; i++)

@@ -26,9 +26,9 @@
 package com.pbolduc.mapcompanion;
 
 import java.util.*;
-import lombok.AllArgsConstructor;
-import net.runelite.api.coords.WorldPoint;
-import static net.runelite.api.gameval.VarbitID.*;
+import lombok.*;
+import lombok.experimental.*;
+import net.runelite.api.coords.*;
 
 /**
  * The region selects the meaning of a farming transmit slot. Falador and Catherby both use D
@@ -39,13 +39,13 @@ import static net.runelite.api.gameval.VarbitID.*;
  * seaweed and the coral nursery's own floor are the exceptions. Site ids are the map's
  * permanent wire ids, including its separate Catherby/White Wolf Mountain sites.
  */
-final class FarmingPatchCatalog
+@UtilityClass
+class FarmingPatchCatalog
 {
 	@AllArgsConstructor
-	static final class Patch
+	final class Patch
 	{
-		final String id;
-		final String kind;
+		final String id, kind;
 		final int varbit;
 		final int[] regions;
 
@@ -56,7 +56,7 @@ final class FarmingPatchCatalog
 			{
 				return false;
 			}
-			boolean matched = false;
+			var matched = false;
 			for (int region : regions)
 				if (region == location.getRegionID())
 				{
@@ -66,15 +66,15 @@ final class FarmingPatchCatalog
 			{
 				return false;
 			}
+			int x = location.getX();
+			int y = location.getY();
 			if (id.equals("port-sarim-spirit-tree"))
 			{
-				return location.getY() < 3272;
+				return y < 3272;
 			}
 			if (id.startsWith("fossil-island-"))
 			{
 				// RuneLite excludes these stairs: a different floor's slots arrive a tick early.
-				int x = location.getX();
-				int y = location.getY();
 				if (x == 3753 && y >= 3868 && y <= 3870)
 				{
 					return false;
@@ -86,51 +86,38 @@ final class FarmingPatchCatalog
 			}
 			if ((id.startsWith("falador-") && !kind.equals("TREE")))
 			{
-				return location.getY() >= 3272;
+				return y >= 3272;
 			}
 			if (id.equals("catherby-fruit-tree"))
 			{
-				return location.getX() >= 2840 || location.getY() < 3440;
+				return x >= 2840 || y < 3440;
 			}
-			if ((id.startsWith("catherby-") && !kind.equals("FRUIT_TREE")) && location.getX() >= 2816 && location.getY() < 3456)
+			if ((id.startsWith("catherby-") && !kind.equals("FRUIT_TREE")) && x >= 2816 && y < 3456)
 			{
-				return location.getX() < 2840 && location.getY() >= 3440;
+				return x < 2840 && y >= 3440;
 			}
 			return true;
 		}
 	}
 
-	/**
-	 * The transmit varbits a row of farming-patches.txt names by letter, in one order, so the
-	 * game ids stay the client's own constants while the table is data.
-	 */
-	private static final String[] SLOTS = {
-		"A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M",
-		"A1", "A2", "B1", "B2", "C1", "C2", "D1", "D2", "E1", "E2", "F1", "F2"};
-	private static final int[] TRANSMITS = {
-		FARMING_TRANSMIT_A, FARMING_TRANSMIT_B, FARMING_TRANSMIT_C, FARMING_TRANSMIT_D,
-		FARMING_TRANSMIT_E, FARMING_TRANSMIT_F, FARMING_TRANSMIT_G, FARMING_TRANSMIT_H,
-		FARMING_TRANSMIT_I, FARMING_TRANSMIT_J, FARMING_TRANSMIT_K, FARMING_TRANSMIT_L,
-		FARMING_TRANSMIT_M, FARMING_TRANSMIT_A1, FARMING_TRANSMIT_A2, FARMING_TRANSMIT_B1,
-		FARMING_TRANSMIT_B2, FARMING_TRANSMIT_C1, FARMING_TRANSMIT_C2, FARMING_TRANSMIT_D1,
-		FARMING_TRANSMIT_D2, FARMING_TRANSMIT_E1, FARMING_TRANSMIT_E2, FARMING_TRANSMIT_F1,
-		FARMING_TRANSMIT_F2};
-
 	/** Every patch the plugin reads, in the order farming-patches.txt lists them. */
-	static final List<Patch> PATCHES = load();
+	final List<Patch> PATCHES = load();
 
-	private static List<Patch> load()
+	private List<Patch> load()
 	{
-		List<String> slots = Arrays.asList(SLOTS);
-		List<Patch> patches = new ArrayList<>();
-		for (String line : Resources.lines("/farming-patches.txt"))
+		var slots = new HashMap<String, Integer>();
+		for (var row : GameReads.rows("patch"))
 		{
-			String[] row = line.split("\\|");
-			patches.add(new Patch(row[0], row[1], TRANSMITS[slots.indexOf(row[2])],
+			slots.put(row[0], GameReads.ids(row[1])[0]);
+		}
+		var patches = new ArrayList<Patch>();
+		for (var line : Resources.lines("/farming-patches.txt"))
+		{
+			var row = line.split("\\|");
+			patches.add(new Patch(row[0], row[1], slots.get(row[2]),
 				Arrays.stream(row[3].split(",")).mapToInt(Integer::parseInt).toArray()));
 		}
 		return Collections.unmodifiableList(patches);
 	}
 
-	private FarmingPatchCatalog() {}
 }

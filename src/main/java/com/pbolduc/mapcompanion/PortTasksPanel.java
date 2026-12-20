@@ -29,12 +29,11 @@ import com.google.inject.Inject;
 import java.awt.*;
 import java.util.*;
 import java.util.List;
-import javax.annotation.Nullable;
-import javax.swing.border.EmptyBorder;
+import javax.annotation.*;
 import javax.swing.*;
-import net.runelite.client.ui.ColorScheme;
 import static com.pbolduc.mapcompanion.MapCompanionPanel.*;
-import static com.pbolduc.mapcompanion.PortTaskReader.Slot;
+import static com.pbolduc.mapcompanion.PortTaskReader.*;
+import static net.runelite.client.ui.ColorScheme.*;
 
 /**
  * The port tasks this character holds, what each still asks, and the run that does them, in Home.
@@ -61,10 +60,9 @@ import static com.pbolduc.mapcompanion.PortTaskReader.Slot;
 final class PortTasksPanel extends JPanel
 {
 	private static final int WIDTH = CARD_TEXT_WIDTH;
-	private static final Color MUTED = ColorScheme.LIGHT_GRAY_COLOR;
-	static final String NEEDS_BOATS = Words.of("port.needsBoats");
-	static final String AFTER_FARM_RUN = Words.of("port.afterRun");
-	static final String BOARD_ONCE = Words.of("port.boardOnce");
+	private static final Color MUTED = SUBTLE;
+	static final String NEEDS_BOATS = Words.of("port.needsBoats"), AFTER_FARM_RUN = Words.of("port.afterRun"),
+		BOARD_ONCE = Words.of("port.boardOnce");
 	private static final String START_TIP = Words.of("port.startTip");
 	private final PortTaskReader reader;
 	private final ConfigStore settings;
@@ -88,20 +86,18 @@ final class PortTasksPanel extends JPanel
 		this.settings = settings;
 		this.client = client;
 		this.routes = routes;
-		this.run = new RunView(true, state, client, follower, routes, shortest, sprites, config);
-		JPanel card = taskCard(this, "portTasks", new JLabel("Port tasks"), sprites, "Sailing", settings);
+		run = new RunView(true, state, client, follower, routes, shortest, sprites, config);
+		var card = taskCard(this, "portTasks", new JLabel("Port tasks"), sprites, "Sailing", settings);
 		body.setOpaque(false);
 		body.setLayout(new BoxLayout(body, BoxLayout.Y_AXIS));
 		card.add(left(body));
 		starter.setOpaque(false);
-		starter.setBorder(new EmptyBorder(4, 0, 0, 0));
-		start.setToolTipText(START_TIP);
+		pad(starter, 4, 0, 0, 0);
+		hint(start, START_TIP);
 		starter.add(start);
 		capped(starter);
-		card.add(left(starter));
-		card.add(hint);
-		card.add(run);
-		start.addActionListener(e -> client.start(FarmRunWire.PORT_TASKS));
+		stack(card, left(starter), hint, run);
+		onClick(start, () -> client.start(FarmRunWire.PORT_TASKS));
 		setVisible(false);
 	}
 
@@ -118,33 +114,33 @@ final class PortTasksPanel extends JPanel
 	 */
 	void refresh(boolean connected, boolean loggedIn)
 	{
-		List<Slot> slots = settings.on("sharePortTasks") ? reader.shown() : null;
+		var slots = settings.on("sharePortTasks") ? reader.shown() : null;
 		/* Through a hop's window these are the tasks from before it: shown, but not a reading to plan from. */
-		boolean kept = slots != null && reader.latest() == null;
-		boolean worth = slots != null && slots.stream().anyMatch(s -> s.held() || PortTaskReader.UNKNOWN.equals(s.state));
-		boolean showing = run.refresh(connected, loggedIn, System.currentTimeMillis());
+		var kept = slots != null && reader.latest() == null;
+		var worth = slots != null && slots.stream().anyMatch(s -> s.held() || UNKNOWN.equals(s.state));
+		boolean showing = run.refresh(connected, loggedIn, nowMs());
 		setVisible(worth || showing);
 		/*
 		 * A run already held is the order: no second Start beside it. A refusal or "Run ended." is
 		 * said under the card with no run behind it, so the tasks stay, and the Start that can try again.
 		 */
 		boolean running = run.busy();
-		boolean offer = startable(slots) && !running;
+		var offer = startable(slots) && !running;
 		/* The farm card's run being walked holds Start back too, and the line where it was says so. */
-		boolean after = offer && settings.on("shareBoats") && run.otherBusy();
-		starter.setVisible(offer && settings.on("shareBoats") && !after);
+		var after = offer && settings.on("shareBoats") && run.otherBusy();
+		visible(offer && settings.on("shareBoats") && !after, starter);
 		start.setEnabled(connected && loggedIn && client.ready() && !kept);
 		/* Greyed by the wait every Route shares, it says how long is left. A hop's window is not that wait. */
-		MapWait.tip(start, loggedIn ? START_TIP : RoutePress.LOG_IN, kept ? 0L : routes.pressWait(System.currentTimeMillis()));
-		hint.setVisible(offer && (!settings.on("shareBoats") || after));
+		MapWait.tip(start, loggedIn ? START_TIP : RoutePress.LOG_IN, kept ? 0L : routes.pressWait(nowMs()));
+		visible(offer && (!settings.on("shareBoats") || after), hint);
 		setWrapped(hint, after ? AFTER_FARM_RUN : NEEDS_BOATS, WIDTH);
 		if (!worth)
 		{
 			shown = null;
-			body.setVisible(false);
+			visible(false, body);
 			return;
 		}
-		body.setVisible(true);
+		visible(true, body);
 		Integer hold = reader.shownHold();
 		if (slots.equals(shown) && Objects.equals(hold, shownHold) && running == shownRunning)
 		{
@@ -166,23 +162,22 @@ final class PortTasksPanel extends JPanel
 			 * How far along the task is, as a count at the right edge of its name's row, where the
 			 * tasks' counts make a column; the name gives up the count's width, so the two fit the card.
 			 */
-			String count = count(slot);
-			JLabel tally = MapCompanionPanel.label(finished ? ColorScheme.MEDIUM_GRAY_COLOR : MUTED);
+			var count = count(slot);
+			var tally = MapCompanionPanel.label(finished ? MEDIUM_GRAY_COLOR : MUTED);
 			tally.setName("port.count");
 			tally.setText(count);
-			tally.setVerticalAlignment(JLabel.TOP);
-			JLabel name = wrapped(title(slot), finished ? ColorScheme.MEDIUM_GRAY_COLOR : Color.WHITE,
-				count == null ? WIDTH : WIDTH - tally.getPreferredSize().width - 4);
-			JPanel head = left(bar(4, null, null, name, count == null ? null : tally));
+			top(tally);
+			var name = wrapped(title(slot), finished ? MEDIUM_GRAY_COLOR : Color.WHITE,
+				count == null ? WIDTH : WIDTH - widthOf(tally) - 4);
+			var head = left(bar(4, null, null, name, count == null ? null : tally));
 			head.setOpaque(false);
-			head.setBorder(new EmptyBorder(4, 0, 0, 0));
+			pad(head, 4, 0, 0, 0);
 			/* A hairline between tasks, so two lines of one do not run on into the next one's name. */
-			body.add(capped(body.getComponentCount() == 0 ? head : ruled(head, 5, 3)));
-			body.add(line(next(slot), finished ? ColorScheme.MEDIUM_GRAY_COLOR : MUTED, 0));
+			stack(body, capped(body.getComponentCount() == 0 ? head : ruled(head, 5, 3)),
+				line(next(slot), finished ? MEDIUM_GRAY_COLOR : MUTED, 0));
 		}
 		body.add(line(footer(slots, hold), MUTED, running ? 4 : 6));
-		revalidate();
-		repaint();
+		relayout(this);
 	}
 
 	/** Something a run can do: a courier or a bounty, read this session. */
@@ -194,7 +189,7 @@ final class PortTasksPanel extends JPanel
 	/** A courier whose every crate is delivered: what {@link #next} says as "Delivered". */
 	static boolean delivered(Slot slot)
 	{
-		return PortTaskReader.COURIER.equals(slot.state) && slot.needed > 0 && slot.delivered >= slot.needed;
+		return COURIER.equals(slot.state) && slot.needed > 0 && slot.delivered >= slot.needed;
 	}
 
 	/** The game's own name for the task, or its kind where the table gave none. */
@@ -204,7 +199,7 @@ final class PortTasksPanel extends JPanel
 		{
 			return slot.name;
 		}
-		return PortTaskReader.COURIER.equals(slot.state) ? "Courier task" : "Bounty task";
+		return COURIER.equals(slot.state) ? "Courier task" : "Bounty task";
 	}
 
 	/**
@@ -214,8 +209,8 @@ final class PortTasksPanel extends JPanel
 	 */
 	static String next(Slot slot)
 	{
-		String to = slot.to == null ? "the board" : slot.to;
-		if (PortTaskReader.COURIER.equals(slot.state))
+		var to = slot.to == null ? "the board" : slot.to;
+		if (COURIER.equals(slot.state))
 		{
 			if (delivered(slot))
 			{
@@ -237,7 +232,7 @@ final class PortTasksPanel extends JPanel
 	@Nullable
 	static String count(Slot slot)
 	{
-		if (PortTaskReader.COURIER.equals(slot.state))
+		if (COURIER.equals(slot.state))
 		{
 			return slot.needed <= 0 ? null
 				: (delivered(slot) ? slot.needed : slot.taken < slot.needed ? slot.taken : slot.delivered) + "/" + slot.needed;
@@ -253,30 +248,30 @@ final class PortTasksPanel extends JPanel
 	 */
 	static String footer(List<Slot> slots, @Nullable Integer hold)
 	{
-		List<String> said = new ArrayList<>();
-		long free = slots.stream().filter(s -> PortTaskReader.EMPTY.equals(s.state)).count();
-		long unknown = slots.stream().filter(s -> PortTaskReader.UNKNOWN.equals(s.state)).count();
+		var said = new ArrayList<String>();
+		long free = slots.stream().filter(s -> EMPTY.equals(s.state)).count();
+		long unknown = slots.stream().filter(s -> UNKNOWN.equals(s.state)).count();
 		if (unknown > 0)
 		{
-			said.add(unknown + (unknown == 1 ? " task" : " tasks") + " couldn't be read");
+			said.add(Words.count(unknown, "task") + " couldn't be read");
 		}
 		if (free > 0)
 		{
-			said.add(free + (free == 1 ? " slot" : " slots") + " free");
+			said.add(Words.count(free, "slot") + " free");
 		}
 		if (hold != null)
 		{
 			said.add("hold fits " + hold + " crates");
 		}
-		String line = String.join(" · ", said);
-		line = line.isEmpty() ? "" : Character.toUpperCase(line.charAt(0)) + line.substring(1) + ".";
+		var line = String.join(" · ", said);
+		line = line.isEmpty() ? "" : Words.capitalise(line) + ".";
 		return hold != null ? line : (line.isEmpty() ? "" : line + " ") + BOARD_ONCE;
 	}
 
 	private static JLabel line(String text, Color color, int top)
 	{
-		JLabel label = wrapped(text, color, WIDTH);
-		label.setBorder(new EmptyBorder(top, 0, 0, 0));
+		var label = wrapped(text, color, WIDTH);
+		pad(label, top, 0, 0, 0);
 		return label;
 	}
 }

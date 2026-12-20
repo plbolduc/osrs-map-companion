@@ -25,16 +25,15 @@
  */
 package com.pbolduc.mapcompanion;
 
-import java.util.*;
-import javax.annotation.Nullable;
 import com.pbolduc.mapcompanion.RelayResponse.*;
-import static com.pbolduc.mapcompanion.RouteWire.text;
+import java.util.*;
+import javax.annotation.*;
+import static com.pbolduc.mapcompanion.RouteWire.*;
 
 /** The site's ranked answer, bounded and cleaned independently of the surrounding reply. */
 final class SlayerWire
 {
-	static final int MAX_SPOTS = 80;
-	static final int MAX_KINDS = 128;
+	static final int MAX_SPOTS = 80, MAX_KINDS = 128;
 
 	@Nullable
 	static SlayerOptions normalize(@Nullable SlayerOptions value)
@@ -46,9 +45,9 @@ final class SlayerWire
 		}
 		value.taskName = text(value.taskName, 100);
 		value.areaName = text(value.areaName, 100);
-		List<SlayerSpot> rows = new ArrayList<>();
-		Set<String> ids = new HashSet<>();
-		for (SlayerSpot row : RouteWire.first(value.rows, MAX_SPOTS))
+		var rows = new ArrayList<SlayerSpot>();
+		var ids = new HashSet<String>();
+		for (var row : RouteWire.first(value.rows, MAX_SPOTS))
 		{
 			if (row == null || row.id == null || row.id.length() > 200
 				|| !row.id.matches("slayer:[^<>\\r\\n]{1,160}#[0-9]+:[0-9]+,[0-9]+,[0-3]")
@@ -69,8 +68,8 @@ final class SlayerWire
 			row.tier = tier(row.tier);
 			row.kinds = words(row.kinds, 32, 100);
 			row.labels = words(row.labels, 12, 160);
-			List<SlayerAsk> asks = new ArrayList<>();
-			for (SlayerAsk ask : RouteWire.first(row.asks, 24))
+			var asks = new ArrayList<SlayerAsk>();
+			for (var ask : RouteWire.first(row.asks, 24))
 			{
 				if (ask == null || (ask.text = text(ask.text, 200)) == null)
 				{
@@ -90,8 +89,8 @@ final class SlayerWire
 		value.page = text(value.page, 160);
 		value.note = text(value.note, 300);
 		value.notes = words(value.notes, 12, 300);
-		List<SlayerKind> kinds = new ArrayList<>();
-		for (SlayerKind kind : RouteWire.first(value.kinds, MAX_KINDS))
+		var kinds = new ArrayList<SlayerKind>();
+		for (var kind : RouteWire.first(value.kinds, MAX_KINDS))
 		{
 			if (kind == null || (kind.name = text(kind.name, 100)) == null)
 			{
@@ -102,8 +101,8 @@ final class SlayerWire
 			kinds.add(kind);
 		}
 		value.kinds = kinds;
-		List<SlayerBoss> bosses = new ArrayList<>();
-		for (SlayerBoss boss : RouteWire.first(value.bosses, 32))
+		var bosses = new ArrayList<SlayerBoss>();
+		for (var boss : RouteWire.first(value.bosses, 32))
 		{
 			if (boss == null || (boss.name = text(boss.name, 100)) == null)
 			{
@@ -127,10 +126,10 @@ final class SlayerWire
 	}
 	private static List<String> words(@Nullable List<String> values, int count, int length)
 	{
-		List<String> result = new ArrayList<>();
-		for (String value : RouteWire.first(values, count))
+		var result = new ArrayList<String>();
+		for (var value : RouteWire.first(values, count))
 		{
-			String clean = text(value, length);
+			var clean = text(value, length);
 			if (clean != null)
 			{
 				result.add(clean);

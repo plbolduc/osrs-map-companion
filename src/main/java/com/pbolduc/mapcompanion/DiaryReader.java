@@ -27,8 +27,8 @@ package com.pbolduc.mapcompanion;
 
 import com.google.inject.*;
 import java.util.*;
-import javax.annotation.Nullable;
-import lombok.AllArgsConstructor;
+import javax.annotation.*;
+import lombok.*;
 import net.runelite.api.Client;
 
 /**
@@ -80,8 +80,7 @@ public class DiaryReader extends SettlingReader
 	static final String[] TIERS = {"easy", "medium", "hard", "elite"};
 
 	/** The two answers that are not a tier. Spelled as {@code lib/companion-progress.ts} spells them. */
-	static final String NONE = "none";
-	static final String UNKNOWN = "unknown";
+	static final String NONE = "none", UNKNOWN = "unknown";
 
 	/** A flag this client could not read at all, kept distinct from a flag that reads zero. */
 	static final int UNREADABLE = -1;
@@ -97,9 +96,7 @@ public class DiaryReader extends SettlingReader
 	private static final class Region
 	{
 		final String name;
-		final int[] completion;
-		final int[] rewards;
-		final int[] completeAt;
+		final int[] completion, rewards, completeAt;
 	}
 
 	/**
@@ -166,8 +163,8 @@ public class DiaryReader extends SettlingReader
 		{
 			return null;
 		}
-		Map<String, Boolean[]> out = new LinkedHashMap<>();
-		for (Region region : REGIONS)
+		var out = new LinkedHashMap<String, Boolean[]>();
+		for (var region : REGIONS)
 		{
 			out.put(region.name, tierFlags(values(region.completion), region.completeAt));
 		}
@@ -177,7 +174,7 @@ public class DiaryReader extends SettlingReader
 	/** One region's flags as {@link #readTiers} reports them. Static so its cases need no client. */
 	static Boolean[] tierFlags(int[] values, int[] completeAt)
 	{
-		Boolean[] flags = new Boolean[Math.min(values.length, TIERS.length)];
+		var flags = new Boolean[Math.min(values.length, TIERS.length)];
 		for (int i = 0; i < flags.length; i++)
 		{
 			if (values[i] == UNREADABLE)
@@ -203,10 +200,10 @@ public class DiaryReader extends SettlingReader
 		{
 			return null;
 		}
-		Map<String, String> out = new LinkedHashMap<>();
-		for (Region region : REGIONS)
+		var out = new LinkedHashMap<String, String>();
+		for (var region : REGIONS)
 		{
-			int[] values = values(completion ? region.completion : region.rewards);
+			var values = values(completion ? region.completion : region.rewards);
 			/**
 			 * A reward is a flag somebody either took or did not, so it is read at 1 for every
 			 * region including Karamja. The two-valued reading is about the older completion flags
@@ -222,20 +219,7 @@ public class DiaryReader extends SettlingReader
 	/** Each varbit's value in order, as {@link #value} reads one. */
 	private int[] values(int[] varbits)
 	{
-		return Arrays.stream(varbits).map(this::value).toArray();
-	}
-
-	private int value(int varbit)
-	{
-		try
-		{
-			return client.getVarbitValue(varbit);
-		}
-		catch (RuntimeException e)
-		{
-			/** Unreadable is its own answer here, and it must not collapse into "not done". */
-			return UNREADABLE;
-		}
+		return Arrays.stream(varbits).map(id -> GameReads.bit(client, id)).toArray();
 	}
 
 	/**

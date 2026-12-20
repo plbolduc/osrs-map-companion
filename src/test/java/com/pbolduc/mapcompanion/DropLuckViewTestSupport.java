@@ -25,32 +25,22 @@
  */
 package com.pbolduc.mapcompanion;
 
-import com.google.gson.Gson;
-import com.google.gson.JsonObject;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
-import java.util.Map;
-import net.runelite.client.events.PluginMessage;
-
-/** Captured by Drop Luck's CompanionBridgeTest and checked byte for byte by the map's contract. */
-final class HarnessLoot
+/** Small lookups the kill log tests share. */
+final class DropLuckViewTestSupport
 {
-	private HarnessLoot()
+	private DropLuckViewTestSupport()
 	{
 	}
 
-	static PluginMessage message(long now)
+	static CompanionSnapshot.Npc npc(CompanionSnapshot.Loot loot, String name)
 	{
-		try (InputStream in = HarnessLoot.class.getResourceAsStream("/contract/bridge.json"))
+		for (CompanionSnapshot.Npc npc : loot.npcs)
 		{
-			JsonObject pair = new Gson().fromJson(new InputStreamReader(in, StandardCharsets.UTF_8), JsonObject.class);
-			return new PluginMessage("mapdropluck", "loot", Map.of("version", 1, "builtAtMs", now, "filteredPins", true,
-				"withPets", pair.get("withPets").toString(), "withoutPets", pair.get("withoutPets").toString()));
+			if (npc.npc.equals(name))
+			{
+				return npc;
+			}
 		}
-		catch (Exception error)
-		{
-			throw new IllegalStateException("Missing Drop Luck fixture", error);
-		}
+		throw new AssertionError(name + " is not on the wire");
 	}
 }

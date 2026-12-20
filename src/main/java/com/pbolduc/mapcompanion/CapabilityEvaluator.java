@@ -28,13 +28,13 @@ package com.pbolduc.mapcompanion;
 import com.google.inject.*;
 import java.util.*;
 import java.util.regex.*;
-import java.util.stream.Collectors;
-import javax.annotation.Nullable;
+import java.util.stream.*;
+import javax.annotation.*;
 import net.runelite.api.*;
 import net.runelite.api.gameval.*;
-import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.InventoryID;
-import net.runelite.client.game.ItemVariationMapping;
+import net.runelite.api.gameval.ItemID;
+import net.runelite.client.game.*;
 
 /**
  * Which travel unlocks the player is carrying, as yes/no answers.
@@ -68,7 +68,7 @@ public class CapabilityEvaluator
 		Capability(String flag, String regex, int itemId)
 		{
 			this.flag = flag;
-			this.name = Pattern.compile(regex, Pattern.CASE_INSENSITIVE);
+			name = Pattern.compile(regex, Pattern.CASE_INSENSITIVE);
 			this.itemId = itemId;
 		}
 	}
@@ -99,8 +99,8 @@ public class CapabilityEvaluator
 		{
 			return null;
 		}
-		String named = item.replaceAll("[^A-Za-z]", "");
-		for (Capability capability : CAPABILITIES)
+		var named = item.replaceAll("[^A-Za-z]", "");
+		for (var capability : CAPABILITIES)
 		{
 			if (capability.flag.equalsIgnoreCase(named))
 			{
@@ -124,8 +124,8 @@ public class CapabilityEvaluator
 	@Nullable
 	static ItemTest itemTest(String item)
 	{
-		String named = item == null ? "" : item.replaceAll("[^A-Za-z]", "");
-		for (Capability capability : CAPABILITIES)
+		var named = item == null ? "" : item.replaceAll("[^A-Za-z]", "");
+		for (var capability : CAPABILITIES)
 		{
 			if (capability.flag.equalsIgnoreCase(named))
 			{
@@ -151,7 +151,7 @@ public class CapabilityEvaluator
 	static ItemTest stepItem(int stepItem, @Nullable String stepName)
 	{
 		int tier = tier(stepName);
-		for (Capability capability : CAPABILITIES)
+		for (var capability : CAPABILITIES)
 		{
 			if (stepName != null && capability.name.matcher(stepName).find())
 			{
@@ -166,14 +166,14 @@ public class CapabilityEvaluator
 
 	private static int tier(@Nullable String name)
 	{
-		Matcher tier = TIER.matcher(name == null ? "" : name.trim());
+		var tier = TIER.matcher(Words.trim(name));
 		return tier.find() ? Integer.parseInt(tier.group(1)) : 0;
 	}
 
 	/** Xeric's talisman, Pharaoh's sceptre, the ring of shadows, the giantsoul amulet: spent, no teleport. */
 	private static boolean spent(String name)
 	{
-		String lower = name.toLowerCase();
+		var lower = name.toLowerCase();
 		return lower.contains("(inert)") || lower.contains("(uncharged)");
 	}
 
@@ -202,13 +202,13 @@ public class CapabilityEvaluator
 			 */
 			return null;
 		}
-		Set<String> names = new LinkedHashSet<>();
-		Set<Integer> ids = new LinkedHashSet<>();
+		var names = new LinkedHashSet<String>();
+		var ids = new LinkedHashSet<Integer>();
 		collectNames(names, ids, InventoryID.INV);
 		collectNames(names, ids, InventoryID.WORN);
 
-		List<String> flags = new ArrayList<>();
-		for (Capability capability : CAPABILITIES)
+		var flags = new ArrayList<String>();
+		for (var capability : CAPABILITIES)
 		{
 			if (capability.itemId != 0)
 			{
@@ -218,7 +218,7 @@ public class CapabilityEvaluator
 				}
 				continue;
 			}
-			for (String name : names)
+			for (var name : names)
 			{
 				if (capability.name.matcher(name).find())
 				{
@@ -232,12 +232,12 @@ public class CapabilityEvaluator
 
 	private void collectNames(Set<String> into, Set<Integer> ids, int which)
 	{
-		ItemContainer container = client.getItemContainer(which);
+		var container = client.getItemContainer(which);
 		if (container == null)
 		{
 			return;
 		}
-		for (Item item : container.getItems())
+		for (var item : container.getItems())
 		{
 			if (item == null || item.getId() <= 0)
 			{
@@ -245,17 +245,13 @@ public class CapabilityEvaluator
 			}
 			try
 			{
-				ItemComposition composition = client.getItemDefinition(item.getId());
+				var composition = client.getItemDefinition(item.getId());
 				if (composition == null || composition.getNote() != -1)
 				{
 					continue;
 				}
-				String name = composition.getName();
-				if (name == null || name.isEmpty() || "null".equals(name))
-				{
-					continue;
-				}
-				if (spent(name))
+				var name = composition.getName();
+				if (Words.empty(name) || "null".equals(name) || spent(name))
 				{
 					continue;
 				}

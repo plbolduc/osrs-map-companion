@@ -25,28 +25,23 @@
  */
 package com.pbolduc.mapcompanion;
 
+import com.pbolduc.mapcompanion.DestinationRoute.View;
+import com.pbolduc.mapcompanion.RelayResponse.*;
 import java.awt.*;
-import java.util.List;
-import java.util.function.BiConsumer;
-import java.util.function.Consumer;
-import java.util.function.IntConsumer;
-import javax.annotation.Nullable;
+import java.util.function.*;
+import javax.annotation.*;
 import javax.swing.*;
 import javax.swing.border.*;
-import net.runelite.client.ui.ColorScheme;
-import com.pbolduc.mapcompanion.DestinationRoute.View;
-import com.pbolduc.mapcompanion.RelayResponse.RouteOption;
-import com.pbolduc.mapcompanion.RelayResponse.RouteSummary;
-import com.pbolduc.mapcompanion.RelayResponse.RouteStep;
-import com.pbolduc.mapcompanion.RelayResponse.RoutePreview;
+import lombok.*;
 import static com.pbolduc.mapcompanion.MapCompanionPanel.*;
-import static net.runelite.client.ui.ColorScheme.DARKER_GRAY_COLOR;
+import static com.pbolduc.mapcompanion.RouteStepsView.*;
 
 /**
  * The short list and the full ranking occupy the same space above the steps.
  * Folding and looking at a lock are local to this panel. Neither can reach
  * the route selection, the walking line or the map's request budget.
  */
+@RequiredArgsConstructor
 final class RouteChoicesView
 {
 	// Use four pixels of padding on each side of a route card to leave space for both pictures.
@@ -84,10 +79,8 @@ final class RouteChoicesView
 		}
 	};
 
-	private static final Color CHOSEN = new Color(0x453521);
-	private static final Color INSPECTING = new Color(0x283842);
-	private static final Color LINK = new Color(0x80cfff);
-	private static final Color INK = ColorScheme.LIGHT_GRAY_COLOR;
+	private static final Color CHOSEN = new Color(0x453521), INSPECTING = new Color(0x283842),
+		LINK = new Color(0x80cfff), INK = SUBTLE;
 	private final JPanel panel;
 	private final IntConsumer choose;
 	@Nullable
@@ -95,31 +88,19 @@ final class RouteChoicesView
 	private final BiConsumer<View, String> directions;
 	private final Consumer<Boolean> prefer;
 	@Nullable
-	private String destination;
-	@Nullable
-	private String peek;
+	private String destination, peek;
 	private boolean expanded;
-
-	RouteChoicesView(JPanel panel, IntConsumer choose, @Nullable GameSprites sprites,
-		BiConsumer<View, String> directions, Consumer<Boolean> prefer)
-	{
-		this.panel = panel;
-		this.choose = choose;
-		this.sprites = sprites;
-		this.directions = directions;
-		this.prefer = prefer;
-	}
 
 	static boolean ranked(View view)
 	{
-		List<RouteSummary> rows = view.comparison.all;
+		var rows = view.comparison.all;
 		return rows.stream().anyMatch(w -> w.rank != null)
 			&& (rows.size() > 1 || rows.get(0).blocked);
 	}
 
 	void show(View view)
 	{
-		RouteComparison list = view.comparison;
+		var list = view.comparison;
 		if (!view.key.equals(destination))
 		{
 			destination = view.key;
@@ -129,24 +110,24 @@ final class RouteChoicesView
 		panel.removeAll();
 		if (list.all.size() > 1)
 		{
-			boolean faster = !expanded && list.saving > 0;
+			var faster = !expanded && list.saving > 0;
 			long count = list.all.stream().filter(w -> !w.viaHouse && w.rank != null).count();
 			String title = expanded ? Words.of("choices.fewer") : faster ? Words.of("choices.faster")
 				: count > 1 ? String.format(Words.of("choices.compare"), count) : Words.of("choices.more");
-			JButton fold = small(new JButton(title + (expanded ? " ▴" : " ▾")));
+			var fold = small(new JButton(title + (expanded ? " ▴" : " ▾")));
 			if (faster)
 			{
 				fold.setIcon(LOCK);
 				fold.setIconTextGap(2);
-				fold.setToolTipText(Words.of("choices.explain"));
+				hint(fold, Words.of("choices.explain"));
 				fold.getAccessibleContext().setAccessibleName(Words.of("choices.explain"));
 			}
 			fold.setName("routes.compare");
-			fold.setBorder(new EmptyBorder(3, 1, 3, 1));
+			pad(fold, 3, 1, 3, 1);
 			fold.setContentAreaFilled(false);
 			fold.setForeground(faster ? MapPin.AMBER : LINK);
-			fold.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-			fold.addActionListener(e ->
+			fold.setCursor(HAND);
+			onClick(fold, () ->
 			{
 				expanded = !expanded;
 				peek = null;
@@ -155,60 +136,55 @@ final class RouteChoicesView
 			JCheckBox carried = null;
 			if (list.canPrefer)
 			{
-				carried = small(new JCheckBox(Words.of("choices.carry"), list.prefer));
-				carried.setName("routes.prefer");
+				carried = tag("routes.prefer", small(new JCheckBox(Words.of("choices.carry"), list.prefer)));
 				carried.setForeground(INK);
 				carried.setOpaque(false);
-				carried.setBorder(new EmptyBorder(0, 0, 0, 0));
+				pad(carried, 0, 0, 0, 0);
 				carried.setIconTextGap(2);
-				carried.setToolTipText(Words.of("choices.carryTip"));
+				hint(carried, Words.of("choices.carryTip"));
 				carried.addActionListener(e -> prefer.accept(((JCheckBox) e.getSource()).isSelected()));
 			}
-			panel.add(left(capped(bar(2, DARKER_GRAY_COLOR, fold, null, carried))));
+			panel.add(left(capped(bar(2, SURFACE, fold, null, carried))));
 		}
-		List<RouteSummary> rows = expanded ? list.all : list.shortList(view.way());
-		for (RouteSummary way : rows)
-		{
-			panel.add(row(view, way));
-		}
-		panel.revalidate();
-		panel.repaint();
+		var rows = expanded ? list.all : list.shortList(view.way());
+		rows.forEach(way -> panel.add(row(view, way)));
+		relayout(panel);
 	}
 
 	private JButton row(View view, RouteSummary way)
 	{
-		boolean picked = way == view.way() && !way.blocked;
-		boolean opened = way.blocked && way.id.equals(peek);
+		var picked = way == view.way() && !way.blocked;
+		var opened = way.blocked && way.id.equals(peek);
 		int index = view.ways.indexOf(way);
-		boolean remote = index < 0 && !way.blocked;
-		Color ground = picked ? CHOSEN : opened ? INSPECTING : DARKER_GRAY_COLOR;
+		var remote = index < 0 && !way.blocked;
+		Color ground = picked ? CHOSEN : opened ? INSPECTING : SURFACE;
 		Color ink = picked ? MapPin.AMBER : opened ? LINK : INK;
-		JButton button = new JButton();
+		var button = new JButton();
 		button.setLayout(new BorderLayout(3, 0));
 		button.setName((way.viaHouse ? "routes.house." : "routes.rank.") + way.rank);
-		button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+		button.setCursor(HAND);
 		button.setBackground(ground);
 		button.setContentAreaFilled(false);
 		button.setOpaque(true);
 		button.setBorder(new CompoundBorder(new LineBorder(picked ? MapPin.AMBER : opened ? LINK : ground),
 			new EmptyBorder(2, 1, 2, 1)));
 
-		JLabel price = word(way.tiles == null ? "" : way.tiles + "t", ink);
+		var price = word(way.tiles == null ? "" : way.tiles + "t", ink);
 		// The RuneLite font gives a single arrow 19 pixels. Leave room for the menu number
 		// even with the rank and cost visible. The full name stays in the tooltip and speech.
 		String face = way.face == null ? way.label : way.face.replace(" → Minecart ", " > Cart ").replace(" → ", " > ");
-		JLabel art = picture(way);
+		var art = picture(way);
 		JLabel rank = expanded && way.rank != null ? word(way.viaHouse ? "·" : way.rank.toString(), ink) : null;
-		JPanel leading = bar(2, ground, rank, art, null);
+		var leading = bar(2, ground, rank, art, null);
 		int width = WIDTH - button.getInsets().left - button.getInsets().right;
-		int roomForName = width - leading.getPreferredSize().width - price.getPreferredSize().width - 4;
+		int roomForName = width - widthOf(leading) - widthOf(price) - 4;
 		JComponent name = name(way, face, picked ? Color.WHITE : ink, ground, roomForName);
-		JPanel header = bar(2, ground, leading, name, price);
+		var header = bar(2, ground, leading, name, price);
 		header.setPreferredSize(new Dimension(width, header.getPreferredSize().height));
 		button.add(header, BorderLayout.NORTH);
 
-		JPanel extra = column(ground);
-		extra.setBorder(new EmptyBorder(0, leading.getPreferredSize().width + 2, 0, 0));
+		var extra = column(ground);
+		pad(extra, 0, widthOf(leading) + 2, 0, 0);
 		String note = way.blocked ? opened ? Words.of("choices.needs") : Words.of("choices.locked") : remote ? Words.of("choices.get") : "";
 		Integer taken = view.canFollow() ? view.way().tiles : null;
 		if (way.blocked && !opened && !expanded && view.comparison.saving > 0 && !way.viaHouse && way.tiles != null)
@@ -228,10 +204,7 @@ final class RouteChoicesView
 			}
 			else
 			{
-				for (String need : way.needs)
-				{
-					extra.add(left(wrapped(need, Color.WHITE, room)));
-				}
+				way.needs.forEach(need -> extra.add(left(wrapped(need, Color.WHITE, room))));
 			}
 			if (taken != null && way.tiles != null && !taken.equals(way.tiles))
 			{
@@ -243,7 +216,7 @@ final class RouteChoicesView
 		{
 			button.add(extra, BorderLayout.CENTER);
 		}
-		String tip = RouteStepsView.wayLine(way);
+		var tip = wayLine(way);
 		if (way.face != null && !face.equals(way.face))
 		{
 			tip = way.face + " · " + tip;
@@ -256,11 +229,11 @@ final class RouteChoicesView
 		{
 			tip += ". " + Words.of("choices.getTip");
 		}
-		button.setToolTipText("<html>" + escape(tip));
+		hint(button, "<html>" + escape(tip));
 		// A short name can give the approach and menu key. Keep the full stop for speech too.
 		String spoken = way.face == null || way.label.equals(way.face) ? way.label : way.face + ", " + way.label;
 		button.getAccessibleContext().setAccessibleName((spoken + " " + price.getText() + " " + note).trim());
-		button.addActionListener(e ->
+		onClick(button, () ->
 		{
 			if (way.blocked)
 			{
@@ -276,7 +249,7 @@ final class RouteChoicesView
 				choose.accept(index);
 			}
 		});
-		Dimension size = new Dimension(WIDTH, button.getLayout().preferredLayoutSize(button).height);
+		var size = new Dimension(WIDTH, button.getLayout().preferredLayoutSize(button).height);
 		button.setPreferredSize(size);
 		button.setMaximumSize(size);
 		return left(button);
@@ -292,33 +265,30 @@ final class RouteChoicesView
 		{
 			return word(face, ink);
 		}
-		String first = face.substring(0, split);
-		JLabel item = word(first + " >", ink);
-		JLabel ride = word(face.substring(split + 3), ink);
+		var first = face.substring(0, split);
+		var item = word(first + " >", ink);
+		var ride = word(face.substring(split + 3), ink);
 		ride.setIcon(new ImageIcon(RideIcons.image(way.thenRide)));
 		ride.setIconTextGap(2);
 		int gap = 2;
-		if (item.getPreferredSize().width + ride.getPreferredSize().width + gap > room)
+		if (widthOf(item) + widthOf(ride) + gap > room)
 		{
 			item.setText(first + ">");
 			ride.setIconTextGap(1);
 			gap = 1;
 		}
-		if (item.getPreferredSize().width + ride.getPreferredSize().width + gap <= room)
+		if (widthOf(item) + widthOf(ride) + gap <= room)
 		{
 			return bar(gap, ground, item, ride, null);
 		}
-		JLabel tail = word(face.substring(split), ink);
-		if (tail.getPreferredSize().width + 20 > room)
-		{
-			return word(face, ink);
-		}
-		return bar(0, ground, null, word(first, ink), tail);
+		var tail = word(face.substring(split), ink);
+		return widthOf(tail) + 20 > room
+			? word(face, ink) : bar(0, ground, null, word(first, ink), tail);
 	}
 
 	private static JLabel word(String text, Color ink)
 	{
-		JLabel word = label(ink);
+		var word = label(ink);
 		word.putClientProperty("html.disable", true);
 		word.setText(text);
 		return word;
@@ -331,33 +301,33 @@ final class RouteChoicesView
 	{
 		if (way.itemId != null || way.spriteId != null || way instanceof RoutePreview)
 		{
-			RouteStep picture = new RouteStep();
+			var picture = new RouteStep();
 			picture.itemId = way.itemId;
 			picture.spriteId = way.spriteId;
 			picture.rideIcon = way instanceof RoutePreview ? ((RoutePreview) way).rideIcon : null;
 			return picture;
 		}
-		List<RouteStep> steps = ((RouteOption) way).steps;
-		return steps.stream().filter(s -> "method".equals(s.slot) && RouteStepsView.pictured(s))
-			.findFirst().orElseGet(() -> RouteStepsView.firstPictured(steps));
+		var steps = ((RouteOption) way).steps;
+		return steps.stream().filter(s -> "method".equals(s.slot) && pictured(s))
+			.findFirst().orElseGet(() -> firstPictured(steps));
 	}
 
 	private JLabel picture(RouteSummary way)
 	{
-		JLabel icon = RouteStepsView.pictureSlot();
+		var icon = pictureSlot();
 		if (sprites != null)
 		{
-			RouteStep picture = choicePicture(way);
+			var picture = choicePicture(way);
 			if (picture != null)
 			{
-				RouteStepsView.draw(icon, picture, sprites);
+				draw(icon, picture, sprites);
 			}
 			else if (way instanceof RouteOption && !((RouteOption) way).steps.isEmpty())
 			{
-				int kind = RouteStepsView.way(((RouteOption) way).steps.get(0));
+				int kind = way(((RouteOption) way).steps.get(0));
 				if (kind != 0)
 				{
-					sprites.sprite(icon, kind, RouteStepsView.PICTURE);
+					sprites.sprite(icon, kind, PICTURE);
 				}
 			}
 		}

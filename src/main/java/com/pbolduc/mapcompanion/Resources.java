@@ -26,7 +26,7 @@
 package com.pbolduc.mapcompanion;
 
 import java.io.*;
-import java.nio.charset.StandardCharsets;
+import java.nio.charset.*;
 import java.util.*;
 
 /**
@@ -49,12 +49,12 @@ final class Resources
 
 	static List<String> lines(String resource)
 	{
-		List<String> lines = new ArrayList<>();
-		try (InputStream stream = Resources.class.getResourceAsStream(resource))
+		var lines = new ArrayList<String>();
+		try (var stream = Resources.class.getResourceAsStream(resource))
 		{
 			if (stream != null)
 			{
-				BufferedReader reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8));
+				var reader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8));
 				for (String line; (line = reader.readLine()) != null;)
 				{
 					if (!line.trim().isEmpty() && !line.startsWith("#"))

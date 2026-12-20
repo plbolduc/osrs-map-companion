@@ -88,7 +88,14 @@ public class ShutdownThreadTest
 	{
 		AtomicInteger flushed = new AtomicInteger();
 		MapCompanionPlugin plugin = new MapCompanionPlugin();
-		/* Drop Luck's onClientShutdown test now owns the independent log flush. */
+		set(plugin, "lootLog", new LootLog(new HarnessGame().client(), new HarnessStore(), new Gson(), LootLog.NotableItems.NONE)
+		{
+			@Override
+			public synchronized void flush()
+			{
+				flushed.incrementAndGet();
+			}
+		});
 		set(plugin, "farmingObserver", new FarmingObserver(null, new HarnessStore(), new Gson())
 		{
 			@Override
@@ -100,7 +107,7 @@ public class ShutdownThreadTest
 
 		plugin.onClientShutdown(new ClientShutdown());
 
-		assertEquals("the last patch history is still saved", 1, flushed.get());
+		assertEquals("the kill log and the patch history", 2, flushed.get());
 	}
 
 	private static void set(MapCompanionPlugin plugin, String name, Object value) throws Exception

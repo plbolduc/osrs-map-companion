@@ -25,12 +25,12 @@
  */
 package com.pbolduc.mapcompanion;
 
-import javax.annotation.Nullable;
+import javax.annotation.*;
 import javax.inject.*;
-import lombok.AllArgsConstructor;
+import lombok.*;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.*;
-import net.runelite.api.coords.WorldPoint;
+import net.runelite.api.coords.*;
 import net.runelite.api.events.ActorDeath;
 import net.runelite.api.gameval.VarbitID;
 
@@ -101,8 +101,8 @@ public class DeathWatcher extends SettlingReader
 	 * long as the sidebar is open. Two threads, so the fields are volatile. A torn read here would be a marker at the origin or a
 	 * death that aged out a millisecond ago still drawing as fresh.
 	 */
-	private volatile WorldPoint diedAt = null;
-	private volatile long diedAtMs = 0L;
+	private volatile WorldPoint diedAt;
+	private volatile long diedAtMs;
 
 	/** The stone as the last game tick read it; null while there is none or the reading is in doubt. */
 	@Nullable
@@ -122,7 +122,7 @@ public class DeathWatcher extends SettlingReader
 		 * type, is the test: comparing against the local player object is what distinguishes your
 		 * death from the thousands of others you cause.
 		 */
-		Player local = client.getLocalPlayer();
+		var local = client.getLocalPlayer();
 		if (local == null || event.getActor() != local)
 		{
 			return;
@@ -133,7 +133,7 @@ public class DeathWatcher extends SettlingReader
 		 * death in an instance — which is very nearly every death at a boss, the one case this whole
 		 * class exists for. A marker in an empty field is worse than no marker.
 		 */
-		WorldPoint at = WorldTiles.of(client, local);
+		var at = WorldTiles.of(client, local);
 		if (at == null)
 		{
 			/**
@@ -171,10 +171,8 @@ public class DeathWatcher extends SettlingReader
 		{
 			return null;
 		}
-		CompanionSnapshot.Death death = new CompanionSnapshot.Death();
-		death.tile = new CompanionSnapshot.Tile(diedAt.getX(), diedAt.getY(), diedAt.getPlane());
-		death.msAgo = age;
-		return death;
+		return new CompanionSnapshot.Death(new CompanionSnapshot.Tile(diedAt.getX(), diedAt.getY(), diedAt.getPlane()),
+			age);
 	}
 
 	/** Logged out or hopping: the timer is about to read zero, so nothing is shown until it settles. */
@@ -218,14 +216,14 @@ public class DeathWatcher extends SettlingReader
 			stone = null;
 			return;
 		}
-		boolean standing = client.getVarbitValue(VarbitID.GRAVESTONE_VISIBLE) != 0;
+		var standing = client.getVarbitValue(VarbitID.GRAVESTONE_VISIBLE) != 0;
 		int ticks = client.getVarbitValue(VarbitID.GRAVESTONE_DURATION);
 		if (!standing || ticks <= 0 || ticks > MOST_TICKS_SHOWN)
 		{
 			stone = null;
 			return;
 		}
-		Stone last = stone;
+		var last = stone;
 		stone = last == null || ticks > last.ticksLeft
 			? new Stone(ticks, ticks, nowMs)
 			: new Stone(ticks, last.ticksFull, last.sinceMs);
@@ -238,7 +236,7 @@ public class DeathWatcher extends SettlingReader
 	@Nullable
 	Stone gravestone(long nowMs)
 	{
-		Stone standing = stone;
+		var standing = stone;
 		return standing != null && snapshot(nowMs) != null && standing.sinceMs >= diedAtMs ? standing : null;
 	}
 

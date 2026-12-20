@@ -59,9 +59,9 @@ Extra region/floor/boundary tests check slot reuse; the new readers still need a
 visit as listed in [Live checks](live-checks.md#farming-procedure).
 
 OSRS Map Companion shares selected character state with a private group on osrs-map.com, supports
-map destinations and shooting stars, and can relay optional kill totals from Drop Luck on the
-local PluginMessage bus. The same loot, milestone and pet controls gate these fields.
-Companion reads the local character’s game state. Other members' positions come from their
+map destinations and shooting stars, and keeps local drop-luck counts. It reads the local
+character's game state; of other players it reads only how much their hits did to a monster the
+player is fighting too, for Drop luck's share of a kill. Other members' positions come from their
 consenting installations via the map.
 
 Three things reviewers ask about first:
@@ -290,9 +290,7 @@ screenshot tools are outside `src/main`. Bundled third-party notices accompany t
 
 ## Changes since the approved submission
 
-The Hub carries 1.12.0 (`3ed0a39`). Hold the following changes until players can install
-[Drop Luck](https://github.com/runelite/plugin-hub/pull/22172). The existing release keeps
-counting kills in the meantime.
+The Hub carries 1.12.0 (`3ed0a39`).
 
 - **Route choices.** Compare the ranked ways in the sidebar and inspect a lock without
   changing the step or pin. Prefer carried uses the travel item flags already available
@@ -307,10 +305,11 @@ counting kills in the meantime.
   times. They sync through the existing snapshot and private reply without any extra requests.
 - **Tasks.** Slayer marks places waiting for a new ranking. Stars reuses the current calls
   when filters change.
-- **Drop Luck.** The separate plugin owns the kill log. Companion leaves the original
-  character history available for import and receives totals through RuneLite’s event bus.
-  Existing loot and pet permissions still govern what reaches the map. See the
-  [bridge agreement](https://github.com/plbolduc/osrs-map-drop-luck/blob/master/docs/companion-bridge.md).
+- **Drop Luck.** Companion still keeps the log on this computer. If you share loot and
+  keep pets private, a pinned pet stays off the map and does not affect the order of the list.
+  The existing loot snapshot includes counts of searches and raids plus aggregate drop weights.
+  Team Tombs reads a local message from the Tombs of Amascut plugin. Individual raid scores
+  and team points stay in RuneLite. The infobox and chat controls are local.
 
 ## Before submission
 

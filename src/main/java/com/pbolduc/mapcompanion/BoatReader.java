@@ -26,9 +26,10 @@
 package com.pbolduc.mapcompanion;
 
 import com.google.inject.*;
+import com.pbolduc.mapcompanion.CompanionSnapshot.Boat;
 import java.util.*;
 import java.util.stream.*;
-import javax.annotation.Nullable;
+import javax.annotation.*;
 import net.runelite.api.Client;
 import net.runelite.api.gameval.*;
 
@@ -75,14 +76,11 @@ public class BoatReader extends SettlingReader
 	/** Five boats at most, the n of {@code SAILING_BOAT_n_*}. */
 	static final int SLOTS = 5;
 	/** Stored-port values the game's dock lookup answers with no dock. */
-	static final int LOST = 253;
-	static final int CAPSIZED = 254;
-	static final int BOTTLED = 255;
+	static final int LOST = 253, CAPSIZED = 254, BOTTLED = 255;
 
 	/** Each slot's varbits, slot 1 first, from game-reads.txt; a name is three parts a slot. */
-	static final int[] PORT = GameReads.ids("boat", "port");
-	static final int[] FOCUS = GameReads.ids("boat", "focus");
-	static final int[] OWNED = GameReads.ids("boat", "owned");
+	static final int[] PORT = GameReads.ids("boat", "port"), FOCUS = GameReads.ids("boat", "focus"),
+		OWNED = GameReads.ids("boat", "owned");
 	static final int[][] NAME = IntStream.rangeClosed(1, SLOTS).mapToObj(n -> GameReads.ids("boat", "name " + n))
 		.toArray(int[][]::new);
 	/** The map's cap on a port's name; a longer one is no port it knows. */
@@ -118,19 +116,19 @@ public class BoatReader extends SettlingReader
 	 * the player is aboard, when a slot cannot be read, and when no slot shows a boat.
 	 */
 	@Nullable
-	public List<CompanionSnapshot.Boat> read(long nowMs)
+	public List<Boat> read(long nowMs)
 	{
 		if (!settle.settled(nowMs) || WorldTiles.aboard(client))
 		{
 			return null;
 		}
-		List<CompanionSnapshot.Boat> boats = new ArrayList<>();
+		var boats = new ArrayList<Boat>();
 		for (int i = 0; i < SLOTS; i++)
 		{
-			int port = bit(PORT[i]);
-			int focus = bit(FOCUS[i]);
-			int owned = bit(OWNED[i]);
-			int[] name = {bit(NAME[i][0]), bit(NAME[i][1]), bit(NAME[i][2])};
+			int port = GameReads.bit(client, PORT[i]);
+			int focus = GameReads.bit(client, FOCUS[i]);
+			int owned = GameReads.bit(client, OWNED[i]);
+			int[] name = {GameReads.bit(client, NAME[i][0]), GameReads.bit(client, NAME[i][1]), GameReads.bit(client, NAME[i][2])};
 			if (port < 0 || focus < 0 || owned < 0 || name[0] < 0 || name[1] < 0 || name[2] < 0)
 			{
 				return null;
@@ -139,7 +137,7 @@ public class BoatReader extends SettlingReader
 			{
 				continue;
 			}
-			CompanionSnapshot.Boat boat = new CompanionSnapshot.Boat();
+			Boat boat = new Boat();
 			boat.slot = i + 1;
 			if (port != LOST && port != CAPSIZED && port != BOTTLED)
 			{
@@ -179,31 +177,19 @@ public class BoatReader extends SettlingReader
 	{
 		try
 		{
-			List<Integer> rows = client.getDBRowsByValue(DBTableID.SailingDock.ID, DBTableID.SailingDock.COL_DOCK_ID, 0, dockId);
+			var rows = client.getDBRowsByValue(DBTableID.SailingDock.ID, DBTableID.SailingDock.COL_DOCK_ID, 0, dockId);
 			if (rows == null || rows.size() != 1)
 			{
 				return null;
 			}
 			Object[] values = client.getDBTableField(rows.get(0), DBTableID.SailingDock.COL_NICE_NAME, 0);
 			Object value = values == null || values.length == 0 ? null : values[0];
-			String name = value instanceof String ? ((String) value).trim() : null;
-			return name == null || name.isEmpty() || name.length() > MAX_PORT ? null : name;
+			var name = value instanceof String ? ((String) value).trim() : null;
+			return Words.empty(name) || name.length() > MAX_PORT ? null : name;
 		}
 		catch (RuntimeException | LinkageError e)
 		{
 			return null;
-		}
-	}
-
-	private int bit(int id)
-	{
-		try
-		{
-			return client.getVarbitValue(id);
-		}
-		catch (RuntimeException e)
-		{
-			return -1;
 		}
 	}
 }

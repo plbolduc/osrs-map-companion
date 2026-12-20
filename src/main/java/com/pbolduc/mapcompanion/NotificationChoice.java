@@ -25,7 +25,7 @@
  */
 package com.pbolduc.mapcompanion;
 
-import javax.annotation.Nullable;
+import javax.annotation.*;
 import net.runelite.client.config.*;
 
 /**

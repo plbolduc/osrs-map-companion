@@ -27,7 +27,7 @@ package com.pbolduc.mapcompanion;
 
 import com.google.inject.Singleton;
 import java.util.*;
-import javax.annotation.Nullable;
+import javax.annotation.*;
 
 /**
  * How many crates the hold of the boat you are standing on carries.
@@ -70,11 +70,9 @@ public class CargoHolds
 	};
 
 	private static final int ULTIMATE = 3;
-	private static final Map<Integer, Integer> TIER_OF = index(HOLDS);
-	private static final Map<Integer, Integer> SIZE_OF = index(HULLS);
+	private static final Map<Integer, Integer> TIER_OF = index(HOLDS), SIZE_OF = index(HULLS);
 
-	private final Map<Integer, Integer> tierByView = new HashMap<>();
-	private final Map<Integer, Integer> sizeByView = new HashMap<>();
+	private final Map<Integer, Integer> tierByView = new HashMap<>(), sizeByView = new HashMap<>();
 	/** {tier, size} of the boat last stood on, or null. */
 	private int[] aboard;
 
@@ -151,7 +149,7 @@ public class CargoHolds
 
 	private static Map<Integer, Integer> index(int[][] rows)
 	{
-		Map<Integer, Integer> out = new HashMap<>();
+		var out = new HashMap<Integer, Integer>();
 		for (int i = 0; i < rows.length; i++)
 		{
 			for (int id : rows[i])
@@ -165,10 +163,10 @@ public class CargoHolds
 	/** One kind of row of cargo-holds.txt, in the file's order, which is its tier or size. */
 	private static int[][] table(String kind)
 	{
-		List<int[]> rows = new ArrayList<>();
-		for (String line : Resources.lines("/cargo-holds.txt"))
+		var rows = new ArrayList<int[]>();
+		for (var line : Resources.lines("/cargo-holds.txt"))
 		{
-			String[] cells = line.split("\\|");
+			var cells = line.split("\\|");
 			if (cells[0].equals(kind))
 			{
 				rows.add(Arrays.stream(cells[1].split(",")).mapToInt(Integer::parseInt).toArray());

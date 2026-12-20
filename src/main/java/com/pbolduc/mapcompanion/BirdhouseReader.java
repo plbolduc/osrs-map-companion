@@ -27,9 +27,9 @@ package com.pbolduc.mapcompanion;
 
 import com.google.inject.*;
 import java.util.*;
-import java.util.function.Function;
-import javax.annotation.Nullable;
-import net.runelite.client.config.ConfigManager;
+import java.util.function.*;
+import javax.annotation.*;
+import net.runelite.client.config.*;
 import net.runelite.client.plugins.timetracking.TimeTrackingConfig;
 import static com.pbolduc.mapcompanion.CompanionSnapshot.Birdhouse;
 
@@ -62,11 +62,11 @@ public class BirdhouseReader extends SettlingReader
 	public List<Birdhouse> read(long nowMs)
 	{
 		if (!settle.settled(nowMs)) return null;
-		List<Birdhouse> out = new ArrayList<>();
+		var out = new ArrayList<Birdhouse>();
 		for (int i = 0; i < IDS.length; i++)
 		{
-			String raw = stored.apply(TimeTrackingConfig.BIRD_HOUSE + "." + VARPS[i]);
-			Birdhouse reading = decode(IDS[i], raw, nowMs);
+			var raw = stored.apply(TimeTrackingConfig.BIRD_HOUSE + "." + VARPS[i]);
+			var reading = decode(IDS[i], raw, nowMs);
 			if (reading != null) out.add(reading);
 		}
 		return out.isEmpty() ? null : out;
@@ -76,7 +76,7 @@ public class BirdhouseReader extends SettlingReader
 	static Birdhouse decode(String id, String raw, long nowMs)
 	{
 		if (raw == null) return null;
-		String[] parts = raw.split(":", -1);
+		var parts = raw.split(":", -1);
 		if (parts.length != 2) return null;
 		try
 		{
@@ -84,11 +84,8 @@ public class BirdhouseReader extends SettlingReader
 			long atMs = Math.multiplyExact(Long.parseLong(parts[1]), 1000L);
 			// Nine house types, three states each: BirdHouseState.fromVarpValue in 1.12.39.
 			if (value < 0 || value > 27 || atMs < 0 || atMs > nowMs || nowMs - atMs > 6 * 60 * 60_000L) return null;
-			Birdhouse out = new Birdhouse();
-			out.id = id;
-			out.state = value == 0 ? "empty" : value % 3 == 0 ? "seeded" : "built";
-			out.observedMsAgo = nowMs - atMs;
-			return out;
+			var state = value == 0 ? "empty" : value % 3 == 0 ? "seeded" : "built";
+			return new Birdhouse(id, state, nowMs - atMs);
 		}
 		catch (NumberFormatException | ArithmeticException ex)
 		{
