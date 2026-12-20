@@ -66,8 +66,9 @@ furniture stays in the map’s settings.
   <img src="docs/mockups/sidebar-search.png" width="273" alt="Searching for whip: Abyssal demon and Abyssal Sire under Dropped by, each with how far away it is at the right of its row, and under Items the Abyssal whip, dropped by 3 monsters">
 </p>
 
-Once connected, search banks, shops, NPCs, monsters and items from **Home**. An item shows the
-monsters that drop it and the shops that sell it; pick one to plan the way there.
+Once connected, search banks, shops, NPCs, monsters and items from **Home**. Pick a monster
+that drops an item or a shop that sells it to plan the way there. Search for **Raw cave eel**
+to find fishing spots and tackle, or **Ourg bones** to find ogre coffins and how to open them.
 
 <a id="slayer-on-the-website"></a>
 
