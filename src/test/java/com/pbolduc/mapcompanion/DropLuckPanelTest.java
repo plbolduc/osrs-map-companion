@@ -30,6 +30,7 @@ import java.awt.Color;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.Graphics2D;
+import java.awt.event.HierarchyEvent;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -43,6 +44,7 @@ import static org.junit.Assert.assertTrue;
 import net.runelite.client.events.ServerNpcLoot;
 import net.runelite.client.game.ItemStack;
 import net.runelite.client.ui.PluginPanel;
+import net.runelite.client.ui.components.IconTextField;
 import org.junit.Test;
 
 /**
@@ -205,6 +207,29 @@ public class DropLuckPanelTest
 		assertTrue(found.toString(), found.contains("1 found"));
 		assertTrue(found.toString(), found.contains("Abyssal demon"));
 		assertFalse(found.toString(), found.contains("Gargoyle"));
+	}
+
+	@Test
+	public void aKillKeepsTheSearchFieldAttachedWhileUpdatingTheMatches() throws Exception
+	{
+		SwingUtilities.invokeAndWait(() ->
+		{
+			kill("Abyssal demon", 995);
+			panel.refresh();
+			assertTrue(SidebarWords.press(panel, "All monsters ›"));
+			var field = Arrays.stream(panel.getComponents()).filter(IconTextField.class::isInstance)
+				.map(IconTextField.class::cast).findFirst().orElseThrow();
+			field.setText("demon");
+			assertTrue(words(), words().contains("1 found"));
+			/* Even a temporary removal loses keyboard focus in a displayed sidebar. */
+			field.addHierarchyListener(event ->
+				assertEquals(0, event.getChangeFlags() & HierarchyEvent.PARENT_CHANGED));
+
+			kill("Tormented Demon", CLAW);
+			panel.refresh();
+			assertEquals("demon", field.getText());
+			assertTrue(words(), words().contains("2 found"));
+		});
 	}
 
 	@Test
