@@ -25,19 +25,18 @@
  */
 package com.pbolduc.mapcompanion;
 
+import com.pbolduc.mapcompanion.SearchClient.*;
 import java.awt.*;
 import java.awt.event.*;
 import java.util.*;
 import java.util.List;
-import javax.annotation.Nullable;
+import javax.annotation.*;
 import javax.swing.*;
-import javax.swing.border.EmptyBorder;
-import net.runelite.api.coords.WorldPoint;
+import net.runelite.api.coords.*;
 import net.runelite.api.gameval.SpriteID;
-import net.runelite.client.ui.ColorScheme;
-import com.pbolduc.mapcompanion.SearchClient.*;
 import static com.pbolduc.mapcompanion.MapCompanionPanel.*;
 import static com.pbolduc.mapcompanion.RoutePress.Said;
+import static net.runelite.client.ui.ColorScheme.*;
 
 /**
  * Search the map from the sidebar: a box at the top of Home and up to eight places under it.
@@ -84,15 +83,13 @@ final class SearchPanel extends JPanel
 	private final RoutePress press;
 	@Nullable
 	private final GameSprites sprites;
-	private final JTextField box = new JTextField();
+	private final JTextField box = tag("search.box", new JTextField());
 	private final JPanel rows = column();
-	private final JLabel status = label(ColorScheme.LIGHT_GRAY_COLOR);
+	private final JLabel status = tag("search.status", label(SUBTLE));
 	/** The list is folded once a pick's answer has filled the destination's card; typing or Enter opens it again. */
 	private boolean folded;
 	/** The rows drawn while a pick would not go, whose tooltip says how long the map's wait has left. */
 	private final List<JPanel> heldRows = new ArrayList<>();
-	/** Such a row's tooltip while a route plans, with no wait to count. */
-	private static final String HELD = Words.of("search.held");
 	/** The row whose pick is out or was refused, so a refusal can name it; null once answered or typed past. */
 	@Nullable
 	private Hit picked;
@@ -112,16 +109,14 @@ final class SearchPanel extends JPanel
 		this.search = search;
 		this.press = press;
 		this.sprites = sprites;
-		column(this, ColorScheme.DARK_GRAY_COLOR);
+		column(this, PANEL);
 		setName("companionSearch");
-		box.setName("search.box");
 		box.putClientProperty("JTextField.placeholderText", PLACEHOLDER);
 		box.putClientProperty("JTextField.leadingIcon", SidebarIcons.magnifier());
 		box.putClientProperty("JTextField.showClearButton", true);
-		box.setBackground(ColorScheme.DARKER_GRAY_COLOR);
-		box.setPreferredSize(new Dimension(CARD_TEXT_WIDTH + 16, 28));
-		box.setMaximumSize(new Dimension(Integer.MAX_VALUE, 28));
-		box.setToolTipText(Words.of("search.boxTip"));
+		box.setBackground(SURFACE);
+		searchSize(box, CARD_TEXT_WIDTH + 16);
+		hint(box, Words.of("search.boxTip"));
 		left(box);
 		onEdit(box.getDocument(), this::changed);
 		box.addActionListener(e ->
@@ -131,11 +126,9 @@ final class SearchPanel extends JPanel
 		});
 		add(box);
 		/* The one line under the box, above the rows, where the player is looking: under a full list it is out of sight. */
-		add(status);
-		add(rows);
-		status.setName("search.status");
-		status.setBorder(new EmptyBorder(3, 0, 1, 0));
-		status.setVisible(false);
+		stack(this, status, rows);
+		pad(status, 3, 0, 1, 0);
+		visible(false, status);
 		search.listen(this::refresh);
 	}
 
@@ -154,7 +147,7 @@ final class SearchPanel extends JPanel
 	{
 		folded = false;
 		picked = null;
-		Said said = press.said(SOURCE);
+		var said = press.said(SOURCE);
 		quiet = said;
 		typedPast = said != null && said.planning;
 	}
@@ -169,12 +162,12 @@ final class SearchPanel extends JPanel
 	void refresh()
 	{
 		search.checkScope();
-		Result result = search.result();
-		Said said = press.said(SOURCE);
+		var result = search.result();
+		var said = press.said(SOURCE);
 		heard(said);
 		Said shown = said == quiet ? null : said;
-		long now = System.currentTimeMillis();
-		String line = shown != null && shown.planning ? "Planning the way there…"
+		var now = nowMs();
+		var line = shown != null && shown.planning ? "Planning the way there…"
 			: shown != null && shown.message != null ? named(press.words(shown, now))
 			: result.searching ? "Searching…"
 			: searchLine(result, now);
@@ -185,7 +178,7 @@ final class SearchPanel extends JPanel
 		showKeeping(status, line, WIDTH + 16);
 		tone(status, refused);
 		boolean live = press.ready();
-		String words = folded + "|" + live + "|" + result.query + "|" + result.suggestion + "|"
+		var words = folded + "|" + live + "|" + result.query + "|" + result.suggestion + "|"
 			+ result.hits.size() + "|" + hitsKey(result);
 		if (Objects.equals(words, drawn))
 		{
@@ -202,8 +195,8 @@ final class SearchPanel extends JPanel
 			{
 				if (hit.section != null && !hit.section.equals(section))
 				{
-					JLabel head = bold(wrapped(hit.section, ColorScheme.LIGHT_GRAY_COLOR, WIDTH));
-					head.setBorder(new EmptyBorder(4, 0, 1, 0));
+					var head = bold(wrapped(hit.section, SUBTLE, WIDTH));
+					pad(head, 4, 0, 1, 0);
 					rows.add(head);
 				}
 				section = hit.section;
@@ -213,22 +206,20 @@ final class SearchPanel extends JPanel
 			{
 				String suggestion = result.suggestion;
 				/* A search it will run, so a button: as grey link text it read as one more status line. */
-				JButton mean = smallButton("Did you mean " + suggestion + "?");
-				mean.setName("search.suggestion");
-				mean.addActionListener(e ->
+				var mean = tag("search.suggestion", smallButton("Did you mean " + suggestion + "?"));
+				onClick(mean, () ->
 				{
 					box.setText(suggestion);
 					search.enter(suggestion);
 				});
-				JPanel holder = fill(mean, ColorScheme.DARK_GRAY_COLOR);
-				holder.setBorder(new EmptyBorder(3, 0, 0, 0));
+				var holder = fill(mean, PANEL);
+				pad(holder, 3, 0, 0, 0);
 				capped(holder);
 				rows.add(holder);
 			}
 		}
 		holdTips(now);
-		rows.revalidate();
-		rows.repaint();
+		relayout(rows);
 		revalidate();
 	}
 
@@ -251,10 +242,7 @@ final class SearchPanel extends JPanel
 	private void holdTips(long now)
 	{
 		long wait = press.waitMs(now);
-		for (JPanel row : heldRows)
-		{
-			row.setToolTipText(wait > 0L ? MapWait.tip(wait) : HELD);
-		}
+		heldRows.forEach(row -> hint(row, wait > 0L ? MapWait.tip(wait) : Words.of("search.held")));
 	}
 
 	/**
@@ -297,11 +285,8 @@ final class SearchPanel extends JPanel
 
 	private static String hitsKey(Result result)
 	{
-		StringBuilder sb = new StringBuilder();
-		for (Hit hit : result.hits)
-		{
-			sb.append(hit.id).append('|').append(hit.line).append('|').append(hit.far).append(';');
-		}
+		var sb = new StringBuilder();
+		result.hits.forEach(hit -> sb.append(hit.id).append('|').append(hit.line).append('|').append(hit.far).append(';'));
 		return sb.toString();
 	}
 
@@ -315,21 +300,19 @@ final class SearchPanel extends JPanel
 	 */
 	private JComponent row(Hit hit, boolean live)
 	{
-		JLabel picture = new JLabel();
-		picture.setName("search.picture");
-		picture.setHorizontalAlignment(SwingConstants.CENTER);
-		picture.setVerticalAlignment(SwingConstants.TOP);
+		var picture = tag("search.picture", new JLabel());
+		picture.setHorizontalAlignment(JLabel.CENTER);
+		top(picture);
 		picture.setPreferredSize(new Dimension(PICTURE, PICTURE));
 		picture(picture, hit, PICTURE);
-		JPanel words = column(ColorScheme.DARKER_GRAY_COLOR);
+		var words = column(SURFACE);
 		words.setOpaque(false);
 		int width = WIDTH - PICTURE - 6;
-		JLabel far = label(ColorScheme.LIGHT_GRAY_COLOR);
-		far.setName("search.far");
+		var far = tag("search.far", label(SUBTLE));
 		far.setText(hit.far);
-		far.setVerticalAlignment(SwingConstants.TOP);
-		JLabel name = wrapped(hit.name, live ? Color.WHITE : greyed(),
-			hit.far == null ? width : width - far.getPreferredSize().width - 4);
+		top(far);
+		var name = wrapped(hit.name, live ? Color.WHITE : greyed(),
+			hit.far == null ? width : width - widthOf(far) - 4);
 		name.setName("search.name");
 		if (hit.far == null)
 		{
@@ -337,26 +320,25 @@ final class SearchPanel extends JPanel
 		}
 		else
 		{
-			JPanel first = bar(4, ColorScheme.DARKER_GRAY_COLOR, null, name, far);
+			var first = bar(4, SURFACE, null, name, far);
 			first.setOpaque(false);
 			/* Capped, or a row with no grey line stretches it to the picture's height and centres the name under the distance. */
 			words.add(left(capped(first)));
 		}
 		if (!hit.line.isEmpty())
 		{
-			words.add(wrapped(hit.line, ColorScheme.LIGHT_GRAY_COLOR, width));
+			words.add(wrapped(hit.line, SUBTLE, width));
 		}
-		JPanel row = bar(6, ColorScheme.DARKER_GRAY_COLOR, picture, words, null);
-		row.setName("search.row");
-		row.setBorder(new EmptyBorder(4, 8, 4, 8));
+		var row = tag("search.row", bar(6, SURFACE, picture, words, null));
+		pad(row, 4, 8, 4, 8);
 		if (!live)
 		{
 			heldRows.add(row);
 		}
 		else
 		{
-			row.setToolTipText("Plan the way to " + hit.name);
-			row.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+			hint(row, "Plan the way to " + hit.name);
+			row.setCursor(HAND);
 			row.addMouseListener(rowPresses(row, hit));
 		}
 		return capped(slot(row, 2));
@@ -365,8 +347,8 @@ final class SearchPanel extends JPanel
 	/** The colour a disabled button's words are drawn in, so a row that takes no pick reads as one. */
 	private static Color greyed()
 	{
-		Color disabled = UIManager.getColor("Label.disabledForeground");
-		return disabled != null ? disabled : ColorScheme.LIGHT_GRAY_COLOR;
+		var disabled = UIManager.getColor("Label.disabledForeground");
+		return disabled != null ? disabled : SUBTLE;
 	}
 
 	/** Hover and the press, for a row that takes a pick. */
@@ -377,13 +359,13 @@ final class SearchPanel extends JPanel
 			@Override
 			public void mouseEntered(MouseEvent e)
 			{
-				row.setBackground(ColorScheme.DARKER_GRAY_HOVER_COLOR);
+				row.setBackground(DARKER_GRAY_HOVER_COLOR);
 			}
 
 			@Override
 			public void mouseExited(MouseEvent e)
 			{
-				row.setBackground(ColorScheme.DARKER_GRAY_COLOR);
+				row.setBackground(SURFACE);
 			}
 
 			@Override
@@ -469,7 +451,7 @@ final class SearchPanel extends JPanel
 		{
 			return;
 		}
-		WorldPoint stood = hit.tile == null ? null : new WorldPoint(hit.tile[0], hit.tile[1], hit.tile[2]);
+		var stood = hit.tile == null ? null : new WorldPoint(hit.tile[0], hit.tile[1], hit.tile[2]);
 		picked = hit;
 		typedPast = false;
 		press.press(RoutePress.Target.place(SOURCE, hit.id, hit.name, stood, note(hit))

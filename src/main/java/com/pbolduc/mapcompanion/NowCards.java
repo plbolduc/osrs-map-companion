@@ -25,22 +25,22 @@
  */
 package com.pbolduc.mapcompanion;
 
+import com.pbolduc.mapcompanion.RoutePress.*;
 import java.awt.Dimension;
 import java.util.*;
 import java.util.function.*;
-import javax.annotation.Nullable;
-import javax.swing.border.EmptyBorder;
+import javax.annotation.*;
 import javax.swing.*;
-import net.runelite.api.coords.WorldPoint;
+import lombok.*;
+import lombok.experimental.*;
+import net.runelite.api.coords.*;
 import net.runelite.api.gameval.SpriteID;
-import net.runelite.client.config.Keybind;
-import net.runelite.client.ui.ColorScheme;
-import net.runelite.client.ui.components.ThinProgressBar;
-import net.runelite.client.util.LinkBrowser;
-import com.pbolduc.mapcompanion.RoutePress.*;
-import static com.pbolduc.mapcompanion.MapCompanionPanel.*;
+import net.runelite.client.config.*;
+import net.runelite.client.ui.components.*;
+import net.runelite.client.util.*;
 import static com.pbolduc.mapcompanion.CompanionSnapshot.Clue;
-import static net.runelite.client.ui.ColorScheme.DARKER_GRAY_COLOR;
+import static com.pbolduc.mapcompanion.MapCompanionPanel.*;
+import static net.runelite.client.ui.ColorScheme.*;
 
 /**
  * Now, on Home: the destination the map sent, with its route steps and Follow, Reroute and
@@ -58,50 +58,53 @@ import static net.runelite.client.ui.ColorScheme.DARKER_GRAY_COLOR;
  * {@link #refresh(boolean, boolean)} with the connection it has just read, and asks {@link #hotkey}
  * for the destination card's buttons.
  */
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 final class NowCards extends JPanel
 {
 	/** The clue scroll's sprite beside the card's title, at the size the inventory draws it. */
 	private static final int CLUE_PICTURE = 32;
 	/** The picture beside a destination's name, at the size a route step's is drawn, and its gap. */
-	private static final int DESTINATION_PICTURE = RouteStepsView.PICTURE;
-	private static final int DESTINATION_PICTURE_GAP = 5;
+	private static final int DESTINATION_PICTURE = RouteStepsView.PICTURE, DESTINATION_PICTURE_GAP = 5;
 
-	private final MapCompanionConfig config;
-	private final DestinationState destinationState;
-	private final DeathWatcher deathWatcher;
-	private final DestinationMarker destinationMarker;
+	MapCompanionConfig config;
+	DestinationState destinationState;
+	DeathWatcher deathWatcher;
+	DestinationMarker destinationMarker;
 	/** The sidebar's refresh, run after a press has changed what it should say. */
-	private final Runnable refresh;
-	private final Supplier<String> mapUrl;
+	Runnable refresh;
+	Supplier<String> mapUrl;
 
-	private final JLabel destinationName = sized();
+	JLabel destinationName = sized();
 	/**
 	 * What the destination leads to, drawn by the row that asked for it: the clue's scroll, the
 	 * search row's sprite or icon, the friend's disc. A slot of fixed size beside the name, so the
 	 * name does not move when the client's cache answers. See {@link RoutePress#picture}.
 	 */
-	private final JLabel destinationPicture = new JLabel();
+	JLabel destinationPicture = tag("now.destination.picture", new JLabel());
+	@NonFinal
 	@Nullable
-	private Picture shownPicture;
-	private final JLabel destinationDetail = detail();
+	Picture shownPicture;
+	JLabel destinationDetail = tag("now.destination.detail", detail());
 	/** The world this client is on, or zero: the sidebar's, once it has one to give. See {@link #world}. */
-	private IntSupplier world = () -> 0;
-	private final JPanel destinationActions = row(DARKER_GRAY_COLOR);
-	private List<JButton> shownDestinationActions = new ArrayList<>();
+	@NonFinal
+	IntSupplier world = () -> 0;
+	JPanel destinationActions = row(SURFACE);
+	@NonFinal
+	List<JButton> shownDestinationActions = new ArrayList<>();
 	/*
 	 * The death in the same ink and size as the destination above it, with its own
 	 * action, rather than a line of 11px red. Red here says "error", and nothing has gone wrong
 	 * with the plugin; the map's panel keeps red for refusals and prints this line plainly too.
 	 */
-	private final JLabel deathLabel = sized();
+	JLabel deathLabel = sized();
 	/**
 	 * The gravestone's time left, by the game's own timer ({@link DeathWatcher#gravestone}), with a
 	 * bar full at the first reading and draining, as RuneLite's Time Tracking draws one. In the card's
 	 * own ink and the bar's in-progress orange, never red: nothing has gone wrong with the plugin.
 	 */
-	private final JLabel graveLabel = detail();
-	private final ThinProgressBar graveBar = new ThinProgressBar();
-	private final JPanel grave = column(DARKER_GRAY_COLOR);
+	JLabel graveLabel = tag("now.death.grave", detail());
+	ThinProgressBar graveBar = new ThinProgressBar();
+	JPanel grave = column(SURFACE);
 	/**
 	 * The map at the tile where you died, which is the question the line above it raises.
 	 *
@@ -109,76 +112,76 @@ final class NowCards extends JPanel
 	 * into the address of a page opened in this reader's own browser, and only when they press this.
 	 * With sharing on, the group's map has the tile already and this is simply the short way to it.
 	 */
-	private final JButton deathMapButton = smallButton(OPEN_WEBSITE);
+	JButton deathMapButton = smallButton(OPEN_WEBSITE);
 	/**
 	 * The way back from where you stand. With the death spot not shared, its tile leaves this client
 	 * only in this request, once per press, and the map plans with it and keeps nothing.
 	 */
-	private final JButton deathRouteButton = smallButton("Route back");
-	private final JLabel deathSaid = new JLabel();
+	JButton deathRouteButton = tag("now.death.route", smallButton("Route back"));
+	JLabel deathSaid = tag("now.death.said", new JLabel());
 	/* The card's width, as Dismiss is in the card above: the same shape for "act on this card". */
-	private final JPanel deathActions = row(DARKER_GRAY_COLOR, deathMapButton);
-	private List<JButton> shownDeathActions = new ArrayList<>();
-	private final JPanel clueActions = row(DARKER_GRAY_COLOR);
+	JPanel deathActions = row(SURFACE, deathMapButton);
+	@NonFinal
+	List<JButton> shownDeathActions = new ArrayList<>();
+	JPanel clueActions = row(SURFACE);
 	/*
 	 * The clue being carried: its tier, its step in a few words, and Route when the map can place the
 	 * step — a coordinate's dig spot, a map's picture, or words. RuneLite's clue plugin draws the tile
 	 * and the arrow already; what this adds is which teleport.
 	 */
-	private final JLabel clueTitle = sized();
-	private final JLabel clueDetail = detail();
-	private final JButton clueRouteButton = smallButton("Route");
-	private final JLabel clueSaid = new JLabel();
-	private final JComponent clueSlot;
+	JLabel clueTitle = sized(), clueDetail = tag("now.clue.detail", detail());
+	JButton clueRouteButton = tag("now.clue.route", smallButton("Route"));
+	JLabel clueSaid = new JLabel();
+	JComponent clueSlot;
 	/*
 	 * Quest Helper's step, heard as it tells Shortest Path ({@link ShortestPath#questStep}), beside the
 	 * world map's quest-start star. Quest Helper draws the step itself; this adds the map's way there.
 	 */
-	private final JLabel questTitle = sized();
-	private final JButton questRouteButton = smallButton("Route");
-	private final JLabel questSaid = new JLabel();
-	private final JComponent questSlot;
+	JLabel questTitle = sized();
+	JButton questRouteButton = tag("now.quest.route", smallButton("Route"));
+	JLabel questSaid = new JLabel();
+	JComponent questSlot;
 	/** Whether the star was asked for: once, when the card first shows. */
-	private boolean questPictured;
-	private final JComponent destinationSlot;
-	private final JComponent deathSlot;
+	@NonFinal
+	boolean questPictured;
+	JComponent destinationSlot, deathSlot;
 	/** Route, pressed beside anything in the sidebar; see {@link RoutePress}. */
-	private final RoutePress routePress;
-	private final FarmRunRoute farmRunRoute;
-	private final ClueReader clueReader;
-	private final GameSprites sprites;
+	RoutePress routePress;
+	FarmRunRoute farmRunRoute;
+	ClueReader clueReader;
+	GameSprites sprites;
 	/** The scroll whose sprite the clue card shows, so a refresh asks for it once rather than every second. */
+	@NonFinal
 	@Nullable
-	private Integer shownClueScroll;
+	Integer shownClueScroll;
 
 	/** Hide the destination on this client. Does not tell the relay; see {@link DestinationState}. */
-	private final JButton dismissButton = smallButton("Dismiss");
+	JButton dismissButton = smallButton("Dismiss");
 	/** The way there, step by step, when the map sent one. */
-	private final RouteStepsView routeSteps;
-	private final DestinationRoute destinationRoute;
+	RouteStepsView routeSteps;
+	DestinationRoute destinationRoute;
 	/** Ask the map for the way again from where the player stands. See {@link RoutePress#reroute}. */
-	private final JButton rerouteButton = smallButton("Reroute");
+	JButton rerouteButton = smallButton("Reroute");
 	/**
 	 * Follow this route, or pause it: the step in the box over the game, and Shortest Path's walks
 	 * where it is running. It says Pause while following, as a run's card and the key's name call the
 	 * same act. The only door to Shortest Path besides Reroute, so a destination that merely arrives
 	 * never draws on the player's own path.
 	 */
-	private final JButton followButton = smallButton("Follow");
-	private final ShortestPath shortestPath;
+	JButton followButton = smallButton("Follow");
+	ShortestPath shortestPath;
 	/**
 	 * The way to a destination that came without one: a star pinned on Stars, a spot Slayer pinned, a
 	 * place the map sent bare. It asks by the destination's own tile, as a star's Route does, from the
 	 * cell Reroute takes once there are steps, so the card that shows a place can always lead there.
 	 */
-	private final JButton routeButton = smallButton("Route");
-	private final JLabel destinationSaid = new JLabel();
+	JButton routeButton = smallButton("Route");
+	JLabel destinationSaid = new JLabel();
 	/** Which Route button a press came from, so its answer is said under this card. */
 	static final String DESTINATION = "destination";
 	/* Each Route's own tooltip, which the map's wait stands in for while it greys the button; see MapWait#tip. */
-	private static final String CLUE_ROUTE_TIP = Words.of("now.clueRouteTip");
-	private static final String REROUTE_TIP = Words.of("now.rerouteTip");
-	private static final String ROUTE_TIP = Words.of("now.routeTip");
+	private static final String CLUE_ROUTE_TIP = Words.of("now.clueRouteTip"),
+		REROUTE_TIP = Words.of("now.rerouteTip"), ROUTE_TIP = Words.of("now.routeTip");
 
 	NowCards(MapCompanionConfig config, DestinationState destinationState, DeathWatcher deathWatcher,
 		DestinationMarker destinationMarker, DestinationRoute destinationRoute,
@@ -197,16 +200,8 @@ final class NowCards extends JPanel
 		this.sprites = sprites;
 		this.refresh = refresh;
 		this.mapUrl = mapUrl;
-		this.routeSteps = new RouteStepsView(way ->
-		{
-			destinationRoute.choose(way);
-			refresh.run();
-		}, sprites, (view, way) -> routePress.directions(view, way), prefer ->
-		{
-			destinationRoute.preferCarried(prefer);
-			refresh.run();
-		});
-		column(this, ColorScheme.DARK_GRAY_COLOR);
+		routeSteps = new RouteStepsView(destinationRoute, routePress, sprites, refresh);
+		column(this, PANEL);
 
 		/*
 		 * Now: a destination with its dismiss, a death, a clue. "From the map" named only the first —
@@ -215,31 +210,27 @@ final class NowCards extends JPanel
 		 */
 		add(sectionHead("Now"));
 		add(gap(3));
-		destinationPicture.setName("now.destination.picture");
-		destinationPicture.setHorizontalAlignment(SwingConstants.CENTER);
-		destinationPicture.setVerticalAlignment(SwingConstants.TOP);
-		Dimension square = new Dimension(DESTINATION_PICTURE, DESTINATION_PICTURE);
+		destinationPicture.setHorizontalAlignment(JLabel.CENTER);
+		top(destinationPicture);
+		var square = new Dimension(DESTINATION_PICTURE, DESTINATION_PICTURE);
 		destinationPicture.setPreferredSize(square);
 		destinationPicture.setMinimumSize(square);
-		destinationPicture.setVisible(false);
+		visible(false, destinationPicture);
 		destinationSlot = nowCard(destinationActions, destinationSaid, bar(DESTINATION_PICTURE_GAP,
-			DARKER_GRAY_COLOR, destinationPicture, destinationName, null), destinationDetail, routeSteps);
-		graveLabel.setName("now.death.grave");
-		grave.add(graveLabel);
-		grave.add(gap(3, DARKER_GRAY_COLOR));
-		graveBar.setForeground(ColorScheme.PROGRESS_INPROGRESS_COLOR);
+			SURFACE, destinationPicture, destinationName, null), destinationDetail, routeSteps);
+		stack(grave, graveLabel, gap(3, SURFACE));
+		graveBar.setForeground(PROGRESS_INPROGRESS_COLOR);
 		grave.add(left(graveBar));
-		grave.setVisible(false);
+		visible(false, grave);
 		deathSlot = nowCard(deathActions, deathSaid, deathLabel, grave);
 		clueActions.add(clueRouteButton);
 		clueSlot = nowCard(clueActions, clueSaid, clueTitle, clueDetail);
 		questTitle.setText(Words.of("now.questStep"));
 		questTitle.setIconTextGap(6);
-		questSlot = nowCard(row(DARKER_GRAY_COLOR, questRouteButton), questSaid, questTitle);
-		questRouteButton.setName("now.quest.route");
-		questRouteButton.addActionListener(e ->
+		questSlot = nowCard(row(SURFACE, questRouteButton), questSaid, questTitle);
+		onClick(questRouteButton, () ->
 		{
-			WorldPoint step = shortestPath.questStep();
+			var step = shortestPath.questStep();
 			if (step != null)
 			{
 				/* Each step is its own source, so Reroute is offered only while Quest Helper is still on it. */
@@ -250,31 +241,26 @@ final class NowCards extends JPanel
 		});
 		add(gap(7));
 
-		deathMapButton.addActionListener(e -> showDeathOnMap());
-		deathRouteButton.addActionListener(e -> routeToDeath());
-		clueRouteButton.addActionListener(e -> routeToClue());
-		deathRouteButton.setName("now.death.route");
-		deathSaid.setName("now.death.said");
-		clueRouteButton.setName("now.clue.route");
-		clueDetail.setName("now.clue.detail");
-		destinationDetail.setName("now.destination.detail");
-		clueRouteButton.setToolTipText(CLUE_ROUTE_TIP);
-		rerouteButton.setToolTipText(REROUTE_TIP);
-		rerouteButton.addActionListener(e ->
+		onClick(deathMapButton, this::showDeathOnMap);
+		onClick(deathRouteButton, this::routeToDeath);
+		onClick(clueRouteButton, this::routeToClue);
+		hint(clueRouteButton, CLUE_ROUTE_TIP);
+		hint(rerouteButton, REROUTE_TIP);
+		onClick(rerouteButton, () ->
 		{
 			routePress.reroute();
 			refresh.run();
 		});
-		routeButton.setToolTipText(ROUTE_TIP);
-		routeButton.addActionListener(e -> routeToDestination());
-		followButton.addActionListener(e ->
+		hint(routeButton, ROUTE_TIP);
+		onClick(routeButton, this::routeToDestination);
+		onClick(followButton, () ->
 		{
-			DestinationRoute.View route = destinationRoute.view();
+			var route = destinationRoute.view();
 			destinationRoute.follow(route == null || !route.following);
 			refresh.run();
 		});
-		dismissButton.setToolTipText(Words.of("now.dismissTip"));
-		dismissButton.addActionListener(e ->
+		hint(dismissButton, Words.of("now.dismissTip"));
+		onClick(dismissButton, () ->
 		{
 			destinationState.dismiss();
 			destinationMarker.sync();
@@ -353,13 +339,13 @@ final class NowCards extends JPanel
 	 */
 	private void routeState(JButton button, JLabel line, String source, String label, boolean ready, String tip, long now)
 	{
-		Said said = routePress.said(source);
-		boolean planning = said != null && said.planning;
+		var said = routePress.said(source);
+		var planning = said != null && said.planning;
 		button.setText(planning ? "Planning…" : answeredHere(source) ? "Reroute" : label);
 		button.setEnabled(ready && !planning && routePress.ready());
 		MapWait.tip(button, tip, routePress.waitMs(now));
-		String message = said == null ? null : said.message;
-		line.setVisible(message != null);
+		var message = said == null ? null : said.message;
+		visible(message != null, line);
 		if (message != null)
 		{
 			setWrapped(line, routePress.words(said, now), CARD_TEXT_WIDTH);
@@ -370,7 +356,7 @@ final class NowCards extends JPanel
 	/** Whether the destination on Home is the answer the last press from {@code source} made. */
 	private boolean answeredHere(String source)
 	{
-		Said said = routePress.said(source);
+		var said = routePress.said(source);
 		return said != null && said.key != null && said.key.equals(DestinationRoute.keyOf(destinationState.getDestination()));
 	}
 
@@ -380,7 +366,7 @@ final class NowCards extends JPanel
 	 */
 	private JComponent nowCard(JPanel actions, JLabel said, JComponent... above)
 	{
-		JPanel card = card();
+		var card = card();
 		for (JComponent part : above)
 		{
 			if (part == routeSteps)
@@ -389,9 +375,7 @@ final class NowCards extends JPanel
 			}
 			card.add(left(part));
 		}
-		card.add(gap(5, DARKER_GRAY_COLOR));
-		card.add(left(actions));
-		card.add(said(said));
+		stack(card, gap(5, SURFACE), left(actions), said(said));
 		JComponent slot = slot(card);
 		add(slot);
 		return slot;
@@ -406,8 +390,8 @@ final class NowCards extends JPanel
 	/** The line under a card's first, small and grey. */
 	private static JLabel detail()
 	{
-		JLabel label = sized();
-		label.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
+		var label = sized();
+		label.setForeground(SUBTLE);
 		return label;
 	}
 
@@ -415,20 +399,17 @@ final class NowCards extends JPanel
 	static JLabel said(JLabel line)
 	{
 		small(line);
-		line.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
-		line.setBorder(new EmptyBorder(4, 0, 0, 0));
-		line.setVisible(false);
+		line.setForeground(SUBTLE);
+		pad(line, 4, 0, 0, 0);
+		visible(false, line);
 		return line;
 	}
 
 	/** "Hard clue", from the tier the scroll's own name gives. */
 	static String clueTitle(@Nullable String tier)
 	{
-		if (tier == null || tier.isEmpty())
-		{
-			return "Clue scroll";
-		}
-		return Character.toUpperCase(tier.charAt(0)) + tier.substring(1) + " clue";
+		return Words.empty(tier)
+			? "Clue scroll" : Words.capitalise(tier) + " clue";
 	}
 
 	/**
@@ -448,15 +429,11 @@ final class NowCards extends JPanel
 		{
 			return Words.of("now.clueBeginnerMap");
 		}
-		if (clue.text != null && !clue.text.isEmpty())
+		if (!Words.empty(clue.text))
 		{
 			return clue.text.length() <= 80 ? clue.text : clue.text.substring(0, 79).trim() + "…";
 		}
-		if (ClueReader.mapScroll(clue))
-		{
-			return Words.of("now.clueMap");
-		}
-		return Words.of("now.clueUnread");
+		return ClueReader.mapScroll(clue) ? Words.of("now.clueMap") : Words.of("now.clueUnread");
 	}
 
 	/**
@@ -466,8 +443,8 @@ final class NowCards extends JPanel
 	 */
 	private void routeToClue()
 	{
-		Clue clue = clueReader.current();
-		CompanionSnapshot.Tile tile = ClueReader.routeTile(clue);
+		var clue = clueReader.current();
+		var tile = ClueReader.routeTile(clue);
 		if (tile != null)
 		{
 			routePress.press(Target.tile("clue", new WorldPoint(tile.x, tile.y, tile.plane),
@@ -496,8 +473,8 @@ final class NowCards extends JPanel
 	 */
 	private void routeToDeath()
 	{
-		long now = System.currentTimeMillis();
-		CompanionSnapshot.Death death = deathWatcher.snapshot(now);
+		var now = nowMs();
+		var death = deathWatcher.snapshot(now);
 		if (death != null)
 		{
 			routePress.press(Target.tile("death", new WorldPoint(death.tile.x, death.tile.y, death.tile.plane),
@@ -512,10 +489,10 @@ final class NowCards extends JPanel
 	 */
 	private void routeToDestination()
 	{
-		RelayResponse.Destination destination = destinationState.getDestination();
+		var destination = destinationState.getDestination();
 		if (destination != null && destination.route == null)
 		{
-			routePress.press(Target.tile(DESTINATION, new WorldPoint(destination.x, destination.y, destination.plane),
+			routePress.press(Target.tile(DESTINATION, destination.point(),
 				destination.name, destination.world, destination.note));
 		}
 		refresh.run();
@@ -530,7 +507,7 @@ final class NowCards extends JPanel
 	 */
 	private void showDeathOnMap()
 	{
-		CompanionSnapshot.Death death = deathWatcher.snapshot(System.currentTimeMillis());
+		var death = deathWatcher.snapshot(nowMs());
 		if (death != null)
 		{
 			LinkBrowser.browse(mapUrl.get() + deathMapPath(death.tile.x, death.tile.y, death.tile.plane));
@@ -545,19 +522,19 @@ final class NowCards extends JPanel
 	 */
 	void refresh(boolean paired, boolean ready, boolean loggedIn)
 	{
-		boolean asks = ready && loggedIn;
-		RelayResponse.Destination destination = destinationState.getDestination();
+		var asks = ready && loggedIn;
+		var destination = destinationState.getDestination();
 		/*
 		 * Hidden rather than blanked. A label holding a space still takes a line, which is how
 		 * the sidebar ended up with gaps where nothing was ever going to be written — and the
 		 * same goes for a card, whose padding is a line's worth of nothing.
 		 */
 		boolean farmDestination = farmRunRoute.owns(destination);
-		destinationSlot.setVisible(destination != null && !farmDestination);
+		visible(destination != null && !farmDestination, destinationSlot);
 		if (destination != null)
 		{
 			/* Drawn once per press's answer rather than every second, and gone with another destination. */
-			Picture picture = routePress.picture(destination);
+			var picture = routePress.picture(destination);
 			if (picture != shownPicture)
 			{
 				shownPicture = picture;
@@ -567,38 +544,38 @@ final class NowCards extends JPanel
 					picture.draw(destinationPicture, DESTINATION_PICTURE);
 				}
 			}
-			destinationPicture.setVisible(picture != null);
+			visible(picture != null, destinationPicture);
 			setWrapped(destinationName, destination.name,
 				picture != null ? CARD_TEXT_WIDTH - DESTINATION_PICTURE - DESTINATION_PICTURE_GAP : CARD_TEXT_WIDTH);
-			String detail = destinationDetail(destination, System.currentTimeMillis());
-			destinationDetail.setVisible(!detail.isEmpty());
+			var detail = destinationDetail(destination, nowMs());
+			visible(!detail.isEmpty(), destinationDetail);
 			/* The world green while the player is on it, as a friend's and a meetup's is under Group. */
-			boolean here = destination.world != null && destination.world == world.getAsInt();
+			var here = destination.world != null && destination.world == world.getAsInt();
 			GroupPanel.setMarkup(destinationDetail,
 				GroupPanel.markup(detail, here ? "W" + destination.world : null, GroupPanel.HERE, CARD_TEXT_WIDTH));
 		}
 		/* Only the route of the destination on the card: for a tick after a change they can differ. */
-		DestinationRoute.View route = destinationRoute.view();
-		boolean steps = destination != null && route != null && route.hasRoute()
+		var route = destinationRoute.view();
+		var steps = destination != null && route != null && route.hasRoute()
 			&& route.key.equals(DestinationRoute.keyOf(destination));
-		boolean drawable = steps && route.canFollow() && config.drawWithShortestPath() && shortestPath.installed() && !route.arrived();
+		var drawable = steps && route.canFollow() && config.drawWithShortestPath() && shortestPath.installed() && !route.arrived();
 		/*
 		 * Following puts the step in the box over the game as well as drawing in Shortest Path, so
 		 * Follow is offered for either. A route pressed here is followed from the start, and without
 		 * Shortest Path the box it put up had no button to take it down.
 		 */
 		boolean box = config.showStepOnScreen();
-		boolean followable = steps && route.canFollow() && !route.arrived() && (drawable || box);
+		var followable = steps && route.canFollow() && !route.arrived() && (drawable || box);
 		routeSteps.show(steps ? route : null,
 			steps ? RouteStepsView.shortestPathLine(route, drawable, shortestPath.drawing()) : null);
-		List<JButton> destinationRow = new ArrayList<>();
+		var destinationRow = new ArrayList<JButton>();
 		if (followable)
 		{
 			followButton.setText(route.following ? "Pause" : "Follow");
-			followButton.setToolTipText(followTip(route.following, drawable, box));
+			hint(followButton, followTip(route.following, drawable, box));
 			destinationRow.add(followButton);
 		}
-		long now = System.currentTimeMillis();
+		var now = nowMs();
 		if (steps)
 		{
 			destinationRow.add(rerouteButton);
@@ -609,7 +586,7 @@ final class NowCards extends JPanel
 		 * No way yet, and none arriving with the destination itself for the tick before the route
 		 * takes it: the card asks for one, from Reroute's cell.
 		 */
-		boolean wayless = destination != null && !steps && destination.route == null && ready;
+		var wayless = destination != null && !steps && destination.route == null && ready;
 		if (wayless)
 		{
 			destinationRow.add(routeButton);
@@ -617,13 +594,13 @@ final class NowCards extends JPanel
 		}
 		else
 		{
-			destinationSaid.setVisible(false);
+			visible(false, destinationSaid);
 		}
 		destinationRow.add(dismissButton);
 		shownDestinationActions = syncRow(destinationActions, destinationRow, shownDestinationActions);
 
-		CompanionSnapshot.Death death = deathWatcher.snapshot(now);
-		deathSlot.setVisible(death != null);
+		var death = deathWatcher.snapshot(now);
+		visible(death != null, deathSlot);
 		if (death != null)
 		{
 			setWrapped(deathLabel, deathLine(death.msAgo, death.tile.plane), CARD_TEXT_WIDTH);
@@ -632,18 +609,18 @@ final class NowCards extends JPanel
 			 * a fact nobody can act on — there is nowhere in the game to type one — and the button
 			 * under it does the one thing anybody wanted it for.
 			 */
-			deathLabel.setToolTipText(deathTile(death.tile.x, death.tile.y, death.tile.plane));
-			DeathWatcher.Stone stone = deathWatcher.gravestone(now);
-			grave.setVisible(stone != null);
+			hint(deathLabel, deathTile(death.tile.x, death.tile.y, death.tile.plane));
+			var stone = deathWatcher.gravestone(now);
+			visible(stone != null, grave);
 			if (stone != null)
 			{
 				setWrapped(graveLabel, graveLine(stone), CARD_TEXT_WIDTH);
 				graveBar.setMaximumValue(stone.ticksFull);
 				graveBar.setValue(stone.ticksLeft);
 			}
-			deathMapButton.setToolTipText(config.shareDeath() ? Words.of("now.deathMapTip") : Words.of("now.deathMapUnsharedTip"));
+			hint(deathMapButton, config.shareDeath() ? Words.of("now.deathMapTip") : Words.of("now.deathMapUnsharedTip"));
 			String routeBackTip = config.shareDeath() ? Words.of("now.routeBackTip") : Words.of("now.routeBackUnsharedTip");
-			List<JButton> deathRow = new ArrayList<>();
+			var deathRow = new ArrayList<JButton>();
 			deathRow.add(deathMapButton);
 			if (ready)
 			{
@@ -653,8 +630,8 @@ final class NowCards extends JPanel
 			routeState(deathRouteButton, deathSaid, "death", "Route back", asks, loggedIn ? routeBackTip : RoutePress.LOG_IN, now);
 		}
 
-		Clue clue = clueReader.current();
-		clueSlot.setVisible(clue != null && paired);
+		var clue = clueReader.current();
+		visible(clue != null && paired, clueSlot);
 		if (clue != null && paired)
 		{
 			/* The scroll's own sprite beside its tier, as the game draws it in the inventory. */
@@ -672,19 +649,19 @@ final class NowCards extends JPanel
 			setWrapped(clueTitle, clueTitle(clue.tier), scroll != null ? CARD_TEXT_WIDTH - CLUE_PICTURE - 6 : CARD_TEXT_WIDTH);
 			setWrapped(clueDetail, clueDetail(clue), CARD_TEXT_WIDTH);
 			/* A coordinate's dig spot, a hover away as the death's tile is. */
-			clueDetail.setToolTipText(clue.coordTile == null ? null
+			hint(clueDetail, clue.coordTile == null ? null
 				: deathTile(clue.coordTile.x, clue.coordTile.y, clue.coordTile.plane));
-			boolean routable = ClueReader.routeTile(clue) != null || ClueReader.routesByClue(clue);
-			clueActions.setVisible(routable);
+			var routable = ClueReader.routeTile(clue) != null || ClueReader.routesByClue(clue);
+			visible(routable, clueActions);
 			routeState(clueRouteButton, clueSaid, "clue", "Route", asks && routable, loggedIn ? CLUE_ROUTE_TIP : RoutePress.LOG_IN, now);
 		}
-		WorldPoint step = shortestPath == null ? null : shortestPath.questStep();
+		var step = shortestPath == null ? null : shortestPath.questStep();
 		/*
 		 * Not while the destination above is the answer to this step: that card already says "Quest
 		 * Helper step" and offers Reroute. Quest Helper's next step, or the destination dismissed,
 		 * brings it back.
 		 */
-		questSlot.setVisible(step != null && paired && !answeredHere("quest" + step));
+		visible(step != null && paired && !answeredHere("quest" + step), questSlot);
 		if (questSlot.isVisible())
 		{
 			if (!questPictured)
@@ -716,12 +693,12 @@ final class NowCards extends JPanel
 	 */
 	static String destinationDetail(RelayResponse.Destination destination, long now)
 	{
-		StringBuilder sb = new StringBuilder();
+		var sb = new StringBuilder();
 		if (destination.world != null)
 		{
 			sb.append("W").append(destination.world);
 		}
-		if (destination.note != null && !destination.note.isEmpty())
+		if (!Words.empty(destination.note))
 		{
 			if (sb.length() > 0)
 			{
@@ -744,8 +721,8 @@ final class NowCards extends JPanel
 	 */
 	static String arrivalLine(RelayResponse.Destination destination, int world, Keybind follow, boolean yours)
 	{
-		String name = DestinationSceneOverlay.name(destination.name, 40);
-		String place = (name == null ? "A place" : name) + DestinationSceneOverlay.elsewhere(destination, world);
+		var name = DestinationSceneOverlay.name(destination.name, 40);
+		var place = (name == null ? "A place" : name) + DestinationSceneOverlay.elsewhere(destination, world);
 		if (yours)
 		{
 			return place + Words.of("now.arrivalYours") + ".";

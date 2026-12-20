@@ -28,18 +28,19 @@ package com.pbolduc.mapcompanion;
 import com.google.gson.*;
 import java.util.*;
 import java.util.function.*;
-import javax.annotation.Nullable;
+import javax.annotation.*;
 import javax.swing.*;
+import lombok.*;
+import lombok.experimental.*;
 import lombok.extern.slf4j.Slf4j;
-import net.runelite.client.callback.ClientThread;
-import net.runelite.client.ui.ColorScheme;
-import net.runelite.client.util.LinkBrowser;
+import net.runelite.client.callback.*;
+import net.runelite.client.util.*;
 import static com.pbolduc.mapcompanion.MapCompanionPanel.*;
-import static net.runelite.client.ui.ColorScheme.DARK_GRAY_COLOR;
+import static net.runelite.client.ui.ColorScheme.*;
 
 /**
  * Settings, the page behind the gear: What's new, every sharing choice ({@link SharingControls}),
- * then Show what's sent and Leave group at its foot.
+ * then Show what's sent, Leave group and Forget kill log at its foot.
  *
  * <p>A class of its own because it is a page of its own ({@link SidebarPages}), set once and seldom
  * read again, and nothing on it is part of a session. What Leave group did is said on the daily page
@@ -55,44 +56,51 @@ import static net.runelite.client.ui.ColorScheme.DARK_GRAY_COLOR;
  * done.
  */
 @Slf4j
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 final class SettingsPage extends JPanel
 {
-	private final MapCompanionConfig config;
-	private final DestinationState destinationState;
-	private final SnapshotBuilder snapshotBuilder;
-	private final ClientThread clientThread;
-	private final ConfigStore settings;
-	private final MemberIdentity identity;
-	private final Pairing pairing;
-	private final Gson gson;
-	private final FarmRunState farmRunState;
-	private final FarmRunClient farmRunClient;
+	MapCompanionConfig config;
+	DestinationState destinationState;
+	LootLog lootLog;
+	SnapshotBuilder snapshotBuilder;
+	ClientThread clientThread;
+	ConfigStore settings;
+	MemberIdentity identity;
+	Pairing pairing;
+	Gson gson;
+	FarmRunState farmRunState;
+	FarmRunClient farmRunClient;
 	/** Where Leave group and a new map address say what they did, under the join field on the daily page. */
-	private final ConnectCard connectCard;
+	ConnectCard connectCard;
 	/** The sidebar's refresh, run after a press has changed what it should say. */
-	private final Runnable refresh;
+	Runnable refresh;
 	/** Settings in place of the daily page, or the daily page back. See {@link SidebarPages}. */
-	private final Consumer<Boolean> settingsOpen;
+	Consumer<Boolean> settingsOpen;
 
-	private final JButton previewButton = linkButton("Show what's sent ›");
-	private final SharingControls sharingControls;
-	private final JCheckBox fairyRing = small(new JCheckBox("Fairy ring"));
-	private final JCheckBox spiritTree = small(new JCheckBox("Spirit tree"));
-	private final JLabel gardenHint = wrapped("Turn on Your account to sync these with your map.",
-		ColorScheme.LIGHT_GRAY_COLOR, CARD_TEXT_WIDTH + 16);
+	JButton previewButton = tag("settings.preview", linkButton("Show what's sent ›"));
+	SharingControls sharingControls;
+	JCheckBox fairyRing = small(new JCheckBox("Fairy ring"));
+	JCheckBox spiritTree = small(new JCheckBox("Spirit tree"));
+	JLabel gardenHint = wrapped("Turn on Your account to sync these with your map.",
+		SUBTLE, CARD_TEXT_WIDTH + 16);
 
 	/* The reset actions are the page's foot: neither is a thing a player does every session. */
-	private final JPanel foot = row(DARK_GRAY_COLOR);
-	private List<JButton> shownFoot = new ArrayList<>();
-	private final JButton leaveButton = smallButton("Leave group");
+	JPanel foot = row(PANEL);
+	@NonFinal
+	List<JButton> shownFoot = new ArrayList<>();
+	JButton leaveButton = smallButton("Leave group");
+	JLabel logNotice = label(BRAND_ORANGE);
+	/** Only ever present once there is a log to forget. */
+	JButton forgetLootButton = smallButton("Forget kill log");
 
-	SettingsPage(MapCompanionConfig config, DestinationState destinationState,
+	SettingsPage(MapCompanionConfig config, DestinationState destinationState, LootLog lootLog,
 		SnapshotBuilder snapshotBuilder, ClientThread clientThread, ConfigStore settings, MemberIdentity identity,
 		Pairing pairing, Gson gson, FarmRunState farmRunState, FarmRunClient farmRunClient, ConnectCard connectCard,
 		Runnable refresh, Consumer<Boolean> settingsOpen, Supplier<String> mapUrl, BooleanSupplier paths)
 	{
 		this.config = config;
 		this.destinationState = destinationState;
+		this.lootLog = lootLog;
 		this.snapshotBuilder = snapshotBuilder;
 		this.clientThread = clientThread;
 		this.settings = settings;
@@ -104,68 +112,82 @@ final class SettingsPage extends JPanel
 		this.connectCard = connectCard;
 		this.refresh = refresh;
 		this.settingsOpen = settingsOpen;
-		this.sharingControls = new SharingControls(config, settings, paths);
-		column(this, DARK_GRAY_COLOR);
+		sharingControls = new SharingControls(config, settings, paths);
+		column(this, PANEL);
 
 		/*
 		 * Where an update's changes are written down, the same page the once-per-version chat line
 		 * names: RuneLite shows no changelog, and the README carries only the latest few lines.
 		 */
-		JButton whatsNew = linkButton("What's new in " + CompanionVersion.VERSION + " ›");
-		whatsNew.setName("settings.whatsNew");
-		whatsNew.setForeground(ColorScheme.BRAND_ORANGE);
-		whatsNew.setToolTipText(Words.of("settings.whatsNewTip"));
-		whatsNew.addActionListener(e -> LinkBrowser.browse(mapUrl.get() + "/whats-new"));
+		var whatsNew = tag("settings.whatsNew", linkButton("What's new in " + CompanionVersion.VERSION + " ›"));
+		whatsNew.setForeground(BRAND_ORANGE);
+		hint(whatsNew, Words.of("settings.whatsNewTip"));
+		onClick(whatsNew, () -> LinkBrowser.browse(mapUrl.get() + "/whats-new"));
 		add(whatsNew);
 		add(gap(4));
 		add(sectionHead("What you share"));
-		previewButton.setName("settings.preview");
-		previewButton.setForeground(ColorScheme.BRAND_ORANGE);
+		previewButton.setForeground(BRAND_ORANGE);
 		sharingControls.addBelowSwitches(previewButton);
 		add(sharingControls);
 		add(gap(8));
 		add(sectionHead("Player-owned house"));
-		for (JCheckBox box : Arrays.asList(fairyRing, spiritTree))
+		for (var box : Arrays.asList(fairyRing, spiritTree))
 		{
-			box.setBackground(DARK_GRAY_COLOR);
-			box.setToolTipText("Tick what you built. The map uses your house town for these routes.");
-			box.addActionListener(e -> GardenChoices.choose(settings.character(), box == fairyRing, box.isSelected()));
+			box.setBackground(PANEL);
+			hint(box, "Tick what you built. The map uses your house town for these routes.");
+			onClick(box, () -> GardenChoices.choose(settings.character(), box == fairyRing, box.isSelected()));
 		}
-		add(left(row(DARK_GRAY_COLOR, fairyRing, spiritTree)));
+		add(left(row(PANEL, fairyRing, spiritTree)));
 		/* Only when the boxes would not reach the map: synced is what a player expects, and needs no line. */
 		add(gardenHint);
 		/*
-		 * The foot: the presses that are about trust or about leaving, none a setting. The map
+		 * The foot: the three presses that are about trust or about leaving, none a setting. The map
 		 * address is in RuneLite's own list alone: only somebody running a map of their own changes it.
 		 */
 		add(gap(8));
 		add(left(foot));
+		add(logNotice);
 
-		previewButton.setToolTipText(Words.of("settings.previewTip"));
-		previewButton.addActionListener(e -> showSnapshotPreview());
-		leaveButton.addActionListener(e -> leaveGroup());
+		hint(previewButton, Words.of("settings.previewTip"));
+		onClick(previewButton, this::showSnapshotPreview);
+		onClick(leaveButton, this::leaveGroup);
+		onClick(forgetLootButton, () ->
+		{
+			forgetKillLog(lootLog, this::confirmForgetKillLog);
+			refresh.run();
+		});
 	}
 
 	/** The actual address is editable here; there is no second default or explanatory footnote. */
 	void refresh(boolean paired)
 	{
 		sharingControls.refresh();
-		ConfigStore profile = settings.character();
-		GardenChoices choices = GardenChoices.read(profile);
-		boolean available = profile.scopeKey() != null;
+		var profile = settings.character();
+		var choices = GardenChoices.read(profile);
+		var available = profile.scopeKey() != null;
 		fairyRing.setEnabled(available);
 		spiritTree.setEnabled(available);
 		fairyRing.setSelected(choices.fairyRing > 0);
 		spiritTree.setSelected(choices.spiritTree > 0);
-		gardenHint.setVisible(!settings.on("sharePermanentTravel"));
+		visible(!settings.on("sharePermanentTravel"), gardenHint);
 
-		List<JButton> footRow = new ArrayList<>();
+		var footRow = new ArrayList<JButton>();
 		if (paired)
 		{
 			footRow.add(leaveButton);
 		}
+		if (lootLog.hasLog())
+		{
+			footRow.add(forgetLootButton);
+		}
 		shownFoot = syncRow(foot, footRow, shownFoot);
-		foot.setVisible(!footRow.isEmpty());
+		visible(!footRow.isEmpty(), foot);
+		var issue = lootLog.warning();
+		visible(issue != null, logNotice);
+		if (issue != null)
+		{
+			setWrapped(logNotice, issue, CARD_TEXT_WIDTH + 16);
+		}
 	}
 
 	/**
@@ -186,7 +208,7 @@ final class SettingsPage extends JPanel
 			String json;
 			try
 			{
-				CompanionSnapshot snapshot = snapshotBuilder.build(System.currentTimeMillis());
+				var snapshot = snapshotBuilder.build(nowMs());
 				json = snapshot == null
 				? null
 				: gson.newBuilder().setPrettyPrinting().create().toJson(snapshot);
@@ -203,11 +225,11 @@ final class SettingsPage extends JPanel
 
 	private void presentPreview(@Nullable String json)
 	{
-		String suffix = pairing.suffix();
-		String text = previewText(json, !pairingCode().isEmpty(), pairing.hasServerConsent(), pairing.serverLabel(),
-			suffix == null ? null : pairingCode() + "-" + masked(suffix), pairing.secret(identity.id()) != null,
+		var suffix = pairing.suffix();
+		var text = previewText(json, !Pairing.codeIn(config).isEmpty(), pairing.hasServerConsent(), pairing.serverLabel(),
+			suffix == null ? null : Pairing.codeIn(config) + "-" + masked(suffix), pairing.secret(identity.id()) != null,
 			config.shareName(), gson);
-		JTextArea area = new JTextArea(text, 22, 44);
+		var area = new JTextArea(text, 22, 44);
 		area.setEditable(false);
 		area.setLineWrap(true);
 		area.setWrapStyleWord(true);
@@ -243,7 +265,7 @@ final class SettingsPage extends JPanel
 		{
 			return Words.of("settings.loggedOut");
 		}
-		StringBuilder text = new StringBuilder();
+		var text = new StringBuilder();
 		if (!grouped)
 		{
 			text.append(Words.of("settings.notGrouped") + " ").append(server).append(":\n\n");
@@ -267,7 +289,7 @@ final class SettingsPage extends JPanel
 				.append(Words.of("settings.codeDeleted"));
 		}
 		text.append(json);
-		String nick = nick(json, gson);
+		var nick = nick(json, gson);
 		if (SnapshotBuilder.NO_NICKNAME.equals(nick))
 		{
 			text.append(Words.of("settings.meMeans") + " ").append(nameShared ? "your character name." : "Member.");
@@ -280,7 +302,7 @@ final class SettingsPage extends JPanel
 	{
 		try
 		{
-			JsonObject member = gson.fromJson(json, JsonObject.class).getAsJsonObject("member");
+			var member = gson.fromJson(json, JsonObject.class).getAsJsonObject("member");
 			return member == null || !member.has("nick") ? null : member.get("nick").getAsString();
 		}
 		catch (RuntimeException unreadable)
@@ -315,9 +337,9 @@ final class SettingsPage extends JPanel
 	 */
 	private void leaveGroup()
 	{
-		String code = pairingCode();
+		var code = Pairing.codeIn(config);
 		int others = 0;
-		for (String held : pairing.codesHoldingSecrets())
+		for (var held : pairing.codesHoldingSecrets())
 		{
 			if (!held.equalsIgnoreCase(code))
 			{
@@ -330,7 +352,7 @@ final class SettingsPage extends JPanel
 			return;
 		}
 		/* Clearing the code raises a ConfigChanged, which is what stops the stream and resets the relay. */
-		List<Pairing.Signed> held = pairing.leave();
+		var held = pairing.leave();
 		identity.forget();
 		farmRunClient.clear();
 		farmRunState.clear();
@@ -357,16 +379,30 @@ final class SettingsPage extends JPanel
 	}
 
 	/**
+	 * Forget kill log's question, put the way Leave group beside it puts its own: the act on its
+	 * button, and Cancel the default.
+	 *
+	 * <p>Both buttons erase something and sit side by side, so both ask. One press would clear every
+	 * count this character has and its pinned drop, and the plugin keeps no other copy to give back.
+	 */
+	private boolean confirmForgetKillLog()
+	{
+		return confirm(SwingUtilities.getWindowAncestor(this),
+			Words.of("settings.forgetLoot"), "Forget kill log", "Forget kill log");
+	}
+
+	/** Clear the kill log once the player has said yes, and only then. True when it was cleared. */
+	static boolean forgetKillLog(LootLog log, BooleanSupplier confirmed)
+	{
+		return log.forget(confirmed);
+	}
+
+	/**
 	 * Enough of a suffix to check against the map's card, not enough to paste. With the group code
 	 * it admits a character to a group, and this window is the one people screenshot for help.
 	 */
 	static String masked(String suffix)
 	{
 		return suffix.length() <= 4 ? "••••" : suffix.substring(0, 2) + "••••" + suffix.substring(suffix.length() - 2);
-	}
-
-	private String pairingCode()
-	{
-		return Pairing.codeIn(config);
 	}
 }

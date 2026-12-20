@@ -25,16 +25,17 @@
  */
 package com.pbolduc.mapcompanion;
 
+import com.pbolduc.mapcompanion.RelayResponse.*;
 import java.awt.Color;
 import java.time.ZoneId;
 import java.util.*;
-import javax.annotation.Nullable;
+import javax.annotation.*;
 import javax.inject.*;
 import lombok.*;
-import net.runelite.api.coords.WorldPoint;
-import net.runelite.client.callback.ClientThread;
-import net.runelite.client.ui.overlay.worldmap.WorldMapPointManager;
-import com.pbolduc.mapcompanion.RelayResponse.*;
+import lombok.experimental.*;
+import net.runelite.api.coords.*;
+import net.runelite.client.callback.*;
+import net.runelite.client.ui.overlay.worldmap.*;
 
 /**
  * The world-map markers for what the map sent: the destination, and the next meetup.
@@ -71,33 +72,35 @@ import com.pbolduc.mapcompanion.RelayResponse.*;
  */
 @Singleton
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE, onConstructor_ = @Inject)
+@FieldDefaults(level = AccessLevel.PRIVATE)
 public class DestinationMarker
 {
-	private final WorldMapPointManager points;
-	private final DestinationState state;
-	private final MapCompanionConfig config;
-	private final ClientThread clientThread;
-	private final DestinationRoute route;
-	private final FarmRunRoute farming;
+	final WorldMapPointManager points;
+	final DestinationState state;
+	final MapCompanionConfig config;
+	final ClientThread clientThread;
+	final DestinationRoute route;
+	final FarmRunRoute farming;
 	/** Which way a held pin points. A field so the many tests that build this without a map need not hand it one. */
+	@PackagePrivate
 	@Inject
 	MapEdge edge;
-	private final List<MapPin> farmStops = new ArrayList<>();
-	private String farmKey;
+	final List<MapPin> farmStops = new ArrayList<>();
+	String farmKey;
 
-	private MapPin current;
-	private String currentKey;
-	private MapPin meetup;
-	private String meetupKey;
-	private final List<MapPin> steps = new ArrayList<>();
-	private String stepsKey;
+	MapPin current;
+	String currentKey;
+	MapPin meetup;
+	String meetupKey;
+	final List<MapPin> steps = new ArrayList<>();
+	String stepsKey;
 	/** The current step's pin, the one holding the edge, or null. Client thread, as the map draws there. */
 	@Nullable
-	private MapPin leading;
+	MapPin leading;
 	/** Route here's spot while its press plans, and the destinations' generation it was pressed in. */
-	private WorldPoint planningSpot;
-	private long planningGeneration;
-	private MapPin planning;
+	WorldPoint planningSpot;
+	long planningGeneration;
+	MapPin planning;
 
 	/** A step's disc ahead of the player: the map's light ink, so amber stays the place you are going to. */
 	static final Color STEP = new Color(228, 228, 231);
@@ -136,7 +139,7 @@ public class DestinationMarker
 
 	private void syncPlanning()
 	{
-		WorldPoint spot = planningGeneration == state.generation() ? planningSpot : null;
+		var spot = planningGeneration == state.generation() ? planningSpot : null;
 		if (planning != null && planning.getWorldPoint().equals(spot))
 		{
 			return;
@@ -153,19 +156,18 @@ public class DestinationMarker
 
 	private void syncDestination()
 	{
-		Destination destination =
-			config.showDestination() || state.hasLocalDestination() ? state.getDestination() : null;
+		var destination = state.shown(config);
 		if (destination == null || (farming != null && farming.owns(destination)))
 		{
 			removeDestination();
 			return;
 		}
 
-		WorldPoint where = new WorldPoint(destination.x, destination.y, destination.plane);
+		var where = destination.point();
 		String tooltip = destination.world == null
 						 ? destination.name
 						 : destination.name + " (W" + destination.world + ")";
-		String key = where + "|" + tooltip;
+		var key = where + "|" + tooltip;
 		if (current != null && key.equals(currentKey))
 		{
 			return;
@@ -193,16 +195,16 @@ public class DestinationMarker
 	 */
 	private void syncMeetup()
 	{
-		List<Meetup> events = config.showDestination() ? state.getEvents() : null;
+		var events = config.showDestination() ? state.getEvents() : null;
 		Meetup event = events == null || events.isEmpty() ? null : events.get(0);
 		if (event == null || (event.x == 0 && event.y == 0))
 		{
 			removeMeetup();
 			return;
 		}
-		WorldPoint where = new WorldPoint(event.x, event.y, event.plane);
-		String title = event.title == null || event.title.trim().isEmpty() ? "Meetup" : event.title.trim();
-		String key = where + "|" + title + "|" + event.startsAtMs + "|" + Objects.toString(event.world);
+		var where = new WorldPoint(event.x, event.y, event.plane);
+		var title = Words.blank(event.title) ? "Meetup" : event.title.trim();
+		var key = where + "|" + title + "|" + event.startsAtMs + "|" + Objects.toString(event.world);
 		if (meetup != null && key.equals(meetupKey))
 		{
 			return;
@@ -228,9 +230,8 @@ public class DestinationMarker
 		{
 			return new ArrayList<>();
 		}
-		Destination destination =
-			config.showDestination() || state.hasLocalDestination() ? state.getDestination() : null;
-		DestinationRoute.View view = destination == null ? null : route.view();
+		var destination = state.shown(config);
+		var view = destination == null ? null : route.view();
 		return view == null || !view.key.equals(DestinationRoute.keyOf(destination))
 			? new ArrayList<>()
 			: stepPins(view);
@@ -238,21 +239,21 @@ public class DestinationMarker
 
 	private void syncSteps(List<StepPin> wanted)
 	{
-		String key = wanted.toString();
+		var key = wanted.toString();
 		if (key.equals(stepsKey))
 		{
 			return;
 		}
 		removeSteps();
 		/* The current step last, so it is drawn over the ones it sits near. */
-		for (StepPin pin : wanted)
+		for (var pin : wanted)
 		{
 			if (pin.place != 0)
 			{
 				add(pin);
 			}
 		}
-		for (StepPin pin : wanted)
+		for (var pin : wanted)
 		{
 			if (pin.place == 0)
 			{
@@ -264,9 +265,9 @@ public class DestinationMarker
 
 	private void add(StepPin pin)
 	{
-		String number = String.valueOf(pin.number);
-		String tooltip = pin.number + ". " + pin.title;
-		MapPin drawn = new MapPin(pin.where, pin.place == 0 ? MapPin.AMBER : STEP, number, pin.place < 0,
+		var number = String.valueOf(pin.number);
+		var tooltip = pin.number + ". " + pin.title;
+		var drawn = new MapPin(pin.where, pin.place == 0 ? MapPin.AMBER : STEP, number, pin.place < 0,
 			"Step " + number, () -> tooltip).atEdge(edge, pin.title);
 		drawn.setSnapToEdge(pin.place == 0);
 		if (pin.place == 0)
@@ -312,21 +313,21 @@ public class DestinationMarker
 	 */
 	static List<StepPin> stepPins(DestinationRoute.View view)
 	{
-		List<StepPin> pins = new ArrayList<>();
+		var pins = new ArrayList<StepPin>();
 		if (!view.canFollow() || view.arrived())
 		{
 			return pins;
 		}
-		List<RouteStep> list = view.steps();
-		int[] numbers = RouteWire.numbers(list);
+		var list = view.steps();
+		var numbers = RouteWire.numbers(list);
 		for (int i = 0; i < list.size(); i++)
 		{
-			RouteTile at = list.get(i).at;
+			var at = list.get(i).at;
 			if (at == null)
 			{
 				continue;
 			}
-			WorldPoint where = DestinationRoute.point(at);
+			var where = DestinationRoute.point(at);
 			if (where.equals(view.target))
 			{
 				continue;
@@ -351,8 +352,8 @@ public class DestinationMarker
 
 	private void syncFarmStops()
 	{
-		FarmRunState.View view = farming == null ? null : farming.view();
-		String key = view == null ? null : view.run.id + "|" + view.revision + "|" + view.done + "|" + view.visited + "|" + view.following;
+		var view = farming == null ? null : farming.view();
+		var key = view == null ? null : view.run.id + "|" + view.revision + "|" + view.done + "|" + view.visited + "|" + view.following;
 		if (Objects.equals(key, farmKey))
 		{
 			return;
@@ -363,20 +364,20 @@ public class DestinationMarker
 		{
 			return;
 		}
-		FarmStop next = view.next();
-		List<FarmStop> ordered = new ArrayList<>(view.run.stops);
+		var next = view.next();
+		var ordered = new ArrayList<FarmStop>(view.run.stops);
 		if (next != null)
 		{
 			ordered.remove(next);
 			ordered.add(next); // The current stop draws over another stop on the same tile.
 		}
-		for (FarmStop stop : ordered)
+		for (var stop : ordered)
 		{
-			boolean done = view.done.contains(stop.n);
-			boolean visited = view.visited.contains(stop.n);
-			boolean current = next != null && stop.n == next.n;
-			String words = stop.n + ". " + stop.name + (done ? " · done" : visited ? " · visited" : current ? " · next" : "");
-			MapPin pin = new MapPin(FarmRunState.point(stop), current ? MapPin.AMBER : STEP, String.valueOf(stop.n),
+			var done = view.done.contains(stop.n);
+			var visited = view.visited.contains(stop.n);
+			var current = next != null && stop.n == next.n;
+			var words = stop.n + ". " + stop.name + (done ? " · done" : visited ? " · visited" : current ? " · next" : "");
+			var pin = new MapPin(FarmRunState.point(stop), current ? MapPin.AMBER : STEP, String.valueOf(stop.n),
 				done || visited, "Farm stop " + stop.n, () -> words).atEdge(edge, stop.name);
 			pin.setSnapToEdge(current && view.following);
 			farmStops.add(pin);
@@ -386,10 +387,7 @@ public class DestinationMarker
 
 	private void removeFarmStops()
 	{
-		for (MapPin pin : farmStops)
-		{
-			points.remove(pin);
-		}
+		farmStops.forEach(pin -> points.remove(pin));
 		farmStops.clear();
 		farmKey = null;
 	}
@@ -415,10 +413,7 @@ public class DestinationMarker
 
 	private void removeSteps()
 	{
-		for (MapPin pin : steps)
-		{
-			points.remove(pin);
-		}
+		steps.forEach(pin -> points.remove(pin));
 		steps.clear();
 		leading = null;
 		stepsKey = null;

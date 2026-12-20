@@ -27,6 +27,8 @@ package com.pbolduc.mapcompanion;
 
 import com.google.gson.annotations.JsonAdapter;
 import java.util.List;
+import lombok.*;
+import net.runelite.api.coords.*;
 
 /**
  * What the relay says back when a snapshot is accepted.
@@ -129,18 +131,13 @@ public class RelayResponse
 
 	public static class SlayerOptions
 	{
-		public String taskName;
-		public String areaName;
-		public String order;
+		public String taskName, areaName, order;
 		public boolean hideWilderness;
 		public List<SlayerSpot> rows;
-		public int ranked;
-		public int hiddenWilderness;
+		public int ranked, hiddenWilderness;
 		public List<SlayerKind> kinds;
 		public List<SlayerBoss> bosses;
-		public String rate;
-		public String page;
-		public String note;
+		public String rate, page, note;
 		public List<String> notes;
 	}
 
@@ -149,8 +146,7 @@ public class RelayResponse
 		public String id;
 		public int rank;
 		public String name;
-		public List<String> kinds;
-		public List<String> labels;
+		public List<String> kinds, labels;
 		public String tier;
 		public List<SlayerAsk> asks;
 		public boolean bestForYou;
@@ -166,9 +162,7 @@ public class RelayResponse
 
 	public static class SlayerKind
 	{
-		public String name;
-		public String facts;
-		public String best;
+		public String name, facts, best;
 	}
 
 	public static class SlayerBoss
@@ -198,10 +192,11 @@ public class RelayResponse
 		public News news;
 	}
 
+	@NoArgsConstructor
+	@AllArgsConstructor
 	public static class News
 	{
-		public String kind;
-		public String title;
+		public String kind, title;
 		public long atMs;
 		/** For a level, the skill's name, whose icon the news line draws. */
 		public String skill;
@@ -215,9 +210,7 @@ public class RelayResponse
 		/** The group's row id, which an answer names. */
 		public String id;
 		public String title;
-		public int x;
-		public int y;
-		public int plane;
+		public int x, y, plane;
 		public Integer world;
 		/** The one absolute time in the protocol — a meetup is an instant people must agree on. */
 		public long startsAtMs;
@@ -267,9 +260,7 @@ public class RelayResponse
 		public String name;
 		/** Their disc's colour on the map, {@code #rrggbb}. */
 		public String colour;
-		public int x;
-		public int y;
-		public int plane;
+		public int x, y, plane;
 		public Integer world;
 		/** In their own copy of this place, so not beside anybody else who is "there". */
 		public boolean instance;
@@ -279,9 +270,13 @@ public class RelayResponse
 
 	public static class Destination
 	{
-		public int x;
-		public int y;
-		public int plane;
+		public int x, y, plane;
+
+		WorldPoint point()
+		{
+			return new WorldPoint(x, y, plane);
+		}
+
 		public String name;
 		/**
 		 * The world to be on when you get there, or null for a place that is on every world.
@@ -325,20 +320,21 @@ public class RelayResponse
 	}
 
 	/** An ordered run sent to this member alone; stops carry their own local progress evidence ids. */
+	@NoArgsConstructor
+	@AllArgsConstructor
 	public static class FarmRun
 	{
-		public String id;
-		public String kind;
-		public String name;
+		public String id, kind, name;
 		public long startedAtMs;
 		public List<FarmBring> bring;
 		public List<FarmStop> stops;
 	}
 
+	@NoArgsConstructor
+	@AllArgsConstructor
 	public static class FarmBring
 	{
-		public String kind;
-		public String name;
+		public String kind, name;
 		public Integer uses;
 		public String note;
 	}
@@ -349,13 +345,10 @@ public class RelayResponse
 		public String name;
 		public RouteTile tile;
 		public List<String> patchIds;
-		public String birdhouseId;
-		public String method;
-		public String item;
+		public String birdhouseId, method, item;
 		public int costTiles;
 		public List<RouteStep> steps;
-		public boolean done;
-		public boolean visited;
+		public boolean done, visited;
 		/**
 		 * A port-task stop's ticks, one per task slot it serves, or empty on a farm stop. The stop is
 		 * done when every one is reached, read from this client's own task slots and never from where
@@ -388,10 +381,11 @@ public class RelayResponse
 	 * finishes, which may take the slot letting go of it when it was never seen held this run; see
 	 * {@link FarmRunState#tick}. The map's {@code RunTaskTick}.
 	 */
+	@NoArgsConstructor
+	@AllArgsConstructor
 	public static class RunTask
 	{
-		public int slot;
-		public int taskId;
+		public int slot, taskId;
 		public String counter;
 		public int n;
 		public boolean ends;
@@ -429,8 +423,7 @@ public class RelayResponse
 		/** A way the account cannot take yet, kept in its place as the card keeps it. */
 		public boolean blocked;
 		/** The whole trip in run tiles, a tick worth two, or null where the ranking priced none. */
-		public Integer tiles;
-		public Integer rank;
+		public Integer tiles, rank;
 		/** An alternative on the same numbered landing, via a ring or tree in the garden. */
 		public boolean viaHouse;
 		/** Short reasons to show when looking at a lock. */
@@ -481,6 +474,8 @@ public class RelayResponse
 		public List<Gate> gates;
 	}
 
+	@NoArgsConstructor
+	@AllArgsConstructor
 	public static class Gate
 	{
 		public String text;
@@ -490,9 +485,7 @@ public class RelayResponse
 	public static class RouteStep
 	{
 		/** What the step is — a teleport, a ride, a walk — as a word; see the map's journey steps. */
-		public String slot;
-		public String title;
-		public String detail;
+		public String slot, title, detail;
 		/** The words under the row on the card: a Wilderness warning, a ride's asks, a note. */
 		public List<String> notes;
 		/** A walking row: the only kind Shortest Path is ever aimed at. */
@@ -511,10 +504,11 @@ public class RelayResponse
 	}
 
 	/** A step's far end. No floor means the ground floor, as the map's own tiles read it. */
+	@NoArgsConstructor
+	@AllArgsConstructor
 	public static class RouteTile
 	{
-		public int x;
-		public int y;
+		public int x, y;
 		public Integer plane;
 	}
 }

@@ -25,7 +25,7 @@
  */
 package com.pbolduc.mapcompanion;
 
-import javax.annotation.Nullable;
+import javax.annotation.*;
 
 /**
  * The one chat line an update says, once per version, on the first login after it.
@@ -66,16 +66,12 @@ final class UpdateNotice
 	@Nullable
 	static String due(ConfigStore store, boolean usedBefore)
 	{
-		String told = store.get(KEY_TOLD);
+		var told = store.get(KEY_TOLD);
 		if (CompanionVersion.VERSION.equals(told))
 		{
 			return null;
 		}
 		store.set(KEY_TOLD, CompanionVersion.VERSION);
-		if (told == null && !usedBefore)
-		{
-			return null;
-		}
-		return LINE;
+		return told == null && !usedBefore ? null : LINE;
 	}
 }

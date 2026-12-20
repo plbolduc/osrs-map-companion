@@ -28,7 +28,9 @@ package com.pbolduc.mapcompanion;
 import java.awt.*;
 import java.awt.geom.*;
 import javax.swing.Icon;
-import net.runelite.client.ui.ColorScheme;
+import lombok.experimental.*;
+import net.runelite.client.ui.*;
+import static java.awt.RenderingHints.*;
 
 /**
  * The sidebar's own small marks — the gear that opens Settings, the arrow that leaves it, the
@@ -39,73 +41,58 @@ import net.runelite.client.ui.ColorScheme;
  * client, which may move or redraw them. Each mark is sixteen pixels, the size of the client's
  * own, in the panel's light grey so it reads as a control and not as content.
  */
-final class SidebarIcons
+@UtilityClass
+class SidebarIcons
 {
-	private SidebarIcons()
-	{
-	}
-
-	static final int SIZE = 16;
+	final int SIZE = 16;
 
 	/** A copy of {@code g} that antialiases, for a mark to draw on and then dispose. */
-	static Graphics2D smooth(Graphics g)
+	Graphics2D smooth(Graphics g)
 	{
-		Graphics2D g2 = (Graphics2D) g.create();
-		g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+		var g2 = (Graphics2D) g.create();
+		g2.setRenderingHint(KEY_ANTIALIASING, VALUE_ANTIALIAS_ON);
 		return g2;
 	}
 
 	/** Eight teeth around a ring: the shape every client uses for "settings". */
-	static Icon gear()
+	Icon gear()
 	{
-		return new Mark()
+		return (Mark) g ->
 		{
-			@Override
-			void draw(Graphics2D g)
+			Area shape = new Area(new Ellipse2D.Double(3, 3, 10, 10));
+			for (int i = 0; i < 8; i++)
 			{
-				Area shape = new Area(new Ellipse2D.Double(3, 3, 10, 10));
-				for (int i = 0; i < 8; i++)
-				{
-					Area tooth = new Area(new Rectangle2D.Double(6.5, 0.5, 3, 4));
-					tooth.transform(AffineTransform.getRotateInstance(Math.PI / 4 * i, 8, 8));
-					shape.add(tooth);
-				}
-				shape.subtract(new Area(new Ellipse2D.Double(5.5, 5.5, 5, 5)));
-				g.fill(shape);
+				Area tooth = new Area(new Rectangle2D.Double(6.5, 0.5, 3, 4));
+				tooth.transform(AffineTransform.getRotateInstance(Math.PI / 4 * i, 8, 8));
+				shape.add(tooth);
 			}
+			shape.subtract(new Area(new Ellipse2D.Double(5.5, 5.5, 5, 5)));
+			g.fill(shape);
 		};
 	}
 
 	/** A chevron pointing back, as RuneLite's config panel heads a plugin's settings. */
-	static Icon back()
+	Icon back()
 	{
-		return new Mark()
+		return (Mark) g ->
 		{
-			@Override
-			void draw(Graphics2D g)
-			{
-				Path2D chevron = new Path2D.Double();
-				chevron.moveTo(10.5, 2.5);
-				chevron.lineTo(5, 8);
-				chevron.lineTo(10.5, 13.5);
-				g.setStroke(new BasicStroke(2.2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-				g.draw(chevron);
-			}
+			var chevron = new Path2D.Double();
+			chevron.moveTo(10.5, 2.5);
+			chevron.lineTo(5, 8);
+			chevron.lineTo(10.5, 13.5);
+			g.setStroke(new BasicStroke(2.2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+			g.draw(chevron);
 		};
 	}
 
 	/** A magnifier, for a search box drawn as a plain field so it can say what it searches. */
-	static Icon magnifier()
+	Icon magnifier()
 	{
-		return new Mark()
+		return (Mark) g ->
 		{
-			@Override
-			void draw(Graphics2D g)
-			{
-				g.setStroke(new BasicStroke(1.8f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-				g.draw(new Ellipse2D.Double(2.5, 2.5, 8, 8));
-				g.draw(new Line2D.Double(9.5, 9.5, 13.5, 13.5));
-			}
+			g.setStroke(new BasicStroke(1.8f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+			g.draw(new Ellipse2D.Double(2.5, 2.5, 8, 8));
+			g.draw(new Line2D.Double(9.5, 9.5, 13.5, 13.5));
 		};
 	}
 
@@ -113,61 +100,50 @@ final class SidebarIcons
 	 * The minimap's yellow dot, which is how the game marks a character, for a search row about one.
 	 * The game has no sprite for it to load: the client draws the dot itself.
 	 */
-	static Icon characterDot()
+	Icon characterDot()
 	{
-		return new Icon()
+		return (Mark) g ->
 		{
-			@Override
-			public void paintIcon(Component c, Graphics g, int x, int y)
-			{
-				Graphics2D g2 = smooth(g);
-				g2.setColor(Color.BLACK);
-				g2.fillOval(x + 3, y + 3, 10, 10);
-				g2.setColor(new Color(0xFF, 0xFF, 0x00));
-				g2.fillOval(x + 4, y + 4, 8, 8);
-				g2.dispose();
-			}
-
-			@Override
-			public int getIconWidth()
-			{
-				return SIZE;
-			}
-
-			@Override
-			public int getIconHeight()
-			{
-				return SIZE;
-			}
+			g.setColor(Color.BLACK);
+			g.fillOval(3, 3, 10, 10);
+			g.setColor(Color.YELLOW);
+			g.fillOval(4, 4, 8, 8);
 		};
 	}
 
-	/** A sixteen-pixel mark in light grey, antialiased. */
-	private abstract static class Mark implements Icon
+	/** Each mark draws in the same 16-pixel box, with a default colour for enabled and disabled controls. */
+	@FunctionalInterface
+	private interface Mark extends Icon
 	{
-		private static final Color INK = ColorScheme.LIGHT_GRAY_COLOR;
+		Color INK = ColorScheme.LIGHT_GRAY_COLOR;
 
-		abstract void draw(Graphics2D g);
+		void draw(Graphics2D g);
 
 		@Override
-		public void paintIcon(Component c, Graphics g, int x, int y)
+		default void paintIcon(Component c, Graphics g, int x, int y)
 		{
-			Graphics2D g2 = smooth(g);
-			g2.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
+			var g2 = smooth(g);
+			g2.setRenderingHint(KEY_STROKE_CONTROL, VALUE_STROKE_PURE);
 			g2.translate(x, y);
 			g2.setColor(c != null && !c.isEnabled() ? INK.darker() : INK);
-			draw(g2);
-			g2.dispose();
+			try
+			{
+				draw(g2);
+			}
+			finally
+			{
+				g2.dispose();
+			}
 		}
 
 		@Override
-		public int getIconWidth()
+		default int getIconWidth()
 		{
 			return SIZE;
 		}
 
 		@Override
-		public int getIconHeight()
+		default int getIconHeight()
 		{
 			return SIZE;
 		}

@@ -153,7 +153,7 @@ final class TestSidebar
 				bind(ConfigStore.class).toInstance(store);
 				bind(MemberIdentity.class).toInstance(identity);
 				bind(Pairing.class).toInstance(pairing);
-
+				bind(LootLog.class).toInstance(new LootLog(game.client(), store, gson, LootLog.NotableItems.NONE));
 				bind(FarmingObserver.class).toInstance(new FarmingObserver(game.client(), store, gson));
 				bind(BirdhouseReader.class).toInstance(new BirdhouseReader(key -> null));
 				/* The four whose injected constructors want a running RuneLite, by their test constructors. */
@@ -194,7 +194,7 @@ final class TestSidebar
 		Object[] given = new Object[wanted.length];
 		for (int i = 0; i < wanted.length; i++)
 		{
-			/* Test controls without requesting game sprites from the client. */
+			/* No item pictures: drop luck asks for one only for a row, and this log has none. */
 			given[i] = wanted[i] == MapCompanionPlugin.class ? plugin
 				: wanted[i] == ItemManager.class ? null
 				: injector.getInstance(wanted[i]);

@@ -26,7 +26,7 @@
 package com.pbolduc.mapcompanion;
 
 import java.util.*;
-import lombok.AllArgsConstructor;
+import lombok.*;
 
 /**
  * When to say a meetup is about to start: once for each, a chosen number of minutes before.
@@ -55,8 +55,7 @@ final class MeetupReminder
 	@AllArgsConstructor
 	static final class Upcoming
 	{
-		final String key;
-		final String title;
+		final String key, title;
 		final long startsAtMs;
 	}
 
@@ -68,16 +67,16 @@ final class MeetupReminder
 	 */
 	List<String> due(List<Upcoming> meetups, long now, boolean on, int minutesBefore)
 	{
-		List<String> out = new ArrayList<>();
+		var out = new ArrayList<String>();
 		if (!on || now - lastAtMs < SPACING_MS)
 		{
 			return out;
 		}
 		long lead = Math.max(1, minutesBefore) * 60_000L;
-		for (Upcoming meetup : meetups)
+		for (var meetup : meetups)
 		{
 			long until = meetup.startsAtMs - now;
-			String key = meetup.key + "|" + meetup.startsAtMs + "|" + meetup.title;
+			var key = meetup.key + "|" + meetup.startsAtMs + "|" + meetup.title;
 			if (until > lead || until < -GRACE_MS || said.contains(key))
 			{
 				continue;
@@ -85,9 +84,9 @@ final class MeetupReminder
 			said.add(key);
 			lastAtMs = now;
 			long minutes = Math.max(0L, Math.round(until / 60_000.0));
-			String when = minutes <= 0 ? " is starting" : " starts in " + minutes + "m";
+			var when = minutes <= 0 ? " is starting" : " starts in " + minutes + "m";
 			/* Untitled, it is "a meetup": safeTitle's "somewhere" would read as the meetup's place. */
-			out.add(meetup.title == null || meetup.title.trim().isEmpty()
+			out.add(Words.blank(meetup.title)
 				? "A meetup" + when
 				: "Meetup: " + MapCompanionPlugin.safeTitle(meetup.title) + when);
 			break;
@@ -111,13 +110,10 @@ final class MeetupReminder
 	/** The week's meetups as the map sends them; none while it sends none. */
 	static List<Upcoming> of(List<RelayResponse.Meetup> events)
 	{
-		List<Upcoming> out = new ArrayList<>();
+		var out = new ArrayList<Upcoming>();
 		if (events != null)
 		{
-			for (RelayResponse.Meetup meetup : events)
-			{
-				out.add(new Upcoming(meetup.id, meetup.title, meetup.startsAtMs));
-			}
+			events.forEach(meetup -> out.add(new Upcoming(meetup.id, meetup.title, meetup.startsAtMs)));
 		}
 		return out;
 	}

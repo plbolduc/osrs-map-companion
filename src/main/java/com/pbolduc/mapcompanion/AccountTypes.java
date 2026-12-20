@@ -25,7 +25,7 @@
  */
 package com.pbolduc.mapcompanion;
 
-import javax.annotation.Nullable;
+import javax.annotation.*;
 
 /**
  * The account-type varbit and its values, isolated for the same reason as {@link VarPlayerIds} —

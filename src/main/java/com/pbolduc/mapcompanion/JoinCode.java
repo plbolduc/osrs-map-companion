@@ -27,7 +27,7 @@ package com.pbolduc.mapcompanion;
 
 import java.util.Locale;
 import java.util.regex.*;
-import javax.annotation.Nullable;
+import javax.annotation.*;
 import lombok.*;
 
 /**
@@ -75,8 +75,7 @@ public final class JoinCode
 	 */
 	static final String ALPHABET = "23456789ABCDEFGHJKMNPQRSTVWXYZ";
 
-	static final int CODE_LENGTH = 6;
-	static final int SUFFIX_LENGTH = 8;
+	static final int CODE_LENGTH = 6, SUFFIX_LENGTH = 8;
 
 	/**
 	 * The length of a member secret, which is the one thing in this file nobody ever pastes.
@@ -96,16 +95,19 @@ public final class JoinCode
 	 * characters inside {@code K7PQ2M3XABC234}, and a code that arrives glued to something else is
 	 * a paste that went wrong rather than a code.
 	 */
-	private static final String NOT_ADJACENT = "[A-Z0-9]";
+	private static final String START = "(?<![A-Z0-9])", END = "(?![A-Z0-9])",
+		CODE = group(CODE_LENGTH), SUFFIX = group(SUFFIX_LENGTH);
+
+	private static String group(int length)
+	{
+		return "(" + CH + "{" + length + "})";
+	}
 
 	/** {@code ABC234-K7PQ2M3X} — the reader's own code from the map's Connect RuneLite card. */
-	private static final Pattern RUNELITE_CODE = Pattern.compile(
-			"(?<!" + NOT_ADJACENT + ")(" + CH + "{" + CODE_LENGTH + "})-(" + CH + "{" + SUFFIX_LENGTH + "})"
-			+ "(?!" + NOT_ADJACENT + ")");
+	private static final Pattern RUNELITE_CODE = Pattern.compile(START + CODE + "-" + SUFFIX + END);
 
 	/** An invite link, whether pasted alone or inside the message it arrived in. */
-	private static final Pattern LINK = Pattern.compile(
-											"JOIN=(" + CH + "{" + CODE_LENGTH + "})(?!" + NOT_ADJACENT + ")");
+	private static final Pattern LINK = Pattern.compile("JOIN=" + CODE + END);
 
 	/** The length of an invite's token: the map's {@code INVITE_TOKEN_LENGTH}. */
 	static final int INVITE_LENGTH = 16;
@@ -117,16 +119,13 @@ public final class JoinCode
 	 * and only as a parameter — {@code ?} or {@code &} before it — so a sixteen-character run of
 	 * letters elsewhere in a message is never taken for a key.
 	 */
-	private static final Pattern INVITE = Pattern.compile(
-		"[?&]I=(" + CH + "{" + INVITE_LENGTH + "})(?!" + NOT_ADJACENT + ")");
+	private static final Pattern INVITE = Pattern.compile("[?&]I=" + group(INVITE_LENGTH) + END);
 
 	/** The words this plugin's own invite message uses: "…— code ABC234". */
-	private static final Pattern LABELLED = Pattern.compile(
-			"CODE\\s*[:=]?\\s*(" + CH + "{" + CODE_LENGTH + "})(?!" + NOT_ADJACENT + ")");
+	private static final Pattern LABELLED = Pattern.compile("CODE\\s*[:=]?\\s*" + CODE + END);
 
 	/** Six characters standing on their own. */
-	private static final Pattern BARE = Pattern.compile(
-											"(?<!" + NOT_ADJACENT + ")(" + CH + "{" + CODE_LENGTH + "})(?!" + NOT_ADJACENT + ")");
+	private static final Pattern BARE = Pattern.compile(START + CODE + END);
 
 	/**
 	 * {@code ABC 234} — the map's panel prints a code in two halves because six characters read
@@ -137,8 +136,7 @@ public final class JoinCode
 	 * — "THE MAP" is six legal characters — and a sentence must not be mistaken for a code. A
 	 * reader who copied the two halves off the panel has copied exactly those two halves.
 	 */
-	private static final Pattern GROUPED = Pattern.compile(
-			"^(" + CH + "{3})[ -](" + CH + "{3})$");
+	private static final Pattern GROUPED = Pattern.compile("^" + group(3) + "[ -]" + group(3) + "$");
 
 	/**
 	 * {@code ABC 234-K7PQ2M3X} — the same two halves with a suffix after them.
@@ -164,8 +162,7 @@ public final class JoinCode
 	 * every pattern above reads out of any amount of surrounding text — so the reader this is for is
 	 * somebody typing what they can see, and what they type is the code and nothing else.
 	 */
-	private static final Pattern GROUPED_WITH_SUFFIX = Pattern.compile(
-			"^(" + CH + "{3})[ -](" + CH + "{3})-(" + CH + "{" + SUFFIX_LENGTH + "})$");
+	private static final Pattern GROUPED_WITH_SUFFIX = Pattern.compile("^" + group(3) + "[ -]" + group(3) + "-" + SUFFIX + "$");
 
 	/** Six characters, upper case. What goes in {@code pairingCode} and on every request. */
 	public final String code;
@@ -210,41 +207,37 @@ public final class JoinCode
 			return null;
 		}
 		/** Upper case once, here: a code read aloud, retyped or lower-cased is the same code. */
-		String text = pasted.toUpperCase(Locale.ROOT);
+		var text = pasted.toUpperCase(Locale.ROOT);
 
-		Matcher full = RUNELITE_CODE.matcher(text);
+		var full = RUNELITE_CODE.matcher(text);
 		if (full.find())
 		{
 			return new JoinCode(full.group(1), full.group(2));
 		}
-		Matcher link = LINK.matcher(text);
+		var link = LINK.matcher(text);
 		if (link.find())
 		{
-			Matcher invite = INVITE.matcher(text);
+			var invite = INVITE.matcher(text);
 			return new JoinCode(link.group(1), null, invite.find() ? invite.group(1) : null);
 		}
-		for (Pattern pattern : new Pattern[] {LABELLED, BARE})
+		for (var pattern : new Pattern[] {LABELLED, BARE})
 		{
-			Matcher matcher = pattern.matcher(text);
+			var matcher = pattern.matcher(text);
 			if (matcher.find())
 			{
 				return new JoinCode(matcher.group(1), null);
 			}
 		}
 		/** Most specific first here too: the suffixed form ends where the bare one does not. */
-		String trimmed = text.trim();
-		Matcher groupedWithSuffix = GROUPED_WITH_SUFFIX.matcher(trimmed);
+		var trimmed = text.trim();
+		var groupedWithSuffix = GROUPED_WITH_SUFFIX.matcher(trimmed);
 		if (groupedWithSuffix.find())
 		{
 			return new JoinCode(
 					   groupedWithSuffix.group(1) + groupedWithSuffix.group(2), groupedWithSuffix.group(3));
 		}
-		Matcher grouped = GROUPED.matcher(trimmed);
-		if (grouped.find())
-		{
-			return new JoinCode(grouped.group(1) + grouped.group(2), null);
-		}
-		return null;
+		var grouped = GROUPED.matcher(trimmed);
+		return grouped.find() ? new JoinCode(grouped.group(1) + grouped.group(2), null) : null;
 	}
 
 	/** True for exactly six characters of the map's alphabet. */

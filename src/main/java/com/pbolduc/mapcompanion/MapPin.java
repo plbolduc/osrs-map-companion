@@ -27,14 +27,16 @@ package com.pbolduc.mapcompanion;
 
 import java.awt.*;
 import java.awt.geom.*;
-import java.awt.image.BufferedImage;
+import java.awt.image.*;
 import java.util.function.*;
-import javax.annotation.Nullable;
+import javax.annotation.*;
 import net.runelite.api.Point;
-import net.runelite.api.coords.WorldPoint;
-import net.runelite.client.ui.FontManager;
-import net.runelite.client.ui.overlay.worldmap.WorldMapPoint;
-import net.runelite.client.util.Text;
+import net.runelite.api.coords.*;
+import net.runelite.client.ui.*;
+import net.runelite.client.ui.overlay.worldmap.*;
+import net.runelite.client.util.*;
+import static java.awt.RenderingHints.*;
+import static java.lang.Math.*;
 
 /**
  * Everything this plugin puts on the game's world map: a pin while its place is in view, its
@@ -74,8 +76,7 @@ class MapPin extends WorldMapPoint
 	static final Color GOLD = new Color(251, 191, 36);
 
 	/** Near-black, the ink of the letters and of the dark rim. */
-	private static final Color INK = new Color(24, 24, 27);
-	private static final Color RIM = new Color(250, 250, 250);
+	private static final Color INK = new Color(24, 24, 27), RIM = new Color(250, 250, 250);
 
 	private static final int DISC = 18;
 	/** The head's radius, a member's disc, and the room its rims and the tip's shadow take round it. */
@@ -90,9 +91,7 @@ class MapPin extends WorldMapPoint
 	/** Ways a held head is drawn pointing. An edge is exactly a quarter turn; only a corner lies between. */
 	private static final int WAYS = 16;
 	/** The label's height, its room either side of the words, and the most letters it holds. */
-	private static final int PILL = 16;
-	private static final int GAP = 6;
-	private static final int SAYS = 26;
+	private static final int PILL = 16, GAP = 6, SAYS = 26;
 	/** The website draws a quiet member's disc at this opacity; the same number reads the same. */
 	private static final float FADED = 0.55f;
 	private static final int MAX_LABEL = 40;
@@ -103,8 +102,7 @@ class MapPin extends WorldMapPoint
 	 */
 	private static final BufferedImage NOTHING = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB);
 
-	private final Color fill;
-	private final Color rim;
+	private final Color fill, rim;
 	@Nullable
 	private final String text;
 	private final boolean faded;
@@ -142,8 +140,8 @@ class MapPin extends WorldMapPoint
 		this.rim = rim;
 		this.text = text;
 		this.faded = faded;
-		this.pin = drop(TAIL, Math.PI / 2, true);
-		this.tip = new Point(pin.getWidth() / 2, PAD + (int) R + TAIL);
+		pin = drop(TAIL, PI / 2, true);
+		tip = new Point(pin.getWidth() / 2, PAD + (int) R + TAIL);
 		this.tooltip = tooltip;
 		setSnapToEdge(true);
 		/** Pans the world map to the point. It does not walk, click or hop. */
@@ -159,7 +157,7 @@ class MapPin extends WorldMapPoint
 	MapPin atEdge(@Nullable ToDoubleFunction<WorldPoint> way, @Nullable String says)
 	{
 		this.way = way;
-		String words = plain(says);
+		var words = plain(says);
 		this.says = words.length() <= SAYS ? words : words.substring(0, SAYS - 1) + "…";
 		java.util.Arrays.fill(held, null);
 		return this;
@@ -183,7 +181,7 @@ class MapPin extends WorldMapPoint
 		{
 			return super.getTooltip();
 		}
-		String line = plain(tooltip.get());
+		var line = plain(tooltip.get());
 		return line.length() <= 80 ? line : line.substring(0, 79) + "…";
 	}
 
@@ -219,12 +217,12 @@ class MapPin extends WorldMapPoint
 	BufferedImage heldPicture()
 	{
 		double to = way == null ? Double.NaN : way.applyAsDouble(getWorldPoint());
-		boolean known = !Double.isNaN(to);
-		int slot = known ? Math.floorMod((int) Math.round(to * WAYS / (2 * Math.PI)), WAYS) : WAYS;
+		var known = !Double.isNaN(to);
+		int slot = known ? floorMod((int) round(to * WAYS / (2 * PI)), WAYS) : WAYS;
 		if (held[slot] == null)
 		{
-			double angle = slot * 2 * Math.PI / WAYS;
-			BufferedImage head = drop(known ? NOSE : 0, angle, false);
+			double angle = slot * 2 * PI / WAYS;
+			var head = drop(known ? NOSE : 0, angle, false);
 			held[slot] = known && !says.isEmpty() ? labelled(head, angle) : head;
 		}
 		return held[slot];
@@ -237,18 +235,18 @@ class MapPin extends WorldMapPoint
 	 */
 	private BufferedImage labelled(BufferedImage head, double angle)
 	{
-		Font font = FontManager.getRunescapeSmallFont();
-		Graphics2D measure = head.createGraphics();
+		var font = FontManager.getRunescapeSmallFont();
+		var measure = head.createGraphics();
 		int words = measure.getFontMetrics(font).stringWidth(says) + 2 * GAP;
 		measure.dispose();
-		double across = Math.cos(angle);
-		boolean upright = Math.abs(across) < 0.2;
+		double across = cos(angle);
+		var upright = abs(across) < 0.2;
 		/* The label tucks a little under the head's rim, which is drawn over it. */
-		int width = upright ? Math.max(HEAD, words) : HEAD + words - 10;
+		int width = upright ? max(HEAD, words) : HEAD + words - 10;
 		int x = upright ? (width - words) / 2 : across < 0 ? HEAD - 10 : 0;
-		int y = upright ? (Math.sin(angle) < 0 ? HEAD - 4 : 0) : (HEAD - PILL) / 2;
-		BufferedImage image = new BufferedImage(width, upright ? HEAD + PILL - 4 : HEAD, BufferedImage.TYPE_INT_ARGB);
-		Graphics2D g = paint(image, false);
+		int y = upright ? (sin(angle) < 0 ? HEAD - 4 : 0) : (HEAD - PILL) / 2;
+		var image = new BufferedImage(width, upright ? HEAD + PILL - 4 : HEAD, BufferedImage.TYPE_INT_ARGB);
+		var g = paint(image, false);
 		g.setColor(new Color(24, 24, 27, 225));
 		g.fillRoundRect(x, y, words, PILL, 8, 8);
 		g.setColor(Color.BLACK);
@@ -272,7 +270,7 @@ class MapPin extends WorldMapPoint
 	/** A name as words: no tags, no runaway length, never null. */
 	static String safe(@Nullable String text)
 	{
-		String plain = plain(text);
+		var plain = plain(text);
 		return plain.length() <= MAX_LABEL ? plain : plain.substring(0, MAX_LABEL - 1) + "…";
 	}
 
@@ -288,9 +286,9 @@ class MapPin extends WorldMapPoint
 	 */
 	static String initials(@Nullable String name)
 	{
-		String[] words = safe(name).split("[\\s_-]+");
+		var words = safe(name).split("[\\s_-]+");
 		java.util.List<String> kept = new java.util.ArrayList<>();
-		for (String word : words)
+		for (var word : words)
 		{
 			if (!word.isEmpty())
 			{
@@ -303,8 +301,8 @@ class MapPin extends WorldMapPoint
 		}
 		if (kept.size() == 1)
 		{
-			String word = kept.get(0);
-			return word.substring(0, Math.min(2, word.length())).toUpperCase(java.util.Locale.ROOT);
+			var word = kept.get(0);
+			return word.substring(0, min(2, word.length())).toUpperCase(java.util.Locale.ROOT);
 		}
 		return (kept.get(0).substring(0, 1) + kept.get(1).substring(0, 1)).toUpperCase(java.util.Locale.ROOT);
 	}
@@ -312,11 +310,8 @@ class MapPin extends WorldMapPoint
 	/** {@code #rrggbb} as a colour, or the fallback for anything else. */
 	static Color colour(@Nullable String hex, Color fallback)
 	{
-		if (hex == null || !hex.matches("#[0-9a-fA-F]{6}"))
-		{
-			return fallback;
-		}
-		return new Color(Integer.parseInt(hex.substring(1), 16));
+		return hex == null || !hex.matches("#[0-9a-fA-F]{6}")
+			? fallback : new Color(Integer.parseInt(hex.substring(1), 16));
 	}
 
 	/**
@@ -334,9 +329,9 @@ class MapPin extends WorldMapPoint
 	 */
 	static BufferedImage disc(Color colour, String text, boolean faded)
 	{
-		BufferedImage image = new BufferedImage(DISC + 2, DISC + 2, BufferedImage.TYPE_INT_ARGB);
-		Graphics2D g = paint(image, faded);
-		g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+		var image = new BufferedImage(DISC + 2, DISC + 2, BufferedImage.TYPE_INT_ARGB);
+		var g = paint(image, faded);
+		g.setRenderingHint(KEY_TEXT_ANTIALIASING, VALUE_TEXT_ANTIALIAS_ON);
 		ring(g, colour, Color.BLACK, 1.2f);
 		if (!text.isEmpty())
 		{
@@ -349,8 +344,8 @@ class MapPin extends WorldMapPoint
 	/** Antialiased drawing on {@code image}, at the fade of a friend who is not here when {@code faded}. */
 	private static Graphics2D paint(BufferedImage image, boolean faded)
 	{
-		Graphics2D g = image.createGraphics();
-		g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+		var g = image.createGraphics();
+		g.setRenderingHint(KEY_ANTIALIASING, VALUE_ANTIALIAS_ON);
 		if (faded)
 		{
 			g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, FADED));
@@ -378,17 +373,17 @@ class MapPin extends WorldMapPoint
 	{
 		double centre = standing ? PAD + R : HEAD / 2.0;
 		int side = (int) (2 * centre);
-		BufferedImage solid = new BufferedImage(side, standing ? side + reach + PAD - 1 : side, BufferedImage.TYPE_INT_ARGB);
-		Graphics2D g = paint(solid, false);
-		g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
-		g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+		var solid = new BufferedImage(side, standing ? side + reach + PAD - 1 : side, BufferedImage.TYPE_INT_ARGB);
+		var g = paint(solid, false);
+		g.setRenderingHint(KEY_STROKE_CONTROL, VALUE_STROKE_PURE);
+		g.setRenderingHint(KEY_TEXT_ANTIALIASING, VALUE_TEXT_ANTIALIAS_ON);
 		if (standing)
 		{
 			/* What the tip stands on: without it a pin floats over the map rather than marking a tile. */
 			g.setColor(new Color(0, 0, 0, 70));
 			g.fill(new Ellipse2D.Double(centre - 5, centre + reach - 2, 10, 4));
 		}
-		Shape shape = outline(centre, centre, reach, angle);
+		var shape = outline(centre, centre, reach, angle);
 		g.setColor(INK);
 		g.setStroke(new BasicStroke(4.2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
 		g.draw(shape);
@@ -419,8 +414,8 @@ class MapPin extends WorldMapPoint
 		{
 			return solid;
 		}
-		BufferedImage image = new BufferedImage(solid.getWidth(), solid.getHeight(), BufferedImage.TYPE_INT_ARGB);
-		Graphics2D quiet = paint(image, true);
+		var image = new BufferedImage(solid.getWidth(), solid.getHeight(), BufferedImage.TYPE_INT_ARGB);
+		var quiet = paint(image, true);
 		quiet.drawImage(solid, 0, 0, null);
 		quiet.dispose();
 		return image;
@@ -438,8 +433,8 @@ class MapPin extends WorldMapPoint
 			return new Ellipse2D.Double(x - R, y - R, 2 * R, 2 * R);
 		}
 		/* The point's sides leave the circle where they are tangent to it. */
-		double open = Math.toDegrees(Math.acos(R / reach));
-		Path2D shape = new Path2D.Double();
+		double open = toDegrees(acos(R / reach));
+		var shape = new Path2D.Double();
 		shape.moveTo(x + reach, y);
 		shape.append(new Arc2D.Double(x - R, y - R, 2 * R, 2 * R, open, 360 - 2 * open, Arc2D.OPEN), true);
 		shape.closePath();
@@ -451,7 +446,7 @@ class MapPin extends WorldMapPoint
 	{
 		g.setColor(INK);
 		g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, text.length() > 1 ? 8 : 10));
-		FontMetrics metrics = g.getFontMetrics();
+		var metrics = g.getFontMetrics();
 		g.drawString(text, (float) (x - metrics.stringWidth(text) / 2.0), (float) (y - metrics.getHeight() / 2.0 + metrics.getAscent()));
 	}
 }

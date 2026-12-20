@@ -27,7 +27,7 @@ package com.pbolduc.mapcompanion;
 
 import com.google.inject.*;
 import java.util.*;
-import javax.annotation.Nullable;
+import javax.annotation.*;
 import net.runelite.api.*;
 import net.runelite.client.plugins.cluescrolls.clues.emote.STASHUnit;
 
@@ -60,13 +60,13 @@ public class StashReader extends SettlingReader
 	{
 		if (!settle.settled(nowMs)) return null;
 		if (cached != null && nowMs - readAt < 60_000L) return cached;
-		Map<Integer, Boolean> out = new LinkedHashMap<>();
-		for (STASHUnit unit : STASHUnit.values())
+		var out = new LinkedHashMap<Integer, Boolean>();
+		for (var unit : STASHUnit.values())
 		{
 			try
 			{
 				client.runScript(ScriptID.WATSON_STASH_UNIT_CHECK, unit.getObjectId(), 0, 0, 0);
-				int[] stack = client.getIntStack();
+				var stack = client.getIntStack();
 				if (stack != null && stack.length > 0 && (stack[0] == 0 || stack[0] == 1))
 				{
 					out.put(unit.getObjectId(), stack[0] == 1);

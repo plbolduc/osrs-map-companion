@@ -25,18 +25,19 @@
  */
 package com.pbolduc.mapcompanion;
 
-import com.google.gson.Gson;
-import com.google.gson.reflect.TypeToken;
+import com.google.gson.*;
+import com.google.gson.reflect.*;
 import com.google.inject.*;
+import com.pbolduc.mapcompanion.CompanionSnapshot.Patch;
 import java.lang.reflect.Type;
 import java.util.*;
-import java.util.function.IntUnaryOperator;
+import java.util.function.*;
 import lombok.*;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.*;
-import net.runelite.api.coords.WorldPoint;
+import net.runelite.api.coords.*;
 import net.runelite.api.widgets.WidgetModalMode;
-import net.runelite.client.config.ConfigManager;
+import net.runelite.client.config.*;
 
 /**
  * Locally witnessed patches and replants, never progress inferred from merely arriving.
@@ -59,8 +60,7 @@ public class FarmingObserver extends SettlingReader
 {
 	private static final String STORE_KEY = "patchObservationsV4";
 	private static final Type STORE_TYPE = new TypeToken<Map<String, Observation>>() {} .getType();
-	private static final long MAX_CONTINUITY_GAP_MS = 5_000L;
-	private static final long RECEIPT_TTL_MS = 6 * 60 * 60_000L;
+	private static final long MAX_CONTINUITY_GAP_MS = 5_000L, RECEIPT_TTL_MS = 6 * 60 * 60_000L;
 
 	private static final class Observation
 	{
@@ -72,8 +72,7 @@ public class FarmingObserver extends SettlingReader
 
 	private static final class LocalReading
 	{
-		int value;
-		int consecutive;
+		int value, consecutive;
 	}
 
 	private final Client client;
@@ -119,14 +118,14 @@ public class FarmingObserver extends SettlingReader
 	/** One cheap local scan per game tick. Network scheduling remains the plugin's existing floor. */
 	public boolean observe(long nowMs, int regionId)
 	{
-		if (!settle.settled(nowMs) || regionId < 0 || client.getGameState() != GameState.LOGGED_IN
+		if (!settle.settled(nowMs) || regionId < 0 || !GameReads.playing(client)
 			|| client.getLocalPlayer() == null || WorldTiles.isInstance(client) || client.getComponentTable() == null)
 		{
 			resetSession();
 			return false;
 		}
 		// RuneLite's FarmingTracker also suppresses reads while a modal blocks fresh varbits.
-		for (WidgetNode widget : client.getComponentTable())
+		for (var widget : client.getComponentTable())
 		{
 			if (widget.getModalMode() != WidgetModalMode.NON_MODAL)
 			{
@@ -141,11 +140,7 @@ public class FarmingObserver extends SettlingReader
 	boolean observeAt(WorldPoint location, int tick, long nowMs, IntUnaryOperator read)
 	{
 		ensureLoaded();
-		if (!loaded)
-		{
-			return false;
-		}
-		if (tick == lastTick)
+		if (!loaded || tick == lastTick)
 		{
 			return false;
 		}
@@ -155,9 +150,9 @@ public class FarmingObserver extends SettlingReader
 		}
 		lastTick = tick;
 		lastReadAtMs = nowMs;
-		boolean changed = false;
-		boolean completed = false;
-		for (FarmingPatchCatalog.Patch patch : FarmingPatchCatalog.PATCHES)
+		var changed = false;
+		var completed = false;
+		for (var patch : FarmingPatchCatalog.PATCHES)
 		{
 			if (!patch.isLocal(location))
 			{
@@ -174,14 +169,14 @@ public class FarmingObserver extends SettlingReader
 				local.remove(patch.id);
 				continue;
 			}
-			PatchStates.Decoded decoded = PatchStates.decode(patch.kind, value);
+			var decoded = PatchStates.decode(patch.kind, value);
 			if (PatchStates.UNKNOWN.equals(decoded.state))
 			{
 				local.remove(patch.id);
 				continue;
 			}
-			LocalReading previous = local.get(patch.id);
-			LocalReading next = new LocalReading();
+			var previous = local.get(patch.id);
+			var next = new LocalReading();
 			next.value = value;
 			next.consecutive = previous == null ? 1 : Math.min(3, previous.consecutive + 1);
 			local.put(patch.id, next);
@@ -190,7 +185,7 @@ public class FarmingObserver extends SettlingReader
 			{
 				continue;
 			}
-			Observation observation = observations.get(patch.id);
+			var observation = observations.get(patch.id);
 			if (observation == null)
 			{
 				observation = new Observation();
@@ -201,7 +196,7 @@ public class FarmingObserver extends SettlingReader
 			{
 				changed = true;
 			}
-			boolean replant = previous.consecutive >= 3 && decoded.newlyPlanted
+			var replant = previous.consecutive >= 3 && decoded.newlyPlanted
 							  && PatchStates.EMPTY.equals(PatchStates.decode(patch.kind, previous.value).state);
 			if (replant)
 			{
@@ -221,19 +216,19 @@ public class FarmingObserver extends SettlingReader
 	}
 
 	/** Stable catalogue order makes payload truncation predictable and never invents unknown ids. */
-	public List<CompanionSnapshot.Patch> observations(long nowMs)
+	public List<Patch> observations(long nowMs)
 	{
 		ensureLoaded();
-		List<CompanionSnapshot.Patch> out = new ArrayList<>();
-		for (FarmingPatchCatalog.Patch definition : FarmingPatchCatalog.PATCHES)
+		var out = new ArrayList<Patch>();
+		for (var definition : FarmingPatchCatalog.PATCHES)
 		{
-			Observation o = observations.get(definition.id);
+			var o = observations.get(definition.id);
 			if (o == null || o.atMs > nowMs)
 			{
 				continue;
 			}
-			PatchStates.Decoded decoded = PatchStates.decode(definition.kind, o.value);
-			CompanionSnapshot.Patch patch = new CompanionSnapshot.Patch();
+			var decoded = PatchStates.decode(definition.kind, o.value);
+			var patch = new Patch();
 			patch.id = definition.id;
 			patch.state = decoded.state;
 			patch.produce = decoded.produce;
@@ -284,7 +279,7 @@ public class FarmingObserver extends SettlingReader
 
 	private void ensureLoaded()
 	{
-		String scope = store.scopeKey();
+		var scope = store.scopeKey();
 		if (!Objects.equals(scope, loadedScope))
 		{
 			/* Still the previous character's: written there before it is dropped. */
@@ -292,28 +287,24 @@ public class FarmingObserver extends SettlingReader
 			resetProfile();
 			loadedScope = scope;
 		}
-		if (scope == null)
-		{
-			return;
-		}
-		if (loaded)
+		if (scope == null || loaded)
 		{
 			return;
 		}
 		loaded = true;
 		try
 		{
-			String raw = store.getScoped(scope, STORE_KEY);
-			if (raw == null || raw.isEmpty())
+			var raw = store.getScoped(scope, STORE_KEY);
+			if (Words.empty(raw))
 			{
 				return;
 			}
 			Map<String, Observation> stored = gson.fromJson(raw, STORE_TYPE);
 			if (stored != null)
 			{
-				for (FarmingPatchCatalog.Patch patch : FarmingPatchCatalog.PATCHES)
+				for (var patch : FarmingPatchCatalog.PATCHES)
 				{
-					Observation value = stored.get(patch.id);
+					var value = stored.get(patch.id);
 					if (value != null && value.atMs >= 0 && value.value >= 0 && value.value <= 255)
 					{
 						observations.put(patch.id, value);

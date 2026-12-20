@@ -26,53 +26,51 @@
 package com.pbolduc.mapcompanion;
 
 import com.google.inject.Inject;
+import com.pbolduc.mapcompanion.RelayResponse.*;
 import java.awt.*;
 import java.net.*;
 import java.util.*;
 import java.util.List;
 import javax.swing.*;
-import net.runelite.api.coords.WorldPoint;
+import lombok.*;
+import lombok.experimental.*;
+import net.runelite.api.coords.*;
 import net.runelite.api.gameval.*;
-import net.runelite.client.callback.ClientThread;
-import net.runelite.client.ui.ColorScheme;
-import net.runelite.client.util.LinkBrowser;
-import com.pbolduc.mapcompanion.RelayResponse.*;
+import net.runelite.client.callback.*;
+import net.runelite.client.util.*;
 import static com.pbolduc.mapcompanion.MapCompanionPanel.*;
+import static net.runelite.client.ui.ColorScheme.*;
 
 /**
  * The website's ranked places in the sidebar, with one local remaining count.
  * No score or task table lives here. Fold state survives ticks, and an unchanged list keeps
  * its buttons under the pointer. Every route is an explicit press through the shared gate.
  */
+@FieldDefaults(level = AccessLevel.PRIVATE)
 final class SlayerPanel extends JPanel
 {
 	private static final int WIDTH = CARD_TEXT_WIDTH;
-	private static final Color MUTED = ColorScheme.LIGHT_GRAY_COLOR;
-	private static final Color GOLD = new Color(237, 189, 100);
-	static final String NO_TASK = "No Slayer task";
-	static final String GET_ONE = Words.of("slayer.getOne");
-	static final String NEXT_TASK = Words.of("slayer.nextTask");
-	static final String NONE_OPEN = Words.of("slayer.noneOpen");
-	private final SlayerState state;
-	private final ConfigStore settings;
-	private final RoutePress routes;
-	private final DestinationState destinations;
-	private final DestinationMarker marker;
-	private final ClientThread clientThread;
-	private final GameSprites sprites;
-	private final JLabel task = line("", Color.WHITE);
-	private final JLabel status = line("", MUTED);
-	private final JPanel body = column();
-	private final List<JButton> routeButtons = new ArrayList<>();
-	private final List<JButton> pinButtons = new ArrayList<>();
-	private final List<JLabel> routeMessages = new ArrayList<>();
-	private SlayerOptions shown;
+	private static final Color MUTED = SUBTLE, GOLD = new Color(237, 189, 100);
+	static final String NO_TASK = "No Slayer task", GET_ONE = Words.of("slayer.getOne"),
+		NEXT_TASK = Words.of("slayer.nextTask"), NONE_OPEN = Words.of("slayer.noneOpen");
+	final SlayerState state;
+	final ConfigStore settings;
+	final RoutePress routes;
+	final DestinationState destinations;
+	final DestinationMarker marker;
+	final ClientThread clientThread;
+	final GameSprites sprites;
+	final JLabel task = line("", Color.WHITE), status = line("", MUTED);
+	final JPanel body = column();
+	final List<JButton> routeButtons = new ArrayList<>(), pinButtons = new ArrayList<>();
+	final List<JLabel> routeMessages = new ArrayList<>();
+	SlayerOptions shown;
 	/* Whether the places drawn are the ones a new choice hid, waiting for the map to rank again. */
-	private boolean shownWaiting;
+	boolean shownWaiting;
 	/* Dim the old list as a whole, including skill pictures that may arrive after the choice.
 	 * Repaint through this panel even for a single incoming icon. The controls stay at full
 	 * contrast, in the same place, for a second change before the answer comes back. */
-	private final JPanel results = MapCompanionPanel.column(new JPanel()
+	final JPanel results = MapCompanionPanel.column(new JPanel()
 	{
 		@Override
 		protected boolean isPaintingOrigin()
@@ -86,25 +84,24 @@ final class SlayerPanel extends JPanel
 			super.paintChildren(g);
 			if (shownWaiting)
 			{
-				Graphics2D shade = (Graphics2D) g.create();
+				var shade = (Graphics2D) g.create();
 				shade.setComposite(AlphaComposite.SrcOver.derive(0.38f));
 				shade.setColor(getBackground());
 				shade.fillRect(0, 0, getWidth(), getHeight());
 				shade.dispose();
 			}
 		}
-	}, ColorScheme.DARKER_GRAY_COLOR);
+	}, SURFACE);
 	/* The choice the picker and the Wilderness box were drawn with: the state's, not the drawn list's. */
-	private String shownOrder;
-	private boolean shownHide;
-	private String shownTask;
-	private boolean expanded;
+	String shownOrder;
+	boolean shownHide;
+	String shownTask;
+	boolean expanded;
 	/* The place open to its facts and buttons, by id; null opens Best for you, or the first with none. */
-	private String open;
-	private boolean kindsOpen;
-	private boolean connected;
+	String open;
+	boolean kindsOpen, connected;
 	/** Whether a character is logged in, as of the last refresh: Route asks the map as one, and Pin does not. */
-	private boolean loggedIn = true;
+	boolean loggedIn = true;
 
 	@Inject
 	SlayerPanel(SlayerState state, ConfigStore settings, RoutePress routes,
@@ -117,11 +114,10 @@ final class SlayerPanel extends JPanel
 		this.marker = marker;
 		this.clientThread = clientThread;
 		this.sprites = sprites;
-		JPanel card = taskCard(this, "slayer", new JLabel("Slayer"), sprites, "Slayer", settings);
+		var card = taskCard(this, "slayer", new JLabel("Slayer"), sprites, "Slayer", settings);
 		/* The task and its count stay on a folded card: they are what a glance at it is for. */
 		add(task, 1);
-		card.add(status);
-		card.add(body);
+		stack(card, status, body);
 	}
 
 	void refresh(boolean ready)
@@ -139,15 +135,15 @@ final class SlayerPanel extends JPanel
 		{
 			return;
 		}
-		SlayerState.View view = state.view(System.currentTimeMillis());
+		var view = state.view(nowMs());
 		/* Through a hop's unsettled window, the last settled reading rather than the "no task" sent. */
-		SlayerState.Reading reading = view.shown;
+		var reading = view.shown;
 		/*
 		 * A choice just made keeps the old places on the card, greyed, until the map has ranked them
 		 * again: the picker stays under the pointer, and the card never empties itself on a slow map.
 		 */
-		boolean waiting = view.options == null && view.previous != null;
-		SlayerOptions places = waiting ? view.previous : view.options;
+		var waiting = view.options == null && view.previous != null;
+		var places = waiting ? view.previous : view.options;
 		/*
 		 * "No Slayer task" only once the game has said so. Before it settles, or for a task this
 		 * client cannot name, the card claims nothing: a player with a task is never told to get one.
@@ -159,7 +155,7 @@ final class SlayerPanel extends JPanel
 		 * Nothing left to kill: the card folds to its row and the step that changes it until the next
 		 * task is read, since a place and its Route are no use to a finished task.
 		 */
-		boolean finished = reading.task != null && reading.remaining != null && reading.remaining == 0;
+		var finished = reading.task != null && reading.remaining != null && reading.remaining == 0;
 		String message = reading.task == null ? reading.settled ? GET_ONE : Words.of("slayer.settling")
 						 : finished ? NEXT_TASK
 						 : waiting ? expanded ? reading.area : rankingAgain(view.previous, view.order, view.hideWilderness)
@@ -180,23 +176,20 @@ final class SlayerPanel extends JPanel
 			shownHide = view.hideWilderness;
 			render();
 		}
-		body.setVisible(!finished);
-		long now = System.currentTimeMillis();
-		for (JButton button : routeButtons)
+		visible(!finished, body);
+		var now = nowMs();
+		for (var button : routeButtons)
 		{
-			RoutePress.Said said = routes.said(button.getName());
+			var said = routes.said(button.getName());
 			button.setEnabled(ready && loggedIn && !view.stale && !waiting && routes.ready());
 			button.setText(said != null && said.planning ? "Planning…" : "Route");
 			MapWait.tip(button, loggedIn ? Words.of("slayer.routeTip") : RoutePress.LOG_IN, routes.waitMs(now));
 		}
-		for (JButton button : pinButtons)
+		pinButtons.forEach(button -> button.setEnabled(ready && !view.stale && !waiting));
+		for (var label : routeMessages)
 		{
-			button.setEnabled(ready && !view.stale && !waiting);
-		}
-		for (JLabel label : routeMessages)
-		{
-			RoutePress.Said said = routes.said(label.getName());
-			String text = said == null || said.planning || said.message == null ? null : routes.words(said, now);
+			var said = routes.said(label.getName());
+			var text = said == null || said.planning || said.message == null ? null : routes.words(said, now);
 			showLine(label, text, WIDTH);
 			/* Pink, so a Route that did not happen does not read as the card's next note. */
 			tone(label, text != null);
@@ -251,48 +244,44 @@ final class SlayerPanel extends JPanel
 			results.add(rule());
 			if (shown.hiddenWilderness > 0)
 			{
-				results.add(line(shown.hiddenWilderness + (shown.hiddenWilderness == 1 ? " Wilderness place hidden" : " Wilderness places hidden"), MUTED));
+				results.add(line(Words.count(shown.hiddenWilderness, "Wilderness place") + " hidden", MUTED));
 			}
-			for (String note : shown.notes)
-			{
-				results.add(line(note, MUTED));
-			}
-			JButton more = linkButton(expanded ? "▾ Show less" : "▸ " + (shown.rows.size() > visible ? "All " + shown.rows.size() + " places & options" : "Options & what counts"));
+			shown.notes.forEach(note -> results.add(line(note, MUTED)));
+			var more = linkButton(expanded ? "▾ Show less" : "▸ " + (shown.rows.size() > visible ? "All " + shown.rows.size() + " places & options" : "Options & what counts"));
 			more.setName("slayer.expand");
-			more.addActionListener(e -> { expanded = !expanded; render(); refresh(connected); });
+			onClick(more, () -> { expanded = !expanded; render(); refresh(connected); });
 			body.add(more);
 			if (expanded)
 			{
-				JComboBox<String> order = new JComboBox<>(new String[] {"Best spot", "Best for one target"});
+				var order = new JComboBox<String>(new String[] {"Best spot", "Best for one target"});
 				/* The closed box says what it chooses; the open list keeps the choices' own names. */
-				ListCellRenderer<? super String> names = order.getRenderer();
+				var names = order.getRenderer();
 				order.setRenderer((list, value, index, selected, focused) -> names.getListCellRendererComponent(list,
 					index < 0 && value != null ? "Order: " + value : value, index, selected, focused));
 				order.setSelectedIndex("single".equals(shownOrder) ? 1 : 0);
 				small(order);
 				order.setPreferredSize(new Dimension(WIDTH, order.getPreferredSize().height));
 				order.setName("slayer.order");
-				order.setToolTipText(Words.of("slayer.orderTip"));
+				hint(order, Words.of("slayer.orderTip"));
 				order.addActionListener(e -> choose(order.getSelectedIndex() == 1 ? "single" : "best", shownHide));
 				body.add(left(order));
-				JCheckBox wilderness = new JCheckBox("Hide Wilderness", shownHide);
-				wilderness.setName("slayer.hideWilderness");
+				var wilderness = tag("slayer.hideWilderness", new JCheckBox("Hide Wilderness", shownHide));
 				wilderness.setOpaque(false);
 				small(wilderness);
-				wilderness.addActionListener(e -> choose(shownOrder, wilderness.isSelected()));
+				onClick(wilderness, () -> choose(shownOrder, wilderness.isSelected()));
 				body.add(wilderness);
 				if (shownWaiting)
 				{
 					body.add(line(rankingAgain(shown, shownOrder, shownHide), GOLD));
 				}
 				body.add(rule());
-				JButton kinds = linkButton((kindsOpen ? "▾ " : "▸ ") + shown.kinds.size() + (shown.kinds.size() == 1 ? " kind counts" : " kinds count"));
+				var kinds = linkButton((kindsOpen ? "▾ " : "▸ ") + shown.kinds.size() + (shown.kinds.size() == 1 ? " kind counts" : " kinds count"));
 				kinds.setName("slayer.kinds");
-				kinds.addActionListener(e -> { kindsOpen = !kindsOpen; render(); refresh(connected); });
+				onClick(kinds, () -> { kindsOpen = !kindsOpen; render(); refresh(connected); });
 				body.add(kinds);
 				if (kindsOpen)
 				{
-					for (SlayerKind kind : shown.kinds)
+					for (var kind : shown.kinds)
 					{
 						body.add(line(kind.name, Color.WHITE));
 						if (kind.facts != null)
@@ -308,7 +297,7 @@ final class SlayerPanel extends JPanel
 					{
 						body.add(line("Boss versions", GOLD));
 					}
-					for (SlayerBoss boss : shown.bosses)
+					for (var boss : shown.bosses)
 					{
 						body.add(line(boss.name + (boss.where == null ? "" : " · " + boss.where), Color.WHITE));
 						if (boss.entrance != null)
@@ -322,9 +311,9 @@ final class SlayerPanel extends JPanel
 					body.add(line("Wiki XP/h: " + shown.rate, MUTED));
 				}
 			}
-			JButton wiki = linkButton("OSRS Wiki ↗");
-			wiki.setToolTipText(Words.of("slayer.wikiTip"));
-			wiki.addActionListener(e -> LinkBrowser.browse(wikiUrl(shown.page)));
+			var wiki = linkButton("OSRS Wiki ↗");
+			hint(wiki, Words.of("slayer.wikiTip"));
+			onClick(wiki, () -> LinkBrowser.browse(wikiUrl(shown.page)));
 			/*
 			 * The source on every card, the licence with the open list, where the website's Slayer block
 			 * has it too: the closed card ends on its last useful row, and the terms are one press away.
@@ -335,37 +324,36 @@ final class SlayerPanel extends JPanel
 			{
 				license = linkButton("CC BY-NC-SA 3.0 ↗");
 				small(license);
-				license.setToolTipText(Words.of("slayer.licenceTip"));
-				license.addActionListener(e -> LinkBrowser.browse("https://creativecommons.org/licenses/by-nc-sa/3.0/"));
+				hint(license, Words.of("slayer.licenceTip"));
+				onClick(license, () -> LinkBrowser.browse("https://creativecommons.org/licenses/by-nc-sa/3.0/"));
 			}
-			JPanel source = bar(0, null, wiki, null, license);
+			var source = bar(0, null, wiki, null, license);
 			source.setOpaque(false);
 			body.add(left(capped(source)));
 		}
-		body.revalidate();
-		body.repaint();
+		relayout(body);
 	}
 
 	private void spot(SlayerSpot spot)
 	{
-		boolean blocked = "unmet".equals(spot.tier);
-		boolean opened = spot.id.equals(open);
-		String name = spot.rank + ". " + spot.name;
+		var blocked = "unmet".equals(spot.tier);
+		var opened = spot.id.equals(open);
+		var name = spot.rank + ". " + spot.name;
 		results.add(rule());
 		if (opened)
 		{
-			JLabel title = bold(line("", blocked ? MUTED : Color.WHITE));
+			var title = bold(line("", blocked ? MUTED : Color.WHITE));
 			title.setText(named(name, title.getFontMetrics(title.getFont())));
 			results.add(title);
 		}
 		else
 		{
 			/* A closed place is its name as a link, the fold's own arrow before it: a press opens it. */
-			JButton title = linkButton("");
+			var title = linkButton("");
 			title.setText(named("▸ " + name, title.getFontMetrics(title.getFont())));
 			title.setForeground(blocked ? MUTED : Color.WHITE);
 			title.setBorder(BorderFactory.createEmptyBorder());
-			title.addActionListener(e -> { open = spot.id; render(); refresh(connected); });
+			onClick(title, () -> { open = spot.id; render(); refresh(connected); });
 			results.add(title);
 		}
 		if (spot.bestForYou)
@@ -384,26 +372,25 @@ final class SlayerPanel extends JPanel
 		 * it; what is met waits for the open one. A quest or an item has no icon, and keeps its line.
 		 */
 		row.add(Box.createHorizontalGlue());
-		List<JLabel> lines = new ArrayList<>();
-		for (SlayerAsk ask : spot.asks)
+		var lines = new ArrayList<JLabel>();
+		for (var ask : spot.asks)
 		{
-			boolean unmet = "unmet".equals(ask.tier);
-			boolean unknown = "unknown".equals(ask.tier);
+			var unmet = "unmet".equals(ask.tier);
+			var unknown = "unknown".equals(ask.tier);
 			if (!opened && !unmet)
 			{
 				continue;
 			}
-			String words = (unmet ? "Needs " : unknown ? "Unconfirmed: " : "✓ ") + ask.text;
+			var words = (unmet ? "Needs " : unknown ? "Unconfirmed: " : "✓ ") + ask.text;
 			if (ask.skill == null)
 			{
 				lines.add(line(words, unmet ? REFUSED : MUTED));
 				continue;
 			}
-			JLabel chip = pill(ask.text.replace(" " + ask.skill, "") + (unmet ? " ✗" : unknown ? " ?" : " ✓"),
-				unmet ? REFUSED : unknown ? MUTED : ColorScheme.PROGRESS_COMPLETE_COLOR, words);
+			var chip = pill(ask.text.replace(" " + ask.skill, "") + (unmet ? " ✗" : unknown ? " ?" : " ✓"),
+				unmet ? REFUSED : unknown ? MUTED : PROGRESS_COMPLETE_COLOR, words);
 			sprites.skill(chip, ask.skill, 14);
-			row.add(Box.createHorizontalStrut(3));
-			row.add(chip);
+			stack(row, Box.createHorizontalStrut(3), chip);
 		}
 		if (row.getComponentCount() > 1)
 		{
@@ -432,15 +419,15 @@ final class SlayerPanel extends JPanel
 	private Box chips(List<String> labels)
 	{
 		Box row = Box.createHorizontalBox();
-		row.setBorder(BorderFactory.createEmptyBorder(2, 0, 1, 0));
-		for (String label : labels)
+		pad(row, 2, 0, 1, 0);
+		for (var label : labels)
 		{
 			String word = label.split(" ")[0];
 			if ("Unknown".equals(word))
 			{
 				continue;
 			}
-			JLabel chip = pill(word, "Wilderness".equals(word) ? REFUSED : MUTED, label);
+			var chip = pill(word, "Wilderness".equals(word) ? REFUSED : MUTED, label);
 			chip.addPropertyChangeListener("icon", e -> chip.setText(label.contains(" · ") ? "" : label.substring(word.length()).trim()));
 			if ("Multi".equals(word))
 			{
@@ -454,8 +441,7 @@ final class SlayerPanel extends JPanel
 			{
 				sprites.skill(chip, "Safespot".equals(word) ? "Defence" : "Attack", 14);
 			}
-			row.add(chip);
-			row.add(Box.createHorizontalStrut(3));
+			stack(row, chip, Box.createHorizontalStrut(3));
 		}
 		return row;
 	}
@@ -463,12 +449,12 @@ final class SlayerPanel extends JPanel
 	/** A chip: a few words or a picture on the lighter grey, with what it means as its tip. */
 	private static JLabel pill(String text, Color ink, String tip)
 	{
-		JLabel chip = label(ink);
+		var chip = label(ink);
 		chip.setText(text);
-		chip.setToolTipText(tip);
+		hint(chip, tip);
 		chip.setOpaque(true);
-		chip.setBackground(ColorScheme.DARK_GRAY_COLOR);
-		chip.setBorder(BorderFactory.createEmptyBorder(1, 3, 1, 3));
+		chip.setBackground(PANEL);
+		pad(chip, 1, 3, 1, 3);
 		return chip;
 	}
 
@@ -502,21 +488,20 @@ final class SlayerPanel extends JPanel
 		 * what Stars' Pin destination does, Home's card, the arrow and the world map's pin, and says
 		 * so: a friend's World map draws only that friend's dot, and one name for both would mislead.
 		 */
-		JPanel actions = new JPanel(new GridLayout(1, 0, 4, 0));
+		var actions = new JPanel(new GridLayout(1, 0, 4, 0));
 		actions.setOpaque(false);
-		actions.setBorder(BorderFactory.createEmptyBorder(3, 0, 1, 0));
-		JButton route = smallButton("Route");
-		route.setName(source);
-		WorldPoint at = new WorldPoint(tile.x, tile.y, tile.plane);
-		route.addActionListener(e -> { routes.press(id == null ? RoutePress.Target.tile(source, at, name, null, null) : RoutePress.Target.place(source, id, name, at, null)); refresh(connected); });
+		pad(actions, 3, 0, 1, 0);
+		var route = tag(source, smallButton("Route"));
+		var at = new WorldPoint(tile.x, tile.y, tile.plane);
+		onClick(route, () -> { routes.press(id == null ? RoutePress.Target.tile(source, at, name, null, null) : RoutePress.Target.place(source, id, name, at, null)); refresh(connected); });
 		routeButtons.add(route);
 		actions.add(route);
-		JButton pin = smallButton("Pin");
-		pin.setToolTipText(Words.of("slayer.pinTip"));
+		var pin = smallButton("Pin");
+		hint(pin, Words.of("slayer.pinTip"));
 		pin.setName(source + ".map");
-		pin.addActionListener(e ->
+		onClick(pin, () ->
 		{
-			Destination next = new Destination();
+			var next = new Destination();
 			next.x = tile.x; next.y = tile.y; next.plane = tile.plane; next.name = name;
 			destinations.pin(next); clientThread.invokeLater(marker::sync);
 		});
@@ -524,9 +509,8 @@ final class SlayerPanel extends JPanel
 		actions.add(pin);
 		capped(actions);
 		parent.add(left(actions));
-		JLabel feedback = line("", MUTED);
-		feedback.setName(source);
-		feedback.setVisible(false);
+		var feedback = tag(source, line("", MUTED));
+		visible(false, feedback);
 		parent.add(feedback);
 		routeMessages.add(feedback);
 	}
@@ -574,7 +558,7 @@ final class SlayerPanel extends JPanel
 	}
 	private static JPanel column()
 	{
-		JPanel panel = new JPanel();
+		var panel = new JPanel();
 		panel.setOpaque(false);
 		panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
 		return left(panel);

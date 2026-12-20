@@ -27,11 +27,11 @@ package com.pbolduc.mapcompanion;
 
 import com.google.inject.*;
 import java.util.*;
-import javax.annotation.Nullable;
+import javax.annotation.*;
 import lombok.*;
-import net.runelite.api.coords.WorldPoint;
-import net.runelite.client.callback.ClientThread;
-import net.runelite.client.ui.overlay.worldmap.WorldMapPointManager;
+import net.runelite.api.coords.*;
+import net.runelite.client.callback.*;
+import net.runelite.client.ui.overlay.worldmap.*;
 import static com.pbolduc.mapcompanion.CompanionSnapshot.Boat;
 
 /**
@@ -81,17 +81,17 @@ public class BoatPins
 	 */
 	void sync(@Nullable List<Boat> boats)
 	{
-		Map<String, List<Boat>> byPort = byMooring(boats);
-		String key = key(byPort);
+		var byPort = byMooring(boats);
+		var key = key(byPort);
 		if (key.equals(drawnKey))
 		{
 			return;
 		}
 		removeNow();
-		for (Map.Entry<String, List<Boat>> entry : byPort.entrySet())
+		for (var entry : byPort.entrySet())
 		{
-			String tooltip = tooltip(entry.getKey(), entry.getValue());
-			MapPin pin = MapPin.boat(MOORINGS.get(entry.getKey()), () -> tooltip);
+			var tooltip = tooltip(entry.getKey(), entry.getValue());
+			var pin = MapPin.boat(MOORINGS.get(entry.getKey()), () -> tooltip);
 			pin.setSnapToEdge(false);
 			points.add(pin);
 			drawn.add(pin);
@@ -117,10 +117,7 @@ public class BoatPins
 
 	private void removeNow()
 	{
-		for (MapPin pin : drawn)
-		{
-			points.remove(pin);
-		}
+		drawn.forEach(pin -> points.remove(pin));
 		drawn.clear();
 		drawnKey = "";
 		anyDrawn = false;
@@ -129,12 +126,12 @@ public class BoatPins
 	/** The boats the table can place, by mooring, in the order the slots list them. */
 	static Map<String, List<Boat>> byMooring(@Nullable List<Boat> boats)
 	{
-		Map<String, List<Boat>> byPort = new LinkedHashMap<>();
+		var byPort = new LinkedHashMap<String, List<Boat>>();
 		if (boats == null)
 		{
 			return byPort;
 		}
-		for (Boat boat : boats)
+		for (var boat : boats)
 		{
 			if (boat.port != null && MOORINGS.containsKey(boat.port))
 			{
@@ -147,14 +144,11 @@ public class BoatPins
 	/** Everything a pin is drawn from, so {@link #sync} redraws exactly when one would differ. */
 	static String key(Map<String, List<Boat>> byPort)
 	{
-		StringBuilder out = new StringBuilder();
-		for (Map.Entry<String, List<Boat>> entry : byPort.entrySet())
+		var out = new StringBuilder();
+		for (var entry : byPort.entrySet())
 		{
 			out.append(entry.getKey());
-			for (Boat boat : entry.getValue())
-			{
-				out.append('|').append(boat.slot).append(':').append(boat.focus);
-			}
+			entry.getValue().forEach(boat -> out.append('|').append(boat.slot).append(':').append(boat.focus));
 			out.append(';');
 		}
 		return out.toString();
@@ -168,15 +162,15 @@ public class BoatPins
 	static String tooltip(String port, List<Boat> boats)
 	{
 		int focused = 0;
-		for (Boat boat : boats)
+		for (var boat : boats)
 		{
 			if ("greater".equals(boat.focus))
 			{
 				focused++;
 			}
 		}
-		String whose = boats.size() == 1 ? "Your boat" : boats.size() + " of your boats";
-		String focus = focused == 0
+		var whose = boats.size() == 1 ? "Your boat" : boats.size() + " of your boats";
+		var focus = focused == 0
 			? ""
 			: boats.size() == 1 ? " · greater teleport focus" : " · " + focused + " with a greater teleport focus";
 		return whose + " · " + port + focus;
@@ -185,10 +179,10 @@ public class BoatPins
 	/** {@code name|x|y} lines as tiles on the surface; a malformed line is left out. */
 	static Map<String, WorldPoint> moorings(List<String> lines)
 	{
-		Map<String, WorldPoint> out = new HashMap<>();
-		for (String line : lines)
+		var out = new HashMap<String, WorldPoint>();
+		for (var line : lines)
 		{
-			String[] parts = line.split("\\|");
+			var parts = line.split("\\|");
 			if (parts.length != 3)
 			{
 				continue;

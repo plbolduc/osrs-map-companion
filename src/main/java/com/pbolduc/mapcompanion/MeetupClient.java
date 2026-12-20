@@ -25,15 +25,15 @@
  */
 package com.pbolduc.mapcompanion;
 
-import com.google.gson.Gson;
+import com.google.gson.*;
 import com.google.inject.*;
-import java.util.function.Consumer;
-import java.util.regex.Pattern;
-import javax.annotation.Nullable;
-import lombok.AllArgsConstructor;
+import java.util.function.*;
+import java.util.regex.*;
+import javax.annotation.*;
+import lombok.*;
 import net.runelite.api.*;
-import net.runelite.api.coords.WorldPoint;
-import net.runelite.client.callback.ClientThread;
+import net.runelite.api.coords.*;
+import net.runelite.client.callback.*;
 import okhttp3.*;
 
 /**
@@ -56,27 +56,22 @@ import okhttp3.*;
  * thread; the call is OkHttp's. What the last write said is one immutable value behind a volatile.
  */
 @Singleton
-final class MeetupClient
+final class MeetupClient extends CompanionHttp.InGame
 {
-	static final String EVENT = "/api/companion/event";
-	static final String ANSWER = "/api/companion/event/answer";
+	static final String EVENT = "/api/companion/event", ANSWER = "/api/companion/event/answer";
 	/** The map's own cap on a title. */
 	static final int MAX_TITLE = 60;
-	static final long MIN_GAP_MS = 2_000L;
-	static final long FAILURE_GAP_MS = 30_000L;
+	static final long MIN_GAP_MS = 2_000L, FAILURE_GAP_MS = 30_000L;
 	/** A path the map builds from a meetup: letters, digits and the punctuation a query needs. */
 	private static final Pattern PATH = Pattern.compile("/[A-Za-z0-9/?=&%._~+\\-]{0,2000}");
 
 	/** A press with no character logged in: an answer and a meetup are a member's, and a member is a character. */
 	static final String LOG_IN = Words.of("meetup.logIn");
 	/** The cause and the one step that fixes it: a meetup is made on the tile you stand on, which an instance does not give. */
-	static final String NEEDS_TILE = Words.of("meetup.needsTile");
-	static final String ONE_AT_A_TIME = Words.of("meetup.oneAtATime");
-	static final String GONE = Words.of("meetup.gone");
-	static final String REFUSED = Words.of("meetup.refused");
-	static final String UNREACHABLE = RoutePress.UNREACHABLE;
-	static final String FAILED = Words.of("meetup.failed");
-	static final String MADE = Words.of("meetup.made");
+	static final String NEEDS_TILE = Words.of("meetup.needsTile"),
+		ONE_AT_A_TIME = Words.of("meetup.oneAtATime"), GONE = Words.of("meetup.gone"),
+		REFUSED = Words.of("meetup.refused"), UNREACHABLE = RoutePress.UNREACHABLE,
+		FAILED = Words.of("meetup.failed"), MADE = Words.of("meetup.made");
 	static final String MADE_NO_LINK = "Meetup made.";
 
 	/** What the last write said, for the sidebar. */
@@ -90,7 +85,7 @@ final class MeetupClient
 		final String message;
 		final long generation;
 		/** When it was said, so a confirmation is drawn only while it is news; see {@link #shown}. */
-		final long atMs = System.currentTimeMillis();
+		final long atMs = nowMs();
 
 		/** A meetup made: the one thing a write says that is done rather than still asking something of the player. */
 		boolean confirms()
@@ -118,16 +113,14 @@ final class MeetupClient
 	@AllArgsConstructor
 	static final class Answer
 	{
-		final String eventId;
-		final String answer;
+		final String eventId, answer;
 	}
 
+	@AllArgsConstructor
 	static final class NewMeetup
 	{
 		String title;
-		int x;
-		int y;
-		int plane;
+		int x, y, plane;
 		Integer world;
 		long startsAtMs;
 	}
@@ -137,12 +130,6 @@ final class MeetupClient
 		String path;
 	}
 
-	private final OkHttpClient http;
-	private final Gson gson;
-	private final Client client;
-	private final ClientThread clientThread;
-	private final Pairing pairing;
-	private final MemberIdentity identity;
 	private final DestinationState destinations;
 	private final GroupState group;
 	/** Where the link goes. The clipboard in the client; a list in a test. Swing's thread. */
@@ -168,12 +155,7 @@ final class MeetupClient
 	MeetupClient(OkHttpClient http, Gson gson, Client client, ClientThread clientThread, Pairing pairing,
 		MemberIdentity identity, DestinationState destinations, GroupState group, Consumer<String> copy)
 	{
-		this.http = CompanionHttp.pinnedToServer(http);
-		this.gson = gson;
-		this.client = client;
-		this.clientThread = clientThread;
-		this.pairing = pairing;
-		this.identity = identity;
+		super(http, gson, client, clientThread, pairing, identity);
 		this.destinations = destinations;
 		this.group = group;
 		this.copy = copy;
@@ -189,7 +171,7 @@ final class MeetupClient
 
 	synchronized boolean ready()
 	{
-		return !busy && System.currentTimeMillis() >= nextAllowedMs;
+		return !busy && nowMs() >= nextAllowedMs;
 	}
 
 	/** How long the map's wait before the next write has left at {@code now}, or 0. */
@@ -222,7 +204,7 @@ final class MeetupClient
 			return;
 		}
 		clientThread.invokeLater(() -> send("answer:" + eventId, ANSWER, new Answer(eventId, answer), false,
-			() -> group.answered(eventId, answer, System.currentTimeMillis())));
+			() -> group.answered(eventId, answer, nowMs())));
 	}
 
 	/**
@@ -233,20 +215,16 @@ final class MeetupClient
 	{
 		clientThread.invokeLater(() ->
 		{
-			boolean playing = client.getGameState() == GameState.LOGGED_IN;
+			var playing = GameReads.playing(client);
 			WorldPoint here = !playing ? null : spot != null ? spot : WorldTiles.isInstance(client) ? null : DestinationRoute.standing(client);
 			if (here == null)
 			{
 				said = new Said("meet", false, playing ? NEEDS_TILE : LOG_IN, destinations.generation());
 				return;
 			}
-			NewMeetup meetup = new NewMeetup();
-			meetup.title = cleanTitle(title);
-			meetup.x = here.getX();
-			meetup.y = here.getY();
-			meetup.plane = here.getPlane();
-			meetup.world = client.getWorld() > 0 ? client.getWorld() : null;
-			meetup.startsAtMs = startsAtMs;
+			Integer world = client.getWorld() > 0 ? client.getWorld() : null;
+			var meetup = new NewMeetup(cleanTitle(title), here.getX(), here.getY(), here.getPlane(), world,
+				startsAtMs);
 			send("meet", EVENT, meetup, true, null);
 		});
 	}
@@ -255,15 +233,9 @@ final class MeetupClient
 	private void send(String source, String path, Object body, boolean making, @Nullable Runnable onAnswered)
 	{
 		long asked = destinations.generation();
-		Pairing.Signed signed = pairing.signed(identity.id());
-		if (client.getGameState() != GameState.LOGGED_IN)
+		var signed = signed(path, LOG_IN, reason -> said = new Said(source, false, reason, asked));
+		if (signed == null)
 		{
-			said = new Said(source, false, LOG_IN, asked);
-			return;
-		}
-		if (signed == null || HttpUrl.parse(signed.server + path) == null)
-		{
-			said = new Said(source, false, RoutePress.NOT_CONNECTED, asked);
 			return;
 		}
 		synchronized (this)
@@ -273,7 +245,7 @@ final class MeetupClient
 				said = new Said(source, false, ONE_AT_A_TIME, asked);
 				return;
 			}
-			if (System.currentTimeMillis() < nextAllowedMs)
+			if (nowMs() < nextAllowedMs)
 			{
 				said = new Said(source, false, MapWait.ASKED, asked);
 				return;
@@ -281,24 +253,18 @@ final class MeetupClient
 			busy = true;
 		}
 		said = new Said(source, true, null, asked);
-		CompanionHttp.enqueue(http.newCall(request(signed.server, signed.code, signed.member, signed.secret, path, body)),
-			(failed, error) -> finish(source, asked, UNREACHABLE, System.currentTimeMillis() + FAILURE_GAP_MS),
+		enqueue(http.newCall(signed.at(path).put(json(body)).build()),
+			(failed, error) -> finish(source, asked, UNREACHABLE, nowMs() + FAILURE_GAP_MS),
 			(completed, response) -> handle(source, asked, making, onAnswered, signed.server, response));
-	}
-
-	Request request(String server, String code, String member, String secret, String path, Object body)
-	{
-		return CompanionHttp.member(server + path, code, member, secret).put(CompanionHttp.json(gson, body))
-			.build();
 	}
 
 	/** One reply into a sentence, and for Meet here the link. Package-private for its test; OkHttp's. */
 	void handle(String source, long asked, boolean making, @Nullable Runnable onAnswered, String server, Response response)
 	{
 		/* A Meet here that cannot be read was still made, so it is said as made, without its link. */
-		CompanionHttp.read(response, FAILURE_GAP_MS, making ? MADE_NO_LINK : FAILED, reply ->
+		read(response, FAILURE_GAP_MS, making ? MADE_NO_LINK : FAILED, reply ->
 		{
-			long now = System.currentTimeMillis();
+			var now = nowMs();
 			int status = reply.code();
 			if (!reply.isSuccessful())
 			{
@@ -306,7 +272,7 @@ final class MeetupClient
 					now + MapWait.after(reply, FAILURE_GAP_MS));
 				return;
 			}
-			String text = CompanionHttp.readBounded(reply.body());
+			var text = readBounded(reply.body());
 			if (!making)
 			{
 				if (asked == destinations.generation() && onAnswered != null)
@@ -317,13 +283,13 @@ final class MeetupClient
 				return;
 			}
 			Made made = gson.fromJson(text, Made.class);
-			String link = made == null ? null : link(server, made.path);
+			var link = made == null ? null : link(server, made.path);
 			if (link != null && asked == destinations.generation())
 			{
 				copy.accept(link);
 			}
 			finish(source, asked, link != null ? MADE : MADE_NO_LINK, now + MIN_GAP_MS);
-		}, (why, wait) -> finish(source, asked, why, System.currentTimeMillis() + wait));
+		}, (why, wait) -> finish(source, asked, why, nowMs() + wait));
 	}
 
 	private void finish(String source, long asked, @Nullable String why, long nextAllowed)
@@ -354,7 +320,7 @@ final class MeetupClient
 	/** A title as the map stores one: control bytes out, whitespace folded, at most sixty characters. */
 	static String cleanTitle(@Nullable String title)
 	{
-		String folded = RouteWire.text(title, MAX_TITLE);
+		var folded = RouteWire.text(title, MAX_TITLE);
 		return folded == null ? "" : folded;
 	}
 }

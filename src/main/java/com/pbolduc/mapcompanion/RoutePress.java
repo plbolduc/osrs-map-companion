@@ -25,17 +25,18 @@
  */
 package com.pbolduc.mapcompanion;
 
-import com.google.gson.Gson;
+import com.google.gson.*;
 import com.google.inject.*;
-import java.io.IOException;
+import java.io.*;
 import java.util.function.*;
-import javax.annotation.Nullable;
+import javax.annotation.*;
 import javax.swing.*;
 import lombok.*;
 import net.runelite.api.*;
-import net.runelite.api.coords.WorldPoint;
-import net.runelite.client.callback.ClientThread;
+import net.runelite.api.coords.*;
+import net.runelite.client.callback.*;
 import okhttp3.*;
+import static com.pbolduc.mapcompanion.DestinationRoute.*;
 import static com.pbolduc.mapcompanion.RelayResponse.Destination;
 
 /**
@@ -83,7 +84,7 @@ import static com.pbolduc.mapcompanion.RelayResponse.Destination;
  * read by the sidebar once a second.
  */
 @Singleton
-final class RoutePress
+final class RoutePress extends CompanionHttp.InGame
 {
 	static final String PATH = "/api/companion/route";
 	/** The least time between two presses that reached the map, whatever it answered. */
@@ -99,13 +100,10 @@ final class RoutePress
 	 */
 	static final String NOT_CONNECTED = Words.of("route.notConnected");
 	/** The cause and the one step that fixes it: the game gives no tile inside a raid's rooms, and does outside. */
-	static final String NEEDS_TILE = Words.of("route.needsTile");
-	static final String NO_WAY = Words.of("route.noWay");
-	static final String NOT_FOUND = Words.of("route.notFound");
-	static final String UNREACHABLE = "The map could not be reached.";
-	static final String FAILED = Words.of("route.failed");
-	static final String REDIRECTS = Words.of("map.redirects");
-	static final String UNREADABLE = Words.of("route.unreadable");
+	static final String NEEDS_TILE = Words.of("route.needsTile"), NO_WAY = Words.of("route.noWay"),
+		NOT_FOUND = Words.of("route.notFound"), UNREACHABLE = "The map could not be reached.",
+		FAILED = Words.of("route.failed"), REDIRECTS = Words.of("map.redirects"),
+		UNREADABLE = Words.of("route.unreadable");
 	static final String ONE_AT_A_TIME = Words.of("route.oneAtATime");
 	private static final int MAX_NAME = 120;
 	/** The longest refusal the map's words may make, as a farm run's are cut. */
@@ -224,8 +222,7 @@ final class RoutePress
 
 	static final class AnswerTarget
 	{
-		int x;
-		int y;
+		int x, y;
 		Integer plane;
 		String name;
 	}
@@ -241,18 +238,16 @@ final class RoutePress
 
 	static final class Tile
 	{
-		final int x;
-		final int y;
-		final int plane;
+		final int x, y, plane;
 		/** "death" for the last death's tile, which the map sends to a boss's way in rather than into its arena. */
 		@Nullable
 		String kind;
 
 		Tile(WorldPoint point)
 		{
-			this.x = point.getX();
-			this.y = point.getY();
-			this.plane = point.getPlane();
+			x = point.getX();
+			y = point.getY();
+			plane = point.getPlane();
 		}
 	}
 
@@ -276,12 +271,6 @@ final class RoutePress
 		final String id;
 	}
 
-	private final OkHttpClient http;
-	private final Gson gson;
-	private final Client client;
-	private final ClientThread clientThread;
-	private final Pairing pairing;
-	private final MemberIdentity identity;
 	private final DestinationRoute route;
 	private final DestinationState destinations;
 	private final DestinationMarker marker;
@@ -299,12 +288,7 @@ final class RoutePress
 	RoutePress(OkHttpClient http, Gson gson, Client client, ClientThread clientThread, Pairing pairing,
 		MemberIdentity identity, DestinationRoute route, DestinationState destinations, DestinationMarker marker)
 	{
-		this.http = CompanionHttp.pinnedToServer(http);
-		this.gson = gson;
-		this.client = client;
-		this.clientThread = clientThread;
-		this.pairing = pairing;
-		this.identity = identity;
+		super(http, gson, client, clientThread, pairing, identity);
 		this.route = route;
 		this.destinations = destinations;
 		this.marker = marker;
@@ -350,7 +334,7 @@ final class RoutePress
 	private boolean moved(Target target, long pinned)
 	{
 		return destinations.pins() != pinned
-			|| target.pin != null && !DestinationRoute.keyOf(target.pin).equals(DestinationRoute.keyOf(destinations.getDestination()));
+			|| target.pin != null && !keyOf(target.pin).equals(keyOf(destinations.getDestination()));
 	}
 
 	/** Reroute, pressed under the destination's steps. Any thread, as {@link #press} is. */
@@ -360,7 +344,7 @@ final class RoutePress
 	}
 
 	/** Only an explicit press on a step-less comparison can name a way. */
-	void directions(DestinationRoute.View shown, String way)
+	void directions(View shown, String way)
 	{
 		clientThread.invokeLater(() -> startReroute(shown, way));
 	}
@@ -377,7 +361,7 @@ final class RoutePress
 	/** Whether a press would be sent now, for enabling a Route button. */
 	boolean ready()
 	{
-		return route.pressReady(System.currentTimeMillis());
+		return route.pressReady(nowMs());
 	}
 
 	/** How long the wait shared by every Route, Reroute and run has left at {@code now}, or 0. */
@@ -422,9 +406,9 @@ final class RoutePress
 	@Nullable
 	Picture picture(@Nullable Destination destination)
 	{
-		Shown now = shown;
+		var now = shown;
 		return now != null && destination != null && now.generation == destinations.generation()
-			&& now.key.equals(DestinationRoute.keyOf(destination)) ? now.picture : null;
+			&& now.key.equals(keyOf(destination)) ? now.picture : null;
 	}
 
 	/**
@@ -437,39 +421,39 @@ final class RoutePress
 	{
 		long asked = destinations.generation();
 		Consumer<String> refuse = why -> said = new Said(target.source, false, quiet ? null : why, null, asked);
-		Pairing.Signed signed = signed(refuse);
+		var signed = signed(PATH, LOG_IN, refuse);
 		if (signed == null || (target.id == null && target.tile == null && target.clue == null))
 		{
 			return;
 		}
 		/* Null inside a raid's rooms: the map then ranks from the shared position, or from nowhere. */
-		WorldPoint from = DestinationRoute.standing(client);
+		var from = standing(client);
 		/* A pin since replaced has no question left to ask, and that is no refusal to say. */
-		String refused = moved(target, pinned) ? null : route.beginPress(System.currentTimeMillis());
+		var refused = moved(target, pinned) ? null : route.beginPress(nowMs());
 		if (refused != null || moved(target, pinned))
 		{
 			refuse.accept(refused);
 			return;
 		}
 		said = new Said(target.source, true, null, null, asked);
-		send(signed, target, from, pressed(asked, pinned, target));
+		send(signed, target, from, null, pressed(asked, pinned, target));
 	}
 
 	/** Client thread: as a press, but from the tile the player stands on or not at all, and about the destination shown. */
-	private void startReroute(@Nullable DestinationRoute.View shown, @Nullable String way)
+	private void startReroute(@Nullable View shown, @Nullable String way)
 	{
-		Pairing.Signed signed = signed(route::refuse);
+		var signed = signed(PATH, LOG_IN, route::refuse);
 		if (signed == null)
 		{
 			return;
 		}
-		WorldPoint from = DestinationRoute.standing(client);
+		var from = standing(client);
 		if (from == null)
 		{
 			route.refuse(NEEDS_TILE);
 			return;
 		}
-		DestinationRoute.Ticket ticket = route.beginReroute(System.currentTimeMillis(), shown, way);
+		var ticket = route.beginReroute(nowMs(), shown, way);
 		if (ticket != null)
 		{
 			send(signed, again(ticket, route.view()), from, ticket.way, rerouted(ticket));
@@ -481,54 +465,25 @@ final class RoutePress
 	 * press's destination and no STASH row is behind. The tile is the emote spot or the dig, and a way
 	 * to it alone drops the unit, the key's note and the hot and cold one.
 	 */
-	private Target again(DestinationRoute.Ticket ticket, @Nullable DestinationRoute.View view)
+	private Target again(Ticket ticket, @Nullable View view)
 	{
-		Shown pressed = shown;
+		var pressed = shown;
 		return pressed != null && pressed.asked.clue != null && view != null && pressed.generation == destinations.generation()
 			&& pressed.key.equals(view.key) && view.steps().stream().limit(view.step).noneMatch(done -> "stash".equals(done.slot))
 			? pressed.asked : Target.tile(NowCards.DESTINATION, ticket.target, "", null, null);
 	}
 
-	/** The member's credentials to ask with, or null once {@code refuse} has said why there are none. Client thread. */
-	@Nullable
-	private Pairing.Signed signed(Consumer<String> refuse)
-	{
-		Pairing.Signed signed = pairing.signed(identity.id());
-		if (client.getGameState() != GameState.LOGGED_IN)
-		{
-			refuse.accept(LOG_IN);
-			return null;
-		}
-		if (signed == null || HttpUrl.parse(signed.server + PATH) == null)
-		{
-			refuse.accept(NOT_CONNECTED);
-			return null;
-		}
-		return signed;
-	}
-
-	private void send(Pairing.Signed signed, Target target, @Nullable WorldPoint from, Landing landing)
-	{
-		send(signed, target, from, null, landing);
-	}
-
 	private void send(Pairing.Signed signed, Target target, @Nullable WorldPoint from, @Nullable String way, Landing landing)
 	{
-		CompanionHttp.enqueue(http.newCall(request(signed.server, signed.code, signed.member, signed.secret, target, from, way)),
-			(failed, error) -> landing.land(null, UNREACHABLE, System.currentTimeMillis() + FAILURE_GAP_MS),
+		enqueue(http.newCall(request(signed, target, from, way)),
+			(failed, error) -> landing.land(null, UNREACHABLE, nowMs() + FAILURE_GAP_MS),
 			(completed, response) -> read(response, landing));
 	}
 
 	/** One question, as the map's {@code POST /api/companion/route} reads it. */
-	Request request(String server, String code, String member, String secret, Target target, @Nullable WorldPoint from)
+	Request request(Pairing.Signed signed, Target target, @Nullable WorldPoint from, @Nullable String way)
 	{
-		return request(server, code, member, secret, target, from, null);
-	}
-
-	Request request(String server, String code, String member, String secret, Target target, @Nullable WorldPoint from,
-		@Nullable String way)
-	{
-		Question question = new Question();
+		var question = new Question();
 		question.way = way;
 		question.target = target.id != null ? new PlaceId(target.id)
 			: target.clue != null ? new ClueTarget(target.clue)
@@ -538,8 +493,7 @@ final class RoutePress
 			((Tile) question.target).kind = "death";
 		}
 		question.from = from == null ? null : new Tile(from);
-		return CompanionHttp.member(server + PATH, code, member, secret).post(CompanionHttp.json(gson, question))
-			.build();
+		return signed.at(PATH).post(json(question)).build();
 	}
 
 	/**
@@ -548,8 +502,8 @@ final class RoutePress
 	 */
 	void read(Response response, Landing landing)
 	{
-		ObjLongConsumer<String> refused = (why, wait) -> landing.land(null, why, System.currentTimeMillis() + wait);
-		CompanionHttp.read(response, FAILURE_GAP_MS, UNREADABLE, reply ->
+		ObjLongConsumer<String> refused = (why, wait) -> landing.land(null, why, nowMs() + wait);
+		read(response, FAILURE_GAP_MS, UNREADABLE, reply ->
 		{
 			int status = reply.code();
 			if (!reply.isSuccessful())
@@ -559,8 +513,8 @@ final class RoutePress
 			}
 			else
 			{
-				long now = System.currentTimeMillis();
-				landing.land(gson.fromJson(CompanionHttp.readBounded(reply.body()), Answer.class),
+				var now = nowMs();
+				landing.land(gson.fromJson(readBounded(reply.body()), Answer.class),
 					null, now + MapWait.after(reply, MIN_GAP_MS));
 			}
 		}, refused);
@@ -576,8 +530,8 @@ final class RoutePress
 	{
 		return (answer, why, next) ->
 		{
-			RelayResponse.Route ways = RouteWire.normalize(answer);
-			Destination destination = ways == null ? null : destination(target, answer.target, ways);
+			var ways = RouteWire.normalize(answer);
+			var destination = ways == null ? null : destination(target, answer.target, ways);
 			route.finishPress(next);
 			route.redirected(REDIRECTS.equals(why));
 			/*
@@ -598,19 +552,19 @@ final class RoutePress
 				}
 				destinations.selectLocal(destination);
 				route.adoptPressed(destination);
-				shown = new Shown(DestinationRoute.keyOf(destination), target.picture, asked, target);
+				shown = new Shown(keyOf(destination), target.picture, asked, target);
 			}
-			said = new Said(target.source, false, null, DestinationRoute.keyOf(destination), asked);
+			said = new Said(target.source, false, null, keyOf(destination), asked);
 			marker.sync();
 		};
 	}
 
 	/** A Reroute's reply lands on the route: the new ways, or the sentence its line says. Package-private for its test. */
-	Landing rerouted(DestinationRoute.Ticket ticket)
+	Landing rerouted(Ticket ticket)
 	{
 		return (answer, why, next) ->
 		{
-			RelayResponse.Route ways = RouteWire.normalize(answer);
+			var ways = RouteWire.normalize(answer);
 			route.redirected(REDIRECTS.equals(why));
 			route.finishReroute(ticket, ways, ways == null && why == null ? NO_WAY : why, next);
 		};
@@ -626,7 +580,7 @@ final class RoutePress
 	{
 		try
 		{
-			String said = CompanionHttp.said(gson, CompanionHttp.readBounded(response.body()), MAX_REFUSAL);
+			var said = CompanionHttp.said(gson, readBounded(response.body()), MAX_REFUSAL);
 			return said != null ? said : NOT_FOUND;
 		}
 		catch (IOException | RuntimeException unreadable)
@@ -644,7 +598,7 @@ final class RoutePress
 	@Nullable
 	static Destination destination(Target target, @Nullable AnswerTarget planned, RelayResponse.Route ways)
 	{
-		Destination destination = new Destination();
+		var destination = new Destination();
 		if (planned != null && planned.x > 0 && planned.y > 0 && planned.x <= MAX_COORDINATE && planned.y <= MAX_COORDINATE
 			&& (planned.plane == null || (planned.plane >= 0 && planned.plane <= 3)))
 		{
@@ -662,7 +616,7 @@ final class RoutePress
 		{
 			return null;
 		}
-		String resolved = planned == null ? null : RouteWire.text(planned.name, MAX_NAME);
+		var resolved = planned == null ? null : RouteWire.text(planned.name, MAX_NAME);
 		/* The map names what it resolved: an item's drop, or the place a clue's words lead to. */
 		destination.name = (target.id != null || target.clue != null) && resolved != null ? resolved : RouteWire.text(target.name, MAX_NAME);
 		if (resolved != null && WorldMapRouteHere.SOURCE.equals(target.source))
@@ -672,7 +626,7 @@ final class RoutePress
 			 * spot, "near Lumbridge Castle", capitalised to head the card. A map that names none leaves
 			 * the press's own words.
 			 */
-			destination.name = Character.toUpperCase(resolved.charAt(0)) + resolved.substring(1);
+			destination.name = Words.capitalise(resolved);
 		}
 		destination.world = target.world;
 		destination.note = RouteWire.text(target.note, MAX_NAME);

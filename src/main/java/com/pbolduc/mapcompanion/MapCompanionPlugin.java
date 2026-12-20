@@ -25,31 +25,35 @@
  */
 package com.pbolduc.mapcompanion;
 
-import com.google.inject.Provides;
-import java.awt.image.BufferedImage;
+import com.google.inject.*;
+import com.pbolduc.mapcompanion.MapCompanionPanel.Act;
 import java.util.*;
-import javax.annotation.Nullable;
+import java.util.stream.*;
+import javax.annotation.*;
 import javax.inject.Inject;
 import javax.swing.SwingUtilities;
+import lombok.*;
+import lombok.experimental.*;
 import lombok.extern.slf4j.Slf4j;
-import lombok.Getter;
 import net.runelite.api.*;
 import net.runelite.api.events.*;
 import net.runelite.api.gameval.*;
-import net.runelite.client.callback.ClientThread;
+import net.runelite.client.Notifier;
+import net.runelite.client.callback.*;
 import net.runelite.client.chat.*;
 import net.runelite.client.config.*;
-import net.runelite.client.eventbus.EventBus;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.events.*;
+import net.runelite.client.game.*;
 import net.runelite.client.input.KeyManager;
-import net.runelite.client.Notifier;
-import net.runelite.client.plugins.loottracker.LootReceived;
 import net.runelite.client.plugins.*;
+import net.runelite.client.plugins.loottracker.*;
 import net.runelite.client.ui.*;
 import net.runelite.client.ui.overlay.*;
+import net.runelite.client.ui.overlay.infobox.InfoBoxManager;
 import net.runelite.client.util.*;
 import static com.pbolduc.mapcompanion.DestinationRoute.standing;
+import static com.pbolduc.mapcompanion.MapCompanionConfig.*;
 
 /**
  * OSRS Map Companion.
@@ -83,129 +87,145 @@ import static com.pbolduc.mapcompanion.DestinationRoute.standing;
 @Slf4j
 @PluginDescriptor(
 	name = "OSRS Map Companion",
-	description = "Step-by-step routes with teleports, search, farm runs and shooting stars from osrs-map.com in your sidebar, "
+	description = "Step-by-step routes with teleports, search, farm runs, drop luck and shooting stars from osrs-map.com in your sidebar, "
 		+ "with the friends you invite on the world map.",
-	tags = {"map", "routes", "teleport", "navigation", "search", "stars", "farming", "slayer", "clue", "sailing", "group", "friends", "travel"}
+	tags = {"map", "routes", "teleport", "navigation", "search", "stars", "farming", "slayer", "clue", "sailing", "group", "friends", "travel", "loot", "drops", "luck", "dry"}
 )
+@FieldDefaults(level = AccessLevel.PRIVATE)
 public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 {
 	/**
 	 * The settings that decide <em>where</em> snapshots go, and so the only ones worth a reset.
 	 *
-	 * <p>Every patch observation or member id write raises a ConfigChanged too. A reconnect for
-	 * each would tear down the stream and clear a fatal error the relay had deliberately set.
+	 * <p>This config group is also where the kill log, the patch observations and the member id are
+	 * stored, and every one of those writes raises a {@code ConfigChanged}. Resetting on all of them
+	 * meant a single tracked kill tore down the stream, reopened it, and cleared a fatal error the
+	 * relay had deliberately set — a reconnect per kill, and a status dot flickering back to
+	 * "Connecting…" in the middle of a slayer task.
 	 */
-	private static final Set<String> CONNECTION_KEYS = Collections.unmodifiableSet(new HashSet<>(
-			Arrays.asList(MapCompanionConfig.KEY_PAIRING_CODE, MapCompanionConfig.KEY_RELAY_URL)));
-
-	@Inject
-	private EventBus eventBus;
+	private static final Set<String> CONNECTION_KEYS = Set.of(KEY_PAIRING_CODE, KEY_RELAY_URL);
+	/** The Barrows brothers' killed flags, from game-reads.txt. */
+	private static final int[] BARROWS = GameReads.ids("barrows", "killed");
 
 	/**
 	 * Everything a game tick owns: the readers, the relay, what is waiting to be posted. The plugin
 	 * hands it the client's events and is its {@link CompanionLoop.Surface}. Package-private so a
 	 * test can stand one in.
 	 */
+	@PackagePrivate
 	@Inject
 	CompanionLoop loop;
 
 	@Inject
-	private Client client;
+	Client client;
 
 	@Inject
-	private ClientThread clientThread;
+	ClientThread clientThread;
 
 	@Inject
-	private MapCompanionConfig config;
+	MapCompanionConfig config;
 
 	@Inject
-	private ConfigManager configManager;
+	ConfigManager configManager;
 
 	@Inject
-	private ConfigStore settings;
+	ConfigStore settings;
 
 	@Inject
-	private CargoHolds cargoHolds;
+	CargoHolds cargoHolds;
 
 	@Inject
-	private ClientToolbar clientToolbar;
+	ClientToolbar clientToolbar;
 
+	@PackagePrivate
 	@Inject
 	DestinationMarker destinationMarker;
 
 	/** Package-private like {@link #destinationMarker}, so a test can stand one in. */
+	@PackagePrivate
 	@Inject
 	GroupMarkers groupMarkers;
 
+	@PackagePrivate
 	@Inject
 	DestinationArrow destinationArrow;
 
 	/** Package-private like {@link #destinationMarker}, so a test can stand one in. */
+	@PackagePrivate
 	@Inject
 	BoatPins boatPins;
 
 	@Inject
-	private ShortestPath shortestPath;
+	ShortestPath shortestPath;
 
 	@Inject
-	private SearchClient searchClient;
+	SearchClient searchClient;
 
 	@Inject
-	private MeetupClient meetupClient;
+	MeetupClient meetupClient;
 
 	@Inject
-	private WorldMapRouteHere routeHere;
+	WorldMapRouteHere routeHere;
 
 	@Inject
-	private OverlayManager overlayManager;
+	OverlayManager overlayManager;
 
 	@Inject
-	private DestinationSceneOverlay destinationSceneOverlay;
+	DestinationSceneOverlay destinationSceneOverlay;
 
 	@Inject
-	private DestinationSceneOverlay.Minimap destinationMinimapOverlay;
+	DestinationSceneOverlay.Minimap destinationMinimapOverlay;
 
 	@Inject
-	private VoyageMapOverlay voyageMapOverlay;
+	VoyageMapOverlay voyageMapOverlay;
 
 	@Inject
-	private RouteStepOverlay routeStepOverlay;
+	RouteStepOverlay routeStepOverlay;
 
 	@Inject
-	private FarmBankOverlay farmBankOverlay;
+	FarmBankOverlay farmBankOverlay;
 
 	@Inject
-	private TeleportOutlineOverlay teleportOutlineOverlay;
+	TeleportOutlineOverlay teleportOutlineOverlay;
 
 	@Inject
-	private KeyManager keyManager;
+	KeyManager keyManager;
+
+	@Inject
+	RewardReaders rewards;
+
+	@Inject
+	InfoBoxManager infoBoxManager;
+
+	@Inject
+	ItemManager itemManager;
+
+	@Nullable
+	DropLuckInfoBox box;
+	boolean toldTeamTombs;
 
 	/* The two route keys, unset until the player chooses one; see act. */
-	private final HotkeyListener rerouteKey = new HotkeyListener(() -> config.rerouteHotkey())
-	{
-		@Override
-		public void hotkeyPressed()
-		{
-			act(MapCompanionPanel.Act.REROUTE);
-		}
-	};
+	final HotkeyListener rerouteKey = hotkey(Act.REROUTE), followKey = hotkey(Act.FOLLOW);
 
-	private final HotkeyListener followKey = new HotkeyListener(() -> config.followHotkey())
+	private HotkeyListener hotkey(Act action)
 	{
-		@Override
-		public void hotkeyPressed()
+		return new HotkeyListener(() -> action == Act.REROUTE ? config.rerouteHotkey() : config.followHotkey())
 		{
-			act(MapCompanionPanel.Act.FOLLOW);
-		}
-	};
+			@Override
+			public void hotkeyPressed()
+			{
+				act(action);
+			}
+		};
+	}
 
 	/**
 	 * A press from the game, a route key's or the step box's menu's, handed to the sidebar's own button
 	 * on the EDT ({@link MapCompanionPanel#act}), so it can do nothing a click could not.
 	 */
-	private void act(MapCompanionPanel.Act act)
+	private void act(Act act)
 	{
-		MapCompanionPanel shown = panel;
+		var shown = panel;
 		if (shown != null)
 		{
 			SwingUtilities.invokeLater(() -> shown.act(act));
@@ -213,13 +233,13 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 	}
 
 	@Inject
-	private ChatMessageManager chatMessageManager;
+	ChatMessageManager chatMessageManager;
 
 	@Inject
-	private Notifier notifier;
+	Notifier notifier;
 
-	private NavigationButton navButton;
-	private MapCompanionPanel panel;
+	NavigationButton navButton;
+	MapCompanionPanel panel;
 
 	/**
 	 * The group this installation last heard it may rename, from the map's {@code groupOwner}.
@@ -230,14 +250,14 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 	 * cannot offer <i>Rename group…</i> in the one they joined.
 	 */
 	@Nullable
-	private volatile CompanionLoop.ForGroup runsGroup = null;
+	volatile CompanionLoop.ForGroup runsGroup;
 
 	@Getter
-	private volatile String status = "Not paired";
+	volatile String status = "Not paired";
 
 	/** The same state as {@link #status}, in the form the sidebar dot can be coloured by. */
 	@Getter
-	private volatile Health health = Health.IDLE;
+	volatile Health health = Health.IDLE;
 
 	/**
 	 * At the login screen, with no character to ask the map as: the sidebar stops offering the presses
@@ -247,7 +267,7 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 	 * keep the character, and leave it as it was. False until something has been read, so a plugin
 	 * made but not started offers what it always did.
 	 */
-	private volatile boolean loggedOut;
+	volatile boolean loggedOut;
 
 	/** Whether a character is logged in to press as, as the game last said. Any thread. */
 	boolean loggedIn()
@@ -300,12 +320,9 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 	@Override
 	public void resetConfiguration()
 	{
-		for (SharingFields.Section section : SharingFields.GROUPS)
+		for (var section : SharingFields.GROUPS)
 		{
-			for (SharingFields.Field field : section.fields)
-			{
-				settings().unset(field.key);
-			}
+			section.fields.forEach(field -> settings().unset(field.key));
 		}
 	}
 
@@ -323,7 +340,7 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 		settleSharing();
 		lifetime++;
 		panel = injector.getInstance(MapCompanionPanel.class);
-		BufferedImage icon = ImageUtil.loadImageResource(getClass(), "/icon.png");
+		var icon = ImageUtil.loadImageResource(getClass(), "/icon.png");
 		navButton = NavigationButton.builder()
 					.tooltip("OSRS Map Companion")
 					.icon(icon)
@@ -338,14 +355,14 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 			clientToolbar.openPanel(navButton);
 			panel.meetAt(spot);
 		});
-		for (Overlay overlay : overlays())
+		for (var overlay : overlays())
 		{
 			overlayManager.add(overlay);
 		}
 		keyManager.registerKeyListener(rerouteKey);
 		keyManager.registerKeyListener(followKey);
 		loop.relay.reset();
-		loop.dropLuck.start(eventBus);
+		loop.lootLog.reload();
 		clientThread.invokeLater(() -> { loop.collectionItems.initialize(); });
 		clientThread.invokeLater(this::restStatus);
 		loop.dirty = true;
@@ -368,22 +385,25 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 		{
 			/*
 			 * Enabled again before this ran: the new lifetime has already reset what it owns, and
-			 * tearing it down now would stop its stream.
+			 * tearing it down now would stop its stream. Only the save the old one owed is kept.
 			 */
 			if (ending == lifetime)
 			{
 				endLifetime();
 			}
+			else
+			{
+				loop.lootLog.flush();
+			}
 		});
 	}
 
 	/** Counts startUps, so a teardown queued by one lifetime cannot land in the next. EDT only. */
-	private volatile int lifetime;
+	volatile int lifetime;
 
 	/** The EDT's half of {@link #shutDown}: the panel, its button and the overlays. */
 	void removeInterface()
 	{
-		loop.dropLuck.stop();
 		/* Stops the sidebar timer even if the panel was never opened, so nothing survives the plugin. */
 		if (panel != null)
 		{
@@ -391,7 +411,7 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 		}
 		routeHere.meet = null;
 		clientToolbar.removeNavigation(navButton);
-		for (Overlay overlay : overlays())
+		for (var overlay : overlays())
 		{
 			overlayManager.remove(overlay);
 		}
@@ -401,11 +421,15 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 
 	/**
 	 * Closing RuneLite does not call {@link #shutDown}: it posts this, and ConfigManager writes the
-	 * settings to disk after every plugin’s handler. Flush the last patch observation here.
+	 * settings to disk in its own handler at a lower priority, after every plugin's. So kills still
+	 * inside the log's save window and a patch's latest sighting are written here or not at all.
+	 * Both writes are cheap and guarded; a farming write that races a final tick is skipped, not
+	 * thrown.
 	 */
 	@Subscribe
 	public void onClientShutdown(ClientShutdown event)
 	{
+		loop.lootLog.flush();
 		loop.farmingObserver.flush();
 	}
 
@@ -433,8 +457,8 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 	 */
 	private void restStatus()
 	{
-		String code = Pairing.codeIn(config);
-		boolean playing = client.getGameState() == GameState.LOGGED_IN;
+		var code = Pairing.codeIn(config);
+		var playing = GameReads.playing(client);
 		loggedOut = !playing;
 		setStatus(code.isEmpty() ? Health.IDLE : Health.WAITING, restingStatus(!code.isEmpty(), playing));
 	}
@@ -467,15 +491,49 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 			/** Thieving, not a kill. See {@link CompanionLoop#PICKPOCKET_MESSAGE}. */
 			return;
 		}
+		/* Read only for a monster with a drop the diary boosts: most kills need no diary at all. */
+		var npc = event.getComposition() == null ? null : event.getComposition().getName();
+		List<LootLog.Notable> drops = loop.lootLog.record(event,
+			npc != null && loop.lootLog.boosts(npc, LootLog.KOUREND_EASY_DIARY) ? kourendEasyDone() : null);
+		announce(drops);
 		loop.whileRewarding(() -> loop.rewardObserver.onNpcLoot(event));
 		loop.dirty = true;
+	}
+
+	/**
+	 * Whether the easy Kourend &amp; Kebos diary is done, for the drops it boosts; null where the
+	 * game has not said yet (the login window) or said something this reader cannot vouch for.
+	 */
+	@Nullable
+	private Boolean kourendEasyDone()
+	{
+		var done = loop.diaryReader.readCompleted(System.currentTimeMillis());
+		var tier = done == null ? null : done.get("Kourend & Kebos");
+		return tier == null || DiaryReader.UNKNOWN.equals(tier) ? null : !DiaryReader.NONE.equals(tier);
+	}
+
+	/**
+	 * One local chat line for a rated drop, saying how its wait compares.
+	 *
+	 * <p>The moment a drop lands is the moment anybody wants the number, and it is the one moment
+	 * the sidebar is least likely to be open. Local only: a queued game message is drawn by this
+	 * client and goes nowhere, and an unrated drop gets nothing because the game already prints its
+	 * own collection-log line for it.
+	 */
+	private void announceDropLuck(LootLog.Notable drop)
+	{
+		var line = DropLuckView.chatLine(drop);
+		if (line != null)
+		{
+			say(chatMessageManager, "Drop luck: ", line);
+		}
 	}
 
 	/** This version's one line, on the first login after an update; see {@link UpdateNotice}. */
 	private void announceUpdate()
 	{
-		boolean usedBefore = !Pairing.codeIn(config).isEmpty();
-		String line = UpdateNotice.due(ConfigStore.of(configManager), usedBefore);
+		var usedBefore = !Pairing.codeIn(config).isEmpty();
+		var line = UpdateNotice.due(ConfigStore.of(configManager), usedBefore);
 		if (line != null)
 		{
 			say(chatMessageManager, "OSRS Map Companion " + CompanionVersion.VERSION + ": ", line + " " + UpdateNotice.WHERE);
@@ -489,7 +547,7 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 	 */
 	private void announceArrival()
 	{
-		RelayResponse.Destination arrived = loop.destinationState.takeArrival();
+		var arrived = loop.destinationState.takeArrival();
 		if (arrived != null && config.showDestination())
 		{
 			boolean yours = DestinationRoute.sentHere(arrived, arrived.targetMemberId != null ? loop.identity.id() : null);
@@ -523,6 +581,41 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 	public void onLootReceived(LootReceived event)
 	{
 		loop.whileRewarding(() -> loop.rewardObserver.onLootReceived(event));
+		var name = event.getName();
+		if (name == null || event.getItems() == null)
+		{
+			return;
+		}
+		var items = event.getItems();
+		var metadata = event.getMetadata();
+		switch (name)
+		{
+			case "Barrows":
+			case "Doom of Mokhaiotl":
+				announce(loop.lootLog.recordEvent(name, items,
+					metadata instanceof Integer ? (Integer) metadata : null,
+					"Barrows".equals(name) && IntStream.of(BARROWS).allMatch(v -> client.getVarbitValue(v) > 0)));
+				break;
+			case RewardReaders.TEMPOROSS_RECEIPT:
+				rewards.searched(RewardReaders.TEMPOROSS, items);
+				break;
+			case RewardReaders.WINTERTODT_RECEIPT:
+				rewards.searched(RewardReaders.WINTERTODT, items);
+				break;
+			case RaidOdds.XERIC:
+				announce(rewards.xericChest(items));
+				break;
+			case RaidOdds.AMASCUT:
+				announce(rewards.amascutChest(items, metadata));
+				/* Once a session: a team raid not counted says how to have it counted, where nothing else would. */
+				if (rewards.takeTeamUncounted() && !toldTeamTombs)
+				{
+					toldTeamTombs = true;
+					say("Drop luck: ", Words.of("luck.teamTombs"));
+				}
+				break;
+			default:
+		}
 	}
 
 	@Subscribe
@@ -536,6 +629,47 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 	public void onChatMessage(ChatMessage event)
 	{
 		loop.onChatMessage(event);
+		/* Read without its tags, as the reward observer reads it, so both see the same line. */
+		var message = CollectionItemCatalog.clean(event.getMessage());
+		if (message == null)
+		{
+			return;
+		}
+		if (event.getType() == ChatMessageType.FRIENDSCHATNOTIFICATION && message.startsWith(RewardReaders.XERIC_COMPLETE))
+		{
+			rewards.xericComplete(client.getVarbitValue(VarbitID.RAIDS_CLIENT_PARTYSCORE), client.getVarpValue(VarPlayerID.RAIDS_PLAYERSCORE));
+		}
+		if (event.getType() != ChatMessageType.GAMEMESSAGE)
+		{
+			return;
+		}
+		if (message.startsWith("Your completed Chambers of Xeric"))
+		{
+			rewards.xericMode(message.startsWith("Your completed Chambers of Xeric Challenge Mode count is"));
+		}
+		if (message.contains("You were the MVP for this fight"))
+		{
+			loop.lootLog.onMvpMessage(client.getTickCount());
+		}
+		if (RewardObserver.isPetMessage(message))
+		{
+			announce(loop.lootLog.onPetMessage(client.getTickCount()));
+		}
+	}
+
+	/**
+	 * Whose hits land on a monster, and how hard: a team boss hands its drop out by damage, so a kill
+	 * others shared is the player's share of one; see {@link LootLog#onHitsplat}. Only the monster's
+	 * name, whose hit it was and its amount are read.
+	 */
+	@Subscribe
+	public void onHitsplatApplied(HitsplatApplied event)
+	{
+		if (event.getActor() instanceof NPC && event.getHitsplat() != null)
+		{
+			loop.lootLog.onHitsplat(event.getActor().getName(), event.getHitsplat().isMine(), event.getHitsplat().isOthers(),
+				event.getHitsplat().getAmount(), client.getTickCount());
+		}
 	}
 
 	/**
@@ -571,11 +705,12 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 		 */
 		clientThread.invoke(() ->
 		{
-			loop.dropLuck.clear();
+			loop.lootLog.reload();
+			resetDropLuck();
 			loop.rewardObserver.reset();
-			String next = event.getNewProfile();
+			var next = event.getNewProfile();
 			loop.lastProfile = rememberedProfile(loop.lastProfile, event.getPreviousProfile());
-			boolean switched = isCharacterSwitch(loop.lastProfile, next);
+			var switched = isCharacterSwitch(loop.lastProfile, next);
 			if (next != null)
 			{
 				loop.lastProfile = next;
@@ -593,9 +728,10 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 	public void onPluginMessage(PluginMessage event)
 	{
 		shortestPath.onPluginMessage(event);
-		if (loop.dropLuck.receive(event))
+		if (RewardReaders.AMASCUT_PLUGIN.equals(event.getNamespace()) && RewardReaders.AMASCUT_POINTS.equals(event.getName())
+			&& event.getData() != null)
 		{
-			loop.dirty = true;
+			rewards.amascutShared(event.getData());
 		}
 	}
 
@@ -617,11 +753,11 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 	@Subscribe
 	public void onConfigChanged(ConfigChanged event)
 	{
-		if (!MapCompanionConfig.GROUP.equals(event.getGroup()))
+		if (!GROUP.equals(event.getGroup()))
 		{
 			return;
 		}
-		String key = event.getKey();
+		var key = event.getKey();
 		/*
 		 * A sharing switch and its fields, kept in step before anything below reads a field. A switch's
 		 * fan-out raises each field's own event, so what follows still runs once per field that moved.
@@ -644,7 +780,7 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 		{
 			loop.destinationRoute.carried(null);
 		}
-		if (key.equals("shareSlayer") && !settings().on("shareSlayer"))
+		if (key.equals("shareSlayer") && !settings().on(key))
 		{
 			loop.slayerState.clear();
 		}
@@ -664,9 +800,9 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 		{
 			loop.completions.forgetDiaries();
 		}
-		if (MapCompanionConfig.KEY_SHARE_MILESTONES.equals(key)
-			|| MapCompanionConfig.KEY_SHARE_PETS.equals(key)
-			|| MapCompanionConfig.KEY_SHARE_COLLECTION.equals(key))
+		if (KEY_SHARE_MILESTONES.equals(key)
+			|| KEY_SHARE_PETS.equals(key)
+			|| KEY_SHARE_COLLECTION.equals(key))
 		{
 			/*
 			 * A queued observation is still private when its sharing choice is withdrawn. Done on
@@ -675,7 +811,7 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 			 */
 			loop.resetRewardDelivery();
 		}
-		if (MapCompanionConfig.KEY_RELAY_URL.equals(key))
+		if (KEY_RELAY_URL.equals(key))
 		{
 			/* What "Check Map address" asked for: a redirect's wait was the old address's. */
 			loop.destinationRoute.addressChanged();
@@ -688,7 +824,7 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 		 */
 		if (key.equals("shareClue") || key.equals("shareQuestLog") || key.equals("shareHunterRumours")
 			|| key.equals("shareMahoganyHomes") || CONNECTION_KEYS.contains(key)
-			|| MapCompanionConfig.KEY_PAIRING_SUFFIX.equals(key))
+			|| KEY_PAIRING_SUFFIX.equals(key))
 		{
 			clientThread.invoke(() -> applySettingChange(key));
 		}
@@ -702,7 +838,6 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 	@Subscribe
 	public void onProfileChanged(ProfileChanged event)
 	{
-		loop.dropLuck.clear();
 		settleSharing();
 		loop.dirty = true;
 	}
@@ -715,7 +850,7 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 	}
 
 	/** The RuneLite profile {@link #settleSharing} last read; see {@link #onConfigChanged}. Written and read on any thread. */
-	private volatile long settledProfile;
+	volatile long settledProfile;
 
 	/** RuneLite's settings, as {@link SharingGroups} and the sharing fields read them; a test gives its own. */
 	ConfigStore settings()
@@ -747,7 +882,7 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 			onGroupChanged();
 			setStatus(Health.WAITING, "Connecting…");
 		}
-		else if (MapCompanionConfig.KEY_PAIRING_SUFFIX.equals(key))
+		else if (KEY_PAIRING_SUFFIX.equals(key))
 		{
 			/**
 			 * Not a reset: the pairing has not changed, so the stream and the "connected" state are
@@ -796,17 +931,18 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 	{
 		/* Any container: the bank's changes too, which costs one more reading and no rule about which ones matter. */
 		loop.carriedStale = true;
-		if (client.getGameState() == GameState.LOGGED_IN
+		if (GameReads.playing(client)
 			&& event.getContainerId() == net.runelite.api.gameval.InventoryID.INV)
 		{
 			loop.clueReader.read();
+			loop.lootLog.onInventory(event.getItemContainer() == null ? null : event.getItemContainer().getItems());
 		}
 	}
 
 	@Subscribe
 	public void onGameStateChanged(GameStateChanged event)
 	{
-		GameState state = event.getGameState();
+		var state = event.getGameState();
 		loggedOut = loggedOutAfter(loggedOut, state);
 		loop.gameState(state);
 		if (state == GameState.LOGGED_IN)
@@ -818,7 +954,7 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 	@Subscribe
 	public void onStatChanged(StatChanged event)
 	{
-		long now = System.currentTimeMillis();
+		var now = System.currentTimeMillis();
 		loop.xpTracker.onXpChanged(event.getSkill(), event.getXp(), now);
 		/*
 		 * Always observed, announced only when sharing is on. Observing unconditionally is what
@@ -837,14 +973,14 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 	@Subscribe
 	public void onGameObjectSpawned(GameObjectSpawned event)
 	{
-		GameObject object = event.getGameObject();
+		var object = event.getGameObject();
 		cargoHolds.spawned(object.getWorldView().getId(), object.getId());
 	}
 
 	@Subscribe
 	public void onGameObjectDespawned(GameObjectDespawned event)
 	{
-		GameObject object = event.getGameObject();
+		var object = event.getGameObject();
 		cargoHolds.despawned(object.getWorldView().getId(), object.getId());
 	}
 
@@ -872,7 +1008,7 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 		{
 			return;
 		}
-		List<CompanionSnapshot.Boat> boats = loop.boatReader.read(now);
+		var boats = loop.boatReader.read(now);
 		if (boats != null)
 		{
 			boatPins.sync(boats);
@@ -883,11 +1019,20 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 	@Subscribe
 	public void onVarbitChanged(VarbitChanged event)
 	{
-		/**
-		 * Varbits fire constantly, so this only flags the snapshot as worth re-sending rather than
-		 * doing any reading here. What actually changed is worked out once, on the tick.
-		 */
+		/* Keep the reward counters from the event. The snapshot and loot receipts settle on the tick. */
 		loop.dirty = true;
+		if (event.getVarbitId() == VarbitID.TEMPOROSS_REWARDPERMITS)
+		{
+			rewards.counter(RewardReaders.TEMPOROSS, event.getValue(), client.getTickCount());
+		}
+		else if (event.getVarbitId() == VarbitID.WINT_REWARD_POOL)
+		{
+			rewards.counter(RewardReaders.WINTERTODT, event.getValue(), client.getTickCount());
+		}
+		else if (event.getVarpId() == VarPlayerID.TOA_PERSONAL_CONTRIBUTION)
+		{
+			rewards.amascutPoints(event.getValue());
+		}
 		if (BoatReader.watches(event.getVarbitId()))
 		{
 			loop.boatPinsStale = true;
@@ -940,6 +1085,7 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 	public void begin()
 	{
 		routeHere.tick();
+		updateDropLuck();
 		farmBankOverlay.refresh();
 	}
 
@@ -988,7 +1134,8 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 	@Override
 	public void ended(SessionEnd end)
 	{
-		boolean off = end == SessionEnd.OFF;
+		resetDropLuck();
+		var off = end == SessionEnd.OFF;
 		if (off)
 		{
 			shortestPath.shutDown();
@@ -1047,7 +1194,7 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 	/** Whether the last reply said this member may rename the group it is in now. Swing's thread. */
 	boolean runsGroup(@Nullable String server, String code)
 	{
-		CompanionLoop.ForGroup held = runsGroup;
+		var held = runsGroup;
 		return held != null && held.server.equals(server) && held.code.equalsIgnoreCase(code);
 	}
 
@@ -1091,12 +1238,53 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 	 */
 	static String safeTitle(String title)
 	{
-		if (title == null || title.trim().isEmpty())
+		if (Words.blank(title))
 		{
 			return "somewhere";
 		}
-		String cleaned = RouteWire.oneLine(title);
+		var cleaned = RouteWire.oneLine(title);
 		return cleaned.length() <= 60 ? cleaned : cleaned.substring(0, 57) + "…";
 	}
 
+	void updateDropLuck()
+	{
+		announce(rewards.tick(client.getTickCount()));
+		showBox(config.dropLuckBox() && GameReads.playing(client) ? loop.lootLog.glance() : null);
+	}
+
+	private void resetDropLuck()
+	{
+		rewards.reset();
+		toldTeamTombs = false;
+		showBox(null);
+	}
+
+	private void announce(List<LootLog.Notable> drops)
+	{
+		loop.dirty |= !drops.isEmpty();
+		if (config.dropLuckChat())
+		{
+			drops.forEach(this::announceDropLuck);
+		}
+	}
+
+	private void showBox(@Nullable DropLuckInfoBox.Glance glance)
+	{
+		if (box != null && (glance == null || box.current.itemId != glance.itemId))
+		{
+			infoBoxManager.removeInfoBox(box);
+			box = null;
+		}
+		if (glance == null)
+		{
+			return;
+		}
+		if (box == null)
+		{
+			var icon = glance.itemId > 0 ? itemManager.getImage(glance.itemId) : navButton.getIcon();
+			box = new DropLuckInfoBox(icon, this, glance);
+			infoBoxManager.addInfoBox(box);
+		}
+		box.current = glance;
+	}
 }

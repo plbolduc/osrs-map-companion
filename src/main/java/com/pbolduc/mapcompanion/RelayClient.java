@@ -25,16 +25,16 @@
  */
 package com.pbolduc.mapcompanion;
 
-import com.google.gson.Gson;
+import com.google.gson.*;
 import com.google.inject.*;
-import java.io.IOException;
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.TimeUnit;
-import java.util.function.*;
+import java.io.*;
 import java.util.Locale;
-import javax.annotation.Nullable;
+import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.*;
+import javax.annotation.*;
+import lombok.*;
 import lombok.extern.slf4j.Slf4j;
-import lombok.Getter;
 import okhttp3.*;
 
 /**
@@ -79,7 +79,7 @@ import okhttp3.*;
  */
 @Slf4j
 @Singleton
-public class RelayClient
+public class RelayClient extends CompanionHttp
 {
 	private static final String CODE_HEADER = "X-Companion-Code";
 
@@ -156,9 +156,6 @@ public class RelayClient
 	 */
 	static final long FATAL_RETRY_MS = 5 * 60_000L;
 
-	private final OkHttpClient httpClient;
-	private final Gson gson;
-
 	/** One request in flight at a time; a tick that arrives mid-post is simply skipped. */
 	private final AtomicBoolean inFlight = new AtomicBoolean(false);
 
@@ -168,16 +165,16 @@ public class RelayClient
 	private Call activePost;
 
 	@Getter
-	private volatile long nextAllowedPostMs = 0L;
+	private volatile long nextAllowedPostMs;
 
 	/**
 	 * Set when the relay refuses us in a way retrying cannot fix. Surfaced in the sidebar so the
 	 * player can see that the code is wrong rather than wondering why their dot never appeared.
 	 * Read through {@link #getFatalError()}, which treats an expired fatal as cleared.
 	 */
-	private volatile String fatalError = null;
+	private volatile String fatalError;
 
-	private volatile long fatalSinceMs = 0L;
+	private volatile long fatalSinceMs;
 
 	/**
 	 * Which refusal the map last held to, kept until a post lands, the code changes or the player
@@ -189,7 +186,7 @@ public class RelayClient
 	 * green between two refusals, as if the group had taken the player back.
 	 */
 	@Nullable
-	private volatile Refused refused = null;
+	private volatile Refused refused;
 
 	/** The refusals {@link #getRefused} names: those the map holds to that a player can see a reason for. */
 	enum Refused
@@ -217,18 +214,18 @@ public class RelayClient
 	}
 
 	@Getter
-	private volatile boolean everSucceeded = false;
+	private volatile boolean everSucceeded;
 
 	/**
 	 * When the last 2xx landed. Zero means never. The sidebar tooltip ages this so a green
 	 * dot that has not posted in a minute is visible as a sentence, not only as a colour.
 	 */
 	@Getter
-	private volatile long lastSuccessMs = 0L;
+	private volatile long lastSuccessMs;
 
 	/** Consecutive posts that did not land. Reset on 2xx. The sidebar turns amber when this is up. */
 	@Getter
-	private volatile int consecutiveFailures = 0;
+	private volatile int consecutiveFailures;
 
 	/**
 	 * One short sentence about the last transient failure, never the pairing code or the URL.
@@ -236,7 +233,7 @@ public class RelayClient
 	 * before it.
 	 */
 	@Getter
-	private volatile String lastTransientError = null;
+	private volatile String lastTransientError;
 
 	/**
 	 * The status the last transient failure came with, or 0 when it came with none: unreachable, or
@@ -247,7 +244,7 @@ public class RelayClient
 	 * for whoever is writing a bug report.
 	 */
 	@Getter
-	private volatile int lastTransientStatus = 0;
+	private volatile int lastTransientStatus;
 
 	/*
 	 * What the status card says while a post fails and the plugin waits to try again. Each fits the
@@ -267,10 +264,9 @@ public class RelayClient
 	 * — testable offline. Guice does not care either way.
 	 */
 	@Inject
-	RelayClient(OkHttpClient httpClient, Gson gson)
+	RelayClient(OkHttpClient http, Gson gson)
 	{
-		this.httpClient = CompanionHttp.pinnedToServer(httpClient);
-		this.gson = gson;
+		super(http, gson);
 	}
 
 	/**
@@ -331,7 +327,7 @@ public class RelayClient
 	@Nullable
 	public String getFatalError()
 	{
-		return getFatalError(System.currentTimeMillis());
+		return getFatalError(nowMs());
 	}
 
 	/** The same, as it reads at {@code now}: package-private so a test can read it past the retry window. */
@@ -389,12 +385,12 @@ public class RelayClient
 		CompanionSnapshot snapshot,
 		Consumer<RelayResponse> onDirective)
 	{
-		if (code == null || code.isEmpty())
+		if (Words.empty(code))
 		{
 			/** Inert without a code. This is the guarantee the README makes; here is where it lives. */
 			return false;
 		}
-		long now = System.currentTimeMillis();
+		var now = nowMs();
 		if (hasActiveFatal(now) || !inFlight.compareAndSet(false, true))
 		{
 			return false;
@@ -410,7 +406,7 @@ public class RelayClient
 			fatalSinceMs = 0L;
 		}
 
-		HttpUrl url = pathUnder(baseUrl, "api/companion/snapshot");
+		var url = pathUnder(baseUrl, "api/companion/snapshot");
 		if (url == null)
 		{
 			fatalError = Words.of("relay.badAddress");
@@ -419,9 +415,9 @@ public class RelayClient
 			return false;
 		}
 
-		Request.Builder builder = CompanionHttp.request(url)
+		var builder = request(url)
 		.header(CODE_HEADER, code)
-		.post(CompanionHttp.json(gson, snapshot));
+		.post(json(snapshot));
 		if (JoinCode.isWellFormedSuffix(suffix))
 		{
 			/** Checked rather than trusted: this comes out of a settings field a player can type in. */
@@ -435,11 +431,11 @@ public class RelayClient
 		{
 			builder.header(INSTALLATION_HEADER, installationKey);
 		}
-		Request request = builder.build();
+		var request = builder.build();
 		long requestGeneration = generation;
-		activePost = httpClient.newCall(request);
+		activePost = http.newCall(request);
 
-		CompanionHttp.enqueue(activePost, (call, e) ->
+		enqueue(activePost, (call, e) ->
 			{
 				synchronized (RelayClient.this)
 				{
@@ -448,13 +444,13 @@ public class RelayClient
 						return;
 					}
 					log.debug("companion relay unreachable", e);
-					recordTransient(UNREACHABLE, System.currentTimeMillis());
+					recordTransient(UNREACHABLE, nowMs());
 					activePost = null;
 				}
 			}, (call, response) ->
 			{
 				try
-					(Response r = response)
+					(var r = response)
 				{
 					handle(r, onDirective, requestGeneration);
 				}
@@ -465,7 +461,7 @@ public class RelayClient
 						if (requestGeneration == generation && activePost == call)
 						{
 							log.debug("companion relay response unreadable", e);
-							recordTransient(UNREADABLE, System.currentTimeMillis());
+							recordTransient(UNREADABLE, nowMs());
 						}
 					}
 				}
@@ -493,7 +489,7 @@ public class RelayClient
 			return Words.of("relay.redirects");
 		}
 		/* The origin only: the path is this plugin's own, and a full URL from a server is not ours to print. */
-		String origin = target.scheme() + "://" + target.host()
+		var origin = target.scheme() + "://" + target.host()
 			+ (target.port() == HttpUrl.defaultPort(target.scheme()) ? "" : ":" + target.port());
 		return "This map address redirects to " + origin + Words.of("relay.redirectsTo");
 	}
@@ -526,12 +522,12 @@ public class RelayClient
 	throws IOException
 	{
 		int code = response.code();
-		String reason = code == 507 || code == 403 || code == 404 || code == 410 ? readReason(response) : null;
+		var reason = code == 507 || code == 403 || code == 404 || code == 410 ? readReason(response) : null;
 		RelayResponse parsed = null;
-		ResponseBody body = response.body();
+		var body = response.body();
 		if (response.isSuccessful() && body != null)
 		{
-			parsed = gson.fromJson(CompanionHttp.readBounded(body), RelayResponse.class);
+			parsed = gson.fromJson(readBounded(body), RelayResponse.class);
 		}
 
 		/* Read the body without holding the game thread's reset lock; only applying it is atomic. */
@@ -549,7 +545,7 @@ public class RelayClient
 		Response response, int code, @Nullable String reason, @Nullable RelayResponse parsed,
 		Consumer<RelayResponse> onDirective)
 	{
-		long now = System.currentTimeMillis();
+		var now = nowMs();
 
 		if (code == 429)
 		{
@@ -685,7 +681,7 @@ public class RelayClient
 	@Nullable
 	static String permanentReason(int status, @Nullable String reason)
 	{
-		String tidy = reason == null ? "" : reason.trim().toLowerCase(Locale.ROOT);
+		var tidy = Words.trim(reason).toLowerCase(Locale.ROOT);
 		if (status == 403)
 		{
 			return "needs_code".equals(tidy)
@@ -720,7 +716,7 @@ public class RelayClient
 	 */
 	static String describeFull(@Nullable String reason)
 	{
-		String tidy = reason == null ? "" : reason.trim().toLowerCase(Locale.ROOT);
+		var tidy = Words.trim(reason).toLowerCase(Locale.ROOT);
 		return "capacity".equals(tidy) ? "Map is full · retrying" : "That group is full.";
 	}
 
@@ -733,7 +729,7 @@ public class RelayClient
 	@Nullable
 	static Refused refusedFor(int status, @Nullable String reason)
 	{
-		String tidy = reason == null ? "" : reason.trim().toLowerCase(Locale.ROOT);
+		var tidy = Words.trim(reason).toLowerCase(Locale.ROOT);
 		switch (status)
 		{
 			case 400:
@@ -766,17 +762,17 @@ public class RelayClient
 	{
 		try
 		{
-			ResponseBody body = response.body();
+			var body = response.body();
 			if (body == null)
 			{
 				return null;
 			}
-			String text = CompanionHttp.readBounded(body, 4_096);
+			var text = readBounded(body, 4_096);
 			if (text.isEmpty())
 			{
 				return null;
 			}
-			Refusal refusal = gson.fromJson(text, Refusal.class);
+			var refusal = gson.fromJson(text, Refusal.class);
 			return refusal == null ? null : refusal.reason;
 		}
 		catch (IOException | RuntimeException e)
@@ -820,12 +816,12 @@ public class RelayClient
 	 */
 	static boolean isInviteUnder(HttpUrl asked, @Nullable String link)
 	{
-		if (link == null || link.isEmpty() || link.length() > 512 || !link.equals(link.trim())
+		if (Words.empty(link) || link.length() > 512 || !link.equals(link.trim())
 			|| link.chars().anyMatch(c -> c < 0x20 || c == 0x7f || Character.isWhitespace(c)))
 		{
 			return false;
 		}
-		HttpUrl parsed = HttpUrl.parse(link);
+		var parsed = HttpUrl.parse(link);
 		return parsed != null && parsed.scheme().equals(asked.scheme()) && parsed.host().equals(asked.host())
 			&& parsed.port() == asked.port();
 	}
@@ -837,26 +833,26 @@ public class RelayClient
 		@Nullable String memberSecret,
 		BiConsumer<Invite, Integer> onResult)
 	{
-		HttpUrl url = pathUnder(baseUrl, "api/companion/invite");
-		if (url == null || code == null || code.isEmpty())
+		var url = pathUnder(baseUrl, "api/companion/invite");
+		if (url == null || Words.empty(code))
 		{
 			onResult.accept(null, NO_ANSWER);
 			return;
 		}
 
-		InviteRequest payload = new InviteRequest();
+		var payload = new InviteRequest();
 		payload.memberId = memberId;
 
-		Request.Builder builder = CompanionHttp.request(url)
+		var builder = request(url)
 		.header(CODE_HEADER, code)
-		.post(CompanionHttp.json(gson, payload));
+		.post(json(payload));
 		if (JoinCode.isWellFormedSecret(memberSecret))
 		{
 			builder.header(MEMBER_SECRET_HEADER, memberSecret);
 		}
-		Request request = builder.build();
+		var request = builder.build();
 
-		CompanionHttp.enqueue(httpClient.newBuilder()
+		enqueue(http.newBuilder()
 		.callTimeout(INVITE_TIMEOUT_MS, TimeUnit.MILLISECONDS)
 		.build()
 		.newCall(request), (call, e) ->
@@ -868,12 +864,12 @@ public class RelayClient
 				Invite invite = null;
 				int status = response.code();
 				try
-					(Response r = response)
+					(var r = response)
 				{
-					ResponseBody body = r.body();
+					var body = r.body();
 					if (r.isSuccessful() && body != null)
 					{
-						Invite parsed = gson.fromJson(CompanionHttp.readBounded(body), Invite.class);
+						var parsed = gson.fromJson(readBounded(body), Invite.class);
 						if (parsed != null && isInviteUnder(url, parsed.url))
 						{
 							invite = parsed;
@@ -919,8 +915,7 @@ public class RelayClient
 	 */
 	public static class Invite
 	{
-		public String url;
-		public String expiresAt;
+		public String url, expiresAt;
 	}
 
 	/** The body a refusal carries: one word saying which refusal it is. */
@@ -955,7 +950,7 @@ public class RelayClient
 	@Nullable
 	private static HttpUrl pathUnder(String baseUrl, String path)
 	{
-		HttpUrl parsed = HttpUrl.parse(baseUrl == null ? "" : baseUrl.trim());
+		var parsed = HttpUrl.parse(Words.trim(baseUrl));
 		if (parsed == null)
 		{
 			return null;

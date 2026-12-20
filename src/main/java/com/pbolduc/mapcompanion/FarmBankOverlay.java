@@ -28,12 +28,12 @@ package com.pbolduc.mapcompanion;
 import java.awt.*;
 import java.util.*;
 import java.util.List;
-import javax.annotation.Nullable;
+import javax.annotation.*;
 import javax.inject.Inject;
 import net.runelite.api.ItemComposition;
 import net.runelite.api.widgets.WidgetItem;
-import net.runelite.client.game.ItemManager;
-import net.runelite.client.ui.overlay.WidgetItemOverlay;
+import net.runelite.client.game.*;
+import net.runelite.client.ui.overlay.*;
 import static com.pbolduc.mapcompanion.CapabilityEvaluator.ItemTest;
 
 /**
@@ -52,7 +52,7 @@ class FarmBankOverlay extends WidgetItemOverlay
 	private final MapCompanionConfig config;
 	private final FarmRunState state;
 	private final ItemManager items;
-	private List<ItemTest> wanted = Collections.emptyList();
+	private List<ItemTest> wanted = List.of();
 	private final Map<Integer, Boolean> marked = new HashMap<>();
 
 	@Inject
@@ -67,7 +67,7 @@ class FarmBankOverlay extends WidgetItemOverlay
 	/** Game tick: what the bank should mark now. */
 	void refresh()
 	{
-		wanted = config.markFarmRunInBank() ? wanted(state.view()) : Collections.emptyList();
+		wanted = config.markFarmRunInBank() ? wanted(state.view()) : List.of();
 		marked.clear();
 	}
 
@@ -86,7 +86,7 @@ class FarmBankOverlay extends WidgetItemOverlay
 		}
 		if (hit)
 		{
-			Rectangle bounds = item.getCanvasBounds();
+			var bounds = item.getCanvasBounds();
 			graphics.setColor(MapPin.AMBER);
 			graphics.drawRect(bounds.x, bounds.y, bounds.width - 1, bounds.height - 1);
 		}
@@ -100,16 +100,16 @@ class FarmBankOverlay extends WidgetItemOverlay
 	{
 		if (view == null || view.next() == null || FarmRunWire.PORT_TASKS.equals(view.run.kind) || view.run.bring == null)
 		{
-			return Collections.emptyList();
+			return List.of();
 		}
-		List<ItemTest> tests = new ArrayList<>();
-		for (RelayResponse.FarmBring line : view.run.bring)
+		var tests = new ArrayList<ItemTest>();
+		for (var line : view.run.bring)
 		{
 			if (!"teleport".equals(line.kind) || !Boolean.FALSE.equals(CapabilityEvaluator.carrying(line.name, view.carried)))
 			{
 				continue;
 			}
-			ItemTest test = CapabilityEvaluator.itemTest(line.name);
+			var test = CapabilityEvaluator.itemTest(line.name);
 			if (test != null)
 			{
 				tests.add(test);

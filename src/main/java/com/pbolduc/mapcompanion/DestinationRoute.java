@@ -25,18 +25,15 @@
  */
 package com.pbolduc.mapcompanion;
 
-import com.google.inject.Inject;
-import com.google.inject.Singleton;
+import com.google.inject.*;
 import java.util.*;
-import javax.annotation.Nullable;
-import lombok.AllArgsConstructor;
+import javax.annotation.*;
+import lombok.*;
+import lombok.experimental.*;
 import net.runelite.api.*;
-import net.runelite.api.coords.WorldPoint;
-import static com.pbolduc.mapcompanion.RelayResponse.Destination;
-import static com.pbolduc.mapcompanion.RelayResponse.Route;
-import static com.pbolduc.mapcompanion.RelayResponse.RouteOption;
-import static com.pbolduc.mapcompanion.RelayResponse.RouteSummary;
-import static com.pbolduc.mapcompanion.RelayResponse.RouteStep;
+import net.runelite.api.coords.*;
+import static com.pbolduc.mapcompanion.RelayResponse.*;
+import static com.pbolduc.mapcompanion.RouteWire.*;
 
 /**
  * The way to the current destination, and how far along it the player is.
@@ -84,6 +81,7 @@ import static com.pbolduc.mapcompanion.RelayResponse.RouteStep;
  * every field is behind this object's lock and the sidebar reads a copy.
  */
 @Singleton
+@FieldDefaults(level = AccessLevel.PRIVATE)
 public class DestinationRoute
 {
 	/** How close counts as there: a teleport's landing scatters by a tile or two. */
@@ -115,8 +113,8 @@ public class DestinationRoute
 			{
 				return new Sailing(aboard, null);
 			}
-			Map<Integer, String> moored = new HashMap<>();
-			for (CompanionSnapshot.Boat boat : boats)
+			var moored = new HashMap<Integer, String>();
+			for (var boat : boats)
 			{
 				if (boat.port != null)
 				{
@@ -127,18 +125,17 @@ public class DestinationRoute
 		}
 	}
 
-	private String key;
+	String key;
 	@Nullable
-	private WorldPoint target;
+	WorldPoint target;
 	@Nullable
-	private Route route;
-	private String received;
-	private boolean rerouted;
-	private int chosen;
-	private boolean picked;
-	private boolean preferCarried;
+	Route route;
+	String received;
+	boolean rerouted;
+	int chosen;
+	boolean picked, preferCarried;
 	@Nullable
-	private ConfigStore preferences;
+	ConfigStore preferences;
 
 	@Inject
 	void configure(ConfigStore settings, MapCompanionConfig config)
@@ -148,46 +145,46 @@ public class DestinationRoute
 	}
 
 	@Nullable
-	private Set<String> carried;
-	private RouteComparison comparison = new RouteComparison(null, null, false);
-	private int step;
+	Set<String> carried;
+	RouteComparison comparison = new RouteComparison(null, null, false);
+	int step;
 	/** Bumped whenever the route stops belonging to what a Reroute in flight asked about. */
-	private long generation;
+	long generation;
 	/** Changes when a route or an explicit Follow/Reroute replaces the path being drawn. */
-	private long revision;
-	private boolean rerouting;
+	long revision;
+	boolean rerouting;
 	/**
 	 * A press of Route somewhere in the sidebar is on its way ({@link RoutePress}). It shares the
 	 * one-at-a-time rule and the wait with Reroute, because the map counts both against one member.
 	 */
-	private boolean pressing;
+	boolean pressing;
 	@Nullable
-	private String message;
+	String message;
 	/** Whether {@link #message} says a Reroute did not happen, rather than a notice such as Shortest Path's. */
-	private boolean refused;
-	private long nextRerouteMs;
+	boolean refused;
+	long nextRerouteMs;
 	/** Whether {@link #nextRerouteMs} is a redirect's: see {@link #addressChanged}. */
-	private boolean redirected;
+	boolean redirected;
 	/**
 	 * The player asked to follow this route: pressed Follow or Reroute, pressed Route here, or sent
 	 * the place to their own RuneLite from the website. Only then is Shortest Path drawn on, because a
 	 * destination that merely arrived — a friend's included — must never replace the target the
 	 * player gave it themselves.
 	 */
-	private boolean following;
+	boolean following;
 	/**
 	 * The destination was sent to this member alone and arrived before its route: follow the route
 	 * the moment it arrives, unless the player has said otherwise first. See {@link #sync(RelayResponse.Destination, String)}.
 	 */
-	private boolean followWhenRouted;
+	boolean followWhenRouted;
 	/** Where the boats were moored on the last tick ashore before this voyage docked; see {@link #done}. */
 	@Nullable
-	private Map<Integer, String> ashore;
+	Map<Integer, String> ashore;
 	/** The port the chosen way boards a boat at, while no boat reads moored there. */
 	@Nullable
-	private String boatAway;
+	String boatAway;
 	/** The player has been seen somewhere other than the destination since it was shown; see {@link #reaches}. */
-	private boolean away;
+	boolean away;
 
 	/** One moment of the route, for the sidebar and the pins. Never changes after it is made. */
 	@AllArgsConstructor
@@ -204,8 +201,7 @@ public class DestinationRoute
 		final int step;
 		@Nullable
 		final String origin;
-		final boolean rerouted;
-		final boolean rerouting;
+		final boolean rerouted, rerouting;
 		@Nullable
 		final String message;
 		/** The message says a Reroute did not happen, and is drawn in the refusal pink. */
@@ -233,8 +229,8 @@ public class DestinationRoute
 
 		List<RouteStep> steps()
 		{
-			RouteOption way = way();
-			return way == null || way.blocked ? Collections.emptyList() : way.steps;
+			var way = way();
+			return way == null || way.blocked ? List.of() : way.steps;
 		}
 
 		boolean canFollow()
@@ -250,7 +246,7 @@ public class DestinationRoute
 		@Nullable
 		RouteStep current()
 		{
-			List<RouteStep> steps = steps();
+			var steps = steps();
 			return step < steps.size() ? steps.get(step) : null;
 		}
 
@@ -261,7 +257,7 @@ public class DestinationRoute
 		@Nullable
 		WorldPoint next()
 		{
-			List<RouteStep> steps = steps();
+			var steps = steps();
 			for (int i = step; i < steps.size(); i++)
 			{
 				if (steps.get(i).at != null)
@@ -307,7 +303,7 @@ public class DestinationRoute
 	 */
 	synchronized void sync(@Nullable Destination destination, @Nullable String memberId)
 	{
-		String incoming = keyOf(destination);
+		var incoming = keyOf(destination);
 		if (!Objects.equals(incoming, key))
 		{
 			retarget(destination);
@@ -347,7 +343,7 @@ public class DestinationRoute
 	private void retarget(@Nullable Destination destination)
 	{
 		key = keyOf(destination);
-		target = destination == null ? null : new WorldPoint(destination.x, destination.y, destination.plane);
+		target = destination == null ? null : destination.point();
 		generation++;
 		rerouted = false;
 		rerouting = false;
@@ -376,7 +372,7 @@ public class DestinationRoute
 		{
 			return false;
 		}
-		boolean there = onWorld && (usable() && step >= route.options.get(chosen).steps.size()
+		var there = onWorld && (usable() && step >= route.options.get(chosen).steps.size()
 			|| where.distanceTo(target) <= REACHED);
 		away |= !there;
 		return there && away;
@@ -408,9 +404,9 @@ public class DestinationRoute
 		{
 			return false;
 		}
-		RouteOption way = route.options.get(chosen);
+		var way = route.options.get(chosen);
 		int next = where == null && !sailing.aboard ? step : next(way.steps, step, where, sailing, ashore, way.voyage);
-		int dock = firstSlot(way.steps, RouteWire.DOCK);
+		int dock = firstSlot(way.steps, DOCK);
 		/* Kept only before the boat docks, and after the step is judged, so a landing compares with the boarding. */
 		if (!sailing.aboard && sailing.moored != null && next <= (dock < 0 ? way.steps.size() : dock))
 		{
@@ -433,7 +429,7 @@ public class DestinationRoute
 	@Nullable
 	static String boatAway(RouteOption way, int step, Sailing sailing)
 	{
-		int board = firstSlot(way.steps, RouteWire.BOARD);
+		int board = firstSlot(way.steps, BOARD);
 		if (board < 0 || step > board || way.voyage == null || sailing.aboard || sailing.moored == null)
 		{
 			return null;
@@ -561,7 +557,7 @@ public class DestinationRoute
 			{
 				for (int i = 0; i < answer.options.size(); i++)
 				{
-					RouteOption option = answer.options.get(i);
+					var option = answer.options.get(i);
 					if (!option.blocked && ticket.way.equals(option.id))
 					{
 						wanted = i;
@@ -724,7 +720,7 @@ public class DestinationRoute
 	 * @param ashore the boats' ports read before boarding, or null
 	 */
 	static int next(List<RouteStep> steps, int current, @Nullable WorldPoint where, Sailing sailing,
-		@Nullable Map<Integer, String> ashore, @Nullable RelayResponse.Voyage voyage)
+		@Nullable Map<Integer, String> ashore, @Nullable Voyage voyage)
 	{
 		if (current >= steps.size())
 		{
@@ -733,7 +729,7 @@ public class DestinationRoute
 		int last = -1;
 		for (int i = steps.size() - 1; i >= current; i--)
 		{
-			if (steps.get(i).at != null || RouteWire.voyageSlot(steps.get(i).slot))
+			if (steps.get(i).at != null || voyageSlot(steps.get(i).slot))
 			{
 				last = i;
 				break;
@@ -749,8 +745,8 @@ public class DestinationRoute
 		}
 		for (int i = current; i < last; i++)
 		{
-			RouteStep step = steps.get(i);
-			boolean voyageRow = RouteWire.voyageSlot(step.slot);
+			var step = steps.get(i);
+			boolean voyageRow = voyageSlot(step.slot);
 			if (step.at == null && !voyageRow)
 			{
 				continue;
@@ -759,7 +755,7 @@ public class DestinationRoute
 			{
 				return i + 1;
 			}
-			for (int j = i + 1; voyageRow && j < last && RouteWire.voyageSlot(steps.get(j).slot); j++)
+			for (int j = i + 1; voyageRow && j < last && voyageSlot(steps.get(j).slot); j++)
 			{
 				if (done(steps.get(j), where, sailing, ashore, voyage))
 				{
@@ -776,18 +772,18 @@ public class DestinationRoute
 	 * class comment. Static and plain so each rule is pinned by a test without a client.
 	 */
 	static boolean done(RouteStep step, @Nullable WorldPoint where, Sailing sailing,
-		@Nullable Map<Integer, String> ashore, @Nullable RelayResponse.Voyage voyage)
+		@Nullable Map<Integer, String> ashore, @Nullable Voyage voyage)
 	{
-		if (RouteWire.BOARD.equals(step.slot))
+		if (BOARD.equals(step.slot))
 		{
 			return sailing.aboard;
 		}
-		if (RouteWire.SAIL.equals(step.slot))
+		if (SAIL.equals(step.slot))
 		{
 			return sailing.aboard && where != null && step.at != null
 				&& where.distanceTo2D(point(step.at)) <= MOORED;
 		}
-		if (RouteWire.DOCK.equals(step.slot))
+		if (DOCK.equals(step.slot))
 		{
 			if (sailing.aboard)
 			{
@@ -809,7 +805,7 @@ public class DestinationRoute
 		{
 			return false;
 		}
-		for (Map.Entry<Integer, String> boat : now.entrySet())
+		for (var boat : now.entrySet())
 		{
 			if (port.equals(boat.getValue()) && !port.equals(before.get(boat.getKey())))
 			{
@@ -820,13 +816,13 @@ public class DestinationRoute
 	}
 
 	/** Within {@link #REACHED} tiles each way, on the step's own floor; no floor is the ground floor. */
-	static boolean reached(RelayResponse.RouteTile at, WorldPoint where)
+	static boolean reached(RouteTile at, WorldPoint where)
 	{
 		return where.distanceTo(point(at)) <= REACHED;
 	}
 
 	/** A step's end as a tile of the world, on its floor. */
-	static WorldPoint point(RelayResponse.RouteTile at)
+	static WorldPoint point(RouteTile at)
 	{
 		return new WorldPoint(at.x, at.y, at.plane == null ? 0 : at.plane);
 	}
@@ -843,12 +839,8 @@ public class DestinationRoute
 	@Nullable
 	static WorldPoint standing(Client client)
 	{
-		Player player = client.getLocalPlayer();
-		if (player == null)
-		{
-			return null;
-		}
-		if (WorldTiles.isInstance(client) && !WorldTiles.COPY.equals(WorldTiles.layout(client)))
+		var player = client.getLocalPlayer();
+		if (player == null || (WorldTiles.isInstance(client) && !WorldTiles.COPY.equals(WorldTiles.layout(client))))
 		{
 			return null;
 		}
@@ -868,7 +860,7 @@ public class DestinationRoute
 			String id = route.options.get(chosen).id;
 			for (int i = 0; i < incoming.options.size(); i++)
 			{
-				RouteOption option = incoming.options.get(i);
+				var option = incoming.options.get(i);
 				if (!option.blocked && id != null && id.equals(option.id))
 				{
 					return i;
@@ -891,7 +883,7 @@ public class DestinationRoute
 		Set<String> next = flags == null ? null : new HashSet<>(flags);
 		if (!Objects.equals(next, carried))
 		{
-			boolean firstRead = carried == null;
+			var firstRead = carried == null;
 			carried = next;
 			reconsider(firstRead || !following);
 		}
@@ -939,38 +931,34 @@ public class DestinationRoute
 
 	private static String signature(Route route)
 	{
-		StringBuilder sb = new StringBuilder();
-		for (RouteOption option : route.options)
+		var sb = new ViewKey();
+		for (var option : route.options)
 		{
 			describe(sb, option);
-			sb.append(option.best).append('|');
-			for (RouteStep step : option.steps)
+			sb.add(option.best, option.steps.size());
+			for (var step : option.steps)
 			{
-				sb.append(step.title).append('|');
+				sb.add(step.title);
 				if (step.at != null)
 				{
-					sb.append(step.at.x).append(',').append(step.at.y).append(',').append(step.at.plane).append('|');
+					sb.add(step.at.x, step.at.y, step.at.plane);
 				}
 			}
-			sb.append(';');
 		}
 		if (route.compare != null)
 		{
 			route.compare.forEach(way ->
 			{
 				describe(sb, way);
-				sb.append(way.rideIcon).append('|');
+				sb.add(way.rideIcon);
 			});
 		}
 		return sb.toString();
 	}
 
-	private static void describe(StringBuilder sb, RouteSummary way)
+	private static void describe(ViewKey sb, RouteSummary way)
 	{
-		sb.append(way.id).append('|').append(way.label).append('|').append(way.face).append('|')
-			.append(way.blocked).append('|').append(way.rank).append('|')
-			.append(way.tiles).append('|').append(way.needs).append('|').append(way.pack).append('|')
-			.append(way.avoid).append('|').append(way.viaHouse).append('|')
-			.append(way.itemId).append('|').append(way.spriteId).append('|').append(way.thenRide).append('|');
+		sb.add(way.id, way.label, way.face, way.blocked, way.rank, way.tiles, way.needs, way.pack, way.avoid,
+			way.viaHouse, way.itemId, way.spriteId, way.thenRide);
 	}
 }

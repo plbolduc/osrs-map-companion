@@ -28,12 +28,14 @@ package com.pbolduc.mapcompanion;
 import com.google.inject.*;
 import java.util.*;
 import java.util.function.*;
-import javax.annotation.Nullable;
-import net.runelite.api.coords.WorldPoint;
-import net.runelite.client.callback.ClientThread;
-import net.runelite.client.config.ConfigManager;
+import javax.annotation.*;
+import lombok.*;
+import lombok.experimental.*;
+import net.runelite.api.coords.*;
+import net.runelite.client.callback.*;
+import net.runelite.client.config.*;
 import net.runelite.client.eventbus.EventBus;
-import net.runelite.client.events.PluginMessage;
+import net.runelite.client.events.*;
 import net.runelite.client.plugins.PluginManager;
 
 /**
@@ -80,6 +82,7 @@ import net.runelite.client.plugins.PluginManager;
  * client thread. The fields the sidebar reads are volatile.
  */
 @Singleton
+@FieldDefaults(level = AccessLevel.PRIVATE)
 class ShortestPath
 {
 	static final String NAMESPACE = "shortestpath";
@@ -92,51 +95,51 @@ class ShortestPath
 
 	static final String TAKEN_OVER = Words.of("path.takenOver");
 
-	private final Consumer<PluginMessage> post;
+	final Consumer<PluginMessage> post;
 	@Nullable
-	private final EventBus eventBus;
+	final EventBus eventBus;
 	@Nullable
-	private final ClientThread clientThread;
+	final ClientThread clientThread;
 	@Nullable
-	private EventBus.Subscriber shutdownListener;
+	EventBus.Subscriber shutdownListener;
 	@Nullable
-	private WorldPoint shutdownTarget;
-	private int shutdownAsked;
-	private boolean stopped;
+	WorldPoint shutdownTarget;
+	int shutdownAsked;
+	boolean stopped;
 
 	/** Whether Shortest Path answered the last question. */
-	private volatile boolean installed;
+	volatile boolean installed;
 	/** The step number whose walk this plugin's path draws, or zero. */
-	private volatile int drawing;
+	volatile int drawing;
 
-	private int asked;
-	private int askedAt = Integer.MIN_VALUE / 2;
-	private boolean awaiting;
+	int asked, askedAt = Integer.MIN_VALUE / 2;
+	boolean awaiting;
 	/** Questions numbered below this were asked before this plugin's own latest path. */
-	private int pathAsked;
+	int pathAsked;
 	/** The question whose answer decides a clear, or zero. */
-	private int clearAsked;
+	int clearAsked;
 	/** The target this plugin set and believes Shortest Path still shows, or null. */
 	@Nullable
-	private WorldPoint ours;
+	WorldPoint ours;
 	/** The step that target was set for, so the same step is not sent again after Shortest Path ends it. */
 	@Nullable
-	private String drawnKey;
+	String drawnKey;
 	@Nullable
-	private Runnable onTakenOver;
+	Runnable onTakenOver;
 	/** The last message this posted: never Quest Helper's, though a {@code clear} of ours equals one. */
 	@Nullable
-	private volatile PluginMessage lastSent;
+	volatile PluginMessage lastSent;
 	/** The tile of Quest Helper's step, or null; Home's Quest Helper step card routes to it. */
 	@Nullable
-	private volatile WorldPoint questStep;
+	volatile WorldPoint questStep;
 	/** Whether Quest Helper is running with its Use 'Shortest Path' plugin on; always, in a test. */
+	@PackagePrivate
 	BooleanSupplier questHelperSends = () -> true;
 
 	@Inject
 	ShortestPath(EventBus eventBus, ClientThread clientThread, PluginManager plugins, ConfigManager config)
 	{
-		this.post = eventBus::post;
+		post = eventBus::post;
 		this.eventBus = eventBus;
 		this.clientThread = clientThread;
 		/* Quest Helper's names: its @PluginDescriptor, and QuestHelperConfig's group and key. */
@@ -147,8 +150,8 @@ class ShortestPath
 	ShortestPath(Consumer<PluginMessage> post)
 	{
 		this.post = post;
-		this.eventBus = null;
-		this.clientThread = null;
+		eventBus = null;
+		clientThread = null;
 	}
 
 	boolean installed()
@@ -201,7 +204,7 @@ class ShortestPath
 			forget();
 		}
 
-		boolean shown = view != null && view.canFollow();
+		var shown = view != null && view.canFollow();
 		if ((enabled && shown || ours != null) && !awaiting && tick - askedAt >= ASK_EVERY_TICKS)
 		{
 			ask(tick);
@@ -210,11 +213,11 @@ class ShortestPath
 		RelayResponse.RouteStep step = enabled && installed && view != null && view.following ? view.current() : null;
 		if (step != null && step.walk && step.at != null && from != null)
 		{
-			String key = view.key + "|" + view.revision + "|" + view.chosen + "|" + view.step;
+			var key = view.key + "|" + view.revision + "|" + view.chosen + "|" + view.step;
 			if (!key.equals(drawnKey))
 			{
-				WorldPoint target = DestinationRoute.point(step.at);
-				Map<String, Object> data = new HashMap<>();
+				var target = DestinationRoute.point(step.at);
+				var data = new HashMap<String, Object>();
 				data.put("start", from);
 				data.put("target", target);
 				send(new PluginMessage(NAMESPACE, "path", data));
@@ -250,7 +253,7 @@ class ShortestPath
 		 */
 		Map<String, Object> data = message.getData() != null ? message.getData() : Map.of();
 		Object target = data.get("target");
-		boolean ended = "clear".equals(message.getName());
+		var ended = "clear".equals(message.getName());
 		if (!stopped && (ended || target instanceof WorldPoint && "path".equals(message.getName())))
 		{
 			/*
@@ -301,7 +304,7 @@ class ShortestPath
 			/* Nothing of ours to judge, or an answer about the path before ours. */
 			return;
 		}
-		boolean set = Boolean.TRUE.equals(data.get("set"));
+		var set = Boolean.TRUE.equals(data.get("set"));
 		boolean stillOurs = owns(data, ours);
 		if (stillOurs)
 		{
@@ -316,7 +319,7 @@ class ShortestPath
 		if (set)
 		{
 			/* Somebody else's target: theirs now, and the route stops drawing there. */
-			Runnable stop = onTakenOver;
+			var stop = onTakenOver;
 			if (stop != null)
 			{
 				stop.run();
@@ -334,7 +337,7 @@ class ShortestPath
 	 */
 	void shutDown()
 	{
-		WorldPoint target = ours;
+		var target = ours;
 		cancelShutdown();
 		stopped = true;
 		questStep = null;
@@ -370,7 +373,7 @@ class ShortestPath
 				return true;
 			});
 		}
-		Map<String, Object> data = new HashMap<>();
+		var data = new HashMap<String, Object>();
 		data.put("id", ID + question);
 		send(new PluginMessage(NAMESPACE, "getTarget", data));
 	}
@@ -396,7 +399,7 @@ class ShortestPath
 	private int ask(int tick)
 	{
 		asked++;
-		Map<String, Object> data = new HashMap<>();
+		var data = new HashMap<String, Object>();
 		data.put("id", ID + asked);
 		send(new PluginMessage(NAMESPACE, "getTarget", data));
 		askedAt = tick;

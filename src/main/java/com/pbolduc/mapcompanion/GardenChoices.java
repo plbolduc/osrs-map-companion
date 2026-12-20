@@ -33,16 +33,14 @@ package com.pbolduc.mapcompanion;
  */
 public final class GardenChoices
 {
-	public long fairyRing;
-	public long spiritTree;
+	public long fairyRing, spiritTree;
 
-	private static final String RING = "gardenFairyRing";
-	private static final String TREE = "gardenSpiritTree";
+	private static final String RING = "gardenFairyRing", TREE = "gardenSpiritTree";
 
 	static synchronized GardenChoices read(ConfigStore profile)
 	{
-		GardenChoices choices = new GardenChoices();
-		String scope = profile.scopeKey();
+		var choices = new GardenChoices();
+		var scope = profile.scopeKey();
 		if (scope != null)
 		{
 			choices.fairyRing = value(profile, scope, RING);
@@ -55,7 +53,7 @@ public final class GardenChoices
 	{
 		try
 		{
-			String raw = profile.getScoped(scope, key);
+			var raw = profile.getScoped(scope, key);
 			long saved = raw == null ? 0 : Long.parseLong(raw);
 			return valid(saved) ? saved : 0;
 		}
@@ -72,7 +70,7 @@ public final class GardenChoices
 
 	static synchronized void choose(ConfigStore profile, boolean ring, boolean checked)
 	{
-		String scope = profile.scopeKey();
+		var scope = profile.scopeKey();
 		if (scope == null)
 		{
 			return;

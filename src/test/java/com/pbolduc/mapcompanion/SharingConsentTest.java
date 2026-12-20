@@ -36,7 +36,8 @@ import net.runelite.api.Client;
 import net.runelite.api.WorldType;
 import net.runelite.client.config.ConfigItem;
 import net.runelite.client.config.Notification;
-import net.runelite.client.eventbus.EventBus;
+import net.runelite.client.events.ServerNpcLoot;
+import net.runelite.client.game.ItemStack;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -185,12 +186,12 @@ public class SharingConsentTest
 	public void aPetCountGoesOnlyWherePetsAreShared()
 	{
 		Fixture fixture = new Fixture();
-		fixture.receiver.start(new EventBus());
-		fixture.receiver.receive(HarnessLoot.message(1000L));
-		assertFalse("a local reading never opts a player in", fixture.sent().has("loot"));
 		fixture.config.set("shareLoot", true);
+		fixture.game.nameItem(526, "Bones");
+		fixture.lootLog.record(new ServerNpcLoot(fixture.game.npc("Cerberus"), Arrays.asList(new ItemStack(526, 1))), null);
+		fixture.lootLog.onPetMessage(fixture.game.client().getTickCount());
 
-		JsonObject cerberus = fixture.sent().getAsJsonObject("loot").getAsJsonArray("npcs").get(1).getAsJsonObject();
+		JsonObject cerberus = fixture.sent().getAsJsonObject("loot").getAsJsonArray("npcs").get(0).getAsJsonObject();
 		assertEquals("Cerberus", cerberus.get("npc").getAsString());
 		assertTrue(cerberus.get("dropsComplete").getAsBoolean());
 		assertFalse(drops(cerberus).contains("Hellpuppy"));
@@ -200,7 +201,7 @@ public class SharingConsentTest
 
 		fixture.config.set(MapCompanionConfig.KEY_SHARE_MILESTONES, true);
 		fixture.config.set(MapCompanionConfig.KEY_SHARE_PETS, true);
-		cerberus = fixture.sent().getAsJsonObject("loot").getAsJsonArray("npcs").get(1).getAsJsonObject();
+		cerberus = fixture.sent().getAsJsonObject("loot").getAsJsonArray("npcs").get(0).getAsJsonObject();
 		assertTrue(cerberus.get("dropsComplete").getAsBoolean());
 		assertTrue(drops(cerberus).contains("Hellpuppy"));
 		assertFalse(drops(cerberus).contains("Eternal crystal"));
@@ -256,7 +257,7 @@ public class SharingConsentTest
 		private final HarnessStore store = new HarnessStore();
 		private final HarnessConfig config = new HarnessConfig(store, "http://localhost");
 		private final Gson gson = new Gson();
-		private final DropLuckReceiver receiver = new DropLuckReceiver(gson);
+		private final LootLog lootLog = new LootLog(game.client(), store, gson, LootLog.NotableItems.NONE);
 		private final SnapshotBuilder builder;
 
 		private Fixture()
@@ -273,7 +274,7 @@ public class SharingConsentTest
 					bind(MapCompanionConfig.class).toInstance(config);
 					bind(ConfigStore.class).toInstance(store);
 					bind(MemberIdentity.class).toInstance(new MemberIdentity(store));
-					bind(DropLuckReceiver.class).toInstance(receiver);
+					bind(LootLog.class).toInstance(lootLog);
 					bind(FarmingObserver.class).toInstance(new FarmingObserver(game.client(), store, gson));
 					bind(BirdhouseReader.class).toInstance(new BirdhouseReader(key -> null));
 				}

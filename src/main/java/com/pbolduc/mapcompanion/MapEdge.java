@@ -26,15 +26,13 @@
 package com.pbolduc.mapcompanion;
 
 import java.awt.Rectangle;
-import java.awt.image.BufferedImage;
-import java.util.function.ToDoubleFunction;
-import javax.annotation.Nullable;
+import java.awt.image.*;
+import java.util.function.*;
+import javax.annotation.*;
 import javax.inject.*;
 import net.runelite.api.*;
-import net.runelite.api.coords.WorldPoint;
+import net.runelite.api.coords.*;
 import net.runelite.api.gameval.InterfaceID;
-import net.runelite.api.widgets.Widget;
-import net.runelite.api.worldmap.WorldMap;
 
 /**
  * Which way a place lies from where the world map holds its pin, so the pin's head can point there,
@@ -63,8 +61,8 @@ class MapEdge implements ToDoubleFunction<WorldPoint>
 	@Override
 	public double applyAsDouble(WorldPoint place)
 	{
-		Rectangle view = view();
-		double[] at = at(place, view);
+		var view = view();
+		var at = at(place, view);
 		return at == null ? Double.NaN : way(at[0] - view.getCenterX(), at[1] - view.getCenterY(),
 			(view.width - MapPin.HEAD) / 2.0, (view.height - MapPin.HEAD) / 2.0);
 	}
@@ -75,7 +73,7 @@ class MapEdge implements ToDoubleFunction<WorldPoint>
 	 */
 	boolean meet(MapPin a, MapPin b)
 	{
-		Rectangle view = view();
+		var view = view();
 		double[] p = at(a.getWorldPoint(), view), q = at(b.getWorldPoint(), view);
 		return p != null && q != null && held(p, view, a.heldPicture()).intersects(held(q, view, b.heldPicture()));
 	}
@@ -83,7 +81,7 @@ class MapEdge implements ToDoubleFunction<WorldPoint>
 	@Nullable
 	private Rectangle view()
 	{
-		Widget view = client.getWidget(InterfaceID.Worldmap.MAP_CONTAINER);
+		var view = client.getWidget(InterfaceID.Worldmap.MAP_CONTAINER);
 		return view == null ? null : view.getBounds();
 	}
 
@@ -91,7 +89,7 @@ class MapEdge implements ToDoubleFunction<WorldPoint>
 	@Nullable
 	private double[] at(WorldPoint place, @Nullable Rectangle view)
 	{
-		WorldMap map = client.getWorldMap();
+		var map = client.getWorldMap();
 		Point centre = map == null ? null : map.getWorldMapPosition();
 		if (centre == null || view == null)
 		{
