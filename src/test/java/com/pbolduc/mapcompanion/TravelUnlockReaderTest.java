@@ -131,6 +131,32 @@ public class TravelUnlockReaderTest
 		}
 	}
 
+	/** One boss's tablet must never open another boss's landing on the ring of shadows. */
+	@Test
+	public void eachTabletOpensOnlyItsOwnRingOfShadowsLanding()
+	{
+		HarnessGame game = new HarnessGame();
+		TravelUnlockReader reader = new TravelUnlockReader(game.client());
+		int[] bits = {VarbitID.DT2_LASSAR_TELEPORT, VarbitID.DT2_STRANGLEWOOD_TELEPORT,
+			VarbitID.DT2_SCAR_TELEPORT, VarbitID.DT2_GHORROCK_TELEPORT};
+		String[] keys = {"ring-of-shadows-lassar", "ring-of-shadows-stranglewood", "ring-of-shadows-scar",
+			"ring-of-shadows-ghorrock"};
+		reader.onSessionResumed(0);
+		assertNull(reader.read(1_000));
+		for (int current = 0; current < bits.length; current++)
+		{
+			for (int i = 0; i < bits.length; i++)
+			{
+				game.setVarbit(bits[i], i == current ? 1 : 0);
+			}
+			Map<String, Boolean> read = reader.read(60_000);
+			for (int i = 0; i < bits.length; i++)
+			{
+				assertEquals(keys[i], i == current, read.get(keys[i]));
+			}
+		}
+	}
+
 	@Test
 	public void houseNumbersFollowTheGameRatherThanTheSettingsMenuOrder()
 	{

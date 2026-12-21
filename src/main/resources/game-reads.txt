@@ -63,6 +63,12 @@ travel|visited-port-roberts|PORT_ROBERTS_VISITED=18152
 travel|visited-deepfin-point|DEEPFIN_POINT_VISITED=19566
 travel|visited-grimstone|GRIMSTONE_VISITED=19564
 travel|visited-laguna-aurorae|LAGUNA_AURORAE_VISITED=19573
+# The ring of shadows' four boss landings, which upstream gates on at 5fde008c: each opens once that
+# boss's tablet has been used on the ring (Ring of shadows rev 15411863).
+travel|ring-of-shadows-lassar|DT2_LASSAR_TELEPORT=15139
+travel|ring-of-shadows-stranglewood|DT2_STRANGLEWOOD_TELEPORT=15140
+travel|ring-of-shadows-scar|DT2_SCAR_TELEPORT=15141
+travel|ring-of-shadows-ghorrock|DT2_GHORROCK_TELEPORT=15142
 #
 # quetzal|the map's landing id|its bit in the QUETZALS_UNLOCKED varp (4182), set once it is unlocked
 quetzal|quetzal-fortis-colosseum|256
