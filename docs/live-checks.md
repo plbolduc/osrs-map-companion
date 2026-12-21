@@ -382,6 +382,10 @@ steps wait on these readings (`osrs-stars-map/docs/plan-where-to-go-for-a-task.m
 - [ ] **Places visited once.** The plugin reads four visited flags: Port Roberts (18152), Deepfin
       Point (19566), Grimstone (19564) and Laguna Aurorae (19573). Note each on an account that has
       been there and one that has not: the map's profile should tick only the places visited.
+- [ ] **Ring of shadows tablets.** The plugin reads four flags, one a boss landing: Lassar Undercity
+      (15139), the Stranglewood (15140), the Scar (15141) and Ghorrock Dungeon (15142). Note each on
+      an account that has used that tablet on the ring and one that has not: the map's profile
+      should tick only the tablets used, and the Ancient Vault needs none.
 - [ ] **Farming.** The farming items above, and a herb patch replanted while the map's farm run
       is open: the stop should tick.
 - [ ] **A quest and a diary tier announced.** With *Loot and milestones* and
