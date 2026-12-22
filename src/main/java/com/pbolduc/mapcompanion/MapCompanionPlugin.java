@@ -635,17 +635,27 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 		{
 			return;
 		}
-		if (event.getType() == ChatMessageType.FRIENDSCHATNOTIFICATION && message.startsWith(RewardReaders.XERIC_COMPLETE))
+		var type = event.getType();
+		if (type == ChatMessageType.FRIENDSCHATNOTIFICATION && message.startsWith(RewardReaders.XERIC_COMPLETE))
 		{
 			rewards.xericComplete(client.getVarbitValue(VarbitID.RAIDS_CLIENT_PARTYSCORE), client.getVarpValue(VarPlayerID.RAIDS_PLAYERSCORE));
 		}
-		if (event.getType() != ChatMessageType.GAMEMESSAGE)
+		/*
+		 * A completion count is a kill count, which the game's Filter out boss kill-count with spam-filter
+		 * can send as SPAM. RuneLite's own kill count reader takes both types, and only the game sends either.
+		 */
+		if (type != ChatMessageType.GAMEMESSAGE && type != ChatMessageType.SPAM)
 		{
 			return;
 		}
 		if (message.startsWith("Your completed Chambers of Xeric"))
 		{
 			rewards.xericMode(message.startsWith("Your completed Chambers of Xeric Challenge Mode count is"));
+		}
+		/* No setting filters the lines below. */
+		if (type == ChatMessageType.SPAM)
+		{
+			return;
 		}
 		if (message.contains("You were the MVP for this fight"))
 		{

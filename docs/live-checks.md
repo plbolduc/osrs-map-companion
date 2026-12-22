@@ -231,6 +231,9 @@ often. A clean run is now 443 tests with no failures or skips.
 - [ ] Finish normal and Challenge Mode Chambers, including a run as a party member. Check
       that the completion, mode and points survive until the chest, and a second open
       adds no second raid. Miss the completion and confirm the raid stays unpriced.
+      Turn on the game's *Filter out boss kill-count with spam-filter*, set the Game chat to
+      filtered and finish one more: it counts too. RuneLite 1.13.4's kill count and screenshot
+      readers take that line as `GAMEMESSAGE` or `SPAM`; which one the game sends has not been seen.
 - [ ] Check Tombs solo and with a team. Compare the displayed rate with the actual raid
       level and point shares. Without a team points message, a team chest gives the
       explanatory chat line once per session and adds no raid.
