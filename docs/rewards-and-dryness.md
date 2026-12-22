@@ -194,7 +194,9 @@ How Drop luck counts:
   mode and Tombs the raid level. Each item’s weight at its reference rate gives the same
   probability of no drop. The log adds those weights across completed raids. The single
   Any unique row already covers the whole roll, so its pieces are pictured but never
-  summed into a second roll. Missing points add no raid. The stored log contains no raw scores.
+  summed into a second roll. The list judges it on its own wait and never as one more piece, as
+  it does an Any unique that is added up. Missing points add no raid. The stored log contains no
+  raw scores.
 - **Barrows and Doom.** RuneLite's loot tracker posts the Barrows chest and the Doom of Mokhaiotl's
   claimed run as `LootReceived` events, which `LootLog.recordEvent` counts like a kill. A row saying
   `needs: "all-brothers"` counts a chest only with all six `BARROWS_KILLED_*` varbits set, where the

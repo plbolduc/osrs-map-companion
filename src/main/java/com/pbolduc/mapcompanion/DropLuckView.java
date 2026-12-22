@@ -431,13 +431,15 @@ class DropLuckView
 	 * <p>Any unique, where there is one, is judged on its own wait, as a pinned drop is: it too is a
 	 * row chosen by rule before the wait is read, and the card and Home lead with it. The drier of it
 	 * and the pieces speaks, and it is not one more piece in their {@code m}: Barrows' 24 pieces at one
-	 * rate can never earn the chip alone, and a Nex log dry on its vambraces would lose its chip.
+	 * rate can never earn the chip alone, and a Nex log dry on its vambraces would lose its chip. A
+	 * raid's comes as a row of its table rather than added up, and is judged the same way.
 	 */
 	@Nullable
 	Standing standing(Monster monster, @Nullable String[] pin)
 	{
 		Drop worst = null;
 		double q = -1;
+		var any = anyUnique(monster);
 		for (var drop : monster.drops)
 		{
 			if (drop.oneIn == null)
@@ -449,28 +451,27 @@ class DropLuckView
 			{
 				return new Standing(drop, wait);
 			}
-			if (wait > q)
+			if (ANY.equals(drop.item))
+			{
+				any = drop;
+			}
+			else if (wait > q)
 			{
 				worst = drop;
 				q = wait;
 			}
 		}
-		if (worst == null)
-		{
-			return null;
-		}
 		int could = 0;
 		for (var drop : monster.drops)
 		{
-			if (drop.oneIn != null && within(drop.rate(), drop.watchedKills()) >= q)
+			if (drop.oneIn != null && !ANY.equals(drop.item) && within(drop.rate(), drop.watchedKills()) >= q)
 			{
 				could++;
 			}
 		}
-		double pieces = Math.pow(q, Math.max(1, could));
-		var any = anyUnique(monster);
+		double pieces = worst == null ? -1 : Math.pow(q, Math.max(1, could));
 		double wait = any == null ? -1 : within(any.rate(), any.sinceKills());
-		return wait > pieces ? new Standing(any, wait) : new Standing(worst, pieces);
+		return wait > pieces ? new Standing(any, wait) : worst == null ? null : new Standing(worst, pieces);
 	}
 
 	/** Raids have a separate weighted Any unique row. Picture its named rewards without adding up their odds again. */
