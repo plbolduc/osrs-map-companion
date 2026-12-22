@@ -196,11 +196,14 @@ comparison and the chance over your next kills. Each drop shows its rate as the 
 card opens on it, since a dry spell at a boss is felt across its whole table. A monster whose page
 lists no uniques, such as the Kraken, has no Any unique, and its card opens on a drop. A drake's,
 a wyrm's or a hydra's uniques are all better on a Slayer task, so their Any unique has both rates,
-1 in 1,019 off task and 1 in 204 on for a drake. **All monsters** opens your recorded history.
+1 in 1,019 off task and 1 in 204 on for a drake. A drop you have had more or less often than most
+players would have wears a chip, from **Very lucky** to **Very dry**; a usual count wears none.
+**All monsters** opens your recorded history.
 There, a **Dry now** chip is about the drop outlined in its colour, and a monster with several drops
 needs a longer wait to earn one. Any unique is judged on its own wait as well, so a monster the card
 calls dry right now carries the chip too, its commonest unique outlined for it. Pin a drop and its
-monster is judged on that drop alone. A table longer than ten rows, such as Barrows' 24 pieces,
+monster is judged on that drop alone, and the pin's own row over the list wears the same chip. A
+table longer than ten rows, such as Barrows' 24 pieces,
 shows its first eight and the selected and pinned drops, then **Show all**, so the verdict sits
 just under the drop it is about; the card of another monster opens folded again.
 Press the monster's name, or the arrow beside it, to fold the card down to its verdict and the drop
