@@ -360,29 +360,112 @@ public class DropLuckPanelTest
 		}
 		panel.refresh();
 		assertTrue(words(), SidebarWords.press(panel, "All monsters ›"));
-		List<String> outlined = new ArrayList<>();
-		outlined(panel, outlined);
-		assertEquals(Arrays.asList("Zenyte shard: 0"), outlined);
+		assertEquals(Arrays.asList("Zenyte shard: 0"), tiles(panel, true, new ArrayList<>()));
 	}
 
-	private static void outlined(Container parent, List<String> found) throws ReflectiveOperationException
+	/** The tooltips of a list's pictures in order, every one or the outlined alone. The pinned row's has none. */
+	private static List<String> tiles(Container parent, boolean outlined, List<String> found) throws ReflectiveOperationException
 	{
 		for (Component child : parent.getComponents())
 		{
-			if (child.getClass().getSimpleName().equals("Picture"))
+			if (child.getClass().getSimpleName().equals("Picture") && ((javax.swing.JComponent) child).getToolTipText() != null)
 			{
 				java.lang.reflect.Field outline = child.getClass().getDeclaredField("outline");
 				outline.setAccessible(true);
-				if (outline.get(child) != null)
+				if (!outlined || outline.get(child) != null)
 				{
 					found.add(((javax.swing.JComponent) child).getToolTipText());
 				}
 			}
 			if (child instanceof Container)
 			{
-				outlined((Container) child, found);
+				tiles((Container) child, outlined, found);
 			}
 		}
+		return found;
+	}
+
+	/** All monsters, as this log fills it. */
+	private DropLuckPanel list(LootLog history)
+	{
+		DropLuckPanel list = new DropLuckPanel(history, null, store);
+		list.refresh();
+		assertTrue(SidebarWords.press(list, "All monsters ›"));
+		return list;
+	}
+
+	/** The list of a raider with fifteen uniques from the Chambers, the last a scroll at this raid, and a reward pinned or none. */
+	private DropLuckPanel raider(int raids, int last, String pinned)
+	{
+		store.set(LootLog.STORE_KEY, saved(RaidOdds.XERIC, raids, "", new Object[] {DropLuckView.ANY, 15, last},
+			new Object[] {"Arcane prayer scroll", 4, last}, new Object[] {"Dexterous prayer scroll", 3, 90},
+			new Object[] {"Ancestral hat", 1, 24}, new Object[] {"Ancestral robe bottom", 2, 64},
+			new Object[] {"Ancestral robe top", 2, 102}, new Object[] {"Dragon hunter crossbow", 0, 0},
+			new Object[] {"Twisted buckler", 0, 0}, new Object[] {"Dinh's bulwark", 0, 0}, new Object[] {"Dragon claws", 1, 51},
+			new Object[] {"Elder maul", 1, 38}, new Object[] {"Kodai insignia", 1, 26}, new Object[] {"Twisted bow", 0, 0}));
+		LootLog history = new LootLog(game.client(), store, new Gson(), LootLog.NotableItems.NONE);
+		history.onTick(1, 0, 0);
+		if (pinned != null)
+		{
+			history.pin(RaidOdds.XERIC, pinned);
+		}
+		return list(history);
+	}
+
+	/**
+	 * A raid's own Any unique counts every unique, so on one item's picture its 15 read as fifteen of
+	 * that item. The list draws the raid's rewards, each with its own count, and a dry Any unique
+	 * outlines the commonest of them. The map's CompanionTaskPanel.test.tsx pins the same raider.
+	 */
+	@Test
+	public void aRaidsRowDrawsItsRewardsAndNotItsAnyUnique() throws Exception
+	{
+		DropLuckPanel dry = raider(124, 104, null);
+		assertTrue(String.join(" | ", SidebarWords.words(dry)).contains("Dry now"));
+		assertEquals("five beside the chip", Arrays.asList("Arcane prayer scroll: 4", "Dexterous prayer scroll: 3",
+			"Ancestral hat: 1", "Ancestral robe bottom: 2", "Ancestral robe top: 2"), tiles(dry, false, new ArrayList<>()));
+		assertEquals(Arrays.asList("Arcane prayer scroll: 4"), tiles(dry, true, new ArrayList<>()));
+
+		DropLuckPanel usual = raider(124, 122, null);
+		assertFalse(String.join(" | ", SidebarWords.words(usual)).contains("Dry now"));
+		assertEquals("six without one", Arrays.asList("Arcane prayer scroll: 4", "Dexterous prayer scroll: 3",
+			"Ancestral hat: 1", "Ancestral robe bottom: 2", "Ancestral robe top: 2", "Dragon hunter crossbow: 0"),
+			tiles(usual, false, new ArrayList<>()));
+	}
+
+	/**
+	 * The drop a row's chip is about is always among its pictures, in the last place where it sits past
+	 * them: a pinned crossbow, the raid's sixth reward, beside a chip that leaves room for five.
+	 */
+	@Test
+	public void theDropAChipIsAboutTakesTheLastPlaceWhereItSitsPastThem() throws Exception
+	{
+		DropLuckPanel pinned = raider(300, 104, "Dragon hunter crossbow");
+		assertEquals(Arrays.asList("Arcane prayer scroll: 4", "Dexterous prayer scroll: 3", "Ancestral hat: 1",
+			"Ancestral robe bottom: 2", "Dragon hunter crossbow: 0"), tiles(pinned, false, new ArrayList<>()));
+		assertEquals(Arrays.asList("Dragon hunter crossbow: 0"), tiles(pinned, true, new ArrayList<>()));
+	}
+
+	/**
+	 * A raid with no row but Any unique has no reward to draw in its place, so the count is said in
+	 * words, beside a chip with nothing to outline. No raid on file is like this one.
+	 */
+	@Test
+	public void aRaidWithNothingButAnyUniqueSaysItsCount() throws Exception
+	{
+		LootLog.Drop any = new LootLog.Drop(DropLuckView.ANY, 4151, 3, 20, 100, 0, 0, 10.0, null, null, 0, 0, 0, 0, 1, false, null);
+		LootLog.Monster raid = new LootLog.Monster(RaidOdds.XERIC, 100, 0, Collections.singletonList(any), false, "raid", 0, null);
+		DropLuckPanel alone = list(new LootLog(game.client(), store, new Gson(), LootLog.NotableItems.NONE)
+		{
+			@Override
+			public synchronized List<Monster> monsters()
+			{
+				return Collections.singletonList(raid);
+			}
+		});
+		String words = String.join(" | ", SidebarWords.words(alone));
+		assertTrue(words, words.contains("100 raids | Any unique: 3 | Dry now"));
+		assertEquals(Collections.emptyList(), tiles(alone, false, new ArrayList<>()));
 	}
 
 	/**
