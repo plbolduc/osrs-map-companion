@@ -688,14 +688,19 @@ final class DropLuckPanel extends JPanel
 		 * insets and the flow's two end gaps leave: five beside "Dry now", four beside "Very dry now".
 		 */
 		int room = chip == null ? 6 : Math.max(1, Math.min(6, (COLUMN_WIDTH - 10 - widthOf(chip)) / 27));
-		var drawn = new ArrayList<Drop>(monster.drops.subList(0, Math.min(room, monster.drops.size())));
+		/*
+		 * A raid's own Any unique is never one of them: its count is of every unique, and on one item's
+		 * picture its 15 reads as fifteen of that item. The raid's rewards are drawn, each with its own.
+		 */
+		var drops = new ArrayList<>(monster.drops);
+		drops.removeIf(drop -> ANY.equals(drop.item));
 		/* Any unique has no picture of its own, so its commonest piece is outlined for it, as on the map. */
 		Drop marked = dry == Luck.NONE ? null : pictured(monster, standing.drop);
-		if (marked != null && !drawn.contains(marked))
+		if (drops.indexOf(marked) >= room)
 		{
-			drawn.set(drawn.size() - 1, marked);
+			drops.set(room - 1, marked);
 		}
-		for (var drop : drawn)
+		for (var drop : drops.subList(0, Math.min(room, drops.size())))
 		{
 			var tile = new Picture(drop.itemId, 22, drop.obtained > 0, drop.obtained);
 			hint(tile, drop.item + ": " + DropOdds.count(drop.obtained));
@@ -705,13 +710,15 @@ final class DropLuckPanel extends JPanel
 			}
 			icons.add(tile);
 		}
+		if (drops.isEmpty())
+		{
+			/* Any unique with no reward beside it to draw is said in words. */
+			icons.add(label(monster.drops.isEmpty() ? "No notable drops yet"
+				: ANY + ": " + DropOdds.count(monster.drops.get(0).obtained)));
+		}
 		if (chip != null)
 		{
 			icons.add(chip);
-		}
-		if (monster.drops.isEmpty())
-		{
-			icons.add(label("No notable drops yet"));
 		}
 		row.add(fill(icons));
 		capped(row);
