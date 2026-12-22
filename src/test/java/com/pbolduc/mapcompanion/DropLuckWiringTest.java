@@ -220,6 +220,36 @@ public class DropLuckWiringTest
 		assertEquals("1 in 29", DropLuckView.rowDetail(raid, drop(raid.npc, "Any unique"), false));
 	}
 
+	/**
+	 * The completion count is a kill count, which the game's *Filter out boss kill-count with spam-filter*
+	 * can send as a filtered line. The chest is priced by the mode that line names, so a raid whose line was
+	 * passed over was never counted. Every type is tried: only the two the game alone sends may count one,
+	 * and the same words typed in any chat may not.
+	 */
+	@Test
+	public void aFilteredCompletionCountStillCountsTheRaid()
+	{
+		game.setVarbit(VarbitID.RAIDS_CLIENT_PARTYSCORE, 60_000);
+		game.setVarp(VarPlayerID.RAIDS_PLAYERSCORE, 30_000);
+		for (ChatMessageType type : ChatMessageType.values())
+		{
+			int before = raids();
+			plugin.onChatMessage(new ChatMessage(null, ChatMessageType.FRIENDSCHATNOTIFICATION, "",
+				RewardReaders.XERIC_COMPLETE, "", 0));
+			plugin.onChatMessage(new ChatMessage(null, type, "",
+				"Your completed Chambers of Xeric count is: <col=ff0000>12</col>.", "", 0));
+			reward(RaidOdds.XERIC, null);
+			boolean fromTheGame = type == ChatMessageType.GAMEMESSAGE || type == ChatMessageType.SPAM;
+			assertEquals(type.name(), fromTheGame ? 1 : 0, raids() - before);
+		}
+	}
+
+	private int raids()
+	{
+		LootLog.Monster raid = DropLuckView.find(log.monsters(), RaidOdds.XERIC);
+		return raid == null ? 0 : raid.kills;
+	}
+
 	@Test
 	public void tombsCombinesThePersonalScoreWithTheTeamMessage()
 	{
