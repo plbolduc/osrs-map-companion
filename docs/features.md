@@ -198,7 +198,8 @@ lists no uniques, such as the Kraken, has no Any unique, and its card opens on a
 a wyrm's or a hydra's uniques are all better on a Slayer task, so their Any unique has both rates,
 1 in 1,019 off task and 1 in 204 on for a drake. A drop you have had more or less often than most
 players would have wears a chip, from **Very lucky** to **Very dry**; a usual count wears none.
-**All monsters** opens your recorded history.
+**All monsters** opens your recorded history: each monster with pictures of its drops and how many of
+each you have had. For a raid these are its rewards, without its Any unique.
 There, a **Dry now** chip is about the drop outlined in its colour, and a monster with several drops
 needs a longer wait to earn one. Any unique is judged on its own wait as well, so a monster the card
 calls dry right now carries the chip too, its commonest unique outlined for it. Pin a drop and its
