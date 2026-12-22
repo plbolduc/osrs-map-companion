@@ -318,6 +318,80 @@ public class LootLogDropLuckTest
 		assertNull("the least recently killed made room", DropLuckView.find(all, "Oldest"));
 	}
 
+	/** Kill enough other names, once each and for nothing, to push out every monster the log may forget. */
+	private void passBy(int monsters)
+	{
+		for (int i = 0; i < monsters; i++)
+		{
+			now += 1;
+			kill("Passer-by " + i, COINS);
+		}
+	}
+
+	/**
+	 * The least recently killed went whatever it held, so three hundred names killed once each forgot a
+	 * grind of 1,500 kills. A monster with odds has a wait to lose, had anything or not, and one with none
+	 * has what fell; a passer-by has neither, so passers-by make room for each other first.
+	 */
+	@Test
+	public void aGrindOutlivesThePassersByThatFillTheLog()
+	{
+		for (int i = 0; i < 1500; i++)
+		{
+			kill("Zulrah", COINS);
+		}
+		kill("Goblin", VISAGE);
+		passBy(LootLog.MAX_MONSTERS + 50);
+		List<LootLog.Monster> all = log.monsters();
+		assertEquals(LootLog.MAX_MONSTERS, all.size());
+		assertEquals("dry the whole way, which is what the card is for", 1500, monster("Zulrah").kills);
+		assertEquals("a count of what fell, with no odds", 1, drop("Goblin", "Draconic visage").obtained);
+		assertNull("the first passers-by made room", DropLuckView.find(all, "Passer-by 51"));
+		assertNotNull(DropLuckView.find(all, "Passer-by 52"));
+	}
+
+	/**
+	 * With something to lose everywhere, the least recently killed goes as before. A passer-by still gets
+	 * in, being what the player is killing now, and is then the first to make room for the next.
+	 */
+	@Test
+	public void aLogFullOfHistoriesForgetsTheLeastRecentlyKilled()
+	{
+		kill("Pinned grind", VISAGE);
+		log.pin("Pinned grind", "Draconic visage");
+		kill("Back to it", VISAGE);
+		kill("Left long ago", VISAGE);
+		kill("Left long ago", VISAGE);
+		for (int i = 3; i < LootLog.MAX_MONSTERS; i++)
+		{
+			now += 1;
+			kill("Keeper " + i, VISAGE);
+		}
+		kill("Back to it", VISAGE);
+		passBy(3);
+		List<LootLog.Monster> all = log.monsters();
+		assertEquals(LootLog.MAX_MONSTERS, all.size());
+		assertNull("killed twice, and least recently", DropLuckView.find(all, "Left long ago"));
+		assertNotNull("met before it, and killed since", DropLuckView.find(all, "Back to it"));
+		assertNotNull("the pin stays, killed before any of them", DropLuckView.find(all, "Pinned grind"));
+		assertNotNull("one history made room for three passers-by", DropLuckView.find(all, "Keeper 3"));
+		assertNull(DropLuckView.find(all, "Passer-by 1"));
+		assertNotNull("never the one just added", DropLuckView.find(all, "Passer-by 2"));
+	}
+
+	/** Two last killed at one moment, as a barrage or a log with no times has them: the shorter count goes. */
+	@Test
+	public void ofTwoLastKilledTogetherTheOneKilledLessGoes()
+	{
+		kill("Killed often", COINS);
+		kill("Killed often", COINS);
+		kill("Killed once", COINS);
+		passBy(LootLog.MAX_MONSTERS - 1);
+		List<LootLog.Monster> all = log.monsters();
+		assertNotNull(DropLuckView.find(all, "Killed often"));
+		assertNull(DropLuckView.find(all, "Killed once"));
+	}
+
 	@Test
 	public void forgettingTheLogForgetsThePinToo()
 	{
