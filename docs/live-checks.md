@@ -950,9 +950,9 @@ client or against the production map.
       it opens folded, and showing all of it folds Barrows again. A card of ten rows or fewer, Nex's,
       has no line. Only `DropLuckPanelTest` has drawn this; no picture or client has.
 - [ ] **Dry now on Any unique.** Under **All monsters**, a monster whose card leads with a dry
-      *Any unique* (Barrows long after its last piece is the likely one) carries the *Dry now*
-      chip, outlining the picture of its commonest unique, and **Driest** sorts it among the dry.
-      Say if the outlined picture is empty or another item.
+      *Any unique* (Barrows long after its last piece, or a raid long after its last unique, are the
+      likely ones) carries the *Dry now* chip, outlining the picture of its commonest unique, and
+      **Driest** sorts it among the dry. Say if the outlined picture is empty or another item.
 - [ ] **Any unique for drakes on a task.** Kill drakes on a Slayer task and then off one: the
       card's *Any unique* gives 1 in 204 on task and 1 in 1,019 off, and its wait holds the kills of
       both. This settles only as well as the Slayer task's reading does (*Slayer task name*, in the
