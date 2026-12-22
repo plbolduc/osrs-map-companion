@@ -34,6 +34,7 @@ import java.awt.event.HierarchyEvent;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -449,6 +450,77 @@ public class DropLuckPanelTest
 		String list = words();
 		assertTrue(list, list.contains("Pinned | Abyssal head | Abyssal demon · 1 kill without one"));
 		assertFalse(list, list.contains("since last"));
+	}
+
+	/** One monster's saved counts, every row watched from the first kill: {item, how many, the kill the last came with}. */
+	private String saved(String npc, int kills, String collection, Object[]... rows)
+	{
+		var obtained = new StringBuilder();
+		var last = new StringBuilder();
+		var since = new StringBuilder();
+		for (Object[] row : rows)
+		{
+			obtained.append(obtained.length() == 0 ? "" : ",").append('"').append(row[0]).append("\":").append(row[1]);
+			since.append(since.length() == 0 ? "" : ",").append('"').append(row[0]).append("\":0");
+			if ((int) row[1] > 0)
+			{
+				last.append(last.length() == 0 ? "" : ",").append('"').append(row[0]).append("\":").append(row[2]);
+			}
+		}
+		return "{\"" + npc + "\":{\"kills\":" + kills + ",\"lastKillMs\":" + now + ",\"collection\":[" + collection + "],\"obtained\":{" + obtained
+			+ "},\"killsAtLast\":{" + last + "},\"trackedSince\":{" + since + "}}}";
+	}
+
+	/**
+	 * A count most players would have wears no chip. Each did, "Normal" on a grey plate, and five of
+	 * them down a card hid the one that said Dry. The verdict under the rows still says "About normal".
+	 */
+	@Test
+	public void aUsualCountWearsNoChipSoADryOneStandsOut()
+	{
+		store.set(LootLog.STORE_KEY, saved("Cerberus", 1460, "", new Object[] {"Eternal crystal", 3, 1200},
+			new Object[] {"Pegasian crystal", 3, 900}, new Object[] {"Primordial crystal", 1, 400},
+			new Object[] {"Smouldering stone", 2, 1000}, new Object[] {"Jar of Souls", 0, 0}));
+		log.onTick(1, 0, 0);
+		panel.refresh();
+		String words = words();
+		assertTrue(words, words.contains("Eternal crystal | 1 in 520 | 3 | Pegasian crystal | 1 in 520 | 3 | Primordial crystal | 1 in 520 | 1 | Dry | Smouldering stone"));
+		assertFalse(words, words.contains("Normal"));
+		assertTrue(words, words.contains("About normal overall"));
+	}
+
+	/** The chips under All monsters for a demon's saved log with this drop pinned: the pinned row's, then its monster's. */
+	private List<String> listChips(int kills, String pinned)
+	{
+		store.set(LootLog.STORE_KEY, saved("Abyssal demon", kills, "\"Ensouled demon head\"", new Object[] {"Abyssal whip", 0, 0},
+			new Object[] {"Ensouled demon head", 1, 100}));
+		LootLog history = new LootLog(game.client(), store, new Gson(), LootLog.NotableItems.NONE);
+		history.onTick(1, 0, 0);
+		history.pin("Abyssal demon", pinned);
+		DropLuckPanel list = new DropLuckPanel(history, null, store);
+		list.refresh();
+		assertTrue(SidebarWords.press(list, "All monsters ›"));
+		String words = String.join(" | ", SidebarWords.words(list));
+		assertTrue(words, words.contains("Pinned | " + pinned + " | Abyssal demon · "));
+		List<String> chips = new ArrayList<>();
+		labels(list, Arrays.asList("Lucky", "Normal", "Dry", "Very dry", "Dry now", "Very dry now"), new ArrayList<>())
+			.forEach(chip -> chips.add(chip.getText()));
+		return chips;
+	}
+
+	/**
+	 * The pinned row and its monster's row are one wait, so they say it in the same words. The pinned
+	 * row said "Dry" where the other said "Dry now", which on the card is a word about overall luck,
+	 * and "Normal" where the other says nothing. A pinned drop with no odds has no wait to judge, and
+	 * the chip of its monster's row, about another drop, is not said of it.
+	 */
+	@Test
+	public void thePinnedRowSaysDryNowInTheWordsOfItsMonstersRow()
+	{
+		assertEquals("drier than 86%", Arrays.asList("Dry now", "Dry now"), listChips(1024, "Abyssal whip"));
+		assertEquals("drier than 92%", Arrays.asList("Very dry now", "Very dry now"), listChips(1300, "Abyssal whip"));
+		assertEquals("drier than 62%", Collections.emptyList(), listChips(500, "Abyssal whip"));
+		assertEquals("the whip's wait, on its monster's row alone", Arrays.asList("Very dry now"), listChips(1300, "Ensouled demon head"));
 	}
 
 	/**

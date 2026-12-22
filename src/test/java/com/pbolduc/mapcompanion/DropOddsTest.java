@@ -345,6 +345,43 @@ public class DropOddsTest
 		assertEquals(DropOdds.Luck.DRY, DropLuckView.dryNow(vambraces));
 	}
 
+	/**
+	 * A raid as its log has it after 100 at the table's own rate, its one unique an Ancestral hat: the
+	 * table gives it a row for Any unique, and marks no piece a unique for one to be added up from.
+	 */
+	private static LootLog.Monster raid(int sinceLast)
+	{
+		return new LootLog.Monster(RaidOdds.XERIC, 100, 0, pieces(monster(RaidOdds.XERIC, 100,
+			new Object[] {DropLuckView.ANY, 10, sinceLast}, new Object[] {"Arcane prayer scroll", 300 / 7.0, 100},
+			new Object[] {"Dexterous prayer scroll", 300 / 7.0, 100}, new Object[] {"Ancestral hat", 150, sinceLast},
+			new Object[] {"Ancestral robe bottom", 150, 100}, new Object[] {"Ancestral robe top", 150, 100},
+			new Object[] {"Dragon hunter crossbow", 150, 100}, new Object[] {"Twisted buckler", 150, 100},
+			new Object[] {"Dinh's bulwark", 200, 100}, new Object[] {"Dragon claws", 200, 100},
+			new Object[] {"Elder maul", 300, 100}, new Object[] {"Kodai insignia", 300, 100},
+			new Object[] {"Twisted bow", 300, 100})).drops, false, "raid", 0, null);
+	}
+
+	/**
+	 * A raid's own Any unique row is judged as one added up is: on its own wait, and never as one more
+	 * piece. Twenty raids since the last unique is dry on the card, and the two scrolls' 100 raids
+	 * without one weighed three ways hid it. With a unique two raids ago the scrolls speak, weighed two
+	 * ways and not three. The map's lib/drop-luck.test.ts pins the same raids.
+	 */
+	@Test
+	public void aRaidsOwnAnyUniqueRowIsJudgedOnItsOwnWaitAndIsNotAPiece()
+	{
+		DropLuckView.Standing dry = DropLuckView.standing(raid(20), null);
+		assertEquals(DropLuckView.ANY, dry.drop.item);
+		assertEquals("88", DropOdds.percent(dry.drierThan));
+		assertEquals("Dry now", DropLuckView.nowWord(DropLuckView.dryNow(dry)));
+		assertEquals("Any unique: 20 raids since the last", DropLuckView.standingNote(dry, raid(20)));
+
+		DropLuckView.Standing scroll = DropLuckView.standing(raid(2), null);
+		assertEquals("Arcane prayer scroll", scroll.drop.item);
+		assertEquals("82", DropOdds.percent(scroll.drierThan));
+		assertEquals("Dry now", DropLuckView.nowWord(DropLuckView.dryNow(scroll)));
+	}
+
 	/** A real drought survives the weighing: 2,600 kills among four crystals at one rate. */
 	@Test
 	public void aLongDroughtAmongEquallyCommonDropsIsStillVeryDry()
