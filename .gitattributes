@@ -1,5 +1,12 @@
 # Copyright (c) 2026, pbolduc. All rights reserved.
 # SPDX-License-Identifier: BSD-2-Clause
+# LF on every OS: the website's tests compare words and fixtures here with its own.
+* text=auto eol=lf
+# cmd.exe can miss a label in a batch file that has no CRLF.
+*.bat text eol=crlf
+*.jar binary
+*.jpg binary
+*.png binary
 *.java text eol=lf
 *.gradle text eol=lf
 # Both repositories compare the shared feed fixture byte for byte on every OS.
