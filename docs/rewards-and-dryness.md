@@ -139,9 +139,11 @@ How Drop luck counts:
   moves its window rather than restarting its count. The rows' provenance is kept (`collection`),
   so a rate that leaves the table cannot survive as a collection row and later re-adopt an
   unwatched history.
-- **The log is bounded by monsters, not by a table**: at most 300, least recently killed first out,
-  never the pinned one. Each monster keeps the wall-clock time of its last kill; the wire sends its
-  age, relative like every other age on it.
+- **The log is bounded by monsters, not by a table**: at most 300, never forgetting the pinned one or
+  the one just killed. A monster with no rated drop and nothing had goes first, because its row is a
+  kill count and no more; only a log with none of those forgets a history. Either way the least
+  recently killed goes, and of two last killed together the one killed less. Each monster keeps the
+  wall-clock time of its last kill; the wire sends its age, relative like every other age on it.
 - **The wire adds `current`, `currentOnTask` and `pinned`**, and orders monsters pinned first, then
   most recently killed, because the forty-monster cap truncates from the end and the grind started
   today matters more than one from last year. `currentOnTask` is true only where the task's own

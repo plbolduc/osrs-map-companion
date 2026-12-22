@@ -77,9 +77,10 @@ import static java.util.Collections.*;
  * information. Pets are left out — their arrival does not reliably come through this event.</li>
  * </ul>
  *
- * <p>The bound is {@link #MAX_MONSTERS}, least recently killed first out. That is what keeps a
- * config store that syncs from growing with how long somebody has played: a kill count is a few
- * bytes, and nobody grinds three hundred different monsters they still care about.
+ * <p>The bound is {@link #MAX_MONSTERS}, which keeps a config store that syncs from growing with how
+ * long somebody has played. Nobody grinds three hundred different monsters they still care about, but
+ * anyone can pass that many, so a monster with no odds and nothing had makes room first; see
+ * {@link #evictBeyondCap}.
  *
  * <p>Nothing is backfilled. These are observed loot kills: core does not emit ServerNpcLoot for
  * every zero-loot outcome, so this is not a lifetime game KC. New catalog entries and unreadable
@@ -1169,8 +1170,11 @@ public class LootLog
 	}
 
 	/**
-	 * Over the cap, the least recently killed monster goes — never the one just added, and never
-	 * the one the player pinned, which is the grind they told us they care about.
+	 * Over the cap, the least recently killed monster with nothing to lose goes, or the least recently
+	 * killed of all where every one has something; of two last killed together, the one killed less.
+	 * A rated drop keeps a row from zero, so a tally without rows holds no wait and nothing that fell.
+	 * Never the one just added, and never the one the player pinned, which is the grind they told us
+	 * they care about.
 	 */
 	private void evictBeyondCap(String keep)
 	{
@@ -1179,25 +1183,12 @@ public class LootLog
 			return;
 		}
 		var pinnedNpc = pinnedNpc();
-		String oldest = null;
-		long oldestMs = Long.MAX_VALUE;
-		for (var entry : tallies.entrySet())
-		{
-			var name = entry.getKey();
-			if (name.equals(keep) || name.equalsIgnoreCase(pinnedNpc))
-			{
-				continue;
-			}
-			if (entry.getValue().lastKillMs < oldestMs)
-			{
-				oldestMs = entry.getValue().lastKillMs;
-				oldest = name;
-			}
-		}
-		if (oldest != null)
-		{
-			tallies.remove(oldest);
-		}
+		tallies.entrySet().stream()
+			.filter(e -> !e.getKey().equals(keep) && !e.getKey().equalsIgnoreCase(pinnedNpc))
+			.min(Comparator.comparing((Map.Entry<String, LootTally> e) -> !e.getValue().obtained.isEmpty())
+				.thenComparingLong(e -> e.getValue().lastKillMs)
+				.thenComparingInt(e -> e.getValue().kills))
+			.ifPresent(e -> tallies.remove(e.getKey()));
 	}
 
 	/**
