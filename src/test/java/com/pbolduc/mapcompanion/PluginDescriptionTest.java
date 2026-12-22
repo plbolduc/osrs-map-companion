@@ -27,6 +27,7 @@ package com.pbolduc.mapcompanion;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.Properties;
@@ -60,5 +61,22 @@ public class PluginDescriptionTest
 			assertTrue("says " + feature, descriptor.description().contains(feature));
 		}
 		assertFalse("no pairing by a shared code", descriptor.description().contains("code"));
+	}
+
+	/**
+	 * The Drop luck box shows over the game with or without a pin, so the README and the setting's own
+	 * words say when it shows and what a pin does, and the README names the checkbox that hides it as
+	 * Settings does. Both read as if only a pinned drop had a box, which told a player who had pinned
+	 * nothing neither where theirs came from nor how to be rid of it.
+	 */
+	@Test
+	public void theDropLuckBoxIsDescribedAsItBehaves() throws IOException
+	{
+		String readme = new String(Files.readAllBytes(Paths.get("README.md")), StandardCharsets.UTF_8).replaceAll("\\s+", " ");
+		SharingFields.Field box = SharingFields.DROP_LUCK_BOX;
+		assertTrue(readme.contains("While you kill a monster with known drop odds, a small box over the game"));
+		assertTrue(readme.contains("Pin a drop to choose which one it counts."));
+		assertTrue(readme.contains("untick **" + box.label + "** under **Settings → " + SharingControls.CLIENT_TITLE + "**"));
+		assertTrue(box.detail, box.detail.startsWith("While you kill a monster") && box.detail.contains("A pin chooses which drop."));
 	}
 }

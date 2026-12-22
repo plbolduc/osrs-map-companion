@@ -38,7 +38,7 @@ showStepOnScreen|Step on screen|While you follow a route, the step you are on in
 outlineStepTeleport|Step's teleport outlined|While you follow a route, the item or spell a teleport step uses, outlined where you click it. Nothing leaves this computer.
 drawWithShortestPath|Draw paths with Shortest Path|When you follow a route, the Shortest Path plugin draws each walking step. Nothing leaves this computer.
 routeHereOnWorldMap|Route here on the world map|Right-click the world map for the way to that spot, or for a meetup there. A press sends that spot and where you stand, as Route does.
-dropLuckBox|Drop luck on-screen box|Show the wait for the current drop while you kill a monster. Local only.
+dropLuckBox|Drop luck on-screen box|While you kill a monster, the kills since your last drop in a small box over the game. A pin chooses which drop. Local only.
 dropLuckChat|Drop luck in chat|One chat line when a drop with a known rate lands. Nothing leaves this computer.
 markFarmRunInBank|Farm run teleports in the bank|Outline in the bank the teleports a farm run needs that you are not carrying. Nothing leaves this computer.
 shareMapPresence|Map presence|

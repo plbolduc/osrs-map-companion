@@ -202,9 +202,10 @@ Press the monster's name to fold the card down to its verdict. It works without 
   <img src="docs/mockups/infobox-drop-luck.png" width="253" alt="Nex on-screen box showing 75 kills since the last unique, drier than 86% of players">
 </p>
 
-Pin the drop you want and follow the count over the game. Hover over the box to see how
-your wait compares with other players. **Settings → In your game** lets you turn off the box
-and chat lines separately.
+While you kill a monster with known drop odds, a small box over the game counts the kills since
+your last drop. Pin a drop to choose which one it counts. Hover over the box to see how your wait
+compares with other players. To hide it, untick **Drop luck on-screen box** under
+**Settings → In your game**; the chat lines have their own checkbox there.
 
 With RuneLite’s **Loot Tracker** on, Drop luck also counts Tempoross and Wintertodt searches
 and uses your points to estimate unique chances in Chambers of Xeric and Tombs of Amascut.
