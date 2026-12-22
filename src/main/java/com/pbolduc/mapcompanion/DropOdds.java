@@ -268,13 +268,16 @@ class DropOdds
 		return (int) round(share * 100);
 	}
 
-	/** How the count compares with the kills. {@link #NONE} is "too early to say", not "normal". */
+	/**
+	 * How the count compares with the kills. {@link #NONE} is "too early to say", not "normal". Neither
+	 * has a word: a chip is for a count that is unusual, and one on every usual row hides those.
+	 */
 	enum Luck
 	{
 		NONE(null),
 		VERY_LUCKY("Very lucky"),
 		LUCKY("Lucky"),
-		NORMAL("Normal"),
+		NORMAL(null),
 		DRY("Dry"),
 		VERY_DRY("Very dry");
 
