@@ -103,16 +103,46 @@ purpose, and say why in the test.
 `CompanionSnapshot`, and `unique-rates.json`, which must stay identical to the map's copy. A flag
 the map knows must stay in that list.
 
-**Commits.** The message is an imperative sentence about what changed for the player, with no
-`feat:` or `fix:` prefix. The body says what was wrong, what it does now and the decision worth
-reading the diff for. One concern per commit, and formatting never mixed with behaviour. The
-history is public, so commit under your GitHub noreply address.
-
 **The README is the Plugin Hub page.** RuneLite publishes it at the pinned commit, so it is the
 first thing a player reads about the plugin. Keep it short and plain: what the plugin does in a
 sentence, pictures before paragraphs, and the details in `docs/`. A change that alters what a
 player sees updates its picture in the same pull request, and pictures use made-up characters.
 Before every Hub release, read it top to bottom as a player who has never heard of the map.
+
+## Commits and pull requests
+
+**Before pushing.** Name the branch after the change, for example `fix/star-tooltips`. Give
+each commit one purpose and keep formatting separate from behaviour. Fold local fixes into the
+commit they correct before the first push. Each commit should build and pass on its own. Use
+your GitHub noreply address. Get the owner's explicit approval before rewriting a pushed branch.
+
+**Commit subjects and PR titles.** Start with an imperative verb, name the affected feature and
+describe the result. Skip `feat:` and `fix:` prefixes. A reader scanning the log should be able to
+tell the changes apart. Use a body when the reason or a trade-off would be hard to see in the diff.
+
+- `Remove the tooltip that obscures nearby shooting stars`
+- `Track Ring of Shadows teleport unlocks`
+- `Update the sidebar screenshots for narrow panels`
+
+**PR descriptions.** Group related commits, tests and documentation in one PR. Say what changed
+in a sentence or a few bullets. Flag anything a reviewer needs to check, such as a new network
+request, a sharing default or a changed warning. Keep test results and outstanding live checks
+out of the PR description. For `runelite/plugin-hub`, follow the
+[submission guide](docs/plugin-hub-submission.md#submit). Read the title and description once
+more before opening the PR.
+
+**Review comments and replies.** Point to the specific behaviour and its effect. Answer the
+question directly, link the relevant code or commit when useful, and say what remains open.
+For example, “Switching accounts now clears the previous kill count. The regression test covers
+both characters.” Only claim checks you actually ran.
+
+**Attribution.** Keep co-author credits accurate when combining commits. Describe AI assistance
+honestly when asked or when a project requires disclosure. Keep prompts, chat transcripts,
+private paths and credentials out of commits, PRs and comments.
+
+**Merging here.** Use **Squash and merge** with the reviewed PR title as the subject. Start with
+an empty body, add any essential rationale and preserve credit for contributors. Check the
+preview before merging. The original branch commits and discussion can still be read in the PR.
 
 ## Local development
 

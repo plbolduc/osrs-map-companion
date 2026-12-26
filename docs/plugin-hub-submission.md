@@ -26,8 +26,9 @@ coverage or guarantee RuneLite approval.
 
 ## Submit
 
-1. Push the reviewed plugin commit to a public repository. Confirm a clean checkout and read its
-   full SHA with `git rev-parse HEAD`.
+1. Identify the reviewed release commit on the plugin's public `master` branch. After a squash
+   merge, use the resulting commit on `master`. The PR branch tip has a different SHA. Check out
+   the release commit in a clean worktree and read its full SHA with `git rev-parse HEAD`.
 2. Fork [runelite/plugin-hub](https://github.com/runelite/plugin-hub) and create a branch.
 3. Add `plugins/osrs-map-companion` (no extension):
 
