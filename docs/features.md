@@ -260,8 +260,11 @@ drop. Amber means dry and red means very dry. Hover for the comparison. Turn off
 
 ### Keeping your history
 
-Companion uses your existing Companion log and pin for this character. It does not merge
-a separate Drop Luck plugin’s history. Running only Companion avoids duplicate on-screen boxes.
+Companion uses your existing Companion log and pin for this character. A character with no log
+here starts from a copy of the one the separate Drop Luck plugin kept, pin included, and a chat
+line says so. Companion looks for it once for each character and only reads that plugin’s settings.
+Two logs are never merged, and a log you forget here stays forgotten. With both plugins on, each
+keeps its own log, and Drop Luck leaves the chat line and the on-screen box to Companion.
 
 Older kills listed under **Dusk** now appear under **Grotesque Guardians**, even if your
 log already has both names. Those kills count toward your total. A drop’s odds and dry

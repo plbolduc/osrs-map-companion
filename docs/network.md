@@ -385,7 +385,9 @@ sent** previews the current snapshot; credentials are named without displaying s
 ## Storage
 
 The plugin keeps pairing settings, credentials, preferences, patch observations and a bounded kill
-log in its own RuneLite config group. Kill logs, pins and observations are character-scoped.
+log in its own RuneLite config group. Kill logs, pins and observations are character-scoped. A
+character with no kill log starts from a copy of the one the separate Drop Luck plugin keeps on this
+computer, read once from that plugin's group, `mapdropluck`; `dropLuckLooked` marks the character.
 **Forget kill log** clears the current character's counts and pin. Each sharing group's switch in
 RuneLite's list is kept there too, beside the per-field choices it stands for, which stay what is sent;
 the plugin keeps the two in step and never sends a switch. A marker, `sharingGroups`, records that a

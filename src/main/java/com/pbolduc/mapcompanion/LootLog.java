@@ -252,6 +252,16 @@ public class LootLog
 	 */
 	static final long SAVE_INTERVAL_MS = 30_000L;
 
+	/**
+	 * Reads a character's key in the separate Drop Luck plugin's settings, where it keeps the same log in
+	 * the same format; see {@link #read}. It can only read: another plugin's settings are never written.
+	 */
+	BinaryOperator<String> dropLuck;
+	/** Set for a character once that plugin's log has been looked for. */
+	static final String LOOKED_KEY = "dropLuckLooked";
+	/** A log was just copied from it, until the plugin has said so. */
+	boolean copied;
+
 	/** Tallies changed since the last write, for {@link #loadedScope}. */
 	boolean unsaved;
 	long savedAtMs, retryAt;
@@ -548,6 +558,7 @@ public class LootLog
 	private LootLog(Client client, ConfigManager configManager, Gson gson, CollectionItemCatalog catalog)
 	{
 		this(client, ConfigStore.forRuneScapeProfile(configManager), gson, NotableItems.of(catalog));
+		dropLuck = (scope, key) -> configManager.getConfiguration("mapdropluck", scope, key);
 	}
 
 	/**
@@ -1873,12 +1884,12 @@ public class LootLog
 		{
 			try
 			{
-				raw = store.getScoped(scope, STORE_KEY);
+				raw = read(scope);
 			}
 			catch (RuntimeException transientFailure)
 			{
 				/* One immediate local retry keeps the triggering receipt. Longer outages pause counting. */
-				raw = store.getScoped(scope, STORE_KEY);
+				raw = read(scope);
 			}
 			if (Words.empty(raw))
 			{
@@ -1922,6 +1933,45 @@ public class LootLog
 			savedAtMs = System.currentTimeMillis();
 			log.warn("Kill log unavailable. Counting paused.");
 		}
+	}
+
+	/**
+	 * The character's stored log. With none here, it starts from a copy of the one the separate Drop Luck
+	 * plugin kept, its pin and diary reading with it: a player who moves between the two has months of
+	 * kills there, and a card that starts again at nothing says they never had a drop they had.
+	 *
+	 * <p>Looked for once a character and marked so, rather than whenever the log here is empty, because
+	 * forgetting empties it on purpose. From then on each plugin counts for itself. The log is copied
+	 * last, so a copy cut short is made again whole.
+	 */
+	private String read(String scope)
+	{
+		var raw = store.getScoped(scope, STORE_KEY);
+		if (dropLuck != null && store.getScoped(scope, LOOKED_KEY) == null)
+		{
+			if (raw == null && dropLuck.apply(scope, STORE_KEY) != null)
+			{
+				for (var key : List.of(PIN_KEY, KOUREND_EASY_KEY, STORE_KEY))
+				{
+					raw = dropLuck.apply(scope, key);
+					if (raw != null)
+					{
+						store.setScoped(scope, key, raw);
+					}
+				}
+				copied = true;
+			}
+			store.setScoped(scope, LOOKED_KEY, "true");
+		}
+		return raw;
+	}
+
+	/** Whether a log was copied since this was last asked: a copy nobody mentions looks like kills made up. */
+	synchronized boolean takeCopied()
+	{
+		var was = copied;
+		copied = false;
+		return was;
 	}
 
 	public void saveIfDue()

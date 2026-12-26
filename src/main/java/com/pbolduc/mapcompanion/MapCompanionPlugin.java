@@ -1259,6 +1259,10 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 	void updateDropLuck()
 	{
 		announce(rewards.tick(client.getTickCount()));
+		if (loop.lootLog.takeCopied())
+		{
+			say("Drop luck: ", Words.of("luck.copied"));
+		}
 		showBox(config.dropLuckBox() && GameReads.playing(client) ? loop.lootLog.glance() : null);
 	}
 

@@ -260,6 +260,10 @@ often. A clean run is now 443 tests with no failures or skips.
       1136 for Vardorvis, from the wiki's infobox); no build has read an awakened one yet.
 - [ ] Drop luck's vestige progress: a gold ring from a Desert Treasure II boss counts one step of
       its vestige's progress, as two gold rings and the vestige itself do.
+- [ ] Drop luck beside the separate Drop Luck plugin: with a few kills and a pin there, install
+      Companion for a character it has no log for. Its card shows those kills and that pin, one chat
+      line says they came over, and the other plugin's card is unchanged. Press **Forget kill log**
+      here, log out and in: it stays empty. With both on, a rated drop is announced once and one box shows.
 - [ ] Drop luck at Zalcano: a kill alone counts, and its loot arrives as the NPC's loot (no build
       has seen Zalcano's yet); a kill where another player hit it does not.
 - [ ] Paste a full RuneLite code (with its suffix) into a fresh install; the first post is
