@@ -32,6 +32,7 @@ import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BinaryOperator;
 import net.runelite.api.WorldType;
 import net.runelite.client.events.ServerNpcLoot;
 import net.runelite.client.game.ItemStack;
@@ -124,6 +125,97 @@ public class LootLogHistoryTest
 	{
 		game.nameItem(4151, "Abyssal whip");
 		game.nameItem(995, "Coins");
+	}
+
+	/** What the separate Drop Luck plugin has stored on this computer, one log a character. */
+	private Profiles besideDropLuck()
+	{
+		Profiles theirs = new Profiles();
+		BinaryOperator<String> read = theirs::getScoped;
+		assertTrue(TestLoop.put(LootLog.class, log, "dropLuck", read));
+		/* The world is read on a tick, and the list of monsters waits for it. */
+		log.onTick(1, 0, 0);
+		return theirs;
+	}
+
+	private String kills(int count)
+	{
+		return "{\"Abyssal demon\":{\"kills\":" + count + ",\"lastKillMs\":1}}";
+	}
+
+	/** Months of kills in the Drop Luck plugin are not a card that starts again at nothing here. */
+	@Test
+	public void aCharacterWithNoLogStartsFromTheDropLuckPluginsOne()
+	{
+		Profiles theirs = besideDropLuck();
+		theirs.set(LootLog.STORE_KEY, kills(12));
+		theirs.set(LootLog.PIN_KEY, "Abyssal demon\nAbyssal whip");
+		theirs.set(LootLog.KOUREND_EASY_KEY, "true");
+		assertEquals(12, log.monsters().get(0).kills);
+		assertEquals("Abyssal whip", log.pin()[1]);
+		assertEquals("true", store.get(LootLog.KOUREND_EASY_KEY));
+		assertTrue("the player is told once", log.takeCopied());
+		assertFalse(log.takeCopied());
+		log.record(loot(new ItemStack(995, 1)), null);
+		log.flush();
+		assertEquals(13, log.monsters().get(0).kills);
+		store.profile = "b";
+		assertTrue("and it is this character's alone", log.monsters().isEmpty());
+	}
+
+	/** What is here is newer or was chosen here, so nothing is mixed into it, a pin least of all. */
+	@Test
+	public void aLogAlreadyHereIsKeptAsItIs()
+	{
+		store.set(LootLog.STORE_KEY, kills(3));
+		Profiles theirs = besideDropLuck();
+		theirs.set(LootLog.STORE_KEY, kills(12));
+		theirs.set(LootLog.PIN_KEY, "Abyssal demon\nAbyssal whip");
+		assertEquals(3, log.monsters().get(0).kills);
+		assertNull(log.pin());
+		assertFalse(log.takeCopied());
+	}
+
+	/** Forgetting empties the log on purpose, so an empty log is not the sign to copy again. */
+	@Test
+	public void aCopiedLogForgottenHereStaysForgotten()
+	{
+		Profiles theirs = besideDropLuck();
+		theirs.set(LootLog.STORE_KEY, kills(12));
+		assertTrue(log.hasLog());
+		assertTrue(log.forget(() -> true));
+		log.reload();
+		assertFalse(log.hasLog());
+		assertNotNull("theirs is theirs to forget", theirs.get(LootLog.STORE_KEY));
+	}
+
+	/** Each character is looked for once: kills counted there afterwards were seen by this log as well. */
+	@Test
+	public void aCharacterIsLookedForOnce()
+	{
+		Profiles theirs = besideDropLuck();
+		assertFalse(log.hasLog());
+		theirs.set(LootLog.STORE_KEY, kills(12));
+		log.reload();
+		assertFalse(log.hasLog());
+		store.profile = theirs.profile = "b";
+		theirs.set(LootLog.STORE_KEY, kills(5));
+		assertEquals("another character has its own turn", 5, log.monsters().get(0).kills);
+	}
+
+	/** A read that fails once is tried again, and one that goes on failing leaves the copy for later. */
+	@Test
+	public void aFailedReadLeavesTheCopyForTheNextTry()
+	{
+		Profiles theirs = besideDropLuck();
+		theirs.set(LootLog.STORE_KEY, kills(12));
+		theirs.readFailures = 2;
+		assertFalse(log.takeCopied());
+		log.monsters();
+		assertNotNull(log.warning());
+		log.saveIfDue(System.currentTimeMillis() + LootLog.SAVE_INTERVAL_MS + 1);
+		assertEquals(12, log.monsters().get(0).kills);
+		assertNull(log.warning());
 	}
 
 	private ServerNpcLoot loot(ItemStack... items)

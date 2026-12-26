@@ -27,8 +27,11 @@ package com.pbolduc.mapcompanion;
 
 import com.google.gson.Gson;
 import java.lang.reflect.Proxy;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 import java.util.Map;
+import java.util.function.BinaryOperator;
 import net.runelite.api.ChatMessageType;
 import net.runelite.api.Hitsplat;
 import net.runelite.api.HitsplatID;
@@ -63,7 +66,15 @@ public class DropLuckWiringTest
 	private final HarnessStore store = new HarnessStore();
 	private final HarnessConfig config = new HarnessConfig(store, "http://localhost");
 	private final LootLog log = new LootLog(game.client(), store, new Gson(), LootLog.NotableItems.NONE);
-	private final MapCompanionPlugin plugin = TestLoop.in(new MapCompanionPlugin());
+	private final List<String> said = new ArrayList<>();
+	private final MapCompanionPlugin plugin = TestLoop.in(new MapCompanionPlugin()
+	{
+		@Override
+		void say(String head, String line)
+		{
+			said.add(head + line);
+		}
+	});
 
 	public DropLuckWiringTest()
 	{
@@ -286,6 +297,24 @@ public class DropLuckWiringTest
 		plugin.updateDropLuck();
 		assertEquals(5, DropLuckView.find(log.monsters(), RewardReaders.TEMPOROSS).kills);
 		assertEquals(2, DropLuckView.find(log.monsters(), RewardReaders.WINTERTODT).kills);
+	}
+
+	/** Kills nobody saw this plugin count are said once to have come from the Drop Luck plugin. */
+	@Test
+	public void aHistoryCopiedFromTheDropLuckPluginIsSaidOnce()
+	{
+		config.set("dropLuckBox", false);
+		HarnessStore theirs = new HarnessStore();
+		theirs.set(LootLog.STORE_KEY, "{\"Abyssal demon\":{\"kills\":12,\"lastKillMs\":1}}");
+		BinaryOperator<String> read = theirs::getScoped;
+		TestLoop.put(LootLog.class, log, "dropLuck", read);
+		plugin.updateDropLuck();
+		assertEquals("nothing is read yet", Collections.emptyList(), said);
+		kill("Abyssal demon");
+		plugin.updateDropLuck();
+		plugin.updateDropLuck();
+		assertEquals(13, DropLuckView.find(log.monsters(), "Abyssal demon").kills);
+		assertEquals(Collections.singletonList("Drop luck: Your kill history came over from the Drop Luck plugin."), said);
 	}
 
 	@Test
