@@ -310,6 +310,9 @@ The Hub carries 1.12.0 (`3ed0a39`).
   The existing loot snapshot includes counts of searches and raids plus aggregate drop weights.
   Team Tombs reads a local message from the Tombs of Amascut plugin. Individual raid scores
   and team points stay in RuneLite. The infobox and chat controls are local.
+  A character with no kill log starts from a copy of the one the Drop Luck plugin keeps, by the
+  same author. `LootLog.read` looks in that plugin's config group, `mapdropluck`, once for each
+  character and never writes there.
 
 ## Before submission
 

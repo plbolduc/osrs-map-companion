@@ -244,6 +244,7 @@ luck.unreadable=Kill log unavailable. Counting paused while we retry.
 luck.unsaved=Kill log not saved yet. Retrying.
 luck.clearFailed=Could not clear the kill log. Try again.
 luck.teamTombs=Team Tombs raids count with the Tombs of Amascut plugin on.
+luck.copied=Your kill history came over from the Drop Luck plugin.
 refused.needsInvite=Needs an invite
 refused.removed=Removed from this group
 refused.closed=This group was closed
