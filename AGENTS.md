@@ -1,8 +1,7 @@
 # Notes for coding agents
 
-Read [`CONTRIBUTING.md`](CONTRIBUTING.md) before changing anything. Its section **Rules a
-change must keep** applies to every change here: what the Plugin Hub allows, which thread owns
-what, what may leave the machine, and how to commit.
+Read [`CONTRIBUTING.md`](CONTRIBUTING.md) before changing anything. Follow **Rules a change
+must keep** and [Commits and pull requests](CONTRIBUTING.md#commits-and-pull-requests).
 
 - **Done means** `./gradlew clean build -PruneLiteVersion=1.13.4` passes, and a test added for a
   fix fails when the fix is reverted.
@@ -18,18 +17,15 @@ what, what may leave the machine, and how to commit.
   `NetworkDisclosureTest` checks the README against `SnapshotBuilder`. The README is published
   on RuneLite's site at the pinned commit, so it is written for players: how the requests work
   belongs in `docs/network.md`, and building in `CONTRIBUTING.md`.
-- **The history is public, so a pull request made here is clean before it is pushed.** Commits
-  follow CONTRIBUTING's *Commits*. Every commit is one change a reviewer can read in one sitting,
-  and builds and passes on its own. A pull request may carry several related commits; unrelated
-  work does not ride along. Fixups are folded into the commit
-  they fix before the first push, because GitHub keeps every commit a pull request ever showed. A
-  pushed branch is not rewritten without the owner's say. These are merged with *Rebase and
-  merge*, keeping the line straight; an outside contributor's pull request is squashed instead.
-- **What a pull request says is public, here and in runelite/plugin-hub, so it is short.** Its
-  title and description say what changed, in a line or a short list, plus only what a reviewer
-  needs besides, such as a new request or a changed warning. Test runs, live-check status and what
-  was not tested stay out of it. GitHub keeps every edit of a description and emails watchers the
-  first one, so it is right before it is opened.
+- **Write for the reviewer.** Read the staged diff before writing a commit and the full branch
+  diff before drafting a PR. Use a concrete subject such as `Count each raid reward once in Drop Luck`.
+  Read the review thread before replying and answer the specific question. Keep prompts, session
+  logs, private details and canned summaries out of public text. Preserve accurate attribution.
+- **Clean up before the first push.** Fold local fixups into the change they belong to. Leave
+  published history alone unless the owner explicitly authorizes a rewrite of that branch.
+- **When asked to merge here, use Squash and merge.** Use the reviewed PR title as the subject
+  and check the final message for copied commit lists and missing co-author credits. For a
+  Plugin Hub update, use the [submission guide](docs/plugin-hub-submission.md#submit).
 - **The README is the Plugin Hub page:** CONTRIBUTING's section of that name.
 - **Ask before** pushing, opening a Plugin Hub pull request, or anything else that leaves this
   checkout.
