@@ -101,11 +101,12 @@ to RuneLite to follow the route there.
 
 Build a run on the website and press **Send run to RuneLite**, or choose a preset, **Ready now**,
 **Birdhouses**, your **Farming contract**, the **Dailies run** or the **Sea charting run** under
-**Farm run** on Home and press **Start run**;
+**Farm run** on Home and press **Start run**. The list opens on **Herb run** the first time, and
+then on the run you picked last;
 the choice steps aside while the run is going, so a stray press cannot replace it.
-The sidebar lists your stops and how to reach each one, with the steps to the next stop under it
-as **This leg**; a finished stop folds to one line. A bar under the run's name shows how much
-of it is done, a stop still ahead says how far it is at the right of its row, and the line
+The sidebar lists your stops and how to reach each one, with the steps to the next stop between two
+lines under it; a finished stop folds to one line. A bar under the run's name shows how many of its
+stops are behind you, a stop still ahead says how far it is at the right of its row, and the line
 under the bar adds the tiles left when every stop ahead has a length.
 Each step has a picture: a teleport's item or spell, a boot for a walk, and a boat
 for boarding, sailing and docking. A Sea charting run heads the card **Charting run**
@@ -118,7 +119,10 @@ Numbered pins mark the stops on the game's world map.
 A farm stop becomes **Done** after the plugin witnesses every patch it needs being replanted.
 Arriving or harvesting alone does not finish it. Birdhouses use a fresh seeded Time Tracking
 sighting, labelled as such. Personal stops say **Visited** when you reach them.
-**Reroute** reorders what remains from where you stand; **End run** clears the run.
+**Reroute** reorders what remains from where you stand; **End run** clears the run. After its last
+stop there is nothing to clear: the card says what the run came to, *Run finished · 3 done, 1
+visited*, under **Start run**, until you start the next. Close RuneLite in the middle of a run and it
+is there when you open it again within three hours; a finished run stays gone.
 **Pause** keeps the itinerary, and **Follow** resumes it. A route you choose yourself
 pauses the run. With Shortest Path installed, its walking legs can be drawn as you reach them.
 Runs live in the map server's memory. If that server restarts, the old run ends, the card that

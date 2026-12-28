@@ -90,7 +90,7 @@ each fold away under their heading.
   <img src="docs/mockups/sidebar-farm-run.png" width="273" alt="A farm run's card in the sidebar: a bar two thirds full over 2 of 3 tracked done and 29 tiles left, Before you leave counting one teleport not on you, Falador done and folded to one line, Catherby next with its number in amber, its 29 tiles at the right and This leg's steps under it, the birdhouse done and the bank visited, and Pause, Reroute and End run">
 </p>
 
-Once connected, start a run from **Ready now**, **Birdhouses** or your farming contract, or build
+Once connected, start a **Herb run**, **Ready now**, **Birdhouses** or your farming contract, or build
 one on the website; Ready now and your contract plan from what **Your account** shares. The sidebar
 lists each stop, the way to it and how far it is, checks in the bank which teleports you are
 missing, and ticks a stop off once you have replanted it.

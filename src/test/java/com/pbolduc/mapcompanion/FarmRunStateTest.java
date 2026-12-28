@@ -84,7 +84,6 @@ public class FarmRunStateTest
 		state.observe(List.of(replant("falador-herb", "new", 100)), null, null, START + 1_000);
 		assertEquals(Collections.singleton(1), state.view().done);
 		assertEquals(2, state.view().next().n);
-		assertEquals(1, state.view().trackedDone());
 	}
 
 	@Test

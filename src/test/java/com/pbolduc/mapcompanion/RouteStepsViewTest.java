@@ -171,7 +171,7 @@ public class RouteStepsViewTest
 		route.advance(new WorldPoint(3222, 3218, 0), DestinationRoute.Sailing.ASHORE_UNKNOWN);
 		route.advance(new WorldPoint(3208, 3220, 2), DestinationRoute.Sailing.ASHORE_UNKNOWN);
 		view.showRunLeg(route.view(), null);
-		assertFalse("and This leg's heading, which follows it, with it", view.isVisible());
+		assertFalse("and the lines around it, which follow it, with it", view.isVisible());
 	}
 
 	/**
@@ -217,16 +217,17 @@ public class RouteStepsViewTest
 
 	/**
 	 * On a run's leg the stop's own line names the way, so the way line said it a second time; the
-	 * leg starts at its first step, and its length is the view's to hand This leg's heading.
+	 * leg starts at its first step. Its length was handed to a "This leg · 52 tiles" heading, which
+	 * said the stop's own length again: the heading is gone, so the view no longer gives one.
 	 */
 	@Test
-	public void aRunLegLeavesItsWayToTheStopAndItsLengthToTheHeading() throws IOException
+	public void aRunLegLeavesItsWayAndItsLengthToTheStop() throws IOException
 	{
 		receive();
 		view.showRunLeg(route.view(), null);
 		assertTrue(shown(), shown().startsWith("1 | Lumbridge Home Teleport | Standard spellbook"));
 		assertTrue("and no strip: a leg's way is the run's to pick, not this view's", chips().isEmpty());
-		assertEquals(Integer.valueOf(52), view.tiles());
+		assertFalse(shown(), shown().contains("52"));
 	}
 
 	/**

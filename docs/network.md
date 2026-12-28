@@ -220,7 +220,8 @@ from the Port tasks card and `sea-charts` for the sea charting run, which the ma
 **Sea charts charted** ids the snapshot already carries; Reroute sends the run id and the `done` and `visited` ordinals. Both include the tile the player stands on,
 even with position sharing off. They share Route's one-flight gate and Retry-After wait.
 **End run** makes one `DELETE /api/companion/run?run=<id>`; the id guard prevents an old End
-from erasing a replacement run. An initial plan can be cancelled before it has an id.
+from erasing a replacement run. An initial plan can be cancelled before it has an id, and so can
+one asked for over a finished run: that Cancel names no run either.
 The 204 reply's `X-Companion-Run-Revision` supplies the removal counter even if the stream
 coalesces that frame. Until removal is confirmed, a cancelled initial plan cannot return over
 the stream; End remains available to retry if that request failed. A new explicit Start can
@@ -388,6 +389,8 @@ The plugin keeps pairing settings, credentials, preferences, patch observations 
 log in its own RuneLite config group. Kill logs, pins and observations are character-scoped. A
 character with no kill log starts from a copy of the one the separate Drop Luck plugin keeps on this
 computer, read once from that plugin's group, `mapdropluck`; `dropLuckLooked` marks the character.
+`farmRunFinished` is the id of the run the character last finished: the map holds a run for up to three
+hours, and a finished one is not taken up again when RuneLite next starts. Keeping it sends nothing.
 **Forget kill log** clears the current character's counts and pin. Each sharing group's switch in
 RuneLite's list is kept there too, beside the per-field choices it stands for, which stay what is sent;
 the plugin keeps the two in step and never sends a switch. A marker, `sharingGroups`, records that a

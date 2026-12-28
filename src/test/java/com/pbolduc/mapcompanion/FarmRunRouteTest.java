@@ -27,9 +27,13 @@ package com.pbolduc.mapcompanion;
 
 import com.google.gson.Gson;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.client.callback.ClientThread;
+import net.runelite.client.ui.overlay.worldmap.WorldMapPoint;
+import net.runelite.client.ui.overlay.worldmap.WorldMapPointManager;
 import static org.junit.Assert.*;
 import org.junit.Test;
 
@@ -91,6 +95,52 @@ public class FarmRunRouteTest
 		follower.sync();
 		assertNull(destinations.getDestination());
 		assertNull(route.view());
+	}
+
+	/**
+	 * A finished run's stops stayed on the game's world map, faded, until End run. The card no longer
+	 * asks for that press, so they go with the last stop.
+	 */
+	@Test
+	public void aFinishedRunLeavesNoPinsOnTheWorldMap() throws Exception
+	{
+		List<WorldMapPoint> drawn = new ArrayList<>();
+		WorldMapPointManager manager = new WorldMapPointManager()
+		{
+			@Override
+			public void add(WorldMapPoint point)
+			{
+				drawn.add(point);
+			}
+
+			@Override
+			public void remove(WorldMapPoint point)
+			{
+				drawn.remove(point);
+			}
+		};
+		ClientThread now = new ClientThread()
+		{
+			@Override
+			public void invoke(Runnable action)
+			{
+				action.run();
+			}
+		};
+		DestinationMarker marker = new DestinationMarker(manager, destinations,
+			new HarnessConfig(new HarnessStore(), MapCompanionConfig.DEFAULT_MAP_URL), now, route, follower);
+		RelayResponse.FarmRun run = run();
+		run.stops.get(1).done = run.stops.get(2).done = run.stops.get(3).visited = true;
+		state.accept(run, 1, 1_000);
+		follower.sync();
+		marker.sync();
+		assertEquals("the four stops, the ones behind faded", 4,
+			drawn.stream().filter(point -> point.getName() != null && point.getName().startsWith("Farm stop ")).count());
+		replant();
+		assertNull(state.view().next());
+		follower.sync();
+		marker.sync();
+		assertEquals(Collections.emptyList(), drawn);
 	}
 
 	@Test

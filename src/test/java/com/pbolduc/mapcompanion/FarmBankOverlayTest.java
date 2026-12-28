@@ -72,7 +72,7 @@ public class FarmBankOverlayTest
 	}
 
 	/**
-	 * A run with every stop behind it stays held, reading "Run finished", until End run or three
+	 * A run with every stop behind it stays held, reading "Run finished", until the next run or three
 	 * hours pass. A player banking after it saw amber outlines on teleports for a run that needs
 	 * none; the setting says "while a farm run is going".
 	 */

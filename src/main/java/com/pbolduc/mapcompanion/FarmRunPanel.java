@@ -52,6 +52,8 @@ final class FarmRunPanel extends RunView.Card
 		NEEDS_SEA_CHARTS = phrase("farm.needsSeaCharts"), PICKED = "Run: ";
 	/** The picker's runs, in its order: the kind the map plans, then its name in the list. */
 	private static final List<String> STARTS = Resources.lines("/farm-starts.txt");
+	/** Where the run last picked is kept, by the kind the map plans, since the list's words may change. */
+	static final String LAST = "farmRunKind";
 
 	private final JComboBox<String> kind = new JComboBox<>();
 
@@ -66,7 +68,7 @@ final class FarmRunPanel extends RunView.Card
 	/*
 	 * The kind of run and Start run, hidden while a run is going or being planned: there is one run at
 	 * a time, so a press here would replace the run being walked. The Port tasks card holds the same
-	 * rule; the picker comes back when the run ends.
+	 * rule; the picker comes back when the run's last stop is done, or when it is ended.
 	 */
 	private final JPanel picker = new JPanel(new BorderLayout(0, 4));
 	/* Where the picker was while the Port tasks card's run is going, so its absence is explained. */
@@ -79,7 +81,17 @@ final class FarmRunPanel extends RunView.Card
 		super(model, false);
 		var card = taskCard(this, "farmRun", run.heading, model.sprites, "Farming", model.settings);
 		picker.setBackground(getBackground());
-		STARTS.forEach(choice -> kind.addItem(choice.split("\\|")[1]));
+		/* The first run stays picked when nothing is kept, or a kind this version does not list. */
+		var last = model.settings.get(LAST);
+		STARTS.forEach(choice ->
+		{
+			var parts = choice.split("\\|");
+			kind.addItem(parts[1]);
+			if (parts[0].equals(last))
+			{
+				kind.setSelectedItem(parts[1]);
+			}
+		});
 		small(kind);
 		hint(kind, phrase("farm.kindTip"));
 		/* Closed, the picker names what it picks: "Ready now" alone reads as a status. The list stays plain. */
@@ -97,7 +109,7 @@ final class FarmRunPanel extends RunView.Card
 
 		onClick(start, () ->
 		{
-			var chosen = STARTS.get(kind.getSelectedIndex()).split("\\|");
+			var chosen = chosen();
 			if (needs(chosen[0], model.settings) == null)
 			{
 				model.client.start(chosen[0], chosen[1]);
@@ -106,9 +118,16 @@ final class FarmRunPanel extends RunView.Card
 		/* At once, not at the next refresh: a pick that needs a choice off must not leave Start pressable. */
 		kind.addActionListener(e ->
 		{
+			model.settings.set(LAST, chosen()[0]);
 			offer();
 			relayout(this);
 		});
+	}
+
+	/** The run picked: the kind the map plans, then its name in the list. EDT. */
+	private String[] chosen()
+	{
+		return STARTS.get(kind.getSelectedIndex()).split("\\|");
 	}
 
 	/**
@@ -140,7 +159,7 @@ final class FarmRunPanel extends RunView.Card
 	/** Start run, and the line under it, for the kind chosen now. EDT. */
 	private void offer()
 	{
-		var missing = needs(STARTS.get(kind.getSelectedIndex()).split("\\|")[0], model.settings);
+		var missing = needs(chosen()[0], model.settings);
 		start.setEnabled(ready && missing == null);
 		/* Greyed by the wait alone, it says how long is left; a choice that is off has the line under it. Else what the press asks. */
 		MapWait.tip(start, tip, missing == null ? wait : 0L);

@@ -58,12 +58,16 @@ final class FarmRunState
 {
 	static final long FRESH_MS = 120_000L, RETENTION_MS = 3 * 60 * 60_000L;
 	static final int HERE = 8;
+	/** Where the run last finished is kept, by its id: the character's own setting, sent nowhere. */
+	static final String FINISHED = "farmRunFinished";
 
 	private FarmRun run;
 	private String member;
 	private long revision, generation, acceptedAt, changedAt;
 	private boolean following;
 	private String dismissedId;
+	/** What {@link #FINISHED} holds, for the network threads; only the client thread reads or writes the setting. */
+	private volatile String finishedId;
 	/** Whether a map restart took a held run, true for a port-task run, until {@link #takeLost}. */
 	private Boolean lost;
 	private final DirectiveEpoch epoch = new DirectiveEpoch();
@@ -109,37 +113,21 @@ final class FarmRunState
 			return FarmRunWire.SEA_CHARTS.equals(run.kind);
 		}
 
+		/** Whether a stop is no longer to walk to: done, visited, or passed over with Skip. */
+		boolean behind(FarmStop stop)
+		{
+			return done.contains(stop.n) || visited.contains(stop.n);
+		}
+
 		@Nullable
 		FarmStop next()
 		{
 			for (var stop : run.stops)
-				if (!done.contains(stop.n) && !visited.contains(stop.n))
+				if (!behind(stop))
 				{
 					return stop;
 				}
 			return null;
-		}
-
-		int tracked()
-		{
-			int count = 0;
-			for (var stop : run.stops)
-				if (FarmRunState.tracked(stop))
-				{
-					count++;
-				}
-			return count;
-		}
-
-		int trackedDone()
-		{
-			int count = 0;
-			for (var stop : run.stops)
-				if (FarmRunState.tracked(stop) && done.contains(stop.n))
-				{
-					count++;
-				}
-			return count;
 		}
 	}
 
@@ -248,7 +236,9 @@ final class FarmRunState
 		}
 		if (seen == DirectiveEpoch.Seen.NEW)
 		{
-			if (run != null)
+			var held = view();
+			/* A finished run is no loss: nothing of it was left to walk. */
+			if (held != null && held.next() != null)
 			{
 				lost = FarmRunWire.PORT_TASKS.equals(run.kind);
 			}
@@ -288,11 +278,11 @@ final class FarmRunState
 			forgetRun();
 			return;
 		}
-		if (clean.id.equals(dismissedId))
+		var same = run != null && run.id.equals(clean.id);
+		if (clean.id.equals(dismissedId) || !same && clean.id.equals(finishedId))
 		{
 			return;
 		}
-		var same = run != null && run.id.equals(clean.id);
 		if (!same)
 		{
 			forgetRun();
@@ -471,6 +461,32 @@ final class FarmRunState
 			}
 		}
 		changed = now;
+	}
+
+	/**
+	 * Remember a run whose last stop is done. The map keeps it for up to three hours and knows only the
+	 * ticks a snapshot shows it, so the next start of RuneLite was sent the same run with its stops to
+	 * walk again, though the card had said it was finished and asked for no End run.
+	 *
+	 * <p>{@link #accept} leaves out the run named here, unless it is the one held: a Reroute answered
+	 * after the last stop was done can give that run a stop to walk again, and its id is then dropped.
+	 * Client thread, each tick, before the tick opens a channel a run could come by. The setting is
+	 * written outside the lock, since writing one tells every plugin.
+	 */
+	void finished(ConfigStore kept)
+	{
+		var view = view();
+		var id = kept.get(FINISHED);
+		if (view != null)
+		{
+			var over = view.next() == null;
+			if (over != view.run.id.equals(id))
+			{
+				id = over ? view.run.id : "";
+				kept.set(FINISHED, id);
+			}
+		}
+		finishedId = id;
 	}
 
 	private void finishTracked()

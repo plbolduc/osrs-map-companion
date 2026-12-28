@@ -57,14 +57,16 @@ public class ResourcesTest
 
 	/**
 	 * The picker's eleven runs, in its order: the wire kind the map plans, then the name in the list.
-	 * The dailies and sea charting runs come last, the two runs in the list that visit no patch.
+	 * Herb run is first since 26 December 2026, where Ready now was: a new player's first press asks
+	 * for the first run, and Ready now can only refuse until a patch has been seen. The dailies and
+	 * sea charting runs come last, the two runs in the list that visit no patch.
 	 */
 	@Test
 	public void theFarmRunPickerHasItsElevenRunsInOrder()
 	{
 		assertEquals(Arrays.asList(
-			"ready-now|Ready now",
 			"preset:herb|Herb run",
+			"ready-now|Ready now",
 			"preset:tree|Tree run",
 			"preset:fruit|Fruit tree run",
 			"preset:hardwood|Hardwood run",

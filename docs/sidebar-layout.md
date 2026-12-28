@@ -990,6 +990,8 @@ Under the heading, the leg's way line said the way the stop's own line just abov
 is in the heading, *This leg · 26 tiles*, read from the way the steps show. A voyage's leg is *This
 leg* alone, as its way line had no length either: its *Sail* step says how far it sails.
 
+The heading went on 26 December 2026, and the two hairlines stay: see *A run's card, each thing once*.
+
 ### Rename beside a new group's name
 
 A group made by Connect is *Our group* until somebody names it, and renaming lives in the menu under
@@ -1025,7 +1027,8 @@ shown, planned or ended, and comes back when the card has no run. The rule holds
 too, since the map keeps one run a member and either card's Start replaces it: while one card's run
 is walked, planned or ended, the other offers no Start, and one muted line stands where it was,
 *Start a run after the port run ends.* or *Start run after the current run ends.*, since the run
-either waits for need not be a farm run. A finished run holds nothing back.
+either waits for need not be a farm run. A finished run holds nothing back, on the other card or,
+since 26 December 2026, on its own: see *A finished run folds itself*.
 
 The farm run card starts every run but a port-task one, and is headed *Farm run*. While it holds a
 sea charting run it is headed *Charting run*, over the run's own name, *Charting: Kharidian Sea*:
@@ -1208,7 +1211,8 @@ picture's column, kept on every step once one has a picture, is now on nearly ev
 
 A farm run said *2 of 3 tracked done* and a port-task run *1 of 4 stops done* in words. Both have
 the charting run's bar over that line, counting what the line counts: the stops something can
-witness, or every stop where nothing can.
+witness, or every stop where nothing can. Both have counted every stop since 26 December 2026: see
+*A run's card, each thing once*.
 
 A farm run has the charting run's column too. A stop still ahead that the map priced has its
 length, *29t*, at the right edge of its name's row, with no *walk* or *sail* under it because its
@@ -1471,7 +1475,7 @@ section's name and a Hub plugin's name among them, and resizes a font in 4, thre
 | --- | --- | --- |
 | Regular at 10, 11 or 12 | Small | Nearly every line, button, box and chip: the words a card says |
 | Regular at 13 to 16 | Regular | Drop luck's monster, its verdict and its counts; *Settings* over its page |
-| Bold at 11, 12 or 13 | Bold | A section's name, a task card's heading, the current step, *This leg*, a star's tier and world, the open Slayer place, the sharing groups |
+| Bold at 11, 12 or 13 | Bold | A section's name, a task card's heading, the current step, a star's tier and world, the open Slayer place, the sharing groups |
 | Bold at 11 | Regular | Stars' count of sites and stars: in bold it would need 209 of the row's 205px beside *Updated just now* |
 
 The small face is about 11% wider than the regular one at 11, on the same 12px line, so more lines
@@ -1512,3 +1516,102 @@ nothing in any of the 48 scenes after.
   The world map's pins already use the small face.
 - **A display at 125%** stays the player's choice in Windows and RuneLite; the plugin cannot draw
   sharper than the panel it is given.
+
+## What the cards said twice, 26 December 2026
+
+A review of the sidebar as released asked which lines a player reads and can do nothing with. Painted by the sidebar renderer and not yet seen in
+a client, which `docs/live-checks.md` lists.
+
+### Shortest Path, only while it draws
+
+*Shortest Path draws each walk when you reach it.* stood under every route and every stop of a run,
+and asked nothing of anybody. It is gone. *Shortest Path is drawing the walk for step 2.* stays: it
+explains a line on the ground.
+
+### A run's card, each thing once
+
+- **The count is of every stop**, *1 of 4 done · 297 tiles left*, and the bar over it too. It was *1
+  of 3 tracked done* over four numbered stops, where *tracked* is the plugin's own word for a stop it
+  can witness. This reverses what *The bar on every run* settled. A stop that can only be visited
+  now counts as done once it was: its row still says *Visited*, and the line of a finished run keeps
+  the two apart. The count takes stops wherever they are on the list, so one replanted before its
+  turn is in it. A port-task run says *1 of 4 stops done* as before and a charting run *charted*,
+  where a task passed over with *Skip* counts for neither the bar nor the words.
+- **No heading over the leg's steps.** *This leg · 26 tiles* said the length at the right edge of the
+  stop just above it. The two hairlines stay, and set the steps apart from the stops.
+- **What will tick a birdhouse** is said under the one the player is on. A birdhouse run said *Ticks
+  when Time Tracking sees it seeded* under all four.
+
+The farm run's second stop paints 309px where it painted 379.
+
+### A finished run folds itself
+
+The card of a finished run kept every struck stop and *Before you leave*, and hid the kinds of run
+until *End run* was pressed on a run already over; the Port tasks card hid the tasks held the same
+way. With the last stop done the picker and *Start run* are back at the top, and under them stand the
+run's name, its bar, full, and *Run finished · 3 done, 1 visited*, until the next run takes their
+place. The Port tasks card's tasks and *Start run* are back over the bar and *Run finished · 4 done*;
+its heading names its one kind of run, so no name is repeated. *The farm run's picker steps aside*
+hid the picker so a run being walked is not lost, and a finished run has nothing to lose.
+
+With no End run to press, what that press took down goes by itself: the run's pins leave the world
+map with the last stop, and a map restart no longer says a finished run was lost. *Cancel*, while a
+new run is planned over a finished one, calls off the plan and says so on the card that was pressed.
+
+The map still holds the run until the next one or three hours, and knows only the ticks a snapshot shows
+it, so RuneLite closed and opened again in that time was sent the same run with stops to walk. The id
+of the run a character last finished is kept (`farmRunFinished`, the character's own setting, sent
+nowhere), and that run is not taken up again. A run with a stop left is, as before.
+
+The finished farm run paints 133px where it painted 208, and a finished charting run 133 where it
+painted 250.
+
+### The ways fold once you are on your way
+
+The short list of ways and *Prefer carried* stood over the steps from the first to the last, so the
+step being walked was under three rows about a choice already made. Until the first step is done the
+card is as it was. From the second step on only the list's link is left under the destination's name,
+*All 6 routes ▾* in its own blue, and a press on it opens every way with *Prefer carried* beside it,
+until it is folded again. The gold *Faster routes* is for somebody still choosing, so on the way the
+link is the plain one. A way picked from the opened list starts at its own first step, with the list
+still open; Reroute shows the short list again, being a new choice. A first step that is a walk of a
+few tiles is done at once, so the list folds at once there. The strip of chips a map without the
+ranking sends is as it was.
+
+### A friend's row without a grey button
+
+With *Group on the world map* on, every friend's row carried a grey *On world map*, a button that did
+nothing and repeated a choice made in Settings. The row has *Route* alone then, and nothing takes the
+button's place. With that layer off, *World map* and *Hide on map* are as they were.
+
+## What a new player is told, 26 December 2026
+
+The same review followed a player who has just installed the plugin and knows none of its words. Painted by the sidebar renderer and not yet seen in a
+client.
+
+### What Connect is for
+
+The first page was *Not connected*, *Connect* and an invite field, and the one sentence that said
+more was the button's tooltip. The status card says it now, in five short grey lines under *Not
+connected*: *Connect for step-by-step routes, farm runs and stars from osrs-map.com, alone or with
+friends. You choose what to share next.* A player comes from the Hub's own line about the plugin, so
+what was missing was that it works alone and that nothing is shared yet. The name is the server
+Connect will ask, the player's own map address included, and the line goes once a group is joined.
+The button has no tooltip there, except over a pasted invite, which it joins. A fresh install is
+217px where it was 157; *Before a group is joined* kept that page bare for a reader who already knew
+what the button was for.
+
+### The first run in the list, and the last one picked
+
+The farm run card opened on *Ready now*, which can only be planned from patches the plugin has seen
+the player's crops in. A new player has shown it none, so the first press on *Start run* was refused
+in pink, with *Herb run*, which works at once, one line lower in a closed list. The list opens on
+*Herb run* and *Ready now* is second; the other nine keep their order.
+
+It also went back to its first line each time RuneLite started. What was picked last is kept now
+(`farmRunKind`, by the kind the map plans, this plugin's own setting, sent nowhere) and is what the
+card opens on, so somebody who starts *Ready now* every day picks it once and finds it there from then
+on. With nothing kept, or a kind this version does not list, the card opens on *Herb run*.
+
+The website's part of this goes out first. It leaves the patches a player cannot use yet out of a run
+started here; until it does, a new player's first herb run can begin at a patch behind a quest.

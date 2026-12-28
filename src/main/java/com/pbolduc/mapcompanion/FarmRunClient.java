@@ -199,7 +199,11 @@ final class FarmRunClient extends CompanionHttp.InGame
 		{
 			return;
 		}
-		var id = current == null ? null : current.run.id;
+		/*
+		 * With a finished run held, End is the Cancel of the run planned over it: it names no run, so the
+		 * map drops whatever it is planning and a late answer brings nothing back.
+		 */
+		var id = current == null || end && current.next() == null ? null : current.run.id;
 		var port = FarmRunWire.PORT_TASKS.equals(start) || (start == null && current != null && FarmRunWire.PORT_TASKS.equals(current.run.kind));
 		if (end)
 		{
@@ -229,6 +233,8 @@ final class FarmRunClient extends CompanionHttp.InGame
 			if (end && active != null)
 			{
 				held = active.holdsGate;
+				/* A plan called off is answered on the card that asked for it. */
+				port = active.port;
 				active = null;
 				if (call != null)
 				{
