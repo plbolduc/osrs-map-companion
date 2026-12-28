@@ -1686,6 +1686,8 @@ lists what to look at.
   **Show my character's name** beside it.
 - **The line over Connect is four lines, not seven.** It says what comes from the map in a few words, then
   what the group sees, the name included. That Settings can hide the place moved to its tooltip.
+  The same evening it went to three: *Routes, Slayer, farm runs, stars and more. Share your location and progress
+  with your group.* The seven things listed are in the tooltip and in Settings.
 - **RuneLite's page shows no sharing choice.** The name, the name to show instead, the four group
   switches, *Where you died*, both halves of *Group in RuneLite* and *Minutes before a meetup* left it:
   23 settings became 13, the map's address and what the plugin draws in the game, which is the

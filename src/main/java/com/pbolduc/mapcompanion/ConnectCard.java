@@ -1288,11 +1288,11 @@ final class ConnectCard extends JPanel implements GroupPanel.Remover
 			&& offersRename(paired, paired && plugin.runsGroup(pairing.serverUrl(), code), pairing.name(code)));
 
 		/*
-		 * What Connect is for and what the group will see, until it is pressed. After, only what the
+		 * What Connect is for and that it shares, until it is pressed; its tooltip and Settings name each part. After, only what the
 		 * player keeps back; the rest is in Settings.
 		 */
-		showKeeping(sharingLabel, !paired ? phrase("connect.playAlone", pairing.serverLabel()) + " " + phrase("connect.shares")
-			: !ready ? phrase("connect.shares") : live && config.hideInWilderness() ? phrase("connect.hidden") : null, CARD_WIDTH);
+		showKeeping(sharingLabel, !paired ? phrase("connect.playAlone") + " " + phrase("connect.toShare")
+			: !ready ? phrase("connect.toShare") : live && config.hideInWilderness() ? phrase("connect.hidden") : null, CARD_WIDTH);
 		hint(sharingLabel, Sharing.tip(pairing.serverLabel()));
 	}
 

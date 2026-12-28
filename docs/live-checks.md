@@ -613,10 +613,10 @@ The website plan's second session, once the routes in the game are built: a memb
       *Meet here…*: the form says *A meetup where you stand*. With *Group in RuneLite* off, the
       right-click offers *Route here* alone.
 - [ ] **The first page.** On a fresh RuneLite profile the card under *Not connected* says what Connect
-      is for in five grey lines, names osrs-map.com and cuts no word; hovering **Connect** says
+      is for in three grey lines and cuts no word; hovering **Connect** says
       nothing. The line goes with the first group and is back after Leave group.
-- [ ] **What a first Connect shares.** On a fresh RuneLite profile the line over Connect says what the
-      group sees, and its tooltip lists the three parts; it fits 225px with no cut word. In Settings, *What
+- [ ] **What a first Connect shares.** On a fresh RuneLite profile the line over Connect says that it
+      shares with the group, and its tooltip lists the three parts; it fits 225px with no cut word. In Settings, *What
       you share* says *Nothing yet. Connect starts sharing with your group*. Connect to osrs-map.com: it
       asks nothing, the receive stream opens, *Group in RuneLite* is ticked, and *Meetup reminder* stays off.
       The status card says nothing more about sharing until *Hide me in the Wilderness* is ticked, and then
