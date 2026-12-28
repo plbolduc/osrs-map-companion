@@ -66,9 +66,8 @@ final class DropLuckPanel extends JPanel
 	/** Between a row's picture, words and count, and the Now killing bar's words and Back. */
 	private static final int ROW_GAP = 6;
 	/**
-	 * A card's table folds to its first eight rows past ten, as the map's does, because the answer is
-	 * under the rows: Barrows' 24 pieces put the verdict two screens below the row it is about. Past
-	 * ten, since a fold hiding one or two rows costs a press for a row.
+	 * A card's table folds to its first eight rows past ten, as the map's does: Barrows' 24 pieces are
+	 * two screens of rows. Past ten, since a fold hiding one or two rows costs a press for a row.
 	 */
 	private static final int FOLD_PAST = 10, CLOSED_ROWS = 8;
 
@@ -153,6 +152,8 @@ final class DropLuckPanel extends JPanel
 	private String opened;
 	/** The drop chosen on the card, per monster shown. */
 	private final Map<String, String> chosen = new HashMap<>();
+	/** The chosen drop's row with its answer under it, for a press to bring into view. */
+	private JPanel picked;
 	/** The monster whose long table is unfolded, so another monster's card opens folded. */
 	@Nullable
 	private String allOf;
@@ -232,7 +233,8 @@ final class DropLuckPanel extends JPanel
 	{
 		namesItself = false;
 		setWrapped(total, countedText(monsters), COLUMN_WIDTH);
-		visible(!monsters.isEmpty(), total);
+		/* Under the list alone: a card's own second line counts the monster it is about. */
+		visible(view == View.LIST && !monsters.isEmpty(), total);
 		if (monsters.isEmpty())
 		{
 			removeAll();
@@ -355,7 +357,7 @@ final class DropLuckPanel extends JPanel
 		{
 			rows.add(0, any);
 		}
-		/* The selected and pinned rows stay drawn wherever they sit, so the details are about a row on screen. */
+		/* The selected and pinned rows stay drawn wherever they sit: the answer opens under the first. */
 		var shortened = rows.size() > FOLD_PAST && !monster.npc.equals(allOf);
 		int hidden = 0;
 		for (int i = 0; i < rows.size(); i++)
@@ -363,9 +365,16 @@ final class DropLuckPanel extends JPanel
 			var drop = rows.get(i);
 			var pinned = pinnedHere && drop.item.equalsIgnoreCase(pin[1]);
 			var chosenHere = selected != null && drop.item.equals(selected.item);
-			if (!shortened || i < CLOSED_ROWS || chosenHere || pinned)
+			if (chosenHere)
 			{
-				card.add(dropRow(monster, drop, chosenHere, pinned));
+				picked = column(SURFACE);
+				stack(picked, dropRow(monster, drop, true, pinned), inset(6));
+				buildDetail(picked, monster, selected, pinned, taskLeft);
+				stack(card, picked, inset(8));
+			}
+			else if (!shortened || i < CLOSED_ROWS || pinned)
+			{
+				card.add(dropRow(monster, drop, false, pinned));
 			}
 			else
 			{
@@ -380,13 +389,6 @@ final class DropLuckPanel extends JPanel
 				allOf = shortened ? monster.npc : null;
 				invalidateAndRefresh();
 			}));
-		}
-		if (selected != null)
-		{
-			card.add(inset(6));
-			/* A one-pixel gap in the page's colour, between the drops and the one picked. */
-			stack(card, gap(1), inset(6));
-			buildDetail(card, monster, selected, pinnedHere && selected.item.equalsIgnoreCase(pin[1]), taskLeft);
 		}
 		add(card);
 	}
@@ -424,6 +426,8 @@ final class DropLuckPanel extends JPanel
 		{
 			chosen.put(monster.npc, drop.item);
 			invalidateAndRefresh();
+			/* The last answer may have closed over it, which moves the row pressed up the column. */
+			reveal(picked);
 		});
 		return row;
 	}
@@ -501,8 +505,8 @@ final class DropLuckPanel extends JPanel
 			invalidateAndRefresh();
 		});
 		/*
-		 * The verdict leads, with Pin beside it. The selected row above already names the drop and wears
-		 * the orange edge, so a heading naming it again under the rule was the same words twice.
+		 * The verdict leads, with Pin beside it. The row right above names the drop and wears the
+		 * orange edge, so a heading naming it again would be the same words twice.
 		 */
 		var pinAtTop = new JPanel(new BorderLayout());
 		pinAtTop.setBackground(SURFACE);

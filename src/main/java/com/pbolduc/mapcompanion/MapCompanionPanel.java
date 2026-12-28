@@ -1060,6 +1060,12 @@ public class MapCompanionPanel extends PluginPanel
 		view.repaint();
 	}
 
+	/** Scroll the view into sight, once the layout already asked for is done. One in sight stays put. */
+	static void reveal(JComponent view)
+	{
+		SwingUtilities.invokeLater(() -> view.scrollRectToVisible(new Rectangle(view.getSize())));
+	}
+
 	static JComponent fill(JComponent component)
 	{
 		return fill(component, PANEL);
