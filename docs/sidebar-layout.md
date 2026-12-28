@@ -508,10 +508,10 @@ a mixed group with the real snapshot builder.
 Status: **built**, on `claude/where-to-go`, and not yet seen in a real client. It is steps 5a to 5c
 of `docs/plan-where-to-go-for-a-task.md` in `osrs-stars-map`.
 
-- **Under the destination's name**, when the map sent a route: the way being followed and its
-  length in run tiles, then its steps in the card's own words. With one way, its name is left out
-  where the first step already says it, so *52 tiles* sits over *Cast Lumbridge Home Teleport*,
-  while a voyage keeps *Docking point · 1340 tiles* over its walk to the boat. The steps are
+- **Under the destination's name**, when the map sent a route: the way being followed and
+  about how long it takes, then its steps in the card's own words. With one way, its name is left out
+  where the first step already says it, so *About 15s* sits over *Cast Lumbridge Home Teleport*,
+  while a voyage keeps *Docking point · about 7m* over its walk to the boat. The steps are
   numbered as the website numbers them, each with the detail and notes the card prints under it.
   The numbers stand in a column of their own, 14px and right-aligned, as the website's journey row
   puts them, and a wrapped title and the lines under it start under the title's first letter.
@@ -524,9 +524,9 @@ of `docs/plan-where-to-go-for-a-task.md` in `osrs-stars-map`.
   filled with the website's orange, and a press on another shows that way's steps instead. The
   order is the map's and never follows the choice, the ways the account cannot take yet last with
   their pictures faded, so a press changes which chip is filled and moves nothing under the
-  pointer. The line under the strip is the chosen way's length and how many tiles more than the
-  best it is, *80 tiles · 28 more than best*. The best way's line is its length alone: *best* is
-  in its chip's tip, beside the way's whole label, *Lumbridge Home Teleport · 52 tiles · best*. A
+  pointer. The line under the strip is the chosen way's time and how much more than the
+  best it takes, *About 25s · 10s more than best*. The best way's line is its time alone: *best* is
+  in its chip's tip, beside the way's whole label, *Lumbridge Home Teleport · about 15s · best*. A
   way not open yet still shows its steps when pressed, under *You can't take this way yet.* on a
   line of its own in the refusal pink. The strip starts a new row before a chip would pass the
   card's edge, and a name wider than the card is cut to it, with the whole name in the tip. A
@@ -574,6 +574,7 @@ of `docs/plan-where-to-go-for-a-task.md` in `osrs-stars-map`.
   either, so a route somebody sends reaches the box without Shortest Path, and one pressed here can
   take the box down. A line under the steps says when Shortest Path is drawing one, *Shortest Path
   is drawing the walk for step 2.*, so its line on the ground is never taken for this plugin's.
+  Between walks it says nothing: see *What the cards said twice*.
   Reroute follows too, being your own press; a destination that merely arrives never does.
 
 ### Search, at the top of Overview
@@ -1572,6 +1573,18 @@ nowhere), and that run is not taken up again. A run with a stop left is, as befo
 The finished farm run paints 133px where it painted 208, and a finished charting run 133 where it
 painted 250.
 
+### The ways fold once you are on your way
+
+The short list of ways and *Prefer carried* stood over the steps from the first to the last, so the
+step being walked was under three rows about a choice already made. Until the first step is done the
+card is as it was. From the second step on only the list's link is left under the destination's name,
+*All 6 routes ▾* in its own blue, and a press on it opens every way with *Prefer carried* beside it,
+until it is folded again. The gold *Faster routes* is for somebody still choosing, so on the way the
+link is the plain one. A way picked from the opened list starts at its own first step, with the list
+still open; Reroute shows the short list again, being a new choice. A first step that is a walk of a
+few tiles is done at once, so the list folds at once there. The strip of chips a map without the
+ranking sends is as it was.
+
 ### A friend's row without a grey button
 
 With *Group on the world map* on, every friend's row carried a grey *On world map*, a button that did
@@ -1703,11 +1716,14 @@ a whole trip in tiles run, the cast and the ride included, and the step is the w
 they read as a mistake, and nothing in the sidebar said what the letter was. The website's list already
 said the time, and now the sidebar does too.
 
-- **A way says its time**, *under 5 s*, *15 s*, *2 min*: to the nearest five seconds, then in whole
-  minutes, from the same sum as the website (`TravelTime` here, `lib/travel-units.ts` there). The
-  tooltip adds *at running pace*. So do *saves 30 s* on a locked way and *About 30 s slower than yours*
-  under an opened one. The order still comes from the exact price, so two ways in a row may say the
-  same time.
+- **A way says its time**, *5s*, *20s*, *1m30s*, *7m*: to the nearest five seconds under a minute, in
+  half minutes up to five and in whole ones above, from the same sum as the website (`TravelTime` here,
+  `lib/travel-units.ts` there). There is no space, as in a star's *~46m left*, but no *~* either: the
+  mark on every row was too much, and the tooltip says *about 20s, at running pace*. Never less
+  than *5s*, since even a cast is a menu and a press.
+- **A difference is said the same way**, *saves 30s* on a locked way and *About 30s slower than yours*
+  under an opened one, and one under two and a half seconds is not claimed: *About the same time as
+  yours*. The order still comes from the exact price, so two ways in a row may say the same time.
 - **A walk says its tiles in the word**, *Walk 23 tiles east*, in the sidebar and in the box over the
   game. The map still sends the letter, which older versions print; `RouteWire` spells it out as it
   reads the step.
@@ -1739,5 +1755,3 @@ shared, *Share these too*, a typed name.
   start. There is none left to turn on.
 - **The meetup reminder is always five minutes.** The number could be changed only on RuneLite's page,
   which no longer showed it.
-- **The room.** *20 s* is a few pixels wider than *72t*, so the longest pair at Chambers of Xeric bank
-  closes the space before its arrow. Seen as pictures of the real panel, not yet in a client.

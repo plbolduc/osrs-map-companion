@@ -31,7 +31,8 @@ save travel. **Faster routes** opens the full ranking when a locked way beats th
 unlocked trip. Otherwise the link shows the route count. A ring or tree in your
 house can appear under its network landing. Press a lock to see what would open it.
 **Show fewer** preserves your choice. With every way locked, the list shows requirements
-and there are no steps to follow.
+and there are no steps to follow. Once you have done the first step the list folds to its link,
+**All 6 routes**, which opens every way again, **Prefer carried** with them.
 
 Distances include the trip to the boat, ring or other departure point. When rides share a
 numbered stop, the list pairs each ride with the item used to get there. The two pictures
@@ -48,7 +49,7 @@ A teleport step shows what to click: the item's sprite or the spell's icon, from
 you follow the route, that item is outlined in your inventory or worn items, and that spell in
 your spellbook.
 The numbers count what you do, a teleport, a ride, a climb, as the website numbers them; a walk
-between actions reads as one line, such as *Walk 23t east to the cart*. It turns white when it is
+between actions reads as one line, such as *Walk 23 tiles east to the cart*. It turns white when it is
 time to walk. A ride uses the website’s picture on its step. A walking trip keeps its boot.
 Each step gets a numbered pin on the game's world map, a walk's pin the number of the step it walks
 to, and the step you are on is numbered in amber

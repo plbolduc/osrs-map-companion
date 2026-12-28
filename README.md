@@ -23,9 +23,9 @@ Pick a place or a task, and the sidebar lists the way there step by step: which 
 to take and where to walk. The teleport is outlined in your inventory or spellbook, and the game's world map
 shows the same numbers.
 
-Pick the route you like. *12t* means about as long as running 12 tiles. Press a locked route to see what it
-needs. **Prefer carried** puts the ones you have the items for first. If your house has a fairy ring or a spirit
-tree, tick it in **Settings → Player-owned house**.
+Pick the route you like. Each one says about how long it takes. Press a locked route to see what it needs.
+**Prefer carried** puts the ones you have the items for first. If your house has a fairy ring or a spirit tree,
+tick it in **Settings → Player-owned house**.
 
 Your step stays in a small box over the game, and **Pause** hides it. **Reroute** plans again from where you
 stand. To go anywhere, right-click the game's world map and choose **Route here**. Your clue and your last death

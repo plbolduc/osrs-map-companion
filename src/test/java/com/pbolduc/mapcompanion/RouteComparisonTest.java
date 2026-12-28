@@ -96,7 +96,7 @@ public class RouteComparisonTest
 		// Inventory can sort the list without adding a warning to each row.
 		assertTrue(route.view().comparison.missing(ways.options.get(0)));
 		assertFalse(button(view, "routes.rank.1").getAccessibleContext().getAccessibleName().contains("Not on you"));
-		assertTrue(text(view), text(view).contains("Rada's blessing > Cart 8"));
+		assertTrue(text(view), text(view).contains("Rada's blessing > Cart 8  20s"));
 		assertTrue(button(view, "routes.rank.2").getAccessibleContext().getAccessibleName().contains("Rada's blessing → Minecart 8"));
 		assertTrue(text(view), text(view).contains("Memoirs > Guide 1"));
 		assertTrue(text(view), text(view).contains("Ring of shadows > Boat"));
@@ -119,7 +119,7 @@ public class RouteComparisonTest
 		assertTrue(text(view), text(view).contains("Growing Pains"));
 		assertTrue(text(view), text(view).contains("Cure a Queen"));
 		assertFalse(text(view), text(view).contains("Not on you"));
-		assertTrue(text(view), text(view).contains("101 tiles longer"));
+		assertTrue(text(view), text(view).contains("About 30s slower than yours"));
 		button(view, "routes.compare").doClick(0);
 		assertNull(find(view, "routes.rank.4"));
 		assertTrue(route.view().following);
@@ -307,10 +307,82 @@ public class RouteComparisonTest
 		AbstractButton link = button(view, "routes.compare");
 		assertEquals("Faster routes ▾", link.getText());
 		assertNotNull(link.getIcon());
-		assertTrue(text(view).contains("saves 92t"));
+		assertTrue(text(view).contains("saves 30s"));
 		link.doClick(0);
 		assertEquals("Show fewer ▴", button(view, "routes.compare").getText());
 		assertEquals(2, route.view().chosen);
+	}
+
+	/** Stand where the current step ends, as the player does who has taken it. */
+	private static void takeStep(DestinationRoute route, RouteStepsView view)
+	{
+		RelayResponse.RouteTile at = route.view().current().at;
+		assertTrue(route.advance(new WorldPoint(at.x, at.y, at.plane == null ? 0 : at.plane), DestinationRoute.Sailing.ASHORE_UNKNOWN));
+		view.show(route.view(), null);
+	}
+
+	/**
+	 * The ways stood over the steps from the bank to the door, so the step being walked was under three
+	 * rows about a choice already made. They fold behind their
+	 * link once the first step is done. The link opens every way, the tick box with them, and an opened
+	 * list is only folded by the player from then on.
+	 */
+	@Test
+	public void theWaysFoldBehindTheirLinkOnceTheFirstStepIsDone() throws Exception
+	{
+		DestinationRoute route = route(chambers());
+		route.carried(Collections.singletonList("radasBlessing"));
+		route.choose(1);
+		RouteStepsView view = new RouteStepsView(route::choose, null, (v, way) -> fail("local only"), route::preferCarried);
+		view.show(route.view(), null);
+		assertNotNull("as before until then", find(view, "routes.rank.2"));
+		assertNotNull(find(view, "routes.prefer"));
+		button(view, "routes.compare").doClick(0);
+		assertNotNull(find(view, "routes.rank.4"));
+
+		takeStep(route, view);
+		assertEquals(1, route.view().step);
+		assertEquals("All 6 routes ▾", button(view, "routes.compare").getText());
+		assertNull("opened before leaving, it folds all the same", find(view, "routes.rank.1"));
+		assertNull(find(view, "routes.prefer"));
+		assertTrue("the steps stay: " + text(view), text(view).contains(route.view().current().title));
+
+		button(view, "routes.compare").doClick(0);
+		assertEquals("Show fewer ▴", button(view, "routes.compare").getText());
+		for (int rank = 1; rank <= 6; rank++)
+		{
+			assertNotNull("rank " + rank, find(view, "routes.rank." + rank));
+		}
+		assertFalse(button(view, "routes.prefer").isSelected());
+		view.show(route.view(), "Shortest Path is drawing the walk for step 2.");
+		assertNotNull("a refresh leaves it open", find(view, "routes.rank.4"));
+		button(view, "routes.compare").doClick(0);
+		assertNull(find(view, "routes.rank.1"));
+
+		button(view, "routes.compare").doClick(0);
+		button(view, "routes.rank.3").doClick(0);
+		view.show(route.view(), null);
+		assertEquals("a pick starts that way at its first step", 0, route.view().step);
+		assertNotNull("under the list it was picked from", find(view, "routes.rank.4"));
+		takeStep(route, view);
+		assertFalse(route.view().arrived());
+		assertNull("which folds again on the way", find(view, "routes.rank.4"));
+		assertNotNull(find(view, "routes.compare"));
+	}
+
+	/** A lock that would be faster is news to somebody choosing. On the way the link is the plain one. */
+	@Test
+	public void theGoldLinkIsPlainOnTheWay() throws Exception
+	{
+		DestinationRoute route = example(0, "Nature Altar mine", 2845, 3037);
+		RouteStepsView view = new RouteStepsView(route::choose, null, (v, way) -> fail("local only"), prefer -> {});
+		view.show(route.view(), null);
+		assertEquals("Faster routes ▾", button(view, "routes.compare").getText());
+		takeStep(route, view);
+		AbstractButton link = button(view, "routes.compare");
+		assertTrue(link.getText(), link.getText().startsWith("All ") && link.getText().endsWith(" routes ▾"));
+		assertNull(link.getIcon());
+		assertFalse(text(view), text(view).contains("saves"));
 	}
 
 	@Test

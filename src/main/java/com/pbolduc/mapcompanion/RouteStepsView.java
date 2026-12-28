@@ -66,8 +66,9 @@ import static net.runelite.client.ui.ColorScheme.*;
  * the map. A ride has a local picture from {@link RideIcons}. A walk between actions keeps the
  * column empty so the player can pick out each action at a glance.
  *
- * <p>When Shortest Path is drawing a step's walk for this route, a line under the steps says so, so
- * the line on the ground is never taken for this plugin's own drawing.
+ * <p>While Shortest Path is drawing a step's walk for this route, a line under the steps says so, so
+ * the line on the ground is never taken for this plugin's own drawing. Between walks it says nothing:
+ * a line that it would draw the next one stood under every route and every stop, and asked nothing.
  *
  * <p>A voyage's docking gates hang under the row that sails, in the tiers the Slayer list uses:
  * <i>Needs</i> for a level or quest the account lacks, <i>Unconfirmed</i> where nothing was shared,
@@ -567,8 +568,8 @@ final class RouteStepsView extends JPanel
 	}
 
 	/**
-	 * The line over the steps of the way being followed: its length, and its name only when the first
-	 * step does not already say it. "Lumbridge Home Teleport · 52 tiles" sat over "Cast Lumbridge Home
+	 * The line over the steps of the way being followed: its time, and its name only when the first
+	 * step does not already say it. "Lumbridge Home Teleport · about 15s" would sit over "Cast Lumbridge Home
 	 * Teleport", the same words twice in two lines; a way named for something its first step does not
 	 * mention, such as a voyage's "Docking point", keeps its name. Empty when there is nothing to add.
 	 */
@@ -584,70 +585,47 @@ final class RouteStepsView extends JPanel
 		{
 			return wayLine(way);
 		}
-		return way.tiles == null ? "" : way.tiles + " tiles";
+		return way.tiles == null ? "" : "About " + TravelTime.figure(way.tiles);
 	}
 
 	/**
-	 * The line under the chips: the chosen way's length, then how it compares, "80 tiles · 28 more
+	 * The line under the chips: the chosen way's time, then how it compares, "About 25s · 10s more
 	 * than best". Its chip names it, so the line does not. A longer way says by how much where the map
 	 * priced both; the best way's line has nothing to compare, and its chip's tip says it is the best.
-	 * Empty for a way the map priced no length for.
+	 * Empty for a way the map did not price.
 	 */
 	static String chosenWayLine(List<RouteOption> ways, RouteOption way)
 	{
-		var line = way.tiles == null ? "" : way.tiles + " tiles";
+		var line = way.tiles == null ? "" : "About " + TravelTime.figure(way.tiles);
 		for (var best : ways)
 		{
-			if (best.best && !way.best && best.tiles != null && way.tiles != null && way.tiles > best.tiles)
+			if (best.best && !way.best && best.tiles != null && way.tiles != null && TravelTime.tells(way.tiles - best.tiles))
 			{
-				line += " · " + (way.tiles - best.tiles) + " more than best";
+				line += " · " + TravelTime.figure(way.tiles - best.tiles) + " more than best";
 			}
 		}
 		return line;
 	}
 
-	/** A way, with its length where the map priced one. */
+	/** A way, with its time where the map priced one. */
 	static String wayLine(@Nullable RouteSummary way)
 	{
 		if (way == null)
 		{
 			return "";
 		}
-		return way.label + (way.tiles == null ? "" : " · " + way.tiles + " tiles");
+		return way.label + (way.tiles == null ? "" : " · about " + TravelTime.figure(way.tiles));
 	}
 
 	/**
-	 * What Shortest Path is doing for a followed route: drawing this step's walk, or waiting for the
-	 * next walk. Null when the route is not followed, there is no Shortest Path to draw with, or no
-	 * walk is left on it: a sea charting run's legs are sails from end to end, and Shortest Path
-	 * draws walks only, so the line promised something that never came.
+	 * That Shortest Path is drawing this step's walk for a followed route, or null while it draws none.
+	 * The walk has no number of its own: the step it walks to is the one the list and the pin show.
 	 */
 	@Nullable
 	static String shortestPathLine(View view, boolean available, int drawing)
 	{
-		if (!view.following || !available || view.arrived() || !walkLeft(view.steps(), view.step))
-		{
-			return null;
-		}
-		if (drawing == view.step + 1)
-		{
-			/* The walk has no number of its own: the step it walks to is the one the list and the pin show. */
-			return phrase("steps.drawing") + " " + pin(numbers(view.steps()), view.step) + ".";
-		}
-		return phrase("steps.drawsEach");
-	}
-
-	/** Whether a step from {@code from} on is one Shortest Path draws. */
-	static boolean walkLeft(List<RouteStep> steps, int from)
-	{
-		for (int i = Math.max(0, from); i < steps.size(); i++)
-		{
-			if (steps.get(i).walk)
-			{
-				return true;
-			}
-		}
-		return false;
+		return view.following && available && !view.arrived() && drawing == view.step + 1
+			? phrase("steps.drawing") + " " + pin(numbers(view.steps()), view.step) + "." : null;
 	}
 
 	/** Everything this view would say, so an unchanged second does not rebuild it. */
