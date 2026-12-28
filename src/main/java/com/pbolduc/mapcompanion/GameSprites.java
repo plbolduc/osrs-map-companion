@@ -41,8 +41,7 @@ import net.runelite.client.util.*;
  * {@link ItemManager}, and an interface sprite — a world-map icon, a spell — from {@link SpriteManager}.
  *
  * <p>Only from the client's own cache, never from the map. A picture per search row or route step
- * fetched from a server would be a request to a third party on every search, which the README
- * would have to name, for a sprite the game already holds on this machine.
+ * fetched from a server would be a request to a third party on every search, for a sprite the game already holds on this machine.
  *
  * <p>Both managers answer later: an item sprite loads on the client thread, and an interface sprite
  * is read there once the cache is up. Each picture is set on its label on the event thread when it

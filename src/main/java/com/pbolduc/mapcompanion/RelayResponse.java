@@ -450,8 +450,8 @@ public class RelayResponse
 	}
 
 	/**
-	 * A sail in the player's own boat, as the map traces it. Shortest Path has no row for one, so
-	 * this plugin draws its line on the world map itself (the map's plan, <i>A sailing leg in the
+	 * A sail in the player's own boat, as the map traces it.
+	 * This plugin draws its line on the world map itself (the map's plan, <i>A sailing leg in the
 	 * game</i>) and never hands it a voyage.
 	 */
 	public static class Voyage

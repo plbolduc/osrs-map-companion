@@ -44,8 +44,9 @@ import okhttp3.OkHttpClient;
  * the last polish pass changed: a fresh install with and without a kill log, the step after a first
  * Connect, a busy Home, the Group tab, Settings with Advanced open, Stars with a star pressed, the
  * search answering "bank" and "whip", the death and clue cards, a meetup, and Drop luck alone.
- * The README uses compare-carried, quest-route, search-whip-card, farm-count, group, stars-route,
- * slayer-card, port-run and chart-run. See the December 20 evidence for Settings and Drop luck.
+ * The README uses route-card, compare-carried, quest-route, search-whip-card, farm-count, group,
+ * stars-route, slayer-card, port-run, chart-run and dropluck-boss-card. Its world map is WorldMapShot's,
+ * its voyage VoyageShot's. See the December 20 evidence for Settings.
  * The card scenes paint the real sections without surrounding controls, at the 205px the panel's insets
  * leave them. The tasks scenes are Home with
  * all three task cards, open and folded; {@code -Dslayer.options=<file>} gives any Slayer scene
@@ -72,7 +73,7 @@ import okhttp3.OkHttpClient;
  */
 public class SidebarPolishShot
 {
-	static final List<String> STATES = Arrays.asList("fresh", "fresh-log", "connect", "home", "route", "compare-short", "compare-carried", "compare-bank", "compare-unlock", "compare-shortcut", "compare-garden", "compare-tree", "compare-ships", "compare-walk", "compare-none", "group", "settings", "settings-closed",
+	static final List<String> STATES = Arrays.asList("fresh", "fresh-log", "connect", "home", "route", "route-card", "compare-short", "compare-carried", "compare-bank", "compare-unlock", "compare-shortcut", "compare-garden", "compare-tree", "compare-ships", "compare-walk", "compare-none", "group", "settings", "settings-closed",
 		"stars", "stars-filters", "stars-route", "stars-pinned", "stars-refused", "stars-guess", "stars-busy", "stars-busy-pressed", "stars-busy-open", "stars-busy-ways", "search", "search-whip", "search-whip-card", "death", "meetup", "dropluck", "dropluck-card", "dropluck-boss-card", "status",
 		"farm", "farm-card", "farm-bring", "farm-count", "slayer", "slayer-waiting", "slayer-card", "slayer-open", "slayer-expanded", "slayer-blocked",
 		"port-tasks", "port-tasks-card", "port-tasks-unread", "port-run", "port-run-changed", "chart-run", "quest-route", "tasks", "tasks-folded");
@@ -98,7 +99,7 @@ public class SidebarPolishShot
 					? (JComponent) get(panel[0], "searchPanel") : state.equals("farm-card") || state.equals("farm-bring") || state.equals("farm-count")
 					|| state.equals("chart-run")
 					? (JComponent) get(panel[0], "farmRunPanel") : state.equals("slayer-card") || state.equals("slayer-waiting") || state.equals("slayer-open")
-					? (JComponent) get(panel[0], "slayerPanel") : state.equals("quest-route")
+					? (JComponent) get(panel[0], "slayerPanel") : state.equals("quest-route") || state.equals("route-card")
 					? (JComponent) get(get(panel[0], "nowCards"), "destinationSlot") : state.equals("slayer-blocked")
 					? (JComponent) get(panel[0], "slayerPanel") : state.equals("port-tasks-card") || state.equals("port-tasks-unread") || state.startsWith("port-run")
 					? (JComponent) get(panel[0], "portTasksPanel") : panel[0];
@@ -228,13 +229,13 @@ public class SidebarPolishShot
 			set(plugin, "status", "Connected to 127.0.0.1:9");
 			set(plugin, "health", Health.LIVE);
 			/*
-			 * What the one press at Connect turns on: every field it names, where you died among them.
-			 * Of its two drawing choices the destinations are on and the whole group's dots are not, so a
-			 * friend's row still offers World map.
+			 * What the one press at Connect turns on: every field it names, where you died among them,
+			 * and its two drawing choices. With the whole group drawn on the world map a friend's row has
+			 * Route alone, which is what a player who pressed it sees.
 			 */
 			for (String key : RecommendedSharing.KEYS)
 			{
-				config.set(key, !key.equals("showGroupOnWorldMap"));
+				config.set(key, true);
 			}
 		}
 		/* A game tick has read which world this is, as one has by the time a player sees the sidebar. */
@@ -242,7 +243,7 @@ public class SidebarPolishShot
 		Scenes.fill(state, injector, config, lootLog);
 		MapCompanionPanel panel = injector.getInstance(MapCompanionPanel.class);
 		/* Drop luck uses its own picture seam, separate from the other panels' GameSprites. */
-		set(get(panel, "dropLuck"), "pictures", (DropLuckPanel.Pictures) (id, loaded) -> Sprites.itemImage(id));
+		set(get(panel, "dropLuck"), "pictures", Sprites.dropLuck());
 		return panel;
 	}
 
@@ -390,7 +391,7 @@ public class SidebarPolishShot
 				death(injector, config);
 				social(destinations, false, false);
 			}
-			if (state.startsWith("compare-"))
+			if (state.startsWith("compare-") || state.equals("route-card"))
 			{
 				// Use the actual bounded replies checked by the map's contract suite.
 				DestinationRoute route = injector.getInstance(DestinationRoute.class);
@@ -436,8 +437,9 @@ public class SidebarPolishShot
 					// Leave room for the gold link even with the inventory control visible.
 					route.carried(Collections.emptyList());
 				}
-				else if (index < 0)
+				else if (index < 0 && !state.equals("route-card"))
 				{
+					/* The card alone knows nothing carried, as before the bag is read: the fastest way, and no box to tick. */
 					route.carried(state.equals("compare-bank")
 						? Arrays.asList("radasBlessing", "kharedstMemoirs", "ringOfShadows")
 						: Collections.singletonList("radasBlessing"));

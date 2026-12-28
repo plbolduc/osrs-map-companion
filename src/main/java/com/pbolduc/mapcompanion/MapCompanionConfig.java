@@ -57,7 +57,7 @@ import net.runelite.client.config.*;
  * declaration bought them nothing but a getter, at the length of a setting, for each of 23, and the
  * Plugin Hub counts every character of source when it decides whether an update can be reviewed
  * automatically. They are read by key ({@link ConfigStore#on}), what each sends is said in
- * {@code sharing-fields.txt} and the README's <i>What you share</i>, and Reset clears them in
+ * {@code sharing-fields.txt}, and Reset clears them in
  * {@link MapCompanionPlugin#resetConfiguration}, since RuneLite resets only what is declared.
  * {@link #sharePosition} stays, because the map's contract test reads its gate in the builder.
  *

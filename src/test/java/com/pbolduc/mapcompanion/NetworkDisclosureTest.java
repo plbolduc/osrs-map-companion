@@ -35,7 +35,6 @@ import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Matcher;
@@ -48,164 +47,30 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 /**
- * The README says what this plugin sends, and it says all of it.
+ * What leaves the player's machine, held to a list.
  *
- * <p><b>Why this is the test the disclosure needs.</b> The Plugin Hub's one rule for a plugin that
- * talks to a third-party server is that it explains what it sends, and the explanation is prose
- * a hundred lines away from the code that does the sending. Prose does not fail to compile. A
- * field added to {@link SnapshotBuilder} in one commit and a paragraph updated in another is a
- * disclosure that is wrong in between, and nothing in a green build has an opinion about it —
- * which is exactly how this repository's storage paragraph came to describe a server that no
- * longer existed.
- *
- * <p>So the builder is read as text and every field it sets has to be accounted for here: either
- * with the phrase the README uses for it, which must actually be in the README, or as plumbing
- * with a reason. A new field fails this test until somebody decides which of those it is, and
- * that decision is the disclosure.
- *
- * <p>It matches against the README with its line breaks and blockquote markers flattened, because
- * where a sentence happens to wrap is not something a test should have an opinion about.
+ * <p>RuneLite shows a warning when the plugin is installed, the README names the server, and the
+ * plugin says what each choice sends. These tests make a new field or a new request a deliberate
+ * line in a diff, so none of those is changed in one commit and explained in another.
  */
 public class NetworkDisclosureTest
 {
-	/** Every field the builder sets, and the words the README uses to tell a reader about it. */
-	private static final Map<String, String> DISCLOSED = new LinkedHashMap<>();
-
-	/**
-	 * The fields with nothing to disclose, and why each one is not a category.
-	 *
-	 * <p>Listed rather than skipped by a rule, so that "there is nothing to say about this one" is
-	 * a decision somebody wrote down instead of a gap in a regular expression.
-	 */
-	private static final Map<String, String> PLUMBING = new LinkedHashMap<>();
-
-	/** What Leave group sends, in the README's words: nothing about the character, and to whom. */
-	private static final String LEAVE_DISCLOSED = "**Leave group** first tells each group that gave this RuneLite a "
-		+ "credential that you left, once each";
-
-	static
-	{
-		DISCLOSED.put("member.characterName",
-					  "the display name of the character you are logged in as");
-		DISCLOSED.put("accountType", "your account type");
-		DISCLOSED.put("idleMs", "how long since you last moved");
-		DISCLOSED.put("activeSkill", "which skill you are currently training");
-		DISCLOSED.put("world", "your world");
-		DISCLOSED.put("worldFlags", "what kind of world it is");
-		DISCLOSED.put("instanced", "whether you are inside an instance");
-		DISCLOSED.put("instanceLayout", "whether that instance is one place or rooms put together");
-		DISCLOSED.put("pos", "your position");
-		DISCLOSED.put("skills", "skill levels");
-		DISCLOSED.put("questLog", "the full quest and miniquest log");
-		DISCLOSED.put("questStates", "started, finished, or neither for the 49 quests that unlock travel");
-		DISCLOSED.put("travelUnlocks", "verified permanent transport unlocks");
-		DISCLOSED.put("house", "your house town");
-		DISCLOSED.put("garden", "your fairy ring and spirit tree choices and when you changed each");
-		DISCLOSED.put("diaries", "which achievement diary tier you have finished");
-		DISCLOSED.put("diaryRewards", "which of those rewards you have collected");
-		DISCLOSED.put("capabilities", "derived travel unlocks");
-		DISCLOSED.put("slayer", "your current slayer task");
-		DISCLOSED.put("stashUnits", "which STASH units you have built");
-		DISCLOSED.put("boats", "where each of your boats is moored and whether it carries a teleport focus");
-		DISCLOSED.put("clue", "your active clue step");
-		DISCLOSED.put("hunterRumour", "your observed hunter rumour");
-		DISCLOSED.put("mahoganyHome", "your Mahogany Homes customer and tier");
-		DISCLOSED.put("farmingContract", "the crop requested by your farming contract");
-		DISCLOSED.put("birdhouses", "birdhouse states and observation ages");
-		DISCLOSED.put("portTasks", "which Sailing port task each of your five slots holds");
-		DISCLOSED.put("mortimerOffer", "the tasks Mortimer offers while you choose, each with its mortifier");
-		DISCLOSED.put("seaCharts", "which Sailing sea charting tasks you have charted");
-		DISCLOSED.put("dailies", "which of the dailies the map plans you have collected today");
-		DISCLOSED.put("farming", "the state of farming patches you have walked past");
-		DISCLOSED.put("loot", "observed loot kills for every monster, how long ago each was last killed");
-		DISCLOSED.put("milestones", "an announcement of a notable reward, a real level gained, or a quest or "
-					  + "achievement diary tier finished while the plugin watched");
-		DISCLOSED.put("death", "the tile where you most recently died");
-		/** Set by {@link SnapshotTrimmer} rather than the builder, and disclosed all the same. */
-		DISCLOSED.put("detailsTruncated", "a flag saying some of it was left out");
-
-		PLUMBING.put("member", "the container; its own fields are disclosed one at a time");
-		PLUMBING.put("runReceiverVersion", "software protocol support, only while remote destinations are enabled; no game data");
-		DISCLOSED.put("slayerPreferences", "the Slayer list's order, Wilderness filter and delivery receipt");
-		PLUMBING.put("sentAtMs", "the sender's clock, which the map replaces with its own");
-	}
-
+	/** The page a player reads before installing names the server, the address it sees and what a route sends. */
 	@Test
-	public void tellsAReaderAboutEveryFieldTheBuilderSets()
-	{
-		Set<String> set = fieldsSetBySnapshotBuilder();
-		List<String> undisclosed = new ArrayList<>();
-		for (String field : set)
-		{
-			if (!DISCLOSED.containsKey(field) && !PLUMBING.containsKey(field))
-			{
-				undisclosed.add(field);
-			}
-		}
-		assertEquals(
-			"SnapshotBuilder sets fields this test has never been told what the README says about: "
-			+ undisclosed + ". Add the phrase to DISCLOSED and to the README, or say in "
-			+ "PLUMBING why it is not a category a reader would want named.",
-			new ArrayList<String>(),
-			undisclosed);
-	}
-
-	@Test
-	public void saysAllOfItInTheReadme()
+	public void theReadmeNamesTheServer()
 	{
 		String readme = flattened(read("README.md"));
-		List<String> missing = new ArrayList<>();
-		for (Map.Entry<String, String> entry : DISCLOSED.entrySet())
-		{
-			if (!readme.contains(entry.getValue()))
-			{
-				missing.add(entry.getKey() + " (\"" + entry.getValue() + "\")");
-			}
-		}
-		assertEquals(
-			"the README's network disclosure no longer says these: " + missing,
-			new ArrayList<String>(),
-			missing);
-	}
-
-	@Test
-	public void doesNotClaimToSendFieldsItHasStoppedSending()
-	{
-		/**
-		 * The other direction, and the one the plan found wrong four times over: a disclosure that
-		 * describes something the code no longer does. A field named here but no longer set by the
-		 * builder means the paragraph is now over-stating what leaves the client.
-		 */
-		Set<String> set = fieldsSetBySnapshotBuilder();
-		List<String> stale = new ArrayList<>();
-		for (String field : DISCLOSED.keySet())
-		{
-			if (!set.contains(field) && !"detailsTruncated".equals(field))
-			{
-				stale.add(field);
-			}
-		}
-		assertEquals("the README describes fields SnapshotBuilder no longer sets: " + stale,
-					 new ArrayList<String>(), stale);
-	}
-
-	@Test
-	public void theTrimmerIsStillWhatSetsTheOneFieldTheBuilderDoesNot()
-	{
-		assertTrue("detailsTruncated is disclosed as something the plugin sends; if it has moved, "
-				   + "this test's exception for it has to move too",
-				   read("SnapshotTrimmer.java").contains("snapshot.detailsTruncated = true;"));
+		assertTrue(readme.contains("The plugin sends data to my server, osrs-map.com, which sees your IP address."));
+		assertTrue(readme.contains("Planning a route sends the tile you stand on."));
 	}
 
 	/**
 	 * Every address this plugin sends a request to has its own line in the reviewer notes' list of
-	 * requests, and the one press that tells a map about the player without sharing anything, Leave
-	 * group, says so in the README.
+	 * requests.
 	 *
-	 * <p>The tests above hold what a snapshot carries. A new request carries no snapshot field at all,
-	 * so a door added to a client went past every one of them: the paths are read out of the source's
-	 * strings, as the fields are out of the builder, and each must be named as the notes name a
-	 * request, its method and path in bold.
+	 * <p>The test below holds what a snapshot carries. A new request carries no snapshot field at all,
+	 * so a door added to a client would go past it: the paths are read out of the source's strings,
+	 * and each must be named as the notes name a request, its method and path in bold.
 	 */
 	@Test
 	public void everyRequestThePluginMakesIsListedForTheReviewer() throws IOException
@@ -234,25 +99,15 @@ public class NetworkDisclosureTest
 			}
 		}
 		assertEquals("the plugin sends to these, and the reviewer notes do not list them", new ArrayList<String>(), unlisted);
-		assertTrue("the README says what Leave group tells the map",
-			flattened(read("README.md")).contains(LEAVE_DISCLOSED));
 	}
 
 	/**
-	 * The shape of the wire itself, because the builder is no longer the whole story.
+	 * The shape of the wire itself, asked of the wire classes rather than of one file that writes them:
+	 * a drop's baseline and a reward's type are set in {@link LootLog} and {@link MilestoneOutbox}, not
+	 * in {@link SnapshotBuilder}.
 	 *
-	 * <p>Every test above reads {@link SnapshotBuilder}'s own assignments, which was the entire
-	 * protocol while the builder set all of it. It is not any more. A drop's tracking baseline, a
-	 * monster's completeness flag and a reward's type and source are assigned in {@link LootLog} and
-	 * {@link MilestoneOutbox}, so the largest expansion of nested content since this file was
-	 * written went straight past every test in it. None of them failed. None of them could see it,
-	 * and a test that passes because it is looking somewhere else is worse than no test, because it
-	 * is read as a guarantee.
-	 *
-	 * <p>This one cannot be blinded the same way: it asks the wire classes what they are, rather
-	 * than asking one file what it writes. It has no opinion about the prose — the tests above hold
-	 * the top level to the README's actual words. What it does is make adding a field to the
-	 * protocol a deliberate line in a diff, sitting next to the paragraph that has to answer for it.
+	 * <p>It makes adding a field a deliberate line in a diff. The words a player reads about it are in
+	 * {@code sharing-fields.txt}, which Settings and the step after Connect draw.
 	 */
 	@Test
 	public void everyFieldOnTheWireIsAccountedFor()
@@ -286,7 +141,7 @@ public class NetworkDisclosureTest
 		expected.put("Tile", "plane, x, y");
 
 		assertEquals("the shape of the wire changed. Every field here leaves the player's machine, so "
-					 + "the README's disclosure has to answer for the new one in this same commit — then pin "
+					 + "sharing-fields.txt has to say so in this same commit — then pin "
 					 + "the new shape here.", expected, wireShape());
 	}
 
@@ -344,28 +199,6 @@ public class NetworkDisclosureTest
 			}
 		}
 		return shape;
-	}
-
-	/**
-	 * The fields {@link SnapshotBuilder} assigns, read out of its source.
-	 *
-	 * <p>Its source rather than the wire class, because {@code CompanionSnapshot} is the shape of
-	 * the protocol and this is a question about what is actually put in it — a field that exists
-	 * and is never populated is nothing a reader needs told about.
-	 */
-	private static Set<String> fieldsSetBySnapshotBuilder()
-	{
-		Set<String> fields = new TreeSet<>();
-		Matcher matcher = Pattern
-						  .compile("\\bsnapshot\\.((?:member\\.)?[A-Za-z][A-Za-z0-9]*)\\s*=[^=]")
-						  .matcher(read("SnapshotBuilder.java"));
-		while (matcher.find())
-		{
-			fields.add(matcher.group(1));
-		}
-		assertTrue("nothing matched — the builder's shape has changed and so must this pattern",
-				   fields.size() > 10);
-		return fields;
 	}
 
 	/** Blockquote markers and line breaks flattened, so a rewrapped paragraph is the same text. */

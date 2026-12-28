@@ -111,7 +111,7 @@ public class AssignmentReaderTest
 	/**
 	 * A rumour and a job are read from chat and stay the character's on the other world, so a hop
 	 * keeps both where it used to forget them and send the player back to the whistle and the
-	 * estate agent. Every other ending still forgets them, and the two hours still end them.
+	 * contractor. Every other ending still forgets them, and the two hours still end them.
 	 */
 	@Test
 	public void aHopKeepsTheRumourAndTheJobAndOtherEndingsForgetThem()

@@ -137,7 +137,7 @@ final class SettingsPage extends JPanel
 
 		/*
 		 * Where an update's changes are written down, the same page the once-per-version chat line
-		 * names: RuneLite shows no changelog, and the README carries only the latest few lines.
+		 * names: RuneLite shows no changelog, and the README links to that page.
 		 */
 		var whatsNew = tag("settings.whatsNew", linkButton("What's new in " + CompanionVersion.VERSION + " ›"));
 		whatsNew.setForeground(BRAND_ORANGE);
@@ -200,8 +200,8 @@ final class SettingsPage extends JPanel
 	 *
 	 * <p>Not a description of the wire format and not a second implementation of one: this calls
 	 * {@link SnapshotBuilder} exactly as the game tick does, so anything the toggles let through is
-	 * visible here and anything they do not cannot appear. The README asks a reviewer to read two
-	 * files and believe them; this asks nobody to believe anything.
+	 * visible here and anything they do not cannot appear. The README sends players
+	 * here to see what goes out.
 	 *
 	 * <p>Built on the client thread because every field in it is live game state, then handed back to
 	 * Swing to be shown.

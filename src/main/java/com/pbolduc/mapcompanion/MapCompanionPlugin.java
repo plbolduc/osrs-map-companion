@@ -87,8 +87,7 @@ import static com.pbolduc.mapcompanion.MapCompanionConfig.*;
 @Slf4j
 @PluginDescriptor(
 	name = "OSRS Map Companion",
-	description = "Step-by-step routes with teleports, search, farm runs, drop luck and shooting stars from osrs-map.com in your sidebar, "
-		+ "with the friends you invite on the world map.",
+	description = "Routes to your Slayer task, clue, farm run, friends or a shooting star. Also shows your drop luck",
 	tags = {"map", "routes", "teleport", "navigation", "search", "stars", "farming", "slayer", "clue", "sailing", "group", "friends", "travel", "loot", "drops", "luck", "dry"}
 )
 @FieldDefaults(level = AccessLevel.PRIVATE)

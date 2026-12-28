@@ -30,8 +30,6 @@ import com.google.gson.JsonObject;
 import java.lang.reflect.Field;
 import java.lang.reflect.Proxy;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Paths;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
@@ -307,12 +305,9 @@ public class RerouteTest
 		}
 	}
 
-	/**
-	 * The press sends a tile position sharing may have kept back, so the README has to say so, and
-	 * the body can name a way only for the extra directions the README describes.
-	 */
+	/** The press sends a tile position sharing may have kept back, where it goes and the way picked, and nothing else. */
 	@Test
-	public void theReadmeSaysWhatAReroutePressSends() throws Exception
+	public void aReroutePressSendsTwoTilesAndTheWay()
 	{
 		Set<String> fields = new TreeSet<>();
 		for (Field field : RoutePress.Question.class.getDeclaredFields())
@@ -323,11 +318,6 @@ public class RerouteTest
 			}
 		}
 		assertEquals("[from, target, way]", fields.toString());
-		String readme = new String(Files.readAllBytes(Paths.get("README.md")), StandardCharsets.UTF_8)
-			.replaceAll("\\s+", " ");
-		assertTrue(readme.contains("**Get steps** sends the same request with the chosen route's identifier"));
-		assertTrue("the README's What you share names Reroute's tile",
-			readme.contains("**Reroute**, under the steps of a destination the map sent, sends the tile you are standing on"));
 	}
 
 	private static Response reply(int status, String body)

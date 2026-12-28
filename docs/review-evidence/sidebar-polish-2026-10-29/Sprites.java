@@ -88,6 +88,33 @@ final class Sprites
 		return name == null ? null : read(System.getenv("OSRS_MAP_PUBLIC"), "osrs-items/1x/" + name + ".png");
 	}
 
+	/** Drop luck's own pictures: an item's sprite, and Nex's boss icon, the one monster the README draws. */
+	static DropLuckPanel.Pictures dropLuck()
+	{
+		return new DropLuckPanel.Pictures()
+		{
+			@Override
+			public BufferedImage image(int itemId, Runnable loaded)
+			{
+				return itemImage(itemId);
+			}
+
+			@Override
+			public boolean hasMonster(String npc)
+			{
+				return "Nex".equals(npc);
+			}
+
+			@Override
+			public void monster(String npc, JLabel label)
+			{
+				BufferedImage icon = read("docs/review-evidence/sidebar-polish-2026-10-29",
+					"sprites/" + net.runelite.client.hiscore.HiscoreSkill.NEX.getSpriteId() + ".png");
+				label.setIcon(new javax.swing.ImageIcon(icon));
+			}
+		};
+	}
+
 	static void bind(Binder binder)
 	{
 		String root = System.getenv("OSRS_MAP_PUBLIC");

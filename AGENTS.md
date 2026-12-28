@@ -11,10 +11,10 @@ must keep** and [Commits and pull requests](CONTRIBUTING.md#commits-and-pull-req
 - **The plugin's game readers are unverified until seen in a live client.** A green build does not
   prove an id, a varbit or an event order; [`docs/live-checks.md`](docs/live-checks.md) lists
   what still needs checking in game.
-- **The network disclosure is a promise.** If a change sends something new, update the README's
-  *What you share*, [`docs/network.md`](docs/network.md) and
+- **The network disclosure is a promise.** If a change sends something new, update its line in
+  `sharing-fields.txt`, which the plugin shows, [`docs/network.md`](docs/network.md) and
   [`docs/plugin-hub-submission.md`](docs/plugin-hub-submission.md) in the same commit;
-  `NetworkDisclosureTest` checks the README against `SnapshotBuilder`. The README is published
+  `NetworkDisclosureTest` pins what a snapshot carries. The README is published
   on RuneLite's site at the pinned commit, so it is written for players: how the requests work
   belongs in `docs/network.md`, and building in `CONTRIBUTING.md`.
 - **Write for the reviewer.** Read the staged diff before writing a commit and the full branch
@@ -41,9 +41,8 @@ must keep** and [Commits and pull requests](CONTRIBUTING.md#commits-and-pull-req
   it tells the story better than a whole sidebar. Keep setup concise and technical detail in docs.
 - Keep release history on the website's **What's new** page, linked from the README. Describe
   permanent features in their feature sections rather than repeating them in a version changelog.
-- Keep the server/IP notice visible under **What you share**. Full sharing details and Settings
-  may be expandable, but the disclosure must stay complete and accurate; change it with the
-  network behaviour and the disclosure tests, never just to shorten the page.
+- Keep the server/IP notice under **Getting started**, in a few lines. The plugin names every
+  field itself, in Settings and in the step after Connect, so the README does not list them.
 - Check the relevant plugin and website code and branches before claiming a feature is missing
   or complete. Label website features clearly; a game reader is not itself a sidebar page.
 - Capture actual UI with synthetic names and real game sprites where available. Check missing
@@ -51,7 +50,7 @@ must keep** and [Commits and pull requests](CONTRIBUTING.md#commits-and-pull-req
   and pending live-client checks in the picture's evidence; never claim a renderer is a game visit.
 - After an affected README change, read it as a new player, check links and picture files, and
   inspect a phone preview in both themes for legibility and overflow. Keep capture provenance in
-  `docs/review-evidence/`; `readme-2026-11-13.md`, `readme-2026-11-14.md`, `readme-2026-11-29.md`
-  and `readme-2026-11-30.md` record the current sidebar pictures, `tasks-cards-2026-11-11.md` the
+  `docs/review-evidence/`; `readme-2026-11-13.md`, `readme-2026-11-14.md`, `readme-2026-11-29.md`,
+  `readme-2026-11-30.md` and `readme-2026-12-27.md` record the current sidebar pictures, `tasks-cards-2026-11-11.md` the
   Slayer cards, and `readme-2026-11-06.md` and `readme-2026-11-02.md` the website pictures, with
   their limitations.

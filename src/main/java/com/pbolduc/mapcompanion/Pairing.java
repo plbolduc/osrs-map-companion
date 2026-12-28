@@ -101,8 +101,8 @@ public class Pairing
 	 * <p>An ordinary key in this plugin's config group rather than a declared setting, for the same
 	 * reason the member id and the kill log are: it is this plugin's own state, it is written by
 	 * pressing things rather than by typing, and a settings panel showing {@code ["ABC234"]} in a
-	 * text box invites somebody to edit it into something that is not JSON. The README says it is
-	 * kept, which is where a reader is owed the fact.
+	 * text box invites somebody to edit it into something that is not JSON. docs/network.md says
+	 * it is kept.
 	 */
 	static final String KEY_KNOWN_CODES = "knownCodes";
 
@@ -117,7 +117,7 @@ public class Pairing
 	 * are: those are merely awkward to edit by hand, this is a credential. A settings panel printing
 	 * it is a settings panel inviting somebody to paste it into the same Discord channel the invite
 	 * came from. It is never logged and never leaves this machine except as the header the map asks
-	 * for; the README says it is kept and what it is for, which is where a reader is owed the fact.
+	 * for; docs/network.md says it is kept and what it is for.
 	 */
 	/* Older unscoped credentials have no trustworthy destination and are never migrated. */
 	static final String KEY_MEMBER_SECRETS = "serverMemberSecrets", KEY_SERVER_CONSENT = "serverConsent";

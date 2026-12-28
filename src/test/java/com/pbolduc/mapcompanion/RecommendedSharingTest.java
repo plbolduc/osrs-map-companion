@@ -406,7 +406,7 @@ public class RecommendedSharingTest
 
 	/**
 	 * The press shares a written list, so a field added to a group fails here until somebody adds it
-	 * to {@link RecommendedSharing#KEYS} and gives it its line in the README, docs/network.md and the
+	 * to {@link RecommendedSharing#KEYS} and gives it its line in sharing-fields.txt, docs/network.md and the
 	 * reviewer notes, in the same commit.
 	 */
 	@Test

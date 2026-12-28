@@ -186,7 +186,7 @@ Only `RelayClient`, `DirectiveStream`, `StarsClient`, `RoutePress`, `SearchClien
   request. Comparison and the carried preference are local. One in flight, and none before the wait the map last asked for (Retry-After, at least
   five seconds). Headers: `X-Companion-Code`, `X-Companion-Member`, `X-Companion-Member-Secret`.
   JSON is the destination's tile and the player's own tile, sent on the press even with position
-  sharing off; the README says so. On a clue's way, until its STASH unit is passed, the target is
+  sharing off; the README says that planning a route sends it. On a clue's way, until its STASH unit is passed, the target is
   the clue as its Route sent it. The answer replaces the sidebar's steps. Nothing is walked.
   `RoutePress` sends the same request for a pick from **Search**, with the row's id as the target,
   and for **Route** beside the carried clue, the last death, Quest Helper's step, a star and a
@@ -201,7 +201,7 @@ Only `RelayClient`, `DirectiveStream`, `StarsClient`, `RoutePress`, `SearchClien
   press on a star pins it in the client and, once it has stayed pinned for 0.7 seconds, sends this
   request once with the star's tile as the target and no further press: one request for the star
   stopped on and none for stars pressed past, never repeated on its own, under the same
-  one-at-a-time rule and waits; the README says a press sends the two tiles.
+  one-at-a-time rule and waits; the README says that planning a route sends the tile the player stands on.
 - **PUT /api/companion/event/answer** — one press of a meetup's answer (**Going**, **Maybe**,
   **Can't**, **On my way**). JSON is the meetup's id and the answer. Headers:
   `X-Companion-Code`, `X-Companion-Member`, `X-Companion-Member-Secret`.
@@ -233,7 +233,7 @@ Only `RelayClient`, `DirectiveStream`, `StarsClient`, `RoutePress`, `SearchClien
 Requests carry the versioned User-Agent and `Cache-Control: no-store`, so no reply is written to RuneLite's HTTP cache. The address must be https (plain http only on loopback),
 redirects are not followed, and reply bodies are capped at 1 MB. Snapshot and stream failures back
 off; the snapshot, stream, Stars, Reroute, route-press, farm-run, search and meetup clients also honour Retry-After. Nothing requests the upstream star feed directly.
-The README's [What you share](../README.md#what-you-share) names every transmitted category, and
+*What each one sends*, in the step after Connect, names every transmitted category, and
 [Network and storage](network.md) covers credentials and storage.
 
 ### Credentials, client APIs and packaging
@@ -261,8 +261,8 @@ the read-only `WATSON_STASH_UNIT_CHECK` script used by RuneLite's clue plugin, o
 sharing enabled, at most once a minute. `DestinationArrow` sets the hint arrow on a loaded
 destination, or on the end of the current step of its route, without replacing another arrow.
 A route's steps are numbered `MapPin`s on the world map; like every pin here, a click pans the
-map. A voyage's sail is the one route drawn as a line, by `VoyageMapOverlay`, because Shortest Path
-has no row for sailing a player's own boat. Group pins clear on connection loss, logout, group change, sharing withdrawal and shutdown;
+map. A voyage's sail is the one route drawn as a line, by `VoyageMapOverlay`: the map plans the
+sail from where the boat is moored, and Shortest Path is given only the walks. Group pins clear on connection loss, logout, group change, sharing withdrawal and shutdown;
 queued old frames are invalidated.
 
 `ShortestPath` posts RuneLite `PluginMessage`s to the Shortest Path plugin in namespace

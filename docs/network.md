@@ -1,8 +1,8 @@
 <!-- Copyright (c) 2026, pbolduc. All rights reserved. SPDX-License-Identifier: BSD-2-Clause -->
 # Network and storage
 
-The README's [What you share](../README.md#what-you-share) names every category a player can
-send, and `NetworkDisclosureTest` holds it to `SnapshotBuilder`. This page is the rest: which
+The plugin names everything a player can send under *What each one sends*, in the step after
+Connect, and prints it under **Settings → Show what's sent**. This page is the rest: which
 requests carry it, what identifies a member, and what is kept. The
 [submission guide](plugin-hub-submission.md#network-requests) lists every endpoint.
 
