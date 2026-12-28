@@ -1,0 +1,19 @@
+# The sidebar's words for every box in Settings, by setting key: its label and the line that says
+# what it does. A row.* line is a box over several settings. SettingsFields reads them.
+hideInWilderness|Hide me in the Wilderness|There and on PvP worlds, your group does not see your dot, your world or a death. For fifteen seconds after a login or a hop they wait, until the game says where you are. Your group still sees what you are doing, your kills and your drops, and the map's website has no dot of yours to start a route from.
+showDestination|Destinations and meetups|Receive destinations and meetup details. Nothing is clicked or walked for you.
+showGroupOnWorldMap|Group on the world map|Receive the positions your group already shares and draw them on the world map.
+showBoatsOnWorldMap|Your boats on the world map|Pin each of your boats at the port where it is moored. Nothing leaves this computer.
+destinationHintArrow|Hint arrow to a destination|Point the game's own arrow at a destination once it is nearby. Nothing leaves this computer.
+showStepOnScreen|Step on screen|While you follow a route, the step you are on in a small box over the game. Nothing leaves this computer.
+outlineStepTeleport|Step's teleport outlined|While you follow a route, the item or spell a teleport step uses, outlined where you click it. Nothing leaves this computer.
+drawWithShortestPath|Draw paths with Shortest Path|When you follow a route, the Shortest Path plugin draws each walking step. Nothing leaves this computer.
+routeHereOnWorldMap|Route here on the world map|Right-click the world map for the way to that spot, or for a meetup there. A press sends that spot and where you stand, as Route does.
+dropLuckBox|Drop luck on-screen box|While you kill a monster, the kills since your last drop in a small box over the game. A pin chooses which drop. Local only.
+dropLuckChat|Drop luck in chat|One chat line when a drop with a known rate lands. Nothing leaves this computer.
+markFarmRunInBank|Farm run teleports in the bank|Outline in the bank the teleports a farm run needs that you are not carrying. Nothing leaves this computer.
+notifyMeetups|Meetup reminder|A RuneLite notification five minutes before a meetup starts. Ticked here, it comes while you play too; how it arrives follows RuneLite's own notification settings.
+row.hideInWilderness|Where you are|Hide me in the Wilderness<br><font color='#7d7d7d'>and on PvP worlds</font>
+row.showDestination|With your group|Group in RuneLite<br><font color='#7d7d7d'>destinations, meetups, friends</font>
+row.showStepOnScreen|Following a route|Step on screen<br><font color='#7d7d7d'>with its teleport outlined</font>
+row.showBoatsOnWorldMap|Extras|Boats and Route here<br><font color='#7d7d7d'>on the world map</font>

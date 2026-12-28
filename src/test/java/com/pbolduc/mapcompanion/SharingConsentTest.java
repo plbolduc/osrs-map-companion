@@ -29,13 +29,12 @@ import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import com.google.inject.AbstractModule;
 import com.google.inject.Guice;
-import java.lang.reflect.Method;
+import com.google.inject.Injector;
 import java.util.Arrays;
-import java.util.HashSet;
 import net.runelite.api.Client;
 import net.runelite.api.WorldType;
-import net.runelite.client.config.ConfigItem;
-import net.runelite.client.config.Notification;
+import net.runelite.api.events.ActorDeath;
+import net.runelite.api.gameval.VarbitID;
 import net.runelite.client.events.ServerNpcLoot;
 import net.runelite.client.game.ItemStack;
 import static org.junit.Assert.assertEquals;
@@ -44,168 +43,58 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 /**
- * Joining and enabling sharing are different choices, at both places a player can make them.
- *
- * <p>The snapshot checks use the real builder against a logged-in, paired harness client.
- * The warning RuneLite requires is the install's, from the Hub manifest; no setting repeats it.
- * Sidebar choices are exercised in SharingControlsTest, including cancellation with sharing already
- * selected.
+ * What the real builder puts in a snapshot for a logged-in, paired harness client: everything, but the
+ * place of a player who hides it in the Wilderness. Whether one is built at all is Connect's: see
+ * SharingTest and Pairing's tests.
  */
 public class SharingConsentTest
 {
 	@Test
-	public void aPairedFreshInstallSendsOnlyItsMembershipEnvelope()
+	public void theGroupSeesTheCharacterWhole()
 	{
 		Fixture fixture = new Fixture();
-		JsonObject sent = fixture.sent();
-		assertEquals(new HashSet<>(Arrays.asList("v", "member", "sentAtMs")), sent.keySet());
-		assertEquals(new HashSet<>(Arrays.asList("id", "nick")), sent.getAsJsonObject("member").keySet());
-		assertEquals("Me", sent.getAsJsonObject("member").get("nick").getAsString());
-		assertFalse(fixture.config.showDestination());
-		assertFalse(fixture.config.notifyMeetups().isEnabled());
-		assertFalse(fixture.config.showGroupOnWorldMap());
-	}
+		fixture.game.nameItem(526, "Bones");
+		fixture.lootLog.record(new ServerNpcLoot(fixture.game.npc("Cerberus"), Arrays.asList(new ItemStack(526, 1))), null);
+		fixture.lootLog.onPetMessage(fixture.game.client().getTickCount());
 
-	@Test
-	public void explicitSharingChoicesSendOnlyTheChosenCharacterFields()
-	{
-		Fixture fixture = new Fixture();
-		fixture.config.set("sharePosition", true);
-		fixture.config.set(MapCompanionConfig.KEY_SHARE_NAME, true);
-		JsonObject sent = fixture.sent();
-		assertEquals(new HashSet<>(Arrays.asList("v", "member", "sentAtMs", "world", "worldFlags", "instanced", "pos")),
-			sent.keySet());
+		JsonObject sent = fixture.settled();
+		assertTrue(sent.keySet().toString(), sent.keySet().containsAll(Arrays.asList("v", "member", "sentAtMs", "world", "worldFlags",
+			"instanced", "pos", "skills", "accountType", "questLog", "loot")));
 		assertEquals("Example", sent.getAsJsonObject("member").get("characterName").getAsString());
 		assertEquals(444, sent.get("world").getAsInt());
 		assertEquals(3222, sent.getAsJsonObject("pos").get("x").getAsInt());
-		assertFalse(sent.has("skills"));
-		assertFalse(sent.has("accountType"));
-		assertFalse(sent.has("idleMs"));
-		assertFalse(sent.has("milestones"));
 
-		fixture.config.set(MapCompanionConfig.KEY_SHARE_NAME, false);
-		assertFalse(fixture.sent().getAsJsonObject("member").has("characterName"));
+		JsonObject cerberus = sent.getAsJsonObject("loot").getAsJsonArray("npcs").get(0).getAsJsonObject();
+		assertTrue(cerberus.get("dropsComplete").getAsBoolean());
+		assertTrue("a pet is a drop like the others", drops(cerberus).contains("Hellpuppy"));
+		assertFalse("an untouched row is the default", drops(cerberus).contains("Eternal crystal"));
+		assertEquals("the whole table's fingerprint, which the map's lib/drop-luck.test.ts pins too", "daa8be3c", cerberus.get("ratedKey").getAsString());
 	}
 
-	/**
-	 * One choice decides what the group sees. The map lets any nickname but "Me" win over the
-	 * character name, so a ticked name sends "Me" whatever the box holds, and an empty box sends
-	 * "Me" rather than a placeholder that would read as somebody's chosen name.
-	 */
+	/** "Me" is the map's word for no nickname, so it shows the character's name. One typed in an older version is not read. */
 	@Test
-	public void theGroupSeesTheCharacterNameOrTheAliasNeverAnAliasOverTheName()
+	public void theGroupSeesTheCharactersNameWhateverWasTypedOnce()
 	{
 		Fixture fixture = new Fixture();
-		fixture.config.nickname("Scout");
-		fixture.config.set(MapCompanionConfig.KEY_SHARE_NAME, true);
+		fixture.store.set("nickname", "Scout");
 		JsonObject member = fixture.sent().getAsJsonObject("member");
 		assertEquals("Me", member.get("nick").getAsString());
 		assertEquals("Example", member.get("characterName").getAsString());
-
-		fixture.config.set(MapCompanionConfig.KEY_SHARE_NAME, false);
-		assertEquals("Scout", fixture.sent().getAsJsonObject("member").get("nick").getAsString());
-
-		for (String none : new String[]{"", "   ", " Me "})
-		{
-			fixture.config.nickname(none);
-			assertEquals("'" + none + "'", "Me", fixture.sent().getAsJsonObject("member").get("nick").getAsString());
-		}
 	}
 
 	/**
-	 * Every remote feature starts off, and none asks "Are you sure?" with RuneLite's warning.
-	 *
-	 * <p>RuneLite asks for its warning "either on the plugin, or on the configuration option", and it
-	 * shows the Hub manifest's on Install, so a setting repeating it would ask again about a decision
-	 * already made. The warning that is kept is pinned here instead, where its removal from the
-	 * submission guide fails a build.
-	 *
-	 * <p>Chosen by key since sharing became six switches: the 23 fields under the four groups are
-	 * settings with no box, still what is sent, and the four switches RuneLite's list shows for them
-	 * are settings of their own. Both kinds start off, so the count is the 28 it was and the four
-	 * switches. All but one field are read by key and declared nowhere, so they are counted from
-	 * {@link SharingFields}, off in a store nothing has written.
+	 * RuneLite asks for its warning "either on the plugin, or on the configuration option", and it shows
+	 * the Hub manifest's on Install. It is pinned here, where its removal from the submission guide fails
+	 * a build.
 	 */
 	@Test
-	public void everyRemoteFeatureStartsOffAndTheWarningIsTheInstallsAlone() throws Exception
+	public void theWarningIsTheInstalls() throws Exception
 	{
-		MapCompanionConfig config = new MapCompanionConfig() {};
-		int remoteFeatures = 0;
-		java.util.Set<String> declared = new java.util.HashSet<>();
-		for (Method method : MapCompanionConfig.class.getDeclaredMethods())
-		{
-			ConfigItem item = method.getAnnotation(ConfigItem.class);
-			if (item != null)
-			{
-				declared.add(item.keyName());
-			}
-			/* The meetup reminder is a RuneLite notification setting, off while its enabled flag is. */
-			if (item != null && (method.getReturnType() == boolean.class || method.getReturnType() == Notification.class)
-				&& (item.keyName().startsWith("share")
-				|| method.getName().equals("showDestination") || method.getName().equals("notifyMeetups")
-				|| method.getName().equals("showGroupOnWorldMap")))
-			{
-				Object value = method.invoke(config);
-				assertEquals(method.getName(), false, value instanceof Notification ? ((Notification) value).isEnabled() : value);
-				assertEquals(method.getName(), "", item.warning());
-				remoteFeatures++;
-			}
-		}
-		/* A field under a group RuneLite does not declare is read by key: never written, it is off, and no setting carries a warning for it. */
-		HarnessStore fresh = new HarnessStore();
-		for (SharingFields.Section section : SharingFields.GROUPS)
-		{
-			for (SharingFields.Field field : section.fields)
-			{
-				if (!declared.contains(field.key))
-				{
-					assertFalse(field.key, field.on(config, fresh));
-					remoteFeatures++;
-				}
-			}
-		}
-		assertEquals(34, remoteFeatures);
-
 		String guide = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("docs", "plugin-hub-submission.md")),
 			java.nio.charset.StandardCharsets.UTF_8);
 		java.util.regex.Matcher manifest = java.util.regex.Pattern.compile("(?m)^[ \t]*warning=(.+)$").matcher(guide);
 		assertTrue("the Hub manifest in the submission guide carries the install warning", manifest.find());
 		assertTrue(manifest.group(1), manifest.group(1).contains("IP address") && manifest.group(1).contains("third-party"));
-	}
-
-	/**
-	 * Pets ride on Notable drops and levels with Include pet rewards, as their announcements do, so
-	 * Observed kills and drops alone sends no pet row, and whether a pet was had is not told. The list
-	 * is whole but for the pet, and says so by its fingerprint: taken over the rows less their pets, a
-	 * third shape the map agrees on, so it reads the pet alone as not shared. This sent the monster as
-	 * not whole, with every untouched row spelled out, until that cost a withheld log three times the
-	 * bytes and printed Some drop history is missing under every pet monster. The map's
-	 * lib/drop-luck.test.ts pins the same Cerberus fingerprint.
-	 */
-	@Test
-	public void aPetCountGoesOnlyWherePetsAreShared()
-	{
-		Fixture fixture = new Fixture();
-		fixture.config.set("shareLoot", true);
-		fixture.game.nameItem(526, "Bones");
-		fixture.lootLog.record(new ServerNpcLoot(fixture.game.npc("Cerberus"), Arrays.asList(new ItemStack(526, 1))), null);
-		fixture.lootLog.onPetMessage(fixture.game.client().getTickCount());
-
-		JsonObject cerberus = fixture.sent().getAsJsonObject("loot").getAsJsonArray("npcs").get(0).getAsJsonObject();
-		assertEquals("Cerberus", cerberus.get("npc").getAsString());
-		assertTrue(cerberus.get("dropsComplete").getAsBoolean());
-		assertFalse(drops(cerberus).contains("Hellpuppy"));
-		assertFalse("an untouched row is the default, as it is with pets shared", drops(cerberus).contains("Eternal crystal"));
-		String withheld = cerberus.get("ratedKey").getAsString();
-		assertEquals("the fingerprint of Cerberus' rows less the Hellpuppy", "94265e35", withheld);
-
-		fixture.config.set(MapCompanionConfig.KEY_SHARE_MILESTONES, true);
-		fixture.config.set(MapCompanionConfig.KEY_SHARE_PETS, true);
-		cerberus = fixture.sent().getAsJsonObject("loot").getAsJsonArray("npcs").get(0).getAsJsonObject();
-		assertTrue(cerberus.get("dropsComplete").getAsBoolean());
-		assertTrue(drops(cerberus).contains("Hellpuppy"));
-		assertFalse(drops(cerberus).contains("Eternal crystal"));
-		assertEquals("with the pet, the whole table's fingerprint", "daa8be3c", cerberus.get("ratedKey").getAsString());
 	}
 
 	/**
@@ -221,7 +110,6 @@ public class SharingConsentTest
 			{WorldType.DEADMAN, "deadman"}, {WorldType.SEASONAL, "league"}, {WorldType.TOURNAMENT_WORLD, "tournament"},
 			{WorldType.BETA_WORLD, "beta"}, {WorldType.QUEST_SPEEDRUNNING, "speedrun"}};
 		Fixture fixture = new Fixture();
-		fixture.config.set("sharePosition", true);
 		java.util.List<String> all = new java.util.ArrayList<>();
 		for (Object[] kind : kinds)
 		{
@@ -235,6 +123,75 @@ public class SharingConsentTest
 		assertEquals("a kind the map does not read is not sent", Arrays.asList(), flags(fixture.sent()));
 		fixture.game.worldTypes(null);
 		assertEquals(Arrays.asList(), flags(fixture.sent()));
+	}
+
+	private static final java.util.List<String> PLACE = Arrays.asList("pos", "world", "worldFlags", "instanced");
+
+	/**
+	 * Hide me in the Wilderness: there, and anywhere on a PvP or Deadman world, nothing of the place goes,
+	 * the world included, and all the rest does. A step out of it and the place is back. Off, as it starts,
+	 * the place goes everywhere, as it always did.
+	 */
+	@Test
+	public void hiddenInTheWildernessNothingOfThePlaceGoes()
+	{
+		Fixture fixture = new Fixture();
+		fixture.game.setVarbit(VarbitID.INSIDE_WILDERNESS, 1);
+		assertTrue("it starts off", fixture.settled().keySet().containsAll(PLACE));
+
+		fixture.config.set("hideInWilderness", true);
+		JsonObject hidden = fixture.settled();
+		assertTrue(hidden.toString(), java.util.Collections.disjoint(hidden.keySet(), PLACE));
+		assertTrue("the rest still goes", hidden.has("skills"));
+
+		fixture.game.setVarbit(VarbitID.INSIDE_WILDERNESS, 0);
+		assertTrue(fixture.settled().keySet().containsAll(PLACE));
+
+		for (WorldType kind : new WorldType[]{WorldType.PVP, WorldType.DEADMAN, WorldType.HIGH_RISK, WorldType.MEMBERS})
+		{
+			fixture.game.worldTypes(java.util.EnumSet.of(kind));
+			assertEquals(kind.name(), kind == WorldType.PVP || kind == WorldType.DEADMAN, !fixture.settled().has("pos"));
+		}
+		fixture.game.worldTypes(null);
+		assertTrue("a client that names no kinds is no PvP world", fixture.settled().has("pos"));
+	}
+
+	/**
+	 * For a moment after a login or a hop the game's flag reads zero wherever the player is, so a player
+	 * who logs in out there would show until it arrives. The place waits for the session to settle.
+	 */
+	@Test
+	public void thePlaceWaitsForTheGameToSayWhereItIs()
+	{
+		Fixture fixture = new Fixture();
+		assertTrue("not for anybody else", fixture.sent().has("pos"));
+		fixture.config.set("hideInWilderness", true);
+		assertFalse(fixture.sent().has("pos"));
+		assertTrue(fixture.settled().has("pos"));
+		fixture.quests.onSessionEnded();
+		fixture.builder.ended(SessionEnd.HOP);
+		assertFalse("nor right after a hop", fixture.sent().has("pos"));
+	}
+
+	/** A death out there would show the place after the player has left it, so it stays too; one elsewhere goes. */
+	@Test
+	public void aDeathInTheWildernessStaysHiddenAfterLeaving()
+	{
+		Fixture fixture = new Fixture();
+		fixture.deaths.onSessionResumed(0L);
+		fixture.game.setVarbit(VarbitID.INSIDE_WILDERNESS, 1);
+		fixture.deaths.record(new ActorDeath(fixture.game.client().getLocalPlayer()));
+		fixture.game.setVarbit(VarbitID.INSIDE_WILDERNESS, 0);
+		long now = System.currentTimeMillis() + 1_000L;
+		assertTrue("it starts off", fixture.at(now).has("death"));
+		fixture.config.set("hideInWilderness", true);
+		assertFalse(fixture.at(now).has("death"));
+
+		fixture.deaths.record(new ActorDeath(fixture.game.client().getLocalPlayer()));
+		assertTrue("a later one elsewhere", fixture.at(now + 1_000L).has("death"));
+		fixture.deaths.onSessionEnded();
+		fixture.deaths.record(new ActorDeath(fixture.game.client().getLocalPlayer()));
+		assertFalse("one the game could not yet place", fixture.at(now + 1_000L).has("death"));
 	}
 
 	private static java.util.List<String> flags(JsonObject sent)
@@ -259,12 +216,14 @@ public class SharingConsentTest
 		private final Gson gson = new Gson();
 		private final LootLog lootLog = new LootLog(game.client(), store, gson, LootLog.NotableItems.NONE);
 		private final SnapshotBuilder builder;
+		private final QuestReader quests;
+		private final DeathWatcher deaths;
 
 		private Fixture()
 		{
 			game.login("Example", 444, 3222, 3218, 0);
 			store.set(MapCompanionConfig.KEY_PAIRING_CODE, "ABC234");
-			builder = Guice.createInjector(new AbstractModule()
+			Injector injector = Guice.createInjector(new AbstractModule()
 			{
 				@Override
 				protected void configure()
@@ -278,12 +237,27 @@ public class SharingConsentTest
 					bind(FarmingObserver.class).toInstance(new FarmingObserver(game.client(), store, gson));
 					bind(BirdhouseReader.class).toInstance(new BirdhouseReader(key -> null));
 				}
-			}).getInstance(SnapshotBuilder.class);
+			});
+			builder = injector.getInstance(SnapshotBuilder.class);
+			quests = injector.getInstance(QuestReader.class);
+			deaths = injector.getInstance(DeathWatcher.class);
 		}
 
 		private JsonObject sent()
 		{
-			return gson.toJsonTree(builder.build(1000L)).getAsJsonObject();
+			return at(1000L);
+		}
+
+		/** What goes once the session has settled, fifteen seconds in. */
+		private JsonObject settled()
+		{
+			quests.onSessionResumed(0L);
+			return at(20_000L);
+		}
+
+		private JsonObject at(long now)
+		{
+			return gson.toJsonTree(builder.build(now)).getAsJsonObject();
 		}
 	}
 }

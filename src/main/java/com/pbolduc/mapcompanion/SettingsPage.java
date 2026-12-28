@@ -40,18 +40,15 @@ import static com.pbolduc.mapcompanion.MapCompanionPanel.*;
 import static net.runelite.client.ui.ColorScheme.*;
 
 /**
- * Settings, the page behind the gear: What's new, every sharing choice ({@link SharingControls}),
- * then Show what's sent, Leave group and Forget kill log at its foot.
+ * Settings, the page behind the gear: What's new, the boxes ({@link SettingsBoxes}), the player-owned
+ * house, then Leave group and Forget kill log at its foot.
  *
  * <p>A class of its own because it is a page of its own ({@link SidebarPages}), set once and seldom
  * read again, and nothing on it is part of a session. What Leave group did is said on the daily page
  * it turns back to, under the join field, through {@link ConnectCard}. {@link MapCompanionPanel} hands
  * it to the pages and calls {@link #refresh(boolean)} last in its own.
  *
- * <p>Two of the buttons are about trust rather than about the map. <b>Show what's sent</b> prints
- * the actual snapshot, built by the same code that would post it, because a plugin that claims to
- * send only what a list says should be willing to show its working. <b>Leave group</b> is the
- * other half of joining one: it clears the code, forgets the id this installation was known by
+ * <p><b>Leave group</b> is the other half of joining one: it clears the code, forgets the id this installation was known by
  * along with every credential a map ever issued that id, and drops the group from the remembered
  * list, so that leaving is a thing a player can do rather than a thing they have to trust was
  * done.
@@ -69,9 +66,6 @@ final class SettingsPage extends JPanel
 		final LootLog lootLog;
 		final Pairing pairing;
 		final MemberIdentity identity;
-		final SnapshotBuilder snapshotBuilder;
-		final ClientThread clientThread;
-		final Gson gson;
 		final FarmRunState farmRunState;
 		final FarmRunClient farmRunClient;
 		final DestinationState destinationState;
@@ -87,20 +81,6 @@ final class SettingsPage extends JPanel
 			return held;
 		}
 
-		@Nullable
-		String preview()
-		{
-			try
-			{
-				var snapshot = snapshotBuilder.build(nowMs());
-				return snapshot == null ? null : gson.newBuilder().setPrettyPrinting().create().toJson(snapshot);
-			}
-			catch (RuntimeException e)
-			{
-				log.debug("could not build a preview snapshot", e);
-				return null;
-			}
-		}
 	}
 
 	Actions actions;
@@ -111,12 +91,10 @@ final class SettingsPage extends JPanel
 	/** Settings in place of the daily page, or the daily page back. See {@link SidebarPages}. */
 	Consumer<Boolean> settingsOpen;
 
-	JButton previewButton = tag("settings.preview", linkButton("Show what's sent ›"));
-	SharingControls sharingControls;
+	SettingsBoxes boxes;
 	JCheckBox fairyRing = small(new JCheckBox("Fairy ring"));
 	JCheckBox spiritTree = small(new JCheckBox("Spirit tree"));
-	JLabel gardenHint = wrapped("Turn on Your account to sync these with your map.",
-		SUBTLE, TEXT_WIDTH);
+	JLabel gardenHint = tag("settings.gardenHint", label(SUBTLE));
 
 	/* The reset actions are the page's foot: neither is a thing a player does every session. */
 	JPanel foot = row(PANEL);
@@ -132,7 +110,7 @@ final class SettingsPage extends JPanel
 		this.connectCard = connectCard;
 		this.refresh = refresh;
 		this.settingsOpen = settingsOpen;
-		sharingControls = new SharingControls(actions.config, actions.settings, paths);
+		boxes = new SettingsBoxes(actions.config, actions.settings, actions.pairing, paths);
 		column(this, PANEL);
 
 		/*
@@ -144,9 +122,7 @@ final class SettingsPage extends JPanel
 		hint(whatsNew, phrase("settings.whatsNewTip"));
 		onClick(whatsNew, () -> LinkBrowser.browse(mapUrl.get() + "/whats-new"));
 		stack(this, whatsNew, gap(4), sectionHead("What you share"));
-		previewButton.setForeground(BRAND_ORANGE);
-		sharingControls.addBelowSwitches(previewButton);
-		stack(this, sharingControls, gap(8), sectionHead("Player-owned house"));
+		stack(this, boxes, gap(8), sectionHead("Player-owned house"));
 		for (var box : Arrays.asList(fairyRing, spiritTree))
 		{
 			box.setBackground(PANEL);
@@ -157,13 +133,11 @@ final class SettingsPage extends JPanel
 		/* Only when the boxes would not reach the map: synced is what a player expects, and needs no line. */
 		add(gardenHint);
 		/*
-		 * The foot: the three presses that are about trust or about leaving, none a setting. The map
+		 * The foot: the two presses that are about leaving, neither a setting. The map
 		 * address is in RuneLite's own list alone: only somebody running a map of their own changes it.
 		 */
 		stack(this, gap(8), left(foot), logNotice);
 
-		hint(previewButton, phrase("settings.previewTip"));
-		onClick(previewButton, this::showSnapshotPreview);
 		onClick(leaveButton, this::leaveGroup);
 		onClick(forgetLootButton, () ->
 		{
@@ -172,10 +146,9 @@ final class SettingsPage extends JPanel
 		});
 	}
 
-	/** The actual address is editable here; there is no second default or explanatory footnote. */
 	void refresh(boolean paired)
 	{
-		sharingControls.refresh();
+		boxes.refresh();
 		var profile = actions.settings.character();
 		var choices = GardenChoices.read(profile);
 		var available = profile.scopeKey() != null;
@@ -183,7 +156,7 @@ final class SettingsPage extends JPanel
 		spiritTree.setEnabled(available);
 		fairyRing.setSelected(choices.fairyRing > 0);
 		spiritTree.setSelected(choices.spiritTree > 0);
-		visible(!actions.settings.on("sharePermanentTravel"), gardenHint);
+		showKeeping(gardenHint, actions.pairing.hasServerConsent() ? null : phrase("settings.garden"), TEXT_WIDTH);
 
 		syncRow(foot, paired ? leaveButton : null, actions.lootLog.hasLog() ? forgetLootButton : null);
 		visible(foot.getComponentCount() > 0, foot);
@@ -192,116 +165,6 @@ final class SettingsPage extends JPanel
 		if (issue != null)
 		{
 			setWrapped(logNotice, issue, TEXT_WIDTH);
-		}
-	}
-
-	/**
-	 * Show the snapshot that would go out, built by the code that would build it.
-	 *
-	 * <p>Not a description of the wire format and not a second implementation of one: this calls
-	 * {@link SnapshotBuilder} exactly as the game tick does, so anything the toggles let through is
-	 * visible here and anything they do not cannot appear. The README sends players
-	 * here to see what goes out.
-	 *
-	 * <p>Built on the client thread because every field in it is live game state, then handed back to
-	 * Swing to be shown.
-	 */
-	private void showSnapshotPreview()
-	{
-		actions.clientThread.invoke(() ->
-		{
-			var json = actions.preview();
-			SwingUtilities.invokeLater(() -> presentPreview(json));
-		});
-	}
-
-	private void presentPreview(@Nullable String json)
-	{
-		var pairing = actions.pairing;
-		var code = Pairing.codeIn(actions.config);
-		var suffix = pairing.suffix();
-		var text = previewText(json, !code.isEmpty(), pairing.hasServerConsent(), pairing.serverLabel(),
-			suffix == null ? null : code + "-" + masked(suffix), pairing.secret(actions.identity.id()) != null,
-			actions.config.shareName(), actions.gson);
-		var area = new JTextArea(text, 22, 44);
-		area.setEditable(false);
-		area.setLineWrap(true);
-		area.setWrapStyleWord(true);
-		area.setCaretPosition(0);
-		/* Its one button only closes it, so it says so rather than agreeing to something with OK. */
-		JOptionPane.showOptionDialog(
-			SwingUtilities.getWindowAncestor(this),
-			new JScrollPane(area),
-			"What this plugin sends",
-			JOptionPane.DEFAULT_OPTION,
-			JOptionPane.PLAIN_MESSAGE,
-			null,
-			new Object[]{"Close"},
-			"Close");
-	}
-
-	/**
-	 * The words around the snapshot, chosen by what is true now: a snapshot heads only a window that has
-	 * one, so logged out it says nothing goes out rather than how often something does, and before a
-	 * group, or before Connect approves the map, it says what Connect would start.
-	 *
-	 * <p>The keys are named, never printed. The RuneLite code is shown by its ends because it is on
-	 * the player's own card on the map and they may want to check the two agree; the member key and
-	 * this RuneLite's key are standing credentials, and a window whose whole purpose is to be read —
-	 * and screenshotted into a Discord channel when somebody is asking for help — is the last place to
-	 * spell one out. What each is for is the part a player is owed, in a sentence each, with its header
-	 * in brackets for anybody checking a network log.
-	 */
-	static String previewText(@Nullable String json, boolean grouped, boolean approved, String server,
-		@Nullable String runeLiteCode, boolean memberKey, boolean nameShared, Gson gson)
-	{
-		if (json == null)
-		{
-			return phrase("settings.loggedOut");
-		}
-		var text = new StringBuilder();
-		if (!grouped)
-		{
-			text.append(phrase("settings.notGrouped", server));
-		}
-		else if (!approved)
-		{
-			text.append(phrase("settings.notConnected", server));
-		}
-		else
-		{
-			text.append(phrase("settings.sendsEvery", server));
-		}
-		text.append(memberKey
-			? phrase("settings.twoKeys")
-			: phrase("settings.oneKey") + (grouped ? " Leave group replaces it." : ""));
-		text.append("\n\n");
-		/* It stops being sent the moment the map says it has connected this RuneLite to a browser. */
-		if (runeLiteCode != null)
-		{
-			text.append(phrase("settings.codeGoes") + " ").append(runeLiteCode)
-				.append(phrase("settings.codeDeleted"));
-		}
-		text.append(json);
-		var nick = nick(json, gson);
-		if (SnapshotBuilder.NO_NICKNAME.equals(nick))
-		{
-			text.append(phrase("settings.meMeans") + " ").append(nameShared ? "your character name." : "Member.");
-		}
-		return text.toString();
-	}
-
-	@Nullable
-	private static String nick(String json, Gson gson)
-	{
-		try
-		{
-			var member = gson.fromJson(json, JsonObject.class).getAsJsonObject("member");
-			return member == null || !member.has("nick") ? null : member.get("nick").getAsString();
-		}
-		catch (RuntimeException unreadable)
-		{
-			return null;
 		}
 	}
 
@@ -385,14 +248,5 @@ final class SettingsPage extends JPanel
 	static boolean forgetKillLog(LootLog log, BooleanSupplier confirmed)
 	{
 		return log.forget(confirmed);
-	}
-
-	/**
-	 * Enough of a suffix to check against the map's card, not enough to paste. With the group code
-	 * it admits a character to a group, and this window is the one people screenshot for help.
-	 */
-	static String masked(String suffix)
-	{
-		return suffix.length() <= 4 ? "••••" : suffix.substring(0, 2) + "••••" + suffix.substring(suffix.length() - 2);
 	}
 }

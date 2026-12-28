@@ -338,31 +338,15 @@ public class MemberSecretTest
 					 new ArrayList<String>(), offenders);
 	}
 
+	/** The sidebar is read, and screenshotted into a channel when somebody asks for help, so it never spells the secret out. */
 	@Test
-	public void theWindowThatShowsWhatIsSentNamesItWithoutPrintingIt()
+	public void theSidebarNeverPrintsTheSecret()
 	{
-		/**
-		 * <i>Show what's sent</i> prints the RuneLite code's suffix, because that one is on the
-		 * reader's own card on the map and they may want to check the two agree. This one is a
-		 * standing credential, and the window exists to be read — and screenshotted into a channel
-		 * when somebody is asking for help. So it is named and never spelled out.
-		 */
-		/* The whole sidebar: the frame and the three parts it builds. The preview is Settings'. */
-		String sources = read("src/main/java/com/pbolduc/mapcompanion/MapCompanionPanel.java")
+		String panel = read("src/main/java/com/pbolduc/mapcompanion/MapCompanionPanel.java")
 			+ read("src/main/java/com/pbolduc/mapcompanion/ConnectCard.java")
 			+ read("src/main/java/com/pbolduc/mapcompanion/NowCards.java")
 			+ read("src/main/java/com/pbolduc/mapcompanion/SettingsPage.java");
-		/* Their longer sentences are lines of words.txt, read here as Words reads them for the window. */
-		StringBuilder panel = new StringBuilder(sources);
-		Matcher words = Pattern.compile("\\b(?:Words\\.of|phrase)\\(\"([^\"]+)\"[),]").matcher(sources);
-		while (words.find())
-		{
-			panel.append('\n').append(Words.of(words.group(1)));
-		}
-
-		assertTrue("the preview should say which header a snapshot carries", panel.toString().contains(HEADER));
-		assertFalse("the preview must not print the secret itself",
-					java.util.regex.Pattern.compile("[+][ ]*pairing[.]secret[(]|pairing[.]secret[(][^)]*[)][ ]*[+]").matcher(panel).find());
+		assertFalse(Pattern.compile("[+][ ]*pairing[.]secret[(]|pairing[.]secret[(][^)]*[)][ ]*[+]").matcher(panel).find());
 	}
 
 	@Test

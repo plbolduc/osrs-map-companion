@@ -103,6 +103,9 @@ public class DeathWatcher extends SettlingReader
 	 */
 	private volatile WorldPoint diedAt;
 	private volatile long diedAtMs;
+	/** Whether it was in the Wilderness or on a PvP world, or might have been: a session not yet settled cannot say. */
+	@Getter
+	private volatile boolean exposed;
 
 	/** The stone as the last game tick read it; null while there is none or the reading is in doubt. */
 	@Nullable
@@ -153,8 +156,10 @@ public class DeathWatcher extends SettlingReader
 			 */
 			return;
 		}
+		long now = System.currentTimeMillis();
+		exposed = !settle.settled(now) || GameReads.exposed(client);
 		diedAt = at;
-		diedAtMs = System.currentTimeMillis();
+		diedAtMs = now;
 		log.debug("recorded a death");
 	}
 

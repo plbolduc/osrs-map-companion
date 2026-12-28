@@ -52,12 +52,12 @@ import static net.runelite.client.ui.ColorScheme.*;
  *
  * <p>The server supplies ranked Slayer places and routes using the website's own functions.
  * This panel presents those answers and local progress; it owns no second ranking or travel
- * table that could drift from the map. Pairing and sharing choices stay in the same sidebar.
+ * table that could drift from the map. Pairing and Settings stay in the same sidebar.
  *
  * <p>Status and the one orange button come first, then three tabs ({@link CompanionViews}): Home
  * holds the search, farm runs, Slayer, what is happening now and Drop luck; Group the friends, the
  * meetups and the group's own buttons; Stars the star list. Settings is a page behind the gear on the
- * status card ({@link SidebarPages}): every sharing choice, then Advanced, which keeps the address,
+ * status card ({@link SidebarPages}): what is shared, what shows in the game, then Advanced, which keeps the address,
  * the snapshot preview and the reset actions out of the way even there.
  *
  * <p>This class is the frame around them: it builds each part, lays out the tabs and the pages, and
@@ -142,9 +142,7 @@ public class MapCompanionPanel extends PluginPanel
 	/** Route, pressed anywhere in the sidebar; read here only to bring Home forward for its answer. */
 	RoutePress routePress;
 
-	/** The step after a first Connect: the recommended set, ticked, and one press. See {@link RecommendedSharing}. */
-	RecommendedSharing recommendedSharing;
-	/** Every sharing choice, the map address, Show what's sent and the reset actions. See {@link SettingsPage}. */
+	/** What the group sees, what shows in the game, Leave group and Forget kill log. See {@link SettingsPage}. */
 	SettingsPage settingsPage;
 
 	/**
@@ -197,10 +195,8 @@ public class MapCompanionPanel extends PluginPanel
 		this.portTasksPanel = portTasksPanel;
 		this.routePress = routePress;
 		searchPanel = new SearchPanel(searchClient, routePress, sprites);
-		/* Before the connect card, which offers it after a first Connect. */
-		recommendedSharing = new RecommendedSharing(config, settings, this::refresh);
 		connectCard = new ConnectCard(this, config, settings, plugin, identity, pairing, relay, directiveStream, connectClient,
-			recommendedSharing, this::refresh, this::openSettings, this::mapUrl);
+			this::refresh, this::openSettings, this::mapUrl);
 		groupPanel = new GroupPanel(destinationState, groupState, routePress, meetupClient, config, sprites);
 		groupPanel.remover(connectCard);
 		nowCards = new NowCards(config, destinationState, deathWatcher, destinationMarker, destinationRoute,
@@ -221,7 +217,7 @@ public class MapCompanionPanel extends PluginPanel
 		 */
 		var body = tag("companionDaily", column());
 
-		stack(body, connectCard, connectFoot, recommendedSharing);
+		stack(body, connectCard, connectFoot);
 		/*
 		 * The group's buttons, over the tabs. An invite is wanted from any tab, and at the foot of the
 		 * Group tab every friend and every meetup put Copy invite a card further down.
@@ -742,11 +738,9 @@ public class MapCompanionPanel extends PluginPanel
 		 */
 		var known = pairing.knownCodes();
 		/*
-		 * The tabs are a member's: before a group is joined, Home is the whole page. While the step
-		 * after a first Connect is up it is the page, with nothing under it to scroll past.
+		 * The tabs are a member's: before a group is joined, Home is the whole page.
 		 */
 		views.tabsShown(ready);
-		visible(!recommendedSharing.isVisible(), views);
 		/* A friend's or a meetup's way, landed while Group still shows: Home, once, with the card in view. */
 		if (views.showAnswer(routePress.last()))
 		{
@@ -761,13 +755,8 @@ public class MapCompanionPanel extends PluginPanel
 		}
 		connectCard.refreshButtons(paired, ready, loggedIn, known, nowMs());
 		visible(!paired, connectFoot);
-		/* With the tabs: before a group there are none, and the step after a first Connect is the page. */
-		visible(ready && views.isVisible(), groupRow);
-		/* Offered for the group just joined; leaving it, or a changed map, takes the offer away. */
-		if (!ready)
-		{
-			recommendedSharing.withdraw();
-		}
+		/* With the tabs: before a group there are none. */
+		visible(ready, groupRow);
 
 		settingsPage.refresh(paired);
 		/*

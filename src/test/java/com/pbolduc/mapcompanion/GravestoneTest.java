@@ -79,6 +79,8 @@ public class GravestoneTest
 						return null;
 					case "getVarbitValue":
 						return varbits.getOrDefault((Integer) args[0], 0);
+					case "getWorldType":
+						return java.util.EnumSet.of(net.runelite.api.WorldType.MEMBERS);
 					default:
 						throw new UnsupportedOperationException(method.getName());
 				}

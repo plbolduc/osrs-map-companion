@@ -136,7 +136,7 @@ public class GroupChangeTest
 		 */
 		long start = System.currentTimeMillis() + 60_000L;
 		assertTrue(plugin.loop.meetupReminder.due(java.util.Collections.singletonList(
-			new MeetupReminder.Upcoming("old-meetup", "Old group", start)), start - 60_000L, true, 5).size() == 1);
+			new MeetupReminder.Upcoming("old-meetup", "Old group", start)), start - 60_000L, true).size() == 1);
 		assertTrue(plugin.loop.meetupReminder.said("old-meetup", start, "Old group"));
 
 		plugin.loop.pairing.join(JoinCode.parse("DEF567"), plugin.loop.pairing.serverUrl());

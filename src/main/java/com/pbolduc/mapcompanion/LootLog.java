@@ -1223,14 +1223,9 @@ public class LootLog
 		}
 	}
 
-	/**
-	 * What goes on the wire, or null when there is nothing worth sending.
-	 *
-	 * @param pets whether pets go out: they ride on Notable drops and levels and Include pet rewards,
-	 *     as the announcements do ({@link SharingSummary}), not on this log's own switch alone
-	 */
+	/** What goes on the wire, or null when there is nothing worth sending. */
 	@Nullable
-	public synchronized Loot snapshot(boolean pets)
+	public synchronized Loot snapshot()
 	{
 		if (!onOrdinaryWorld())
 		{
@@ -1252,16 +1247,7 @@ public class LootLog
 		 * week last year above the one started this morning, which is the one the map's list is
 		 * asked about; the pinned one survives either way, because the player said it matters.
 		 */
-		/* A hidden pet must not reappear in the pin or promote its monster above recent kills. */
 		var pin = pin();
-		if (!pets && pin != null)
-		{
-			var row = rateFor(rates(pin[0]), pin[1]);
-			if (row != null && TRUE.equals(row.pet))
-			{
-				pin = null;
-			}
-		}
 		for (var entry : ordered(pin == null ? null : pin[0]))
 		{
 			var tally = entry.getValue();
@@ -1281,28 +1267,16 @@ public class LootLog
 			npc.npc = entry.getKey();
 			npc.kills = tally.kills;
 			npc.lastKillMsAgo = tally.lastKillMs > 0 ? Math.max(0L, now - tally.lastKillMs) : null;
-			/*
-			 * A pet the player has not chosen to share stays here, and so does whether there was one:
-			 * every monster's pet row is left out alike, had or not, and from the fingerprint too. The
-			 * map knows the fingerprint of its rows less their pets as this, and reads the pet alone as
-			 * not shared; every other row goes exactly as it would with pets shared, defaults and all.
-			 */
-			var sent = new ArrayList<Rate>(watched);
-			sent.removeIf(rate -> !pets && TRUE.equals(rate.pet));
 			npc.dropsComplete = true;
 			npc.drops = new ArrayList<>();
 			/* Sent even for no rated drops: a map whose table has some must learn this one had none. */
-			npc.ratedKey = ratedKey(sent);
+			npc.ratedKey = ratedKey(watched);
 			for (var item : tally.dropOrder(watched, true))
 			{
 				int obtained = tally.obtained.getOrDefault(item, 0);
 				Integer last = tally.killsAtLast.get(item);
 				Integer since = tally.trackedSince.get(item);
 				var rated = rateFor(watched, item);
-				if (rated != null && !sent.contains(rated))
-				{
-					continue;
-				}
 				Integer boostedSinceLast = rated == null || rated.boost == null ? null
 					: tally.boosted(rated) - tally.boostedAtLast.getOrDefault(item, 0);
 				Integer boostedWatched = rated == null || rated.boost == null ? null

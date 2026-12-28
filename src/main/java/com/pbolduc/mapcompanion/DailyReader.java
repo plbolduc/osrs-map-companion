@@ -61,10 +61,10 @@ public class DailyReader extends SettlingReader
 
 	/**
 	 * The day is stamped here, on the session's first logged-in tick, and never in {@link #read}. Read
-	 * runs only while the choice is shared and the client paired, so a day stamped there could be a
-	 * later one than the session's: a choice turned on at 00:10 in a session begun at 23:50 would pass
+	 * runs only while the client is connected, so a day stamped there could be a
+	 * later one than the session's: a Connect at 00:10 in a session begun at 23:50 would pass
 	 * claims that may not have reset as today's. The plugin calls this on every tick of a session,
-	 * whatever is shared, so only the first stamps; a plugin started mid-session counts from its own
+	 * connected or not, so only the first stamps; a plugin started mid-session counts from its own
 	 * first tick, as {@link SessionSettle} does.
 	 */
 	@Override

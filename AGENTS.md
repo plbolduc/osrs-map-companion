@@ -11,9 +11,11 @@ must keep** and [Commits and pull requests](CONTRIBUTING.md#commits-and-pull-req
 - **The plugin's game readers are unverified until seen in a live client.** A green build does not
   prove an id, a varbit or an event order; [`docs/live-checks.md`](docs/live-checks.md) lists
   what still needs checking in game.
-- **The network disclosure is a promise.** If a change sends something new, update its line in
-  `sharing-fields.txt`, which the plugin shows, [`docs/network.md`](docs/network.md) and
-  [`docs/plugin-hub-submission.md`](docs/plugin-hub-submission.md) in the same commit;
+- **The network disclosure is a promise.** If a change sends something new, update
+  [`docs/network.md`](docs/network.md) and
+  [`docs/plugin-hub-submission.md`](docs/plugin-hub-submission.md) in the same commit.
+  For a new kind of information raise `Pairing.DISCLOSURE_VERSION` too, which asks every player to
+  press Connect again;
   `NetworkDisclosureTest` pins what a snapshot carries. The README is published
   on RuneLite's site at the pinned commit, so it is written for players: how the requests work
   belongs in `docs/network.md`, and building in `CONTRIBUTING.md`.
@@ -42,7 +44,7 @@ must keep** and [Commits and pull requests](CONTRIBUTING.md#commits-and-pull-req
 - Keep release history on the website's **What's new** page, linked from the README. Describe
   permanent features in their feature sections rather than repeating them in a version changelog.
 - Keep the server/IP notice under **Getting started**, in a few lines. The plugin names every
-  field itself, in Settings and in the step after Connect, so the README does not list them.
+  field itself, over Connect and in Settings, so the README does not list them.
 - Check the relevant plugin and website code and branches before claiming a feature is missing
   or complete. Label website features clearly; a game reader is not itself a sidebar page.
 - Capture actual UI with synthetic names and real game sprites where available. Check missing

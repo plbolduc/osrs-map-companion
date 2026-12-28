@@ -122,7 +122,7 @@ public class Pairing
 	/* Older unscoped credentials have no trustworthy destination and are never migrated. */
 	static final String KEY_MEMBER_SECRETS = "serverMemberSecrets", KEY_SERVER_CONSENT = "serverConsent";
 	private static final String KEY_ACTIVE_CONNECTION = "activeConnection",
-		KEY_SUFFIX_CONNECTION = "suffixConnection", DISCLOSURE_VERSION = "1";
+		KEY_SUFFIX_CONNECTION = "suffixConnection", DISCLOSURE_VERSION = "2";
 
 	private static final Type SECRETS_TYPE = new TypeToken<Map<String, String>>()
 	{
@@ -241,6 +241,17 @@ public class Pairing
 	public boolean approvedMap(@Nullable String server)
 	{
 		return server != null && DISCLOSURE_VERSION.equals(readMap(KEY_SERVER_CONSENT).get(server));
+	}
+
+	/** Carry over the approvals an older version stored, for {@link Sharing#settle}, which says for whom. */
+	synchronized void keepApprovals()
+	{
+		var approved = readMap(KEY_SERVER_CONSENT);
+		if (approved.containsValue("1"))
+		{
+			approved.replaceAll((server, version) -> DISCLOSURE_VERSION);
+			store.set(KEY_SERVER_CONSENT, gson.toJson(approved, SECRETS_TYPE));
+		}
 	}
 
 	/** The approval precedes any group change; declining writes nothing. */
@@ -705,7 +716,7 @@ public class Pairing
 	 * from the menu would land on "This group needs an invite", for the same reason the group left
 	 * would. A group that never issued one still admits by its code, so it stays.
 	 *
-	 * <p>Returns every secret it forgot that a map the player approved issued, so the caller can tell
+	 * <p>Returns every secret it forgot that a map the player ever approved issued, so the caller can tell
 	 * each of those groups once that this member left ({@link ConnectClient#leave}). Read before
 	 * anything is forgotten, and handed out rather than sent from here, because this is the local
 	 * leave and it happens whether or not any map answers.
@@ -713,11 +724,12 @@ public class Pairing
 	public synchronized List<Signed> leave()
 	{
 		var held = new ArrayList<Signed>();
+		var approved = readMap(KEY_SERVER_CONSENT);
 		for (var secret : secrets().entrySet())
 		{
 			/* Filed as server|code#member, see secretKey; a key of any other shape is nobody's to tell. */
 			var key = secret.getKey().split("[|#]");
-			if (key.length == 3 && approvedMap(key[0]) && isWellFormedSecret(secret.getValue()))
+			if (key.length == 3 && approved.containsKey(key[0]) && isWellFormedSecret(secret.getValue()))
 			{
 				held.add(new Signed(key[0], key[1], key[2], secret.getValue()));
 			}

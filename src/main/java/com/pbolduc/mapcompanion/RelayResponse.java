@@ -184,6 +184,8 @@ public class RelayResponse
 		public Boolean nearYou;
 		/** A position the map draws, not in a copy of a place, and fresh: the only kind Route may go to. */
 		public boolean routable;
+		/** How their kills are going, "Nex · very dry right now", only while they are killing it. Never a count. */
+		public String luck;
 		/** Their newest level or drop while the group keeps its feed, worded by the feed's own titles. */
 		public News news;
 	}

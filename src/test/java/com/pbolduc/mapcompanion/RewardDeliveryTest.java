@@ -31,14 +31,13 @@ import java.util.Collections;
 import net.runelite.api.ChatMessageType;
 import net.runelite.api.events.ChatMessage;
 import net.runelite.api.GameState;
-import net.runelite.client.events.ConfigChanged;
 import net.runelite.client.events.RuneScapeProfileChanged;
 import net.runelite.client.events.ServerNpcLoot;
 import net.runelite.client.game.ItemStack;
 import static org.junit.Assert.*;
 import org.junit.Test;
 
-/** The production subscriptions, sharing decisions and queue, with definition-only game input. */
+/** The production subscriptions, Connect's approval and the queue, with definition-only game input. */
 public class RewardDeliveryTest
 {
 	private final RewardTestClient game = new RewardTestClient();
@@ -49,10 +48,6 @@ public class RewardDeliveryTest
 
 	public RewardDeliveryTest() throws Exception
 	{
-		// These tests exercise opted-in reward delivery; fresh installs start with it disabled.
-		config.set(MapCompanionConfig.KEY_SHARE_MILESTONES, true);
-		config.set(MapCompanionConfig.KEY_SHARE_PETS, true);
-		config.set(MapCompanionConfig.KEY_SHARE_COLLECTION, true);
 		game.state = GameState.LOGGED_IN;
 		store.set(MapCompanionConfig.KEY_PAIRING_CODE, "ABC234");
 		plugin.loop.milestones = new MilestoneOutbox();
@@ -61,12 +56,13 @@ public class RewardDeliveryTest
 		plugin.groupMarkers = new GroupMarkers(null, null);
 		plugin.boatPins = new BoatPins(null, null);
 		plugin.loop.pairing = new Pairing(store, new Gson());
+		assertTrue(plugin.loop.pairing.connect(JoinCode.parse("ABC234"), () -> true));
 		plugin.loop.rewardObserver = new RewardObserver(game.client, catalog, catalog::contains, () -> 1000L);
 		TestFarmRuns.attach(plugin);
 		set("client", game.client);
 		set("config", config);
 		set("settings", store);
-		set("assignmentReader", new AssignmentReader(game.client, store));
+		set("assignmentReader", new AssignmentReader(game.client));
 		set("collectionItems", catalog);
 		set("lootLog", new LootLog(new HarnessGame().client(), store, new Gson(), LootLog.NotableItems.NONE));
 	}
@@ -122,37 +118,22 @@ public class RewardDeliveryTest
 		assertEquals(0, plugin.loop.milestones.pendingCount());
 	}
 
+	/** A group kept from an older version, waiting for Connect: nothing is watched, so nothing is told when it comes. */
 	@Test
-	public void withdrawingSharingClearsBothSettledAndUnsettledEvents()
+	public void nothingIsQueuedWhileTheGroupWaitsForConnect()
 	{
+		String approved = store.get(Pairing.KEY_SERVER_CONSENT);
+		store.unset(Pairing.KEY_SERVER_CONSENT);
 		npc(10020);
 		settle();
-		npc(10021);
-		config.set("shareMilestones", false);
-		ConfigChanged changed = new ConfigChanged();
-		changed.setGroup(MapCompanionConfig.GROUP);
-		changed.setKey(MapCompanionConfig.KEY_SHARE_MILESTONES);
-		plugin.onConfigChanged(changed);
-		config.set("shareMilestones", true);
+		store.set(Pairing.KEY_SERVER_CONSENT, approved);
 		settle();
 		assertEquals(0, plugin.loop.milestones.pendingCount());
 	}
 
 	@Test
-	public void petAndCollectionChoicesRemainIndependent()
+	public void aPetIsToldWithoutAnItemOrASource()
 	{
-		config.set("sharePets", false);
-		npc(10000);
-		settle();
-		assertEquals(0, plugin.loop.milestones.pendingCount());
-		chat("New item added to your collection log: Pet replacement");
-		settle();
-		CompanionSnapshot.Milestone collection = plugin.loop.milestones.take(5000).get(0);
-		assertEquals("collection_log", collection.rewardType);
-		assertEquals(Boolean.TRUE, collection.collectionNew);
-		plugin.loop.milestones.reset();
-		config.set("sharePets", true);
-		config.set("shareCollectionLog", false);
 		chat("You have a funny feeling like you're being followed.");
 		settle();
 		CompanionSnapshot.Milestone pet = plugin.loop.milestones.take(5000).get(0);

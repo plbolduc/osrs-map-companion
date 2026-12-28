@@ -63,14 +63,7 @@ public class SnapshotCadenceTest
 	private final AtomicInteger posts = new AtomicInteger();
 	/** While set, the map answers every post as it does over its budget: 429, try again in five seconds. */
 	private volatile boolean busy;
-	private final MapCompanionPlugin plugin = TestLoop.in(new MapCompanionPlugin()
-	{
-		@Override
-		ConfigStore settings()
-		{
-			return store;
-		}
-	});
+	private final MapCompanionPlugin plugin = TestLoop.in(new MapCompanionPlugin());
 	private final RelayClient relay = new RelayClient(new OkHttpClient.Builder().addInterceptor(chain ->
 	{
 		posts.incrementAndGet();
@@ -83,14 +76,15 @@ public class SnapshotCadenceTest
 	public SnapshotCadenceTest() throws Exception
 	{
 		game.login("Example", 444, 3222, 3218, 0);
-		/* A snapshot names its member once, so each build asks who that is once: the count of builds. */
-		MemberIdentity identity = new MemberIdentity(store)
+		MemberIdentity identity = new MemberIdentity(store);
+		/* A snapshot holds the kill log once, so each build reads it once: the count of builds. */
+		LootLog lootLog = new LootLog(game.client(), store, gson, LootLog.NotableItems.NONE)
 		{
 			@Override
-			public synchronized String id()
+			public synchronized CompanionSnapshot.Loot snapshot()
 			{
 				builds.incrementAndGet();
-				return super.id();
+				return super.snapshot();
 			}
 		};
 		plugin.loop.pairing = new Pairing(store, gson);
@@ -116,7 +110,7 @@ public class SnapshotCadenceTest
 				bind(MapCompanionConfig.class).toInstance(config);
 				bind(ConfigStore.class).toInstance(store);
 				bind(MemberIdentity.class).toInstance(identity);
-				bind(LootLog.class).toInstance(new LootLog(game.client(), store, gson, LootLog.NotableItems.NONE));
+				bind(LootLog.class).toInstance(lootLog);
 				bind(FarmingObserver.class).toInstance(new FarmingObserver(game.client(), store, gson));
 				bind(BirdhouseReader.class).toInstance(new BirdhouseReader(key -> null));
 			}
@@ -145,8 +139,8 @@ public class SnapshotCadenceTest
 		assertEquals("the floor is from that build, though it posted nothing: three dirty ticks build none", 2, builds.get());
 		assertEquals(1, posts.get());
 
-		/* Something real: the name the group sees. It goes on the first tick the floor allows, well before a heartbeat. */
-		config.nickname("Another name");
+		/* Something real: the world the group sees. It goes on the first tick the floor allows, well before a heartbeat. */
+		game.login("Example", 302, 3222, 3218, 0);
 		tick(4_400);
 		assertEquals("two seconds after the last build, a change is built", 3, builds.get());
 		assertEquals("and posted", 2, posts.get());
@@ -155,16 +149,12 @@ public class SnapshotCadenceTest
 	/**
 	 * A heartbeat is posted with nothing new in it, and is held to the same floor as any other build.
 	 *
-	 * <p>Six seconds is for a client the reply may bring something to: here <i>Show map
-	 * destinations</i> is on and no stream is delivering, so a place, a run or a meetup sent from
-	 * the map can arrive only on a post's reply. This case ran with every setting at its default
-	 * while six seconds was every unstreamed client's heartbeat; it turns the setting on now
-	 * because a client with nothing to be delivered waits twenty, as the next test says.
+	 * <p>Six seconds is for a client with no stream delivering: a place, a run, a meetup or the spots for
+	 * a Slayer task can arrive only on a post's reply.
 	 */
 	@Test
 	public void aHeartbeatStillGoesWhenNothingHasChanged() throws Exception
 	{
-		config.set("showDestination", true);
 		tick(0);
 		tick(5_400);
 		assertEquals("a dirty tick with nothing new", 1, posts.get());
@@ -176,47 +166,16 @@ public class SnapshotCadenceTest
 	}
 
 	/**
-	 * With destinations off and no Slayer task shared, a reply brings only the roster, and nothing
-	 * the player is waiting for. Such a client posted ten times a minute standing still; its
-	 * heartbeat is the twenty seconds a client with a stream keeps, inside the thirty after which
-	 * the map calls a member stale.
-	 */
-	@Test
-	public void aClientTheMapHasNothingToDeliverToHeartbeatsEveryTwentySeconds() throws Exception
-	{
-		tick(0);
-		for (long at = 2_400; at <= 18_000; at += 2_400)
-		{
-			tick(at);
-		}
-		assertEquals("nothing new and nothing to deliver: no post inside twenty seconds", 1, posts.get());
-		tick(20_400);
-		assertEquals("the heartbeat goes at twenty", 2, posts.get());
-	}
-
-	/** The spots for a shared Slayer task ride the reply too, so a Slayer sharer keeps six seconds. */
-	@Test
-	public void aSlayerSharerKeepsTheShortHeartbeat() throws Exception
-	{
-		config.set("shareSlayer", true);
-		tick(0);
-		tick(5_400);
-		assertEquals(1, posts.get());
-		tick(7_400);
-		assertEquals("six seconds, at the first tick the floor allows", 2, posts.get());
-	}
-
-	/**
 	 * A post the map refused as busy was not heard, so what it carried is still news when the wait
 	 * the map asked for ends. The fingerprint was recorded when the post was handed over, so a
-	 * refused rename read as already said and waited for the next heartbeat. Nothing here marks the
+	 * refused change read as already said and waited for the next heartbeat. Nothing here marks the
 	 * plugin dirty after the refusal: only the refusal itself can bring the change back.
 	 */
 	@Test
 	public void aChangeRefusedAsBusyGoesWhenTheWaitEnds() throws Exception
 	{
 		tick(0);
-		config.nickname("Another name");
+		game.login("Example", 302, 3222, 3218, 0);
 		busy = true;
 		tick(2_400);
 		assertEquals("the change is posted, and refused", 2, posts.get());
@@ -235,8 +194,6 @@ public class SnapshotCadenceTest
 	@Test
 	public void aRefusedPostWithNothingNewWaitsForTheNextHeartbeat() throws Exception
 	{
-		/* On, for the six-second heartbeat these times are written against. */
-		config.set("showDestination", true);
 		tick(0);
 		busy = true;
 		tick(6_000);

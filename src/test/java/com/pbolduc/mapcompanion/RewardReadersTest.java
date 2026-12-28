@@ -285,21 +285,20 @@ public class RewardReadersTest
 		assertEquals(1, drop(GUARDIANS, "Granite maul").watched);
 		assertEquals(1, drop(GUARDIANS, "Granite maul").obtained);
 		assertEquals(1, drop(GUARDIANS, "Noon").sinceLast);
-		assertEquals(1, log.snapshot(true).npcs.size());
+		assertEquals(1, log.snapshot().npcs.size());
 		log.flush();
 		assertFalse(store.get(LootLog.STORE_KEY).contains("\"Dusk\""));
 	}
 
-	/** A legacy pin must use the canonical table's pet-sharing choice, even before the next kill. */
+	/** A legacy pin goes by the canonical table's names, even before the next kill. */
 	@Test
-	public void aDuskPinRespectsGuardianPetPrivacy()
+	public void aDuskPinIsTheGuardians()
 	{
 		store.set(LootLog.STORE_KEY, "{\"Dusk\":{\"kills\":2}}");
 		store.set(LootLog.PIN_KEY, "Dusk\nNoon");
 		log.onTick(1, 0, 0);
-		assertNull(log.snapshot(false).pinned);
-		assertEquals(GUARDIANS, log.snapshot(true).pinned.npc);
-		assertEquals("Noon", log.snapshot(true).pinned.item);
+		assertEquals(GUARDIANS, log.snapshot().pinned.npc);
+		assertEquals("Noon", log.snapshot().pinned.item);
 	}
 
 	/** An old collection sighting cannot price every pre-upgrade kill as watched. */
@@ -350,7 +349,7 @@ public class RewardReadersTest
 				var token = boss.drops.stream().filter(d -> d.item.equals("Token")).findFirst().orElseThrow();
 				assertEquals(1, token.obtained);
 				assertEquals(123, token.itemId);
-				var sent = restored.snapshot(true).npcs.get(0);
+				var sent = restored.snapshot().npcs.get(0);
 				assertEquals(6, sent.kills);
 				var row = sent.drops.stream().filter(d -> d.item.equals("Granite maul")).findFirst().orElseThrow();
 				assertEquals(3, row.trackedSinceKill.intValue());

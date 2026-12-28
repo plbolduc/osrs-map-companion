@@ -72,19 +72,14 @@ often. A clean run is now 443 tests with no failures or skips.
       keeps the member it had; the other gains one. **Leave group** on A gives A a new member on its
       next Connect and leaves B's alone.
 
-- [ ] **A profile switch turns on no sharing (`SharingGroups`, the event order read from RuneLite
-      1.13.4's `ConfigManager.switchProfile` and driven in `SharingGroupsTest`, not yet seen live).**
-      Needs a profile last opened with a release before 1.8.0 that has *Progress and travel* or
-      *Tasks and timers* switched on: its `sharingGroups` marker reads `1` or `true`, and it has
-      never written `shareSeaCharts` or `shareDailies`. From a profile with those groups off, switch
-      to it with the plugin on in both. Before the fix, **Show what's sent** then listed sea charts
-      or dailies and Settings showed *Sea charts charted* or *Dailies collected* ticked. Now both stay
-      unticked, the group's switch in RuneLite's list reads off with its other fields still ticked,
-      and the preview carries neither. Then press the switch on: both new fields tick, as a press
-      names them. Switch back and forth twice more and confirm nothing else moves on either profile.
+- [ ] **A profile switch asks for Connect (`Sharing.settle`, driven in `SharingTest`, not yet seen
+      live).** Needs two RuneLite profiles last used by 1.12.0: one that shared everything and one with a
+      choice off. With the plugin on in both, switch between them: the first stays connected, the second
+      says *Press Connect* and sends nothing until it is pressed. Switch back and forth twice more:
+      neither changes.
 
 - [ ] **Mortimer's offer (`MortimerOfferReader`, from the game's task choice script, not yet seen
-      live).** With *Slayer task* shared and no task, talk to Mortimer and open the choice: the map's
+      live).** With no task, talk to Mortimer and open the choice: the map's
       Mortimer picker fills with the same two or three tasks, mortifiers and amounts, and says it was
       read from the game. A quantity mortifier shown as *-20 Assigned* reads as -20. Close the
       interface without choosing: the offer stays. Choose one: it goes. With 50 tasks done, a third
@@ -155,7 +150,7 @@ often. A clean run is now 443 tests with no failures or skips.
       friend's **Send to everyone** arrives with **Follow**, says *from your group*, and draws
       nothing until it is pressed.
 - [ ] Use two characters in one group: see only the other member on the game world map, including
-      an edge pin when panned away. Turn sharing off and log out; pins must disappear.
+      an edge pin when panned away. Turn *Group in RuneLite* off, and log out; pins must disappear.
 - [ ] Recover after an unavailable map; switch groups with a snapshot outstanding and confirm the
       old reply cannot affect the new connection.
 - [ ] With the map unreachable from the start, log in: once a post has failed the status card says
@@ -168,16 +163,15 @@ often. A clean run is now 443 tests with no failures or skips.
       World map, Switch ▾ and Open the map still work, and Stars says *Log in to see stars.* Log in
       again: all of it comes back.
 - [ ] Replace a clue scroll and compare charged versus uncharged jewellery capabilities.
-- [ ] With Carried travel items shared, carry a construction cape, then wear a trimmed one:
-      Show what's sent lists `constructionCape` both times.
+- [ ] Carry a construction cape, then wear a trimmed one: the snapshot the map receives lists
+      `constructionCape` both times.
 - [ ] Verify an upstairs death's Open website opens the correct tile and floor.
-- [ ] In Settings → Player-owned house, tick Fairy ring. With Your account shared, check
+- [ ] In Settings → Player-owned house, tick Fairy ring. Connected, check
       the paired map's Garden and a fairy ring route. Untick it on the map and tick Spirit tree.
-      Check both boxes in the sidebar after a heartbeat. With Permanent travel and house off,
-      Show what's sent should omit both the town and garden. Check a different character's
+      Check both boxes in the sidebar after a heartbeat. Check a different character's
       local settings while disconnected.
 - [ ] Exercise farming, birdhouses, rumours and contracts on a members character.
-- [ ] On a members character with **Slayer task** sharing on, check the map names the task as the
+- [ ] On a members character, check the map names the task as the
       game's slayer helper does: an ordinary task, a Konar task with its area, and a boss task.
       The names come from the client's database by value; until this is seen, no build has read
       one for real.
@@ -278,7 +272,7 @@ from what the game did rather than from a guess. Record each value seen. The web
 steps wait on these readings (`osrs-stars-map/docs/plan-where-to-go-for-a-task.md`,
 *Order of work*).
 
-- [ ] **Slayer task name.** With *Slayer task* sharing on, the map names an ordinary task, a
+- [ ] **Slayer task name.** The map names an ordinary task, a
       boss task if one is assigned, and a Konar task's area. Hop: the sidebar's Slayer card keeps
       the task, and its places greyed, until the new world settles, and never says there is no
       task meanwhile; log out and in, and it waits for the new session's reading instead. With no
@@ -298,8 +292,7 @@ steps wait on these readings (`osrs-stars-map/docs/plan-where-to-go-for-a-task.m
       give: note which. The level chip at the row's right should read *92 ✓* in green, or
       *75 ✗* in pink on a place above your level; note whether ✓ and ✗ draw in the client's font.
 - [ ] **Port task slots.** `PortTaskReader` is written from the Hub's Sailing and Port Tasks
-      plugins and the game's script, not from a session; these settle it. With *Your account*
-      sharing on:
+      plugins and the game's script, not from a session; these settle it. Connected:
   - [ ] Take a courier task and note `PORT_TASK_SLOT_0_ID` (19574): the map's Port tasks page
         should name the same task. Collect some crates, then the rest, and watch
         `..._CARGO_TAKEN`; deliver and watch `..._DELIVERED`. The page's run should drop the
@@ -315,7 +308,7 @@ steps wait on these readings (`osrs-stars-map/docs/plan-where-to-go-for-a-task.m
         keeps showing the tasks; after the logout it is gone until they are read again.
   - [ ] Cancel a task, and take a new one into the slot it left: the page replaces it.
 - [ ] **A port-task run in the sidebar (built from the same sourced encodings, not yet seen live).**
-      With *Your account* on, press **Start run** on the Port tasks card:
+      Connected, press **Start run** on the Port tasks card:
   - [ ] The stops are the website's *Port tasks* order, one per port visit, then each bounty's hunt
         and its board. The first leg starts from where you stand and boards the boat the snapshot
         named; every later leg boards at the port the stop before docked at.
@@ -340,7 +333,7 @@ steps wait on these readings (`osrs-stars-map/docs/plan-where-to-go-for-a-task.m
       encodings are sourced (the map's `docs/review-evidence/sailing-reader-sources-2026-10-30.md`):
       a stored port is a `SailingDock` `dock_id` value joined by value, 253–255 are lost, capsized
       and bottled, and the focus is 0, 1 or 2. What only a client can show:
-      - with *Your account* on, the map names the port each boat is moored at, after a login
+      - connected, the map names the port each boat is moored at, after a login
         and after a hop, and never before the 15-second settle;
       - a boat moored at Port Sarim (dock id 0) is read as a boat: its owned flag, or a name part,
         is set. If neither is, the reader takes that slot for empty, and Port Sarim voyages start
@@ -363,7 +356,7 @@ steps wait on these readings (`osrs-stars-map/docs/plan-where-to-go-for-a-task.m
         mooring once you step ashore after docking somewhere else;
       - logging out, switching character or turning the setting off takes them all away.
 - [ ] **Following a voyage (`DestinationRoute`, built and tested, not yet seen live).** Send a
-      place across the water with *Your account* on, press **Follow**, and sail it:
+      place across the water connected, press **Follow**, and sail it:
       - *Board your boat* ticks on stepping onto the deck, not at the gangplank. The deck test is
         the one `WorldTiles` already uses to place a sailing friend;
       - *Sail to …* ticks with the boat alongside the far mooring, within 15 tiles of its pin while
@@ -395,8 +388,7 @@ steps wait on these readings (`osrs-stars-map/docs/plan-where-to-go-for-a-task.m
       should tick only the tablets used, and the Ancient Vault needs none.
 - [ ] **Farming.** The farming items above, and a herb patch replanted while the map's farm run
       is open: the stop should tick.
-- [ ] **A quest and a diary tier announced.** With *Loot and milestones* and
-      *Your account* on, log in: nothing already done is announced. Finish a short quest:
+- [ ] **A quest and a diary tier announced.** Log in: nothing already done is announced. Finish a short quest:
       the group's feed shows it within about thirty seconds, once. Finish a diary tier's last task:
       the feed shows that tier, once, and nothing when its reward is claimed. Hop worlds and log
       out and in: nothing is announced. Note whether the tier's completion varbit moves on the
@@ -414,11 +406,20 @@ The website plan's second session, once the routes in the game are built: a memb
 
 - [ ] **Compare on Home and Stars.** At Chambers of Xeric bank, compare the same account and
       starting point on the two screens. With the Kourend easy reward claimed, put on Rada's
+      blessing and bank the talisman. Compare their times, check *Prefer carried*, bring the
+      talisman back. Before following or picking a route,
       blessing and bank the talisman. Compare their costs, check *Prefer carried*, bring the
       talisman back, then turn account sharing off. Before following or picking a route,
       the cart should lead with only the blessing, then yield to the faster talisman. Check
       the blessing picture and cart number fit beside the cost. The cart step should still
       show a cart. At Kourend Woodland, reroute beside the cart and check that the row
+      also shows a cart. Check the ring of shadows before and after *Get steps* for the boat. No row should claim to know the contents of the bank.
+- [ ] **The ways fold on the way.** On Home and on Stars, take the first step of a route with several
+      ways: the rows and *Prefer carried* go, and *All N routes ▾* is left over the steps, in blue
+      even where it read *Faster routes*. Press it: every way and the tick box are there, and stay while
+      the steps move on. Pick another way there, then take its first step: it folds again. Reroute on
+      the way: the short list is back until the next first step. Note a route whose first step is a
+      walk of four tiles or fewer: its list folds at once.
       also shows a cart. Check the ring of shadows before and after *Get steps* for the boat.
       Opting out hides the checkbox. No row should claim to know the contents of the bank.
 - [ ] **Keep the route.** While following a walk, open the route count or gold *Faster routes* link,
@@ -476,7 +477,7 @@ The website plan's second session, once the routes in the game are built: a memb
       the words go under the head. Off a corner, the point lies between. Zoom the map in and out
       with the step off one side: the head stays on that side. Drag the step back into view: the
       words go as its tile comes under the head, and the pin stands on the tile again within a
-      head's width or two of the edge, as it did before. With *Group on the world map* on, a
+      head's width or two of the edge, as it did before. With *Group in RuneLite* on, a
       friend's head points too and says nothing beside it. Hovering the words shows the pin's
       tooltip, and clicking them pans the map to the place as clicking the head does.
 - [ ] **The arrow follows the step.** With the current step's end in the loaded scene, the game's
@@ -514,8 +515,8 @@ The website plan's second session, once the routes in the game are built: a memb
       following: the sidebar stops following and says why, and finishing the walk does not clear
       your target. Press Pause while it draws one of ours: that path is cleared.
 - [ ] **Shortest Path, not installed.** Without it, Follow still shows the step you're on in the
-      box over the game, and nothing about Shortest Path is in the sidebar; the steps and pins still
-      work. With *Step on screen* off as well, there is no Follow.
+      box over the game, its tooltip says that Shortest Path draws the walks, and nothing else about
+      that plugin is in the sidebar; the steps and pins still work. With *Step on screen* off as well, there is no Follow.
 - [ ] **Quest Helper's step.** With Quest Helper installed and its *Use 'Shortest Path' plugin* on,
       start a quest: *Quest Helper step* appears under Now with the quest-start star and **Route**,
       and nothing is drawn or pinned for it. Press Route: the card above fills with the way to
@@ -539,7 +540,7 @@ The website plan's second session, once the routes in the game are built: a memb
       none. Pick one: the destination's card fills with its steps, Shortest Path draws the first
       walk, and the list folds. Type *abysal whip* and see *Did you mean*. Clear the box while a
       search is out: nothing comes back. Check RuneLite's log holds nothing that was typed.
-- [ ] **Route on a clue.** With *Your account* off, read a coordinate clue and a beginner map: the
+- [ ] **Route on a clue.** Read a coordinate clue and a beginner map: the
       clue card appears under *Now* with Route, and Route fills the destination's card. The
       coordinate's card reads *Coordinate · Route finds the dig spot*, with the tile in the line's
       tooltip and nowhere on the card; read another kind of clue and the tooltip is gone. A step that
@@ -547,11 +548,11 @@ The website plan's second session, once the routes in the game are built: a memb
       the map reads from them, and an emote's way goes by its STASH unit first. Carry a medium or
       hard map: before and after opening it, the card says *Map · Route finds where it shows* with
       Route, and Route names the place the picture shows. A step the map cannot place says why under
-      Route, in the map's own sentence. Nothing about the clue reaches the map's member page.
+      Route, in the map's own sentence.
 - [ ] **The next beginner or master step.** Solve a beginner step at Hans, or dig a master step,
       and take the next one into the same slot: as the item box shows it, the card stops showing the
       step just done and its Route, and says to read the scroll; reading it shows the new step.
-- [ ] **Route back.** Die somewhere ordinary with *Share death* off, respawn and press Route back.
+- [ ] **Route back.** Die somewhere ordinary, respawn and press Route back.
       Then, if convenient, die at a boss fought in an instance (Vorkath, Zulrah): Route back goes
       to the boss's way in, not into the arena. On an emote clue whose STASH unit is not beside
       the spot, press Route, then Reroute before the unit: the new way still goes by the unit.
@@ -595,11 +596,16 @@ The website plan's second session, once the routes in the game are built: a memb
       under Group with their disc, presence dot, their world, *near* and news. The world leads the
       line, *W302 · near Lumbridge Castle · Near you*, which settles that the map's roster carries
       a world for a friend who is online. It is green while you are on that world and grey after
-      either of you hops, within a second or two; a friend who shares a world and no place has
-      the world alone, with no Route. World map draws only them; Route
+      either of you hops, within a second or two. World map draws only them, and reads Hide on map until it is
+      pressed again. Turn *Group in RuneLite* on: each friend's row has Route alone; off, World
+      map is back. Route
       asks for their position, then fills the destination's card once and does not follow them.
       Pressed again it reads Reroute. Route to a friend in a raid: nothing is planned, and their row
       says they are inside an instance and that Route works once they are out.
+- [ ] **A friend's drop luck.** Against a map that sends it, with the other character
+      killing a monster that has a drop of known rate: their row says how it is going
+      under where they are, *Nex · very dry right now*, with no count. It goes about ten minutes after
+      their last kill, and at the login screen at once.
 - [ ] **Meetups.** Answer a meetup from the sidebar and see the same answer on that member's browser
       on the website; On my way is one of the four. Meet here on W302 makes a
       meetup at your tile whose copied link opens on the map; inside an instance it refuses and says
@@ -610,40 +616,34 @@ The website plan's second session, once the routes in the game are built: a memb
       where you stand, and works from inside an instance. Cancel, then press the sidebar's own
       *Meet here…*: the form says *A meetup where you stand*. With *Group in RuneLite* off, the
       right-click offers *Route here* alone.
-- [ ] **The one press at Connect.** On a fresh RuneLite profile, the first Connect to osrs-map.com
-      asks nothing and shows the step: *Where you are*, *Your account*, *Loot and milestones* and
-      *Group in RuneLite*, each with what it covers in grey under it, all ticked, under *Your group
-      sees your character name and what's ticked*; it fits 225px with no cut word. Untick one, then
-      Not now: the Settings page still shows everything off, and *Use my character name* under the
-      switches. Change the map address to a local map and
-      Connect: one question names that server, and Cancel sends nothing. Connect and press Share
-      what's ticked: Settings shows all three switches on and *Shown as your character name*, the
-      status card says *Sharing everything*, the receive stream opens, and *Meetup reminder* stays off. Under *In your game*, *Group in RuneLite* is ticked; untick
-      *Group on the world map* in RuneLite's own settings and the row shows a dash. Restart RuneLite and reconnect: no step. In RuneLite's
-      own config panel, ticking a sharing setting asks no "Are you sure?".
-- [ ] **Three switches after an update.** On a RuneLite profile that pressed *Share what's ticked*
-      on 1.8.0, start this version: Settings shows all three switches on, the status card says
-      *Sharing everything*, RuneLite's list shows *Where you died* ticked, and the profile's settings
-      file holds `mapcompanion.sharingGroups=3`. Die: the tile is sent. Untick *Where you died* in
-      RuneLite's list and restart: it stays off, *Where you are* shows a dash with *Not shared:
-      Where you died*, and the status card says *Sharing all but where you died*. On a 1.8.0 profile
-      that shared everything but its position, or pressed *Not now*, the update turns nothing on.
-      On a profile that had hidden its name, the name box is open and no switch turns the name on.
-- [ ] **RuneLite's six switches after an update.** On a RuneLite profile that ran 1.3.0 with all of
-      Map presence and two fields of Tasks and timers ticked, start this version. RuneLite's list
-      shows *What you share* with Map presence on and Tasks and timers off, the sidebar's Settings
-      says *Partly shared* under Your account with the same two fields, Show what's sent carries
-      the same fields as before, and the profile's settings file holds `mapcompanion.sharingGroups=1`.
-      Tick Tasks and timers in RuneLite's list: Show what's sent then carries all eight of its fields.
-      Turn the plugin off, untick Map presence in RuneLite's list and turn the plugin on: no position
-      is sent. Switch to another RuneLite profile and back: each keeps its own switches. RuneLite
-      redraws its list on a profile change rather than on every write, so note whether a switch moved
-      by the sidebar shows there before the list is reopened.
+- [ ] **The first page.** On a fresh RuneLite profile the card under *Not connected* says what Connect
+      is for in five grey lines, names osrs-map.com and cuts no word; hovering **Connect** says
+      nothing. The line goes with the first group and is back after Leave group.
+- [ ] **What a first Connect shares.** On a fresh RuneLite profile the line over Connect says what the
+      group sees, and its tooltip lists the three parts; it fits 225px with no cut word. In Settings, *What
+      you share* says *Nothing yet. Connect starts sharing with your group*. Connect to osrs-map.com: it
+      asks nothing, the receive stream opens, *Group in RuneLite* is ticked, and *Meetup reminder* stays off.
+      The status card says nothing more about sharing until *Hide me in the Wilderness* is ticked, and then
+      *Hidden in the Wilderness*. On another fresh profile change the map address to a local map: one
+      question names that server, and Cancel sends and turns on nothing.
+- [ ] **Hidden in the Wilderness (no client has shown this one yet).** With *Hide me in the Wilderness* ticked and
+      a friend watching the map, cross the Wilderness ditch: the dot goes within a few seconds, the
+      friend's page says the location is not shared, and kills still arrive. Cross back: it returns. Die
+      there: no death appears, then or after leaving. Hop to a PvP world, and log out and in inside
+      the Wilderness: no dot at any moment. Unticked, the dot shows in all three.
+- [ ] **RuneLite's own page.** The plugin's settings there are 13: *In your game*, open, with twelve of
+      them, and *Advanced*, closed, with the map address. There is no *What you share* and no empty
+      heading. Press **Reset** there and look in the sidebar: the plugin is no longer connected and
+      *Hide me in the Wilderness* is empty.
+- [ ] **Sharing after an update.** On a RuneLite profile that shared everything on 1.12.0, start this
+      version: it connects without a press. On one with a single choice off, one that had pressed *Not now*
+      and one with a name typed: the group's name is there, the status card says *Press Connect* over what
+      the group sees, the chat box says once that the group can't see you until you press it, and the map's
+      log shows no request at all. Press the orange **Connect**: the same group is back, as the same member.
 - [ ] **Paste joins before a group.** On a RuneLite with no group, copy a friend's whole invite
-      message and press Paste: the status card says *Connecting…* at once and the sharing step
-      follows, with no Join pressed. In a group, the same Paste fills the field and says *Press Join*.
+      message and press Paste: the status card says *Connecting…* at once, with no Join pressed. In a group, the same Paste fills the field and says *Press Join*.
 - [ ] **Connect, Join and Open the map without the website.** With no group, Connect makes *Our
-      group*; the sidebar's Group tab says *Just you so far* at once, with Copy invite in that card.
+      group*; the sidebar's Group tab says *Nobody else is on right now* at once, with Copy invite over the tabs.
       Copy invite, paste the whole message into a second RuneLite's *Have an invite?* field and press
       Join: both see each other, and the maker's Copy invite is back beside Switch ▾. Paste it into a
       third and press the orange Connect rather than Join: it joins the same group, and no second
@@ -681,8 +681,8 @@ The website plan's second session, once the routes in the game are built: a memb
       fresh RuneLite: *Needs an invite*, and an invite to the same group pasted and joined puts it
       back without waiting for the retry.
 - [ ] **The reminder.** Leave RuneLite's own *Send notifications when focused* off, as it ships. Tick
-      *Meetup reminder* in the sidebar and set *Minutes before a meetup* to 2. With RuneLite
-      focused and the game being played, a meetup two minutes off raises one notification, with the
+      *Meetup reminder* in the sidebar. With RuneLite
+      focused and the game being played, a meetup five minutes off raises one notification, with the
       tray and sound RuneLite's settings give, and no second one; with the box unticked, none. In
       RuneLite's configuration, the cog beside *Meetup reminder* shows *Customize notification*
       and *Send notifications when focused* ticked. Untick the latter there: the next reminder waits
@@ -709,7 +709,7 @@ under the entries they changed.
 
 - [ ] **An ordinary session (`CompanionLoop`, which now holds the tick, the logout and the
       resume the plugin class held).** Turn the plugin on: RuneLite's log shows no injection
-      error for it. Log in with every sharing switch on and play for a few minutes: the status
+      error for it. Log in, connected, and play for a few minutes: the status
       card's dot is green beside the group's name, your dot follows you on the website, and
       a level, a kill and a clue step reach the map as they did. Hop: nothing is sent for fifteen
       seconds, then the same character is back under the same member, once on the roster. Log out:
@@ -728,7 +728,7 @@ under the entries they changed.
       a step onto a deck.
 - [ ] **A death is not handed to the next character.** Die, turn the plugin off in RuneLite's
       plugin list, log out, log in as another character and turn the plugin on, all inside the
-      hour: no death card under *Now*, **Show what's sent** carries no death, and the map draws
+      hour: no death card under *Now*, and the map draws
       none for that character. Off and on as the same character loses the marker too.
 - [ ] **No search after the plugin is off.** Against a local map, with its request log open: stop
       the map, type three letters in the search and see *The map could not be reached.* Type one
@@ -816,9 +816,8 @@ under the entries they changed.
       the inventory has loaded.
 - [ ] **Small things done once a tick.** Carry a clue scroll, drop it and pick up one of another
       tier: the clue card follows within a tick. Dismiss a destination and pin another: its pin
-      on the world map follows at once. With more than forty monsters in the kill log, **Show
-      what's sent** lists forty, the pinned one and then the most recently killed first, and says
-      the list was cut.
+      on the world map follows at once. With more than forty monsters in the kill log, the
+      map receives forty, the pinned one and then the most recently killed first.
 - [ ] **A map address that redirects.** Connected to a local map, put a proxy in front of it
       that answers every request with a 302 and set *Map address* to the proxy. Answer a meetup,
       press Meet here and type in the search: each says *This map address redirects. Check Map
@@ -842,12 +841,10 @@ client or against the production map.
       and turn to Home before the list draws, then back within the minute: the list is there, not
       *Loading stars…*, and the map's log shows one request for it. Turn the plugin off while a
       list is on its way: nothing follows, and turning it on starts from an empty tab.
-- [ ] **The idle heartbeat.** Connect with **Not now**, so nothing is shared and no stream opens,
-      and stand still: the map's log shows this member's snapshot about every twenty seconds, and
-      the website's roster never calls the member stale. Turn **Show map destinations** on with the
+- [ ] **The idle heartbeat.** Connect and stand still: the map's log shows this member's snapshot about every twenty seconds, and
+      the website's roster never calls the member stale. Restart with the
       stream blocked (a proxy that refuses `/api/companion/stream`): posts come every six seconds,
       and a place sent from the map arrives within that. Let the stream connect: twenty again.
-      Share only the Slayer task with destinations off: six.
 - [ ] **The receive stream after an outage.** With group dots on, stop the local map for three
       minutes and start it: the dots are back on the world map within about a minute of the map
       answering, not five. Put a proxy in front that answers the stream 429 with `Retry-After: 30`:
@@ -888,7 +885,7 @@ client or against the production map.
 - [ ] **The Group tab across a minute.** Hold the pointer on a friend's Route until its tooltip
       shows and wait past the minute: the tooltip stays, the news line's age moves on, and a
       meetup's countdown moves with it. A click on Route as the minute turns is taken.
-- [ ] **The account through a hop.** With **Your account** shared, hop worlds and press the next
+- [ ] **The account through a hop.** Connected, hop worlds and press the next
       star in Stars as the new world loads: the map's answer still uses your quest-gated and diary
       teleports and boat as before the hop, and its log shows the snapshot posted during the hop's
       first fifteen seconds carrying the same quests, diaries, unlocks and boats as the one before
@@ -913,12 +910,12 @@ client or against the production map.
       seconds and press it again: the browser opens the group, already joined as you. A busy or
       unreachable map still opens the plain map without saying why; that half of the review's item
       was not built.
-- [ ] **A card of blocked ways.** With your levels or quests shared, send yourself a place whose
+- [ ] **A card of blocked ways.** Send yourself a place whose
       every way needs something you lack (a quest-locked teleport city you have not unlocked):
       the sidebar's steps say *Every way here needs something you don't have yet.* in pink, once,
       and not *You can't take this way yet.* beside it. The map marks no way best on such a card,
       and the map's card says the same line; note which way the sidebar follows then.
-- [ ] **A quest finished on its scroll.** With **Your account** shared, finish a quest that
+- [ ] **A quest finished on its scroll.** Connected, finish a quest that
       gates a teleport as a whole (Lunar Diplomacy is the useful kind; the fairy rings' gate is
       partial and already offered): the map's log shows a snapshot within a tick or two of the completion scroll, and it
       already carries the quest as finished. If it still says in progress, the game set the
@@ -935,7 +932,7 @@ client or against the production map.
       both characters on its next frame rather than keeping them grey. Rejoin with a new invite:
       listed once. Stop the local map first and leave again: the sidebar leaves just as fast, and
       nothing is retried when the map comes back. The group's feed keeps what it already had.
-- [ ] **The Slayer card's count while posts fail.** With a task shared, stop the local map and keep
+- [ ] **The Slayer card's count while posts fail.** With a task, stop the local map and keep
       killing: the card's *N left* falls on each kill's tick, as Drop luck's task line does, not
       every half minute. Finish the task, get a new one and kill once, still with the map down:
       the card keeps the finished task's *Complete* and takes the new one's name and count only
@@ -988,14 +985,14 @@ Painted by the sidebar renderer with RuneLite 1.13.4's look and feel; not yet se
 
 ## Farming procedure
 
-With Farming patches enabled and the map's farm run open:
+With the map's farm run open:
 
 1. Arrive at a mature selected patch, harvest and leave it empty. Neither action completes the stop.
 2. Replant; the next ordinary snapshot should complete it once. Repeat with tree and fruit-tree
    patches. Natural growth and checking health must not create receipts.
 3. Cross Catherby's 2840/3440 boundary and visit an upstairs room. Region/floor changes cannot
    create completion.
-4. With no active sidebar run, disable sharing, replant and re-enable it; repeat across a hop or logout. Unobserved actions
+4. With no active sidebar run, turn the plugin off, replant and turn it on; repeat across a hop or logout. Unobserved actions
    remain unconfirmed; reconnect cannot replay a completion.
 5. Switch RuneScape characters. History belongs to its character; returning cannot invent a receipt.
 6. Repeat arrival, harvest-only and replant with hops, a bush, hardwood, a spirit tree, cactus
@@ -1020,12 +1017,12 @@ continuously witnessed empty-to-newly-planted transition mints a stable completi
       between two of them forgets neither.
 - [ ] On a fresh RuneLite profile the farm card reads *Run: Herb run* and its first **Start run** makes
       one. Pick *Birdhouses*, close RuneLite and open it: the card reads *Run: Birdhouses*.
-- [ ] Start Ready now, each preset, Birdhouses and a contract from the sidebar. With position
-      sharing off, Start still plans from the tile sent on that press; no live position is shared.
+- [ ] Start Ready now, each preset, Birdhouses and a contract from the sidebar. Hidden in the
+      Wilderness, Start still plans from the tile sent on that press; no live position is shared.
 - [ ] Start the Dailies run with no website open. Its stops are the dailies your diaries and
-      quests allow; with Dailies collected on, one bought today is left out. Stand beside Advisor
+      quests allow; one bought today is left out. Stand beside Advisor
       Ghrim upstairs in Miscellania castle: his stop says Visited.
-- [ ] Start the Sea charting run with Sea charts charted on and your boat moored, no website
+- [ ] Start the Sea charting run with your boat moored, no website
       open. From Port Sarim its first stop is the task board on the pier, walked to; the next
       walks back to your boat, boards it and sails out, and every later leg at sea is a sail with
       its line on the world map. Sail past a stop's task without charting it: the stop stays the
@@ -1036,7 +1033,6 @@ continuously witnessed empty-to-newly-planted transition mints a stable completi
       Start another charting run within three hours: a task passed over is left out of it. With
       one stop left Skip is not offered. Note how close the boat had to be for each kind of task,
       above all one on an islet, a wreck or the shore, which the map waits for at the nearest water.
-      With Sea charts charted off, the picker says to turn on Your account and Start waits.
 - [ ] On any route, a walk step has the minimap's walking boot beside it, and on a voyage Board
       and Dock have a small boat and Sail a ship at sea. This is the first time a client draws
       those three sprites here, so say if any comes up empty or as something else. A stop's own
@@ -1093,8 +1089,6 @@ continuously witnessed empty-to-newly-planted transition mints a stable completi
       pauses the whole run, including when the next replant arrives.
 - [ ] End while a plan is pending, and while Reroute is pending. No late answer revives it.
       Replace a run from the browser while End is in flight: the newer run must remain.
-- [ ] With a run active, turn farming sharing off and replant. Local progress still works;
-      Show what's sent has no farming block. Reroute sends only its done/visited ordinals.
 - [ ] Switch characters, groups and server addresses with a stream and a Start in flight.
       The replacement character never sees the old run. End and shutdown remove its numbered pins.
 - [ ] Leave the client connected through a local map-server restart. Its lost run disappears,

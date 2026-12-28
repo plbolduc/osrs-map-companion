@@ -106,7 +106,7 @@ import okhttp3.Response;
  * <h2>The protocol</h2>
  *
  * <p>One JSON object per line in, one per line out, so an orchestrator can wait on a condition
- * rather than on a sleep. Commands: {@code login}, {@code logout}, {@code nick}, {@code connect}
+ * rather than on a sleep. Commands: {@code login}, {@code logout}, {@code connect}
  * (the sidebar's Connect with no group, optionally with a {@code name}), {@code join}, {@code openMap},
  * {@code leave}, {@code tick}, {@code move}, {@code xp}, {@code loot}, {@code settledReward}, {@code varbit},
  * {@code varp}, {@code quest}, {@code config}, {@code copyInvite}, {@code state}, {@code quit}. Events: {@code hello},
@@ -406,10 +406,6 @@ public final class HarnessMain implements CompanionLoop.Surface
 			case "logout":
 				logout();
 				break;
-			case "nick":
-				config.nickname(text(command, "nick", "Me"));
-				loop.dirty = true;
-				break;
 			case "join":
 				join(text(command, "text", ""));
 				break;
@@ -670,8 +666,7 @@ public final class HarnessMain implements CompanionLoop.Surface
 	{
 		long now = System.currentTimeMillis();
 		String type = text(command, "rewardType", "item");
-		if (sharingMilestones() && (!"pet".equals(type) || store.on(MapCompanionConfig.KEY_SHARE_PETS))
-			&& (!"collection_log".equals(type) || store.on(MapCompanionConfig.KEY_SHARE_COLLECTION)))
+		if (sharingMilestones())
 		{
 			JsonObject source = command.has("source") && command.get("source").isJsonObject()
 								? command.getAsJsonObject("source") : new JsonObject();
@@ -679,8 +674,7 @@ public final class HarnessMain implements CompanionLoop.Surface
 						 ? command.get("itemId").getAsInt() : null;
 			Integer quantity = command.has("quantity") && !command.get("quantity").isJsonNull()
 							   ? command.get("quantity").getAsInt() : null;
-			Boolean collection = store.on(MapCompanionConfig.KEY_SHARE_COLLECTION) && command.has("collectionNew")
-								 && command.get("collectionNew").getAsBoolean() ? true : null;
+			Boolean collection = command.has("collectionNew") && command.get("collectionNew").getAsBoolean() ? true : null;
 			milestones.reward(new RewardObservation(type, text(command, "item", "Pet"), id, quantity,
 													text(source, "kind", null), text(source, "name", null), collection, now), now);
 			loop.dirty = true;
@@ -690,8 +684,7 @@ public final class HarnessMain implements CompanionLoop.Surface
 
 	private boolean sharingMilestones()
 	{
-		return store.on(MapCompanionConfig.KEY_SHARE_MILESTONES) && game.gameState() == GameState.LOGGED_IN
-			   && !config.pairingCode().trim().isEmpty();
+		return pairing.hasServerConsent() && game.gameState() == GameState.LOGGED_IN;
 	}
 
 	/**
@@ -727,29 +720,6 @@ public final class HarnessMain implements CompanionLoop.Surface
 	 */
 	private void onConfigChanged(String key)
 	{
-		if (key.equals("shareSlayer") && !store.on("shareSlayer"))
-		{
-			slayerState.clear();
-		}
-		if (key.equals("shareQuests") || key.equals("shareQuestLog"))
-		{
-			loop.completions.forgetQuests();
-		}
-		if (key.equals("shareQuestLog"))
-		{
-			questReader.clearLog();
-		}
-		if (key.equals("shareDiaries"))
-		{
-			loop.completions.forgetDiaries();
-		}
-		if (MapCompanionConfig.KEY_SHARE_MILESTONES.equals(key)
-			|| MapCompanionConfig.KEY_SHARE_PETS.equals(key)
-			|| MapCompanionConfig.KEY_SHARE_COLLECTION.equals(key))
-		{
-			milestones.reset();
-			loop.completions.reset();
-		}
 		if (MapCompanionConfig.KEY_PAIRING_CODE.equals(key) || MapCompanionConfig.KEY_RELAY_URL.equals(key))
 		{
 			farmRunClient.clear();

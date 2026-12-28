@@ -381,8 +381,9 @@ scene paints the card closed, pointed at a port nothing listens on.
 
 ## Sharing by group, 2 November 2026
 
-Status: **built**, after the design below was written down: the switches in RuneLite's list and
-what keeps them in step, the six switches in Settings and the step after Connect, the client
+Status: **replaced** on 27 December 2026 by *Sharing in one place* at the end of this page: RuneLite's
+list has no switches now, and nothing keeps any in step. It was built, after the design below was
+written down: the switches in RuneLite's list and what keeps them in step, the six switches in Settings and the step after Connect, the client
 settings' names, and the status card's line, each in a commit of its own. Asked on 1 November
 whether the plugin had too many settings and whether sharing should simply be by group, with less
 granularity, the owner said yes.
@@ -707,7 +708,8 @@ The status card says *Not connected* beside its dot, and nothing under it: the m
 second line and *Character sharing paused* the third, about a connection that did not exist yet.
 Then Open the map, and the code field with no heading over it, its placeholder *Paste your
 connection code* and its tooltip saying where the code comes from; with a kill log, Drop luck
-follows. A fresh install is 130px where it was 221.
+follows. A fresh install is 130px where it was 221. Since 26 December 2026 a line under *Not
+connected* says what **Connect** is for: see *What a new player is told*.
 
 Since `docs/plan-plugin-first.md` in `osrs-stars-map`, the one filled button says **Connect** here,
 because it makes a group, and *Open the map* once there is one. A small *Have an invite?* heading
@@ -761,7 +763,8 @@ line to a third line.
 Every button that opens the browser now says **Open website** — the death's, and an approximate
 star site's, which said *Open on map* — and a friend's says **World map** (*Show on world map* does
 not fit beside Route), *Hide on map* once pressed, and *On world map* while the whole group layer is
-on.
+on. Since 26 December 2026 it is not there while that layer is on: see *A friend's row without a grey
+button*.
 
 Slayer's button beside Route says **Pin**. It said *World map*, but it makes the place this client's
 destination, as a press on a star does on Stars: Home's card, the arrow and the world map's pin. A
@@ -858,7 +861,7 @@ A friend's **Route** sits beside their name the same way, reading *Finding…*, 
 *Reroute* there, so the words are next to the name they are about. **World map** sits under Route
 in the same corner rather than on a full-width row under the card, which was a row per friend for a
 button pressed now and then; the line saying where the friend is wraps in the narrower column that
-leaves. With the group layer on it still reads *On world map* and is not pressable.
+leaves. With the group layer on the row has **Route** alone.
 
 ### The status card
 
@@ -1300,6 +1303,9 @@ would be sent rather than being told.
 
 ## Three sharing switches, 12 November 2026
 
+The three switches stand. The name, the death turned on once and RuneLite's six switches were changed
+on 27 December 2026: see *Sharing in one place* at the end of this page.
+
 Settings opened on six sharing switches: Character name, Map presence, Progress and travel, Tasks
 and timers, Loot and milestones, Where you died. The step after Connect drew the same six and two
 more for the game. A new player answered eight questions before anything worked, and most of what
@@ -1566,18 +1572,6 @@ nowhere), and that run is not taken up again. A run with a stop left is, as befo
 The finished farm run paints 133px where it painted 208, and a finished charting run 133 where it
 painted 250.
 
-### The ways fold once you are on your way
-
-The short list of ways and *Prefer carried* stood over the steps from the first to the last, so the
-step being walked was under three rows about a choice already made. Until the first step is done the
-card is as it was. From the second step on only the list's link is left under the destination's name,
-*All 6 routes ▾* in its own blue, and a press on it opens every way with *Prefer carried* beside it,
-until it is folded again. The gold *Faster routes* is for somebody still choosing, so on the way the
-link is the plain one. A way picked from the opened list starts at its own first step, with the list
-still open; Reroute shows the short list again, being a new choice. A first step that is a walk of a
-few tiles is done at once, so the list folds at once there. The strip of chips a map without the
-ranking sends is as it was.
-
 ### A friend's row without a grey button
 
 With *Group on the world map* on, every friend's row carried a grey *On world map*, a button that did
@@ -1613,5 +1607,137 @@ It also went back to its first line each time RuneLite started. What was picked 
 card opens on, so somebody who starts *Ready now* every day picks it once and finds it there from then
 on. With nothing kept, or a kind this version does not list, the card opens on *Herb run*.
 
-The website's part of this goes out first. It leaves the patches a player cannot use yet out of a run
-started here; until it does, a new player's first herb run can begin at a patch behind a quest.
+This plugin waits for the website's part of this. That leaves the patches a player's quests, diaries
+or Farming level do not open yet out of a run started here, once *Your account* is shared. Without it
+a new player's first herb run can begin at a patch behind a quest.
+
+### Four sentences
+
+- **Who sees it.** The sharing step opened with *Your group sees your character name and what's
+  ticked*, to somebody whose group Connect had made a second before. It says who that is: *People
+  invited to this group see what's ticked.* (It named the character name too until the next day, when
+  the name joined *Your account*.)
+- **What Not now leaves.** Its tooltip said that nothing is shared. *Search, routes and stars still
+  work* stands in it now.
+- **An empty Group tab.** The map sends the friends who are on, so *Just you so far* was said to a
+  group of five whose others were offline. It reads *Nobody else is on right now. Copy invite adds a
+  friend.*, which is true of both, and names the button over the tabs.
+- **Shortest Path.** Nothing in the sidebar told a player without it that walks can be drawn on the
+  ground. *Follow*'s tooltip does, while that plugin is not running. No line was added to a card.
+
+### Drop luck's answer, under the drop it is about
+
+The verdict, *Had*, *Since last drop*, the strip and *Next 100 kills* stood under every drop and a
+hairline, so on Nex they were the last thing in the sidebar, and pressing another drop changed words
+that were out of sight. They open right under the row picked now, with no line between, and the
+other drops follow. The card opens on *Any unique*, its first row, or on the first drop where a page
+lists no uniques, so the answer is at the top of it. The first eight rows of a long table and *Show
+all* stay.
+
+This turns round what the map wrote on 14 November 2026 and the sidebar had followed since: details
+under the row "would have moved the answer of every card for the sake of three" long tables. It was
+not three cards here. The map's card is a page of its own with the answer in view, and keeps its
+order; the sidebar's is a column under four other cards, where every table with more than a few drops
+pushed its answer off the screen.
+
+The cost is that a press on a lower drop closes the answer above it and the rows move up by its
+height. So the press brings the row and its answer into view when that would take them off the top of
+the sidebar, as a press on a star does on Stars; with both in view nothing scrolls.
+
+*212 kills counted* under a card said the card's own second line again, or, under Barrows, counted
+monsters that were not on it. It is under **All monsters** alone. The separate Drop Luck plugin
+changed the same way on the same day.
+
+## Connect shares, 27 December 2026
+
+A player pressed Connect, then chose what to share in a step with every box already ticked, then had
+the same three boxes in Settings and six switches cut another way on RuneLite's own page. The choice is not needed: a group is people the player invited, and the map's
+routes, runs and friends are made of what is shared. Other plugins that share with a group ask nothing
+when they connect, and the two that show live positions let the place be hidden, the Wilderness and
+PvP worlds apart. Seen as pictures of the real panel, not yet in a client: `docs/live-checks.md`
+lists what to look at.
+
+- **Connect is the choice.** The line over it says what the group sees and that Settings can hide the
+  player's position; its tooltip has the rest. The step after it is gone, so a first Connect opens on
+  Home. Settings before it says *Nothing yet. Connect starts sharing with your group*, since every
+  box is still off there and an empty one would say the opposite of what the press does.
+- **One box, Where you are,** and *Hide me in the Wilderness* under it, there while something of the
+  place is shared. It starts off. Hidden, the dot, the world and a death there are not sent; what the
+  player does, their kills and their drops are.
+- **No box for the account or the loot.** Leave group stops them. A player who shares less, from an
+  older version, reads *Not shared:* and what, with **Share these too** beside it, which turns on
+  exactly those and never the place. Nothing on the page takes them back one by one.
+- **The name.** The group sees the character's. A field for another, *Name your group sees*, stood empty
+  until somebody typed in it and needed a line to say that empty meant the character's, so it is gone. A name typed in an older
+  version still wins, since the character's was not shared: *Your group sees you as* and that name, with
+  **Show my character's name** beside it.
+- **The line over Connect is four lines, not seven.** It says what comes from the map in a few words, then
+  what the group sees, the name included. That Settings can hide the place moved to its tooltip.
+- **RuneLite's page shows no sharing choice.** The name, the name to show instead, the four group
+  switches, *Where you died*, both halves of *Group in RuneLite* and *Minutes before a meetup* left it:
+  23 settings became 13, the map's address and what the plugin draws in the game, which is the
+  heading the page opens on. What is still read is hidden there and keeps its key and its value. The
+  reminder's tooltip says the five minutes that page used to show.
+- **The four switches were copies**, drawn nowhere once that page stopped drawing them. They are gone,
+  and so is the code that kept them in step with their fields.
+- **An update never shares more.** The first start on an older profile deletes the four switches. One
+  that had been turned off while the plugin was disabled takes its fields off with it, as it would
+  have at that start; one found on turns nothing on. The rule of 12 November that turned *Where you
+  died* on once for a player who shares their position is gone too. Every version since 1.3.0 could keep
+  a typed name while the character name was the one shown: that typed name is cleared, switches or no
+  switches in the profile, so the group sees the name it saw. 1.2.0 showed the typed one over the
+  character's, so a profile last opened there keeps it and the character name goes off.
+- **A dash turns off.** *Where you are* partly shared shows a dash, and pressing it used to turn all of
+  it on, so a player who meant to stop sharing shared what they had left out. It turns all of it off
+  now. The rows under *In your game* still turn on from a dash, since they only draw here, but for
+  *Group in RuneLite*: either half of it keeps a connection open, so pressing its dash closes it.
+- **Two lines that were not true.** The tooltip of *Boats and Route here* ended *Nothing leaves this
+  computer*, though Route here sends the spot and where you stand; a row over several settings says
+  each one's own line now. The note under *Loot and milestones* left out the kills, and read as if two
+  weeks were how long all of it is kept: *kills, drops and levels; news kept two weeks*.
+
+## A trip in time, a walk in tiles, 27 December 2026
+
+A row read *Fremennik sea boots 31t* over a step that read *Walk 23t*. Both were right: the map prices
+a whole trip in tiles run, the cast and the ride included, and the step is the walk alone. Side by side
+they read as a mistake, and nothing in the sidebar said what the letter was. The website's list already
+said the time, and now the sidebar does too.
+
+- **A way says its time**, *under 5 s*, *15 s*, *2 min*: to the nearest five seconds, then in whole
+  minutes, from the same sum as the website (`TravelTime` here, `lib/travel-units.ts` there). The
+  tooltip adds *at running pace*. So do *saves 30 s* on a locked way and *About 30 s slower than yours*
+  under an opened one. The order still comes from the exact price, so two ways in a row may say the
+  same time.
+- **A walk says its tiles in the word**, *Walk 23 tiles east*, in the sidebar and in the box over the
+  game. The map still sends the letter, which older versions print; `RouteWire` spells it out as it
+  reads the step.
+- **Runs and Search keep tiles**, *29t* at a stop, *104 tiles left* and *~210t* on a found place, as
+  the website's do.
+- **The room.** *20s* takes no more than *72t* did, so the longest pair at Chambers of Xeric bank keeps
+  its spaces. Seen as pictures of the real panel, not yet in a client.
+
+## Connect is the one choice, 27 December 2026
+
+Most of the options above, *Show what's sent* and *Where you are* among them, were there only for the way
+sharing used to work. A group is people the player invited,
+and most of the page existed to describe states only an older version could leave: partly shared, not
+shared, *Share these too*, a typed name.
+
+- **Connect shares everything, and there is no choice per field.** The 27 settings, *Where you are* and the
+  lines about what is left out are gone. The one setting is *Hide me in the Wilderness*. To stop, leave the
+  group or turn the plugin off.
+- **Show what's sent is gone.** It printed JSON, which few players read. Every field is listed in
+  [Network and storage](network.md#what-your-group-sees), and the source is public.
+- **Nobody shares more than before without pressing Connect.** A player who shared everything, under the
+  character's own name, notices nothing. Anybody else keeps the group and sees *Press Connect* over the
+  line that says what the group sees, with nothing sent until the press. This replaces the rules of the
+  sections above for reading an older profile, so what they say about dashes, switches and typed names is
+  history.
+- **The status card says nothing about sharing while all is well.** *Sharing everything* was true of every
+  connected player, so it said nothing. *Hidden in the Wilderness* shows while that box is on.
+- **Other cards stopped asking.** Farm run and Port tasks said which choice to turn on before a run could
+  start. There is none left to turn on.
+- **The meetup reminder is always five minutes.** The number could be changed only on RuneLite's page,
+  which no longer showed it.
+- **The room.** *20 s* is a few pixels wider than *72t*, so the longest pair at Chambers of Xeric bank
+  closes the space before its arrow. Seen as pictures of the real panel, not yet in a client.

@@ -48,9 +48,8 @@ import static com.pbolduc.mapcompanion.MapCompanionConfig.GROUP;
  * there. Package-private on purpose: it is a seam, not an API, and nothing outside this plugin has
  * any business holding one.
  *
- * <p>The one the plugin's injector hands out is {@link #of}, RuneLite's ordinary settings: it is how
- * the sharing fields under the four groups are read, which RuneLite does not declare; see
- * {@link SharingFields}.
+ * <p>The one the plugin's injector hands out is {@link #of}, RuneLite's ordinary settings, which
+ * hold keys RuneLite's own page does not declare, older versions' among them; see {@link Sharing}.
  */
 interface ConfigStore
 {
@@ -62,7 +61,7 @@ interface ConfigStore
 
 	void unset(String key);
 
-	/** A setting stored as "true" or "false"; one never written is off, as every sharing field starts. */
+	/** A setting stored as "true" or "false"; one never written is off. */
 	default boolean on(String key)
 	{
 		return Boolean.parseBoolean(get(key));
@@ -78,16 +77,6 @@ interface ConfigStore
 	default void chooseNotification(String key, boolean on)
 	{
 		set(key, Boolean.toString(on));
-	}
-
-	/**
-	 * Which RuneLite profile's settings these are: RuneLite's own number for the profile that is
-	 * open, and one number for a store that has no profiles. {@link SharingGroups} is only told of a
-	 * write on the profile it last read, which is how a change of profile is told from a press.
-	 */
-	default long profile()
-	{
-		return 0;
 	}
 
 	/** Null means no character is selected; the empty string is the ordinary settings store. */
@@ -215,12 +204,6 @@ interface ConfigStore
 			public ConfigStore character()
 			{
 				return forRuneScapeProfile(configManager);
-			}
-
-			@Override
-			public long profile()
-			{
-				return configManager.getProfile().getId();
 			}
 		};
 	}

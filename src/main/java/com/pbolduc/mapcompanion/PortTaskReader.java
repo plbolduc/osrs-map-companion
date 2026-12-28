@@ -207,15 +207,6 @@ public class PortTaskReader extends SettlingReader
 		latestHold = null;
 	}
 
-	/** Sharing withdrawn: the sidebar stops showing the last reading, and the session's clock runs on. */
-	public void forget()
-	{
-		latest = null;
-		latestHold = null;
-		kept = null;
-		keptHold = null;
-	}
-
 	/**
 	 * The five slots, or null while the session is too young to believe. Client thread only.
 	 * Also kept for {@link #latest}, which the sidebar reads.

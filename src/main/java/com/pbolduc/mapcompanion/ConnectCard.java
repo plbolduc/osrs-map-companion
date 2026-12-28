@@ -71,15 +71,13 @@ import static net.runelite.client.ui.ColorScheme.*;
 final class ConnectCard extends JPanel implements GroupPanel.Remover
 {
 	MapCompanionConfig config;
-	/** RuneLite's settings, where the sharing fields are read; see {@link SharingFields}. */
+	/** RuneLite's settings, which {@link Sharing#connect} writes. */
 	ConfigStore settings;
 	MapCompanionPlugin plugin;
 	MemberIdentity identity;
 	Pairing pairing;
 	RelayClient relay;
 	DirectiveStream directiveStream;
-	/** The step after a first Connect, which Connect and Join offer. See {@link RecommendedSharing}. */
-	RecommendedSharing recommendedSharing;
 	/** The whole sidebar, which this card's dialogs are centred on rather than the card itself. */
 	Component sidebar;
 	/** The sidebar's refresh, run after a press has changed what it should say. */
@@ -107,7 +105,7 @@ final class ConnectCard extends JPanel implements GroupPanel.Remover
 	 * says so beside the name, and the link goes once the group has one. A link, as Meet here… is.
 	 */
 	JButton nameLink = tag("companion.rename", linkButton(RENAME));
-	JLabel sharingLabel = label(SUBTLE);
+	JLabel sharingLabel = tag("companion.sharing", label(SUBTLE));
 	/** Settings, as a page in place of this one. See {@link SidebarPages}. */
 	JButton gearButton = tag("companion.settings", new JButton(SidebarIcons.gear()));
 
@@ -228,7 +226,7 @@ final class ConnectCard extends JPanel implements GroupPanel.Remover
 
 	ConnectCard(Component sidebar, MapCompanionConfig config, ConfigStore settings, MapCompanionPlugin plugin, MemberIdentity identity,
 		Pairing pairing, RelayClient relay, DirectiveStream directiveStream, ConnectClient connectClient,
-		RecommendedSharing recommendedSharing, Runnable refresh, Consumer<Boolean> settingsOpen,
+		Runnable refresh, Consumer<Boolean> settingsOpen,
 		Supplier<String> mapUrl)
 	{
 		this.sidebar = sidebar;
@@ -240,7 +238,6 @@ final class ConnectCard extends JPanel implements GroupPanel.Remover
 		this.pairing = pairing;
 		this.relay = relay;
 		this.directiveStream = directiveStream;
-		this.recommendedSharing = recommendedSharing;
 		this.refresh = refresh;
 		this.settingsOpen = settingsOpen;
 		this.mapUrl = mapUrl;
@@ -460,7 +457,7 @@ final class ConnectCard extends JPanel implements GroupPanel.Remover
 	 *
 	 * <p>Nothing is asked. The group is called what the map calls a group nobody has named, and its
 	 * maker can rename it from the groups menu; a player who plays alone never has to think of a
-	 * name at all. What to share comes next, as the step it has always been.
+	 * name at all. What it shares is said over the button.
 	 */
 	private void startGroup()
 	{
@@ -515,8 +512,7 @@ final class ConnectCard extends JPanel implements GroupPanel.Remover
 	 * or say why not.
 	 *
 	 * <p>The map was approved before anything was sent, so the code is connected with an approval
-	 * that answers yes — which is also what lets {@link RecommendedSharing} offer the sharing step to a
-	 * player meeting this map for the first time. An answer that arrives after the map address has
+	 * that answers yes. An answer that arrives after the map address has
 	 * changed is for a map the player has left, and is dropped.
 	 */
 	private void finishConnect(String server, ConnectClient.Outcome outcome, boolean making)
@@ -533,8 +529,7 @@ final class ConnectCard extends JPanel implements GroupPanel.Remover
 			refused(outcome.message != null ? outcome.message : ConnectClient.FAILED, making);
 			return;
 		}
-		if (!RecommendedSharing.connect(pairing, outcome.joined, () -> true, config, settings,
-			() -> recommendedSharing.offer(pairing.serverLabel())))
+		if (!Sharing.connect(pairing, outcome.joined, () -> true, settings))
 		{
 			refused(ConnectClient.FAILED, making);
 			return;
@@ -731,11 +726,9 @@ final class ConnectCard extends JPanel implements GroupPanel.Remover
 		refresh.run();
 	}
 
-	/** Connect, then offer the recommended set if this was a first Connect to the map. */
 	private boolean connect(JoinCode joined)
 	{
-		return RecommendedSharing.connect(pairing, joined, this::confirmMap, config, settings,
-			() -> recommendedSharing.offer(pairing.serverLabel()));
+		return Sharing.connect(pairing, joined, this::confirmMap, settings);
 	}
 
 	/** Tells each map a forgotten secret came from that this member left; see {@link ConnectClient#leave}. */
@@ -1295,11 +1288,12 @@ final class ConnectCard extends JPanel implements GroupPanel.Remover
 			&& offersRename(paired, paired && plugin.runsGroup(pairing.serverUrl(), code), pairing.name(code)));
 
 		/*
-		 * Character fields are separate from membership: all opt-ins off still sends the latter
-		 * after Connect. The tooltip and Advanced preview keep the precise disclosure reachable.
+		 * What Connect is for and what the group will see, until it is pressed. After, only what the
+		 * player keeps back; the rest is in Settings.
 		 */
-		showKeeping(sharingLabel, live ? SharingSummary.line(config, settings) : null, CARD_WIDTH);
-		hint(sharingLabel, paired ? SharingSummary.list(config, settings) : null);
+		showKeeping(sharingLabel, !paired ? phrase("connect.playAlone", pairing.serverLabel()) + " " + phrase("connect.shares")
+			: !ready ? phrase("connect.shares") : live && config.hideInWilderness() ? phrase("connect.hidden") : null, CARD_WIDTH);
+		hint(sharingLabel, Sharing.tip(pairing.serverLabel()));
 	}
 
 	/**
@@ -1349,10 +1343,7 @@ final class ConnectCard extends JPanel implements GroupPanel.Remover
 		var pasted = joinsInstead(joinField.getText());
 		hint(openMapButton, ready && !over ? phrase("connect.openTip", pairing.serverLabel())
 			: pasted != null ? "Join the group this " + (pasted.invite != null ? "invite" : "code") + " is for"
-			: paired && !over ? "Connect to this group again"
-			: phrase("connect.playAlone", pairing.serverLabel()));
-		/* While the step after Connect is up, its press has the orange and this waits, plain, by name. */
-		RecommendedSharing.orange(openMapButton, !recommendedSharing.isVisible());
+			: paired && !over ? "Connect to this group again" : null);
 	}
 
 	/**

@@ -166,12 +166,6 @@ public final class RewardObserver
 
 	public synchronized void onChatMessage(ChatMessage event)
 	{
-		onChatMessage(event, true, true);
-	}
-
-	/** Sharing categories are independent; collection text can name an already observed pet. */
-	public synchronized void onChatMessage(ChatMessage event, boolean pets, boolean collections)
-	{
 		if (event == null || "runelite".equalsIgnoreCase(event.getName())
 			|| "runelite".equalsIgnoreCase(event.getSender()))
 		{
@@ -191,7 +185,7 @@ public final class RewardObserver
 		{
 			return;
 		}
-		if (pets && PET_MESSAGES.contains(message))
+		if (PET_MESSAGES.contains(message))
 		{
 			var pet = findUnclaimedPetItem();
 			if (pet == null)
@@ -206,9 +200,9 @@ public final class RewardObserver
 		else if (message.startsWith(COLLECTION_PREFIX)
 				 && client.getVarbitValue(VarbitID.OPTION_COLLECTION_NEW_ITEM) == 1)
 		{
-			collected(message.substring(COLLECTION_PREFIX.length()), pets, collections);
+			collection(message.substring(COLLECTION_PREFIX.length()));
 		}
-		else if (pets && message.startsWith(UNTRADEABLE_PREFIX))
+		else if (message.startsWith(UNTRADEABLE_PREFIX))
 		{
 			namePet(message.substring(UNTRADEABLE_PREFIX.length()));
 		}
@@ -224,11 +218,6 @@ public final class RewardObserver
 	}
 
 	public synchronized void onScriptPreFired(ScriptPreFired event)
-	{
-		onScriptPreFired(event, true, true);
-	}
-
-	public synchronized void onScriptPreFired(ScriptPreFired event, boolean pets, boolean collections)
 	{
 		if (event == null)
 		{
@@ -249,25 +238,13 @@ public final class RewardObserver
 				var message = clean(client.getVarcStrValue(VarClientID.NOTIFICATION_MAIN));
 				if (message != null && message.startsWith(POPUP_PREFIX))
 				{
-					collected(message.substring(POPUP_PREFIX.length()), pets, collections);
+					collection(message.substring(POPUP_PREFIX.length()));
 				}
 			}
 		}
 	}
 
-	/** A new collection log slot, by the chat line or the popup: a collection item, or else a pet's name. */
-	private void collected(String itemName, boolean pets, boolean collections)
-	{
-		if (collections)
-		{
-			collection(itemName);
-		}
-		else if (pets)
-		{
-			namePet(itemName);
-		}
-	}
-
+	/** A new collection log slot, by the chat line or the popup. */
 	private void collection(String itemName)
 	{
 		var name = clean(itemName);

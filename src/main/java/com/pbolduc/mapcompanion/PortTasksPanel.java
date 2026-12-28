@@ -42,7 +42,7 @@ import static net.runelite.client.ui.ColorScheme.*;
  * no table and no request. The Hub's Sailing plugins already draw the tasks over the game, so this
  * says the one line each that a player plans by — where the crates wait and where they go, or a
  * bounty's part and the board it goes back to — with how far along the task is as a count at the
- * right of its name, so the counts are read down one edge. Shown while the choice is on and
+ * right of its name, so the counts are read down one edge. Shown while connected and
  * something is held or unreadable, through a hop from the reading before it; a slot the client
  * could not read is said, never folded into the free ones.
  *
@@ -51,15 +51,14 @@ import static net.runelite.client.ui.ColorScheme.*;
  * here as a farm run is followed on its card ({@link RunView}): numbered stops, the leg's steps
  * and its voyage on the world map, ticked by the slots' own counters. While a run is held the
  * per-task lines step aside, since every stop says its tasks in the order they are done. It is
- * offered only with Boats and moorings shared too: a run sails the player's own boat, and the map
- * plans no voyage from a boat it was never told about. Nor beside a farm run still being walked:
- * the map keeps one run a member, so a Start here would replace it.
+ * not offered beside a farm run still being walked: the map keeps one run a member, so a Start here
+ * would replace it.
  *
  * <p>EDT only. The reading is immutable and replaced whole, so an unchanged one rebuilds nothing.
  */
 final class PortTasksPanel extends RunView.Card
 {
-	static final String NEEDS_BOATS = phrase("port.needsBoats"), AFTER_FARM_RUN = phrase("port.afterRun"),
+	static final String AFTER_FARM_RUN = phrase("port.afterRun"),
 		BOARD_ONCE = phrase("port.boardOnce");
 	private static final String START_TIP = phrase("port.startTip");
 	private final PortTaskReader reader;
@@ -94,7 +93,7 @@ final class PortTasksPanel extends RunView.Card
 	 */
 	void refresh(boolean connected, boolean loggedIn)
 	{
-		var slots = model.settings.on("sharePortTasks") ? reader.shown() : null;
+		var slots = connected ? reader.shown() : null;
 		/* Through a hop's window these are the tasks from before it: shown, but not a reading to plan from. */
 		var kept = slots != null && reader.latest() == null;
 		var worth = slots != null && slots.stream().anyMatch(s -> s.held() || UNKNOWN.equals(s.state));
@@ -107,14 +106,12 @@ final class PortTasksPanel extends RunView.Card
 		boolean running = run.busy();
 		var offer = startable(slots) && !running;
 		/* The farm card's run being walked holds Start back too, and the line where it was says so. */
-		var boats = model.settings.on("shareBoats");
-		var after = offer && boats && run.otherBusy();
-		visible(offer && boats && !after, starter);
+		var after = offer && run.otherBusy();
+		visible(offer && !after, starter);
 		start.setEnabled(connected && loggedIn && model.client.ready() && !kept);
 		/* Greyed by the wait every Route shares, it says how long is left. A hop's window is not that wait. */
 		MapWait.tip(start, loggedIn ? START_TIP : RoutePress.LOG_IN, kept ? 0L : model.routes.pressWait(nowMs()));
-		visible(offer && (!boats || after), hint);
-		setWrapped(hint, after ? AFTER_FARM_RUN : NEEDS_BOATS, CARD_WIDTH);
+		showKeeping(hint, after ? AFTER_FARM_RUN : null, CARD_WIDTH);
 		if (!worth)
 		{
 			shown = null;

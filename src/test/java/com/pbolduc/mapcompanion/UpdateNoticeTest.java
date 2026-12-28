@@ -36,8 +36,8 @@ public class UpdateNoticeTest
 	public void aPlayerWhoUsedTheLastVersionHearsTheLineOnce()
 	{
 		HarnessStore store = new HarnessStore();
-		assertEquals(UpdateNotice.LINE, UpdateNotice.due(store, true));
-		assertNull("the second login of the same version says nothing", UpdateNotice.due(store, true));
+		assertEquals(UpdateNotice.LINE, UpdateNotice.due(store, true, false));
+		assertNull("the second login of the same version says nothing", UpdateNotice.due(store, true, false));
 		assertEquals(CompanionVersion.VERSION, store.get(UpdateNotice.KEY_TOLD));
 	}
 
@@ -45,9 +45,9 @@ public class UpdateNoticeTest
 	public void aFreshInstallRecordsTheVersionWithoutAWord()
 	{
 		HarnessStore store = new HarnessStore();
-		assertNull(UpdateNotice.due(store, false));
+		assertNull(UpdateNotice.due(store, false, false));
 		assertEquals(CompanionVersion.VERSION, store.get(UpdateNotice.KEY_TOLD));
-		assertNull("connecting later is not an update", UpdateNotice.due(store, true));
+		assertNull("connecting later is not an update", UpdateNotice.due(store, true, false));
 	}
 
 	@Test
@@ -55,7 +55,7 @@ public class UpdateNoticeTest
 	{
 		HarnessStore store = new HarnessStore();
 		store.set(UpdateNotice.KEY_TOLD, "1.0.0");
-		assertEquals(UpdateNotice.LINE, UpdateNotice.due(store, false));
+		assertEquals(UpdateNotice.LINE, UpdateNotice.due(store, false, false));
 	}
 
 	/**

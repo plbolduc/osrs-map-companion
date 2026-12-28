@@ -71,7 +71,7 @@ public class LootLogCapTest
 		kill(monsters);
 
 		CompanionSnapshot snapshot = new CompanionSnapshot();
-		snapshot.loot = log.snapshot(true);
+		snapshot.loot = log.snapshot();
 		assertEquals("the forty, and the one row more that says there were more",
 			SnapshotTrimmer.MAX_LOOT_NPCS + 1, snapshot.loot.npcs.size());
 
@@ -91,7 +91,7 @@ public class LootLogCapTest
 		kill(SnapshotTrimmer.MAX_LOOT_NPCS);
 
 		CompanionSnapshot snapshot = new CompanionSnapshot();
-		snapshot.loot = log.snapshot(true);
+		snapshot.loot = log.snapshot();
 		new SnapshotTrimmer(new Gson()).fit(snapshot);
 		assertEquals(SnapshotTrimmer.MAX_LOOT_NPCS, snapshot.loot.npcs.size());
 		assertNull(snapshot.detailsTruncated);
@@ -119,7 +119,7 @@ public class LootLogCapTest
 		}
 
 		CompanionSnapshot snapshot = new CompanionSnapshot();
-		snapshot.loot = log.snapshot(true);
+		snapshot.loot = log.snapshot();
 		new SnapshotTrimmer(new Gson()).fit(snapshot);
 		CompanionSnapshot.Npc barrows = snapshot.loot.npcs.get(0);
 		assertEquals("Barrows", barrows.npc);

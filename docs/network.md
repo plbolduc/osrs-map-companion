@@ -1,18 +1,35 @@
 <!-- Copyright (c) 2026, pbolduc. All rights reserved. SPDX-License-Identifier: BSD-2-Clause -->
 # Network and storage
 
-The plugin names everything a player can send under *What each one sends*, in the step after
-Connect, and prints it under **Settings → Show what's sent**. This page is the rest: which
-requests carry it, what identifies a member, and what is kept. The
+The line over **Connect** says what a group sees, and its tooltip the rest. This page is the detail: every
+field that is sent, which requests carry it, what identifies a member, and what is kept. The
 [submission guide](plugin-hub-submission.md#network-requests) lists every endpoint.
+
+## What your group sees
+
+While you are logged in and connected, a snapshot carries all of this. There is no choice per field; the
+one thing that can be kept back is the place, in the Wilderness and on PvP worlds.
+
+| Part | What goes | What never does |
+| --- | --- | --- |
+| Name | The name of the character you play. | |
+| Place | Your tile, world, the kind of world and of instance. | |
+| Activity | The skill last trained, recent experience and the time since you moved. | |
+| Death | The tile and age of your last death, for an hour. | |
+| Account | Account type, levels, and the state of each quest and miniquest. Diary tiers done and rewards claimed. | Single quest steps and diary tasks. |
+| Travel | Permanent travel unlocks, the town your house is in, the fairy ring and spirit tree you ticked, STASH units built, where each boat is moored and its teleport focus, and yes or no for the travel items you carry. | Your inventory, stored equipment and boat names. |
+| Tasks | Slayer task and what is left, or what Mortimer offers. Clue step, hunter rumour, Mahogany Homes customer, Farming Guild contract, port tasks and their counters. | The cargo in your hold. |
+| Timers | Crop patches and birdhouses as last seen, sea charts charted, and which dailies are done today. | |
+| Kills | Kills and rated drops this plugin saw, with your share of the ones others hit too. | Your lifetime kill counts. |
+| News | Notable drops, pets, collection log additions, levels, quests and diary tiers as you get them. Your group keeps two weeks of it. | Collection log slots you already had. |
 
 ## House travel
 
-With **Permanent travel and house** enabled, the existing snapshot carries the manual
+The snapshot carries the manual
 **Fairy ring** and **Spirit tree** choices and the time of each change. The private reply
 returns the latest choices from the map. The server keeps them in the same temporary personal
 mailbox as route preferences and excludes them from the group snapshot. RuneLite saves them
-per character, including while disconnected. Turning sharing off stops the exchange.
+per character, including while disconnected.
 The plugin reads the house town from the game and never scans rooms.
 
 ## Requests
@@ -64,17 +81,17 @@ the first login after Connect there is no secret to ask with, and the sidebar sa
 screen, where no character names a member, it, **Rename group…** and **Remove from group…** use a character of this RuneLite
 that the group has already issued a secret to.
 
-While logged in, connecting sends a random member id, your alias, a sender timestamp and pairing
-credentials even with character sharing off. Snapshots are spaced at least two seconds apart;
-an unchanged character sends a heartbeat every twenty seconds. It is every six only while the
-reply is the one way something can reach the game: **Show map destinations** on, or a Slayer task
-shared, with no receive stream connected. Automatic character sharing stops while logged out.
+Beside the character, a snapshot carries a random member id, the time it was sent and the pairing
+credentials. Snapshots are spaced at least two seconds apart;
+an unchanged character sends a heartbeat every twenty seconds. It is every six while no receive
+stream is connected, when the reply is the one way something can reach the game. Automatic character
+sharing stops while logged out.
 
 For fifteen seconds after a login or a world hop every varbit reads zero, and a reader that cannot
-know yet sends nothing. A hop is the same character on another world, and what **Your account**
-says of it cannot change while it loads, so until the readers settle a snapshot after a hop carries
+know yet sends nothing. A hop is the same character on another world, and what the account fields
+say of it cannot change while it loads, so until the readers settle a snapshot after a hop carries
 the account type, quests, diaries, unlocks and house, STASH, sea charts and boats as they were last
-read before it, each still only under its own setting. A login, a change of character and turning
+read before it. A login, a change of character and turning
 the plugin off forget them; the task slots and the Slayer task wait after a hop as after a login.
 
 **Where you died** is the tile and age of the character's most recent death, held in memory for
@@ -82,9 +99,9 @@ an hour. It is kept through a logout and a hop, since a relog is when the way ba
 forgotten at a change of character and when the plugin is turned off: the next login may be
 another character's, and the death would be posted as theirs.
 
-With **Farming contracts** shared, the crop and patch kind remain on the snapshot when the
+**Farming contracts.** The crop and patch kind remain on the snapshot when the
 contract is complete, with state `return` instead of `active`. This means ready to hand in to
-Guildmaster Jane; an absent or unreadable contract remains unknown. The existing setting guards both states.
+Guildmaster Jane; an absent or unreadable contract remains unknown.
 
 **Port tasks** sends all five Sailing task slots, slot 0 first, each as `courier`, `bounty`,
 `empty`, `locked` or `unknown`. A held task carries the game's task id and its own counters:
@@ -124,7 +141,7 @@ the session has crossed midnight UTC, when the game resets them, until the next 
 **Farming patches** covers the 99 crop patches in RuneLite 1.13.4's Time Tracking catalogue,
 excluding compost bins. This includes the additional hops, bushes, hardwood, spirit trees,
 cactus, special Guild crops, calquat, belladonna, mushrooms, grapes, crystal trees, Hespori and
-coral. The same setting, snapshot cadence and local replant evidence apply to every kind.
+coral. The same snapshot cadence and local replant evidence apply to every kind.
 Off-surface patches can be observed even where the website's surface run planner cannot visit.
 A reading more than a week old is not sent, since the map reads none older. The snapshot byte cap
 is unchanged: it drops older observations first and flags omitted details.
@@ -134,25 +151,34 @@ dock id for where it is moored and that dock's name, and its teleport focus as n
 greater. Lost, capsized and bottled boats are sent without a dock. Nothing is sent for 15 seconds
 after a login, while the player stands on a deck, when a slot cannot be read, or when no slot
 shows a boat; the map treats that absence as unknown, not as owning no boat. For 15 seconds after
-a hop the boats last read before it are sent. Boat names, health, type and cargo are never sent. The same values are read locally, whatever the setting, to follow a
+a hop the boats last read before it are sent. Boat names, health, type and cargo are never sent. The same values are read locally, connected or not, to follow a
 voyage's steps; that sends nothing.
 
-**The step after a first Connect.** Every sharing setting, **Destinations and meetups** and
-**Group on the world map** start off. After the first Connect to a map, the sidebar shows a row each for the
-three sharing switches and one for those two drawing choices, all ticked, with a line saying the
-drawing opens one connection. The words over the rows say the group sees the character name and
-what is ticked. A row is all of its fields or none, as its switch in Settings is. *What each one sends*,
-a fold under the rows, names every field and describes the receive stream in full. **Share what's ticked** writes exactly the ticked fields and the character name, as the switches in Settings
-do, and is the only thing in the step that changes anything: ticking and
-**Not now** write nothing, and nothing in the step makes a request. It follows only the Connect that
-approved its map, which happens once per map, and only while every choice it could turn on is still
-off, so a player who connected before, or chose first, is never offered it. The version that
-put *Where you died* under *Where you are* turns that one setting on, once, at its first start,
-for a player who already shares their position; it writes no other sharing setting. The meetup reminder
-is not in it.
+**A first Connect.** Nothing is sent and **Group in RuneLite** is off until it. The line over
+**Connect** says that the group sees the player's name, location, levels, quests, tasks, kills and
+drops; its tooltip names the rest, that Settings can hide them in the Wilderness, the two weeks news is kept
+and the connection held open. The press approves sending all of the above to that map, and
+turns on Group in RuneLite. Only the Connect that approves its map does it, which happens once per map.
+Reminders about meetups stay off.
 
-Enabling either drawing choice opens a receive stream; group positions are requested only with
-the latter. A stream that drops or is refused is opened again after ten seconds, doubling to five
+**Hide me in the Wilderness** starts off and is kept as `hideInWilderness`. While it is on, a snapshot
+built in the Wilderness, or on a PvP or Deadman world, carries no tile, world, world kind or instance
+flag. The game's own flag says which, and it reads zero for a moment after a login or a hop, so for
+those fifteen seconds the place waits too. A death there is not sent, then or once the player has left.
+Everything else still goes, activity, kills and drops among it. This is the one sharing setting.
+
+**After an update** nobody shares more than they did without pressing **Connect**. Versions before 1.13.0
+had a choice for each of 27 things (`old-sharing.txt` lists their keys), four switches over them on
+RuneLite's own page, and a name you could type. A player who had every one of them on, under the
+character's own name, stays connected. For anybody else, one thing off being enough, the approval that
+version kept no longer counts: the group stays, the sidebar and one line in the chat box say to press
+Connect, and until then nothing is sent and nothing is received. A version that adds a kind of
+information raises `Pairing.DISCLOSURE_VERSION`, which asks everybody again.
+
+**Group in RuneLite** opens the receive stream and asks it for group positions. It is two settings,
+the places your group sends and the friends drawn on the world map, and a profile where an older
+version turned on one of them alone opens the stream too, with positions only for the second.
+A stream that drops or is refused is opened again after ten seconds, doubling to five
 minutes while it keeps failing, to one minute while the map answers that it is down, and never
 before a wait the map names. **Copy invite**
 makes one request for an expiring invite. While **Stars** is open, logged in and connected,
@@ -169,11 +195,10 @@ own, as a pressed star is held: the sender can no longer clear it and it does no
 A destination can carry the map's way there, step by step; reading it sends nothing, and the
 sidebar moves its steps on from your position in the game without telling the map. A voyage's
 steps also carry its moorings, a simplified line of the sail and the docking mooring's gates; its
-rows tick from whether you stand on a deck and where your boats read moored, read locally whatever
-the boats setting and never sent. **Reroute**
+rows tick from whether you stand on a deck and where your boats read moored, read locally. **Reroute**
 under those steps makes one `POST /api/companion/route` per press, with the group code, member id
-and member secret. It carries the destination's tile and the tile you stand on, whether or not
-position sharing is on, because a route from where you stand is what the press asks for. One is in
+and member secret. It carries the destination's tile and the tile you stand on, in the
+Wilderness too, because a route from where you stand is what the press asks for. One is in
 flight at a time, and none before the wait the map last asked for: its `Retry-After`, and at least
 five seconds between presses that reached it. A Reroute key or the step box's Reroute pressed
 inside that wait sends nothing; with the sidebar not showing it says the wait in the chat box,
@@ -181,7 +206,7 @@ by this client alone. The map plans with both tiles and keeps neither.
 **Get steps** uses this same paired request and wait. A press includes one extra field,
 `way`, the transport identifier from the comparison. A route with that field is never
 cached. Comparing ways and checking an unlock are local. **Prefer carried** changes
-the short list using the travel flags already read with sharing enabled. Changing the
+the short list using the travel flags already read. Changing the
 preference and opening the list send nothing.
 
 On the way a clue's Route made, Reroute sends the clue as that Route did, in place of the
@@ -195,20 +220,23 @@ item's `itemId` or a spell icon's `spriteId`, and no picture is fetched from the
 worn items and that spell in your spellbook while you follow the route; it reads what this client
 draws and sends nothing.
 
-**Quest and diary announcements.** With *Notable drops and levels* on, a quest or achievement diary tier
+**Quest and diary announcements.** A quest or achievement diary tier
 finished while logged in rides the next snapshot as an announcement: the quest's name, or the
+diary's region and tier, with a random id, retried until the map names it, like a drop.
+Announcements are built from the snapshot's own
+readings, so watching adds no client reads beyond them and no requests. Only a change
 diary's region and tier, with a random id, retried until the map names it, like a drop. Each kind
 also needs its own field, all three under **Your account**: *Full quest progress* for any
 quest, *Travel quest completion* for the 49 travel quests, *Achievement diaries* for a tier.
 Announcements are built from those fields'
 existing readings, so watching adds no client reads beyond them and no requests. Only a change
 the plugin saw happen is announced: the first reading after a login, a world hop, a lost game
-connection, a change of character or group, or one of those choices turned back on is a new
+connection, or a change of character or group is a new
 baseline, and nothing done before it is announced. Quest starts, single diary tasks and the
 Recipe for Disaster subquests are never announced. The map keeps a quest only under a name its
 own quest list carries.
 
-**Farm runs.** With **Destinations and meetups** enabled, snapshots include the plumbing
+**Farm runs.** With **Group in RuneLite** on, snapshots include the plumbing
 field `runReceiverVersion: 1`. It contains no character data and is omitted with that setting off.
 The website offers Send run only for a fresh, compatible receiver belonging to its own reader.
 An itinerary arrives as `run` and a monotonic `runRevision` in the existing reply/stream; its
@@ -218,7 +246,7 @@ removal carries the revision without a run. There is no additional poll or autom
 three member credentials as Route. Start sends a bounded preset/run-kind string, `port-tasks`
 from the Port tasks card and `sea-charts` for the sea charting run, which the map plans from the
 **Sea charts charted** ids the snapshot already carries; Reroute sends the run id and the `done` and `visited` ordinals. Both include the tile the player stands on,
-even with position sharing off. They share Route's one-flight gate and Retry-After wait.
+in the Wilderness too. They share Route's one-flight gate and Retry-After wait.
 **End run** makes one `DELETE /api/companion/run?run=<id>`; the id guard prevents an old End
 from erasing a replacement run. An initial plan can be cancelled before it has an id, and so can
 one asked for over a finished run: that Cancel names no run either.
@@ -229,16 +257,15 @@ replace it by its own successful reply.
 There is no automatic retry. A run is private to that member and kept in relay memory for up
 to three hours; it is not saved in the database. The request's starting tile is used then dropped.
 
-An active run continues local farming observation with farming sharing off, to follow witnessed
-replants, and checks derived carried-item flags locally for its bank checklist. The existing
-snapshot settings still gate all automatic disclosure. The explicit Reroute press shares only
+An active run follows witnessed replants locally, and checks derived carried-item flags locally for
+its bank checklist. The explicit Reroute press shares only
 its stop ordinals, not the underlying receipts or inventory. Birdhouse progress comes from the
 existing read-only Time Tracking settings and requires a fresh seeded sighting after the run
 was received. Custom stops are visited, never marked as a confirmed replant.
 
 A port-task run is planned on the map from what the snapshot already carries under **Port tasks**
 and **Boats and moorings**; Start adds nothing to it but the run kind and the tile. Its stops are
-ticked locally from the task slots `PortTaskReader` reads each tick while **Port tasks** is on,
+ticked locally from the task slots `PortTaskReader` reads each tick,
 and nothing of that ticking is sent: Reroute shares only the ordinals, as for a farm run.
 The receiver rejects old revisions, old character channels and callbacks from ended connections.
 `relayEpoch` on replies/stream frames, and `X-Companion-Relay-Epoch` on End's 204 response,
@@ -247,17 +274,16 @@ credential or a character identifier. A server restart clears the lost itinerary
 its counters locally; delayed frames from the retired process remain rejected. The marker is
 received on existing requests, with no additional polling or outgoing character field.
 
-**Slayer places.** With **Slayer task** shared, snapshots also carry `slayerPreferences`:
+**Slayer places.** Snapshots also carry `slayerPreferences`:
 version 1, the kept `best`/`single` order, the Wilderness filter and `seenRevision`. The server
 uses the website's ranking and the same fused account profile. Its own-member directive carries
 `slayerOptions` and `slayerRevision` until acknowledged; a task, profile or choice change can
 produce a new list. Remaining kills are displayed from the local reader and do not resend the
-list. The existing heartbeat and optional receive stream deliver it; sharing Slayer alone opens
-no stream. Turning sharing off clears the list and omits these fields. No list is written to disk.
+list. The existing heartbeat and optional receive stream deliver it. No list is written to disk.
 The relay epoch also scopes this counter across server restarts.
 
 **Route** on a Slayer place sends its public spot id and the player's current tile through
-the existing route endpoint, even with position sharing off. The server chooses a recorded
+the existing route endpoint, in the Wilderness too. The server chooses a recorded
 spawn nearest the player already at that spot, otherwise the spot's recorded anchor. Boss
 versions with a recorded entrance route to that entrance. **World map** sets a local destination
 and hint arrow, with no request. The list credits the OSRS Wiki and its CC BY-NC-SA 3.0 licence.
@@ -283,24 +309,21 @@ ever fetched from the map or anywhere else.
 with no way yet or a meetup, or on the destination's card while it has no way yet, is the same request with a tile as
 its target: the clue's dig spot or beginner map, the death's tile, the step's, the star's tile, the
 meetup's, the destination's
-own: a star pinned on Stars, a Slayer spot set on the world map, a place the map sent bare. A clue
-or a death that is not shared leaves only in that request, once
+own: a star pinned on Stars, a Slayer spot set on the world map, a place the map sent bare. It goes once
 per press; the map plans with it and keeps nothing. A clue whose step is words names no tile, so
 its Route sends the clue as the snapshot carries it, `{ clue: { tier, text, itemId } }`, and the
-map places it with its own clue table; the words leave only in that request, whether or not
-*Clue step* is shared. A map above beginner has no words and no tile either, but each is a scroll of
+map places it with its own clue table. A map above beginner has no words and no tile either, but each is a scroll of
 its own, which RuneLite's clue plugin and the map's table both know by item id: its Route sends the
 same shape with nothing but `{ clue: { tier, itemId } }`, and the map places the picture by the
 scroll. A death's tile goes as `{ x, y, plane, kind: "death" }`: a death inside a boss's instance
 is recorded as the tile its arena is copied from, and the map decides whether that route goes to
 the boss's way in. A star whose tile is
 approximate offers **Open website** instead, which opens the map's search for the site's name in
-your browser and sends this client nothing. The clue is now read whether or not *Clue step* is shared,
-so the sidebar has it to offer; the snapshot still carries it only with that choice.
+your browser and sends this client nothing.
 
 **A press on a star** in the Stars tab pins it in this client at once, which sends nothing, and then
 sends that same request with no press of Route: one `POST /api/companion/route` with the star's
-tile as the target and the tile you stand on, even with position sharing off. It goes once the star
+tile as the target and the tile you stand on, in the Wilderness too. It goes once the star
 has stayed the pinned destination for 0.7 seconds, so stars pressed past on the way down the list
 are pinned and send nothing. If by then the destination is another star, a place the map sent, or
 nothing, it is not sent. It goes through Route's one-flight gate and keeps Route's waits, the map's
@@ -318,11 +341,13 @@ it was: none of this asks for it, or asks for it sooner.
 **The Group section** is read from what the map already sends: `roster`, one row per other member
 with their name, colour, presence, world, *near*, *Near you* and newest news, arrives on every snapshot
 reply and stream frame and is shown whatever the destination setting; `events`, the week's meetups
-with their answers, is shown only with **Destinations and meetups**, and the soonest of them is
+with their answers, is shown only with **Group in RuneLite**, and the soonest of them is
 the meetup pinned on the world map. A map that sends neither leaves the sidebar as it was. A
-roster row carries no tile; a meetup carries its own, which its pin and its **Route** use.
+roster row carries no tile; a meetup carries its own, which its pin and its **Route** use. A row also
+carries *luck*, words such as *Nex · very dry right now* or *Nex · spooned* and never a count,
+while a friend is killing a monster with a drop of known rate.
 **World map** beside a friend, or **Route** to a friend whose position this client has not been
-sent, opens the receive stream with `members=1`, the same question *Group on the world map*
+sent, opens the receive stream with `members=1`, the same question **Group in RuneLite**
 asks, and draws only that friend; it sends nothing of yours. A Route to a friend goes once to the
 tile in their dot, under Reroute's rules, and never into an instance.
 
@@ -332,8 +357,8 @@ time, your world and a tile, the one you stand on or the one right-clicked on th
 it is a path on the map address. Both carry the group code, member id and member secret, one at a
 time, and none before a `Retry-After` has passed, or for five minutes after a map address that
 redirects. Neither is ever sent without a press.
-**Meetup reminder** (off) raises one RuneLite notification per meetup, the chosen number of
-minutes before it starts; it reads only what the map already sent.
+**Meetup reminder** (off) raises one RuneLite notification per meetup, five minutes before it starts;
+it reads only what the map already sent.
 
 **Draw paths with Shortest Path** (on) talks to the Shortest Path plugin, if it is installed,
 with RuneLite's plugin messages, which stay inside this client. While a route is shown it asks
@@ -380,8 +405,7 @@ listing the member who left. A remembered group that issued one admits the new i
 invite, so it leaves **Switch ▾** with the group left; a group that never issued one still admits
 by its code, and stays.
 
-Local game messages provide bounded reward and assignment facts only. **Settings → Show what's
-sent** previews the current snapshot; credentials are named without displaying standing secrets.
+Local game messages provide bounded reward and assignment facts only.
 
 ## Storage
 
@@ -391,37 +415,34 @@ character with no kill log starts from a copy of the one the separate Drop Luck 
 computer, read once from that plugin's group, `mapdropluck`; `dropLuckLooked` marks the character.
 `farmRunFinished` is the id of the run the character last finished: the map holds a run for up to three
 hours, and a finished one is not taken up again when RuneLite next starts. Keeping it sends nothing.
-**Forget kill log** clears the current character's counts and pin. Each sharing group's switch in
-RuneLite's list is kept there too, beside the per-field choices it stands for, which stay what is sent;
-the plugin keeps the two in step and never sends a switch. A marker, `sharingGroups`, records that a
-profile's choices have been read as groups, so an update keeps every choice as it was.
+**Forget kill log** clears the current character's counts and pin. The servers you approved are kept there,
+each with the version of what Connect said, and so is `hideInWilderness`. The choices older versions kept
+are only read, to tell whether everything was shared.
 
 On the default map server, live positions and progress stay in temporary memory; there is no stored
 movement history. Group membership, last shared names, invites, meetups and group pins persist.
 A new group keeps an activity feed of its members' notable drops, levels, quests and diaries:
 up to 200 entries for 14 days. Its owner can turn this off, and a group made before 29 October 2026
-keeps the setting it had. *Loot and milestones* and the step after Connect say *Your group keeps the
-last two weeks.*
+keeps the setting it had. The tooltip of the line over Connect says *Your group keeps two
+weeks of notable drops and levels.* The counts under Drop luck are not part of that feed.
 Leaving stops new sharing; retained announcements expire under the server's
 [privacy policy](https://osrs-map.com/privacy).
 
-With **Loot and milestones** shared, each monster's rated drops go as counts and the kills they were
+Each monster's rated drops go as counts and the kills they were
 watched from. A unique watched for longer than its monster's newest unique also carries how many it
 had when that newest one began to be watched (`obtainedAtWindow`), so the map can count *Any unique*
 over the kills every unique was watched for after the bundled table gains a row. Each monster also
 carries a fingerprint of the rated drops this plugin watches (`ratedKey`), so a map with another
-table reads a row it has and this one lacks as unknown. A pet row goes only with *Include pet
-rewards* under *Notable drops and levels*; without it the pet is left out of the rows and of the
-fingerprint alike, so the map reads that pet as not shared and every other row as it would.
+table reads a row it has and this one lacks as unknown. Older versions could leave a pet
+out of the rows and of the fingerprint alike, which the map still reads as that pet not shared.
 
-The same loot choice covers activity counts. Tempoross and Wintertodt use searches.
+The log covers activity counts too. Tempoross and Wintertodt use searches.
 Chambers of Xeric and Tombs of Amascut use raids, with per-drop aggregate weights in the
 existing shared fields. Team Tombs can read the Tombs of Amascut plugin’s points message
 inside RuneLite. No individual raid scores, team point totals or plugin messages are
 forwarded. The on-screen box and chat controls are local.
 
-Drop luck pauses on F2P and special worlds. Pet and collection announcements have separate
-switches; collection notices also require the game's chat or popup notification. See
+Drop luck pauses on F2P and special worlds. Collection notices require the game's chat or popup notification. See
 [reward coverage](rewards-and-dryness.md). Task observations such as rumours and Mahogany Homes
 expire after two hours, at a logout or a change of character; a world hop keeps them, since both
 were read from chat and are the same character's on the other world.

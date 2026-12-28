@@ -139,8 +139,6 @@ public class RunCardsTest
 	public RunCardsTest() throws Exception
 	{
 		game.login("Example", 444, 3222, 3218, 0);
-		config.set("sharePortTasks", true);
-		config.set("shareBoats", true);
 		assertTrue(pairing.connect(JoinCode.parse("ABC234"), () -> true));
 		pairing.rememberSecret(pairing.serverUrl(), pairing.code(), identity.id(), SECRET);
 		state.bind(identity.id());
@@ -399,41 +397,6 @@ public class RunCardsTest
 	}
 
 	/**
-	 * Ready now plans from the patches this client shares, and a contract from the contract. With that
-	 * choice off the map could only refuse, so the card says which choice to turn on, Start run waits,
-	 * and nothing is sent. A preset is planned from the map's own tables and needs neither, which is
-	 * why the list opens on one, Herb run, where it opened on Ready now until 26 December 2026.
-	 */
-	@Test
-	public void aRunPlannedFromASharingChoiceThatIsOffIsNotSent() throws Exception
-	{
-		refresh();
-		choose("Ready now");
-		List<String> readyNow = shown(farm);
-		assertTrue(readyNow.toString(), readyNow.contains(FarmRunPanel.NEEDS_PATCHES));
-		assertFalse("Start run waits for the choice", enabled(farm, "Start run"));
-		click(farm, "Start run");
-		assertEquals("nothing reaches the map", 0, asked);
-
-		choose("Herb run");
-		assertFalse(shown(farm).contains(FarmRunPanel.NEEDS_PATCHES));
-		assertTrue("a preset needs no reading", enabled(farm, "Start run"));
-
-		choose("Farming contract");
-		assertTrue(shown(farm).contains(FarmRunPanel.NEEDS_CONTRACT));
-		assertFalse("a new pick is checked at once, not at the next refresh", enabled(farm, "Start run"));
-		config.set("shareFarmingContracts", true);
-		refresh();
-		assertTrue(enabled(farm, "Start run"));
-
-		config.set("shareFarming", true);
-		choose("Ready now");
-		assertTrue(enabled(farm, "Start run"));
-		assertFalse(shown(farm).contains(FarmRunPanel.NEEDS_PATCHES));
-		assertEquals(0, asked);
-	}
-
-	/**
 	 * A new player's first press on Start run was refused: the list opened on Ready now, which needs a
 	 * patch the plugin has seen. It opens on Herb run, which with nothing shared and nothing picked is
 	 * sent as it is.
@@ -492,41 +455,26 @@ public class RunCardsTest
 	}
 
 	/**
-	 * The dailies run is planned from the account the map already reads, so it needs no sharing
-	 * choice: with Dailies collected and every farming choice off, Start run is pressable and asks
-	 * the map for the dailies run by its wire name.
+	 * The dailies run is planned from the account the map already reads: Start run asks the map for it
+	 * by its wire name.
 	 */
 	@Test
-	public void theDailiesRunNeedsNoSharingChoiceAndAsksForItself() throws Exception
+	public void theDailiesRunAsksForItself() throws Exception
 	{
 		refresh();
 		choose("Dailies run");
-		assertFalse(shown(farm).contains(FarmRunPanel.NEEDS_PATCHES));
-		assertTrue("nothing needs turning on", enabled(farm, "Start run"));
+		assertTrue(enabled(farm, "Start run"));
 		click(farm, "Start run");
 		assertEquals(1, asked);
 		assertEquals("dailies", gson.fromJson(sent, JsonObject.class).get("start").getAsString());
 	}
 
-	/**
-	 * The sea charting run is planned from Sea charts charted, which says what is left and ticks each
-	 * stop, so with it off the card says which group to turn on and Start waits; on, Start asks the
-	 * map for the run by its wire name.
-	 */
+	/** The sea charting run asks the map for itself by its wire name. */
 	@Test
-	public void theSeaChartingRunWaitsForSeaChartsAndAsksForItself() throws Exception
+	public void theSeaChartingRunAsksForItself() throws Exception
 	{
 		refresh();
 		choose("Sea charting run");
-		assertTrue(shown(farm).contains(FarmRunPanel.NEEDS_SEA_CHARTS));
-		assertFalse("Start run waits for the choice", enabled(farm, "Start run"));
-		click(farm, "Start run");
-		assertEquals("nothing reaches the map", 0, asked);
-
-		config.set("shareSeaCharts", true);
-		refresh();
-		assertFalse(shown(farm).contains(FarmRunPanel.NEEDS_SEA_CHARTS));
-		assertTrue(enabled(farm, "Start run"));
 		click(farm, "Start run");
 		assertEquals(1, asked);
 		assertEquals(FarmRunWire.SEA_CHARTS, gson.fromJson(sent, JsonObject.class).get("start").getAsString());

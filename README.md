@@ -5,7 +5,8 @@ clue, a farm run, a Sailing port task, a shooting star, a drop or a friend becom
 sidebar, planned around what your account can use. The routes come from my website,
 [osrs-map.com](https://osrs-map.com).
 
-Play with friends too: see where they are and what they are up to, get a route to them, and plan meetups.
+Play with friends too: see where they are and what they are up to, get a route to them, and plan meetups. And
+see who is dry and who is spooned, you included.
 
 [Getting started](#getting-started) · [Routes](#routes-in-runelite) · [Slayer](#slayer-in-runelite) ·
 [Farm runs](#farm-runs-in-runelite) · [Sailing](#sailing) · [Shooting stars](#shooting-stars) ·
@@ -94,9 +95,9 @@ routes open at the top, where they stay while you hop. You can filter the list a
 </p>
 
 **Group** shows where your friends are, on which world, what they are doing, and their latest levels, drops,
-quests and diaries. While they kill a boss, it also says how dry they are. **Route** takes you to a friend,
-and they show on the game's world map too. **Meet here…** sets a meetup, and everyone can answer Going, Maybe,
-Can't or On my way.
+quests and diaries. While they kill a boss, it also says how dry or spooned they are, and their stats on
+osrs-map.com show it drop by drop. **Route** takes you to a friend, and they show on the game's world map too.
+**Meet here…** sets a meetup, and everyone can answer Going, Maybe, Can't or On my way.
 
 ## On osrs-map.com
 
@@ -151,8 +152,8 @@ Pin a drop to choose which one it counts. To hide it, untick **Drop luck on-scre
 2. For friends, press **Copy invite** and send it. They press **Paste** instead of **Connect**, or
    **Switch ▾ → Join another group…** if they are already connected.
 
-Your group sees where you are, your levels, quests and tasks, and your drops. **Settings** chooses what
-you share.
+Your group sees your name, location, levels, quests, tasks, kills and drops. **Settings** can hide you in the
+Wilderness and on PvP worlds.
 
 The plugin sends data to my server, osrs-map.com, which sees your IP address. Nothing is sent before you connect.
 I can see what your group sees. Planning a route sends the tile you stand on. The

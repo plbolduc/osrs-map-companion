@@ -142,7 +142,7 @@ public class QuestReader extends SettlingReader
 		travel = null;
 	}
 
-	/** Independent of the travel whitelist and called only under the full-log consent. */
+	/** The whole log, read apart from the quests that gate travel. */
 	public Map<String, String> readLog(long now)
 	{
 		if (!settle.settled(now))

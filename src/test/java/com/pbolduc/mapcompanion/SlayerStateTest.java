@@ -224,7 +224,7 @@ public class SlayerStateTest
 		HarnessMain harness = new HarnessMain("http://127.0.0.1:9", 0L, new PrintStream(new ByteArrayOutputStream()));
 		Gson gson = new Gson();
 		for (String command : new String[]{"{\"cmd\":\"login\",\"name\":\"Example\"}",
-			"{\"cmd\":\"config\",\"key\":\"shareSlayer\",\"value\":true}", "{\"cmd\":\"slayer\",\"remaining\":100}"})
+			"{\"cmd\":\"slayer\",\"remaining\":100}"})
 		{
 			harness.handle(gson.fromJson(command, JsonObject.class));
 		}

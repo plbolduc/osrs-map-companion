@@ -63,18 +63,16 @@ and `ConfigChanged` run on the EDT while a game tick may still be running, so an
 is reset through `clientThread.invoke`. A field written on one thread and read on another needs a
 lock, `volatile` or a hand-off.
 
-**The network.** Nothing is sent before Connect, and each kind of character data only with its own
-sharing choice. Redirects are refused, a map address must be https unless it is on this machine,
-and every reply is read with a size limit. Anything the map sends, a name, a title or a link, was
-typed by someone in the group: escape it, strip tags, cap its length, and check that a link is on
+**The network.** Nothing about the character is sent before Connect. Redirects are
+refused, a map address must be https unless it is on this machine, and every reply is read with a
+size limit. Anything the map sends, a name, a title or a link, was typed by someone in the group: escape it, strip tags, cap its length, and check that a link is on
 the approved map. Never raise a request rate; failures back off.
 
-**Sharing defaults.** A sharing setting's default stays off, and so do the two that open the
-receive stream. The one press at Connect (`RecommendedSharing`) is the opt-in, and it names every
-field it shares and the stream it opens. A field joins its list, `RecommendedSharing.KEYS` (read from
-`recommended-sharing.txt`), only with its own line in `sharing-fields.txt`,
-`docs/network.md` and the reviewer notes, in the same commit; `RecommendedSharingTest` fails on a
-group field the list does not name.
+**Sharing.** Connect is the opt-in, and the only one: the line over it and its tooltip say what it
+shares and the stream it opens, and there is no choice per field. An update never sends a new kind of
+information to a player who has not pressed Connect since it was named there: name it in the line or the
+tooltip and in `docs/network.md`, and raise `Pairing.DISCLOSURE_VERSION`, in the same commit. Every
+approval of the older version then waits for Connect. `NetworkDisclosureTest` pins what a snapshot carries.
 
 **Answers sent with confidence.** For a moment after a login or a world hop every varbit reads
 zero. A reader that cannot know yet sends nothing, never "none", "not started" or "carrying

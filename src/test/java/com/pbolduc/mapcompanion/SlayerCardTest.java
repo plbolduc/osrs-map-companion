@@ -85,7 +85,6 @@ public class SlayerCardTest
 
 	public SlayerCardTest() throws Exception
 	{
-		config.set("shareSlayer", true);
 		DestinationMarker marker = new DestinationMarker(new WorldMapPointManager()
 		{
 			@Override

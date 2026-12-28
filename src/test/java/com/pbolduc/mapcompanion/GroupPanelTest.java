@@ -194,6 +194,8 @@ public class GroupPanelTest
 			panel.get().refresh(true);
 		});
 		assertFalse(SidebarWords.words(panel.get()).contains(GroupPanel.ALONE));
+		/* "Just you so far" until 26 December 2026: the map sends who is on, and a friend who is off is not nobody. */
+		assertEquals("Nobody else is on right now. Copy invite adds a friend.", GroupPanel.ALONE);
 
 		RelayResponse.StreamDirective alone = new Gson().fromJson("{\"roster\":[],\"events\":[]}",
 			RelayResponse.StreamDirective.class);
@@ -504,6 +506,36 @@ public class GroupPanelTest
 
 		destinations.clear();
 		assertFalse("a friend shown in one group is not asked for in the next", group.shown("cara"));
+	}
+
+	/**
+	 * With the whole group drawn on the world map a friend's button there read "On world map", grey, on
+	 * every row: a button that did nothing. The row has Route alone then,
+	 * and World map is back as soon as that layer is off, still saying who was shown.
+	 */
+	@Test
+	public void aFriendHasNoMapButtonWhileTheWholeGroupIsDrawn() throws Exception
+	{
+		AtomicReference<GroupPanel> panel = new AtomicReference<>();
+		config.set("showGroupOnWorldMap", true);
+		SwingUtilities.invokeAndWait(() -> panel.set(panel()));
+		social();
+		SwingUtilities.invokeAndWait(() ->
+		{
+			panel.get().refresh(true);
+			assertNotNull(named(panel.get(), "group.route.cara"));
+			assertNull(named(panel.get(), "group.show.cara"));
+		});
+		config.set("showGroupOnWorldMap", false);
+		SwingUtilities.invokeAndWait(() ->
+		{
+			panel.get().refresh(true);
+			assertEquals("World map", named(panel.get(), "group.show.cara").getText());
+			named(panel.get(), "group.show.cara").doClick();
+			panel.get().refresh(true);
+			assertEquals("Hide on map", named(panel.get(), "group.show.cara").getText());
+			assertTrue(named(panel.get(), "group.show.cara").isEnabled());
+		});
 	}
 
 	/** On my way is one of the four answers; there is no second button that says it. */
@@ -1024,6 +1056,41 @@ public class GroupPanelTest
 			panel.get().refresh(true, true, now);
 			assertEquals("logged in again, the row says what the roster says", "Online",
 				friendName(panel.get(), "cara").getToolTipText());
+		});
+	}
+
+	/**
+	 * How a friend's kills are going, one quiet line between where they are and their news. Only the
+	 * map's words for it, only for a friend the map says it of, and only while somebody is logged in to
+	 * hear about now. It is part of what a row is redrawn for, since nothing else about it may change.
+	 */
+	@Test
+	public void aFriendsCardSaysHowTheirKillsAreGoing() throws Exception
+	{
+		AtomicReference<GroupPanel> panel = new AtomicReference<>();
+		SwingUtilities.invokeAndWait(() -> panel.set(panel()));
+		social();
+		long now = System.currentTimeMillis();
+		SwingUtilities.invokeAndWait(() ->
+		{
+			panel.get().refresh(true, true, now);
+			String card = text(namedComponent(panel.get(), "group.friend.dax"));
+			assertTrue(card, card.contains("Nex · very dry right now"));
+			assertTrue("after where they are: " + card, card.indexOf("in an instance") < card.indexOf("Nex · "));
+			assertTrue("and before their news: " + card, card.indexOf("Nex · ") < card.indexOf("Abyssal whip"));
+			assertNull("nothing said of a friend who is killing nothing", namedComponent(panel.get(), "group.luck.cara"));
+
+			destinations.getRoster().get(1).luck = "Nex · on rate right now";
+			panel.get().refresh(true, true, now);
+			card = text(namedComponent(panel.get(), "group.friend.dax"));
+			assertTrue("redrawn for this line alone: " + card, card.contains("Nex · on rate right now"));
+
+			panel.get().refresh(true, false, now);
+			assertNull("right now is a claim nobody is making at the login screen", namedComponent(panel.get(), "group.luck.dax"));
+
+			destinations.getRoster().get(1).luck = null;
+			panel.get().refresh(true, true, now);
+			assertNull("a map that does not send it draws nothing", namedComponent(panel.get(), "group.luck.dax"));
 		});
 	}
 

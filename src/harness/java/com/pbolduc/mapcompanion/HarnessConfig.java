@@ -25,27 +25,21 @@
  */
 package com.pbolduc.mapcompanion;
 
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.Map;
 import net.runelite.client.config.Notification;
 
 /**
  * The plugin's settings, as a real object rather than as RuneLite's dynamic proxy.
  *
  * <p>Every method on {@link MapCompanionConfig} has a default, so this class is the interface's own
- * answers with three of them redirected: the pairing code and its suffix come out of
- * {@link HarnessStore}, because {@link Pairing} writes them there and the plugin reads them back
- * through the config, and the map address is whatever the harness was pointed at. A toggle the
+ * answers over what {@link HarnessStore} holds, as RuneLite's proxy reads its own store. A setting the
  * story has not touched answers exactly what a fresh install answers — {@code
  * MapCompanionConfig.super} rather than a second copy of the defaults, so this cannot drift from
- * the settings panel.
+ * the settings panel. The map address alone is whatever the harness was pointed at.
  */
 final class HarnessConfig implements MapCompanionConfig
 {
 	private final HarnessStore store;
 	private final String mapUrl;
-	private final Map<String, Boolean> toggles = new ConcurrentHashMap<>();
-	private volatile String nickname = MapCompanionConfig.super.nickname();
 
 	HarnessConfig(HarnessStore store, String mapUrl)
 	{
@@ -54,56 +48,30 @@ final class HarnessConfig implements MapCompanionConfig
 	}
 
 	/**
-	 * Choose one category explicitly, the way a reader does in the settings panel. A sharing field
-	 * RuneLite does not declare has no getter here: the plugin reads it from the store by key, as it
-	 * reads RuneLite's settings, so it is written there, without the event a write there raises.
+	 * Choose one category explicitly, the way a press in the sidebar does, without the event a write to
+	 * the store raises.
 	 */
 	void set(String key, boolean value)
 	{
-		toggles.put(key, value);
-		if (!DECLARED.contains(key))
-		{
-			store.put(key, Boolean.toString(value));
-		}
+		store.put(key, Boolean.toString(value));
 	}
 
-	/** Every key {@link MapCompanionConfig} has a getter for. */
-	private static final java.util.Set<String> DECLARED = new java.util.HashSet<>();
-
-	static
-	{
-		for (java.lang.reflect.Method method : MapCompanionConfig.class.getDeclaredMethods())
-		{
-			net.runelite.client.config.ConfigItem item = method.getAnnotation(net.runelite.client.config.ConfigItem.class);
-			if (item != null)
-			{
-				DECLARED.add(item.keyName());
-			}
-		}
-	}
-
-	/** The store this config's fields are read from, for a test that reads them as the plugin does. */
+	/** The store this config reads, for a test that writes it as the plugin does. */
 	HarnessStore store()
 	{
 		return store;
 	}
 
-	void nickname(String nickname)
-	{
-		this.nickname = nickname;
-	}
-
 	private boolean on(String key, boolean fallback)
 	{
-		Boolean set = toggles.get(key);
-		return set == null ? fallback : set;
+		String held = store.get(key);
+		return held == null ? fallback : Boolean.parseBoolean(held);
 	}
 
 	@Override
 	public boolean preferCarried()
 	{
-		String value = store.get("preferCarried");
-		return value == null ? on("preferCarried", MapCompanionConfig.super.preferCarried()) : Boolean.parseBoolean(value);
+		return on("preferCarried", MapCompanionConfig.super.preferCarried());
 	}
 
 	@Override
@@ -134,80 +102,15 @@ final class HarnessConfig implements MapCompanionConfig
 	}
 
 	@Override
-	public String nickname()
-	{
-		return nickname;
-	}
-
-	@Override
 	public String relayUrl()
 	{
 		return mapUrl;
 	}
 
 	@Override
-	public boolean shareName()
+	public boolean hideInWilderness()
 	{
-		return on(MapCompanionConfig.KEY_SHARE_NAME, MapCompanionConfig.super.shareName());
-	}
-
-	/* The switches RuneLite's list shows, which SharingGroups keeps in step with the fields below. */
-	@Override
-	public boolean shareMapPresence()
-	{
-		return on(MapCompanionConfig.KEY_SHARE_MAP_PRESENCE, MapCompanionConfig.super.shareMapPresence());
-	}
-
-	@Override
-	public boolean shareProgressAndTravel()
-	{
-		return on(MapCompanionConfig.KEY_SHARE_PROGRESS, MapCompanionConfig.super.shareProgressAndTravel());
-	}
-
-	@Override
-	public boolean shareTasksAndTimers()
-	{
-		return on(MapCompanionConfig.KEY_SHARE_TASKS, MapCompanionConfig.super.shareTasksAndTimers());
-	}
-
-	@Override
-	public boolean shareLootAndMilestones()
-	{
-		return on(MapCompanionConfig.KEY_SHARE_LOOT_GROUP, MapCompanionConfig.super.shareLootAndMilestones());
-	}
-
-	@Override
-	public boolean sharePosition()
-	{
-		return on("sharePosition", MapCompanionConfig.super.sharePosition());
-	}
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-	@Override
-	public boolean shareDeath()
-	{
-		return on("shareDeath", MapCompanionConfig.super.shareDeath());
+		return on("hideInWilderness", MapCompanionConfig.super.hideInWilderness());
 	}
 
 	@Override

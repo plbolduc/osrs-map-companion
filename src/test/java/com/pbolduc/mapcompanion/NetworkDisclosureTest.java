@@ -50,7 +50,7 @@ import org.junit.Test;
  * What leaves the player's machine, held to a list.
  *
  * <p>RuneLite shows a warning when the plugin is installed, the README names the server, and the
- * plugin says what each choice sends. These tests make a new field or a new request a deliberate
+ * line over Connect says what a group sees. These tests make a new field or a new request a deliberate
  * line in a diff, so none of those is changed in one commit and explained in another.
  */
 public class NetworkDisclosureTest
@@ -106,8 +106,8 @@ public class NetworkDisclosureTest
 	 * a drop's baseline and a reward's type are set in {@link LootLog} and {@link MilestoneOutbox}, not
 	 * in {@link SnapshotBuilder}.
 	 *
-	 * <p>It makes adding a field a deliberate line in a diff. The words a player reads about it are in
-	 * {@code sharing-fields.txt}, which Settings and the step after Connect draw.
+	 * <p>It makes adding a field a deliberate line in a diff. What each is, is listed in
+	 * {@code docs/network.md}, and a new kind of information asks for Connect again.
 	 */
 	@Test
 	public void everyFieldOnTheWireIsAccountedFor()
@@ -141,7 +141,8 @@ public class NetworkDisclosureTest
 		expected.put("Tile", "plane, x, y");
 
 		assertEquals("the shape of the wire changed. Every field here leaves the player's machine, so "
-					 + "sharing-fields.txt has to say so in this same commit — then pin "
+					 + "docs/network.md has to say so in this same commit, and a new kind of information "
+					 + "has to raise Pairing.DISCLOSURE_VERSION, then pin "
 					 + "the new shape here.", expected, wireShape());
 	}
 

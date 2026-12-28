@@ -172,6 +172,7 @@ class SocialWire
 		clean.near = text(row.near, MAX_NEAR);
 		clean.nearYou = Boolean.TRUE.equals(row.nearYou) ? Boolean.TRUE : null;
 		clean.routable = row.routable;
+		clean.luck = text(row.luck, MAX_NEWS);
 		if (row.news != null)
 		{
 			var title = text(row.news.title, MAX_NEWS);

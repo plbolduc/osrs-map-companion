@@ -135,7 +135,7 @@ final class SlayerPanel extends JPanel
 	{
 		connected = ready;
 		this.loggedIn = loggedIn;
-		setVisible(ready && settings.on("shareSlayer"));
+		setVisible(ready);
 		if (!isVisible())
 		{
 			return;

@@ -20,10 +20,9 @@ has no claimed source or quantity. Duplicate collection callbacks within the pen
 not create a second addition. The existing 32-entry queue, eight-entry batch, five-minute retry
 window, ids, acknowledgement handling and snapshot cadence are unchanged.
 
-The milestone switch is the master. Pets and collection additions have separate switches, and
-all three start off. Nothing is queued while unpaired or logged out. Settings/group
+Nothing is queued while the player is logged out or not connected to a group. Group
 resets share a lock with observation flushing and outbox enqueue; context checks also catch a
-setting write becoming visible before its event callback. Character and session boundaries clear
+group or address write becoming visible before its event callback. Character and session boundaries clear
 unsettled evidence. The member/profile identifiers used locally for storage are never added to
 reward payloads.
 
@@ -182,7 +181,7 @@ How Drop luck counts:
 - **Gauntlet and Guardians.** Both Hunllefs use their own server loot events. Dusk’s event
   goes under Grotesque Guardians. On load, an earlier Dusk entry joins that same log.
   Existing rated windows move forward by the number of earlier kills, including the
-  baseline for Any unique. The pin resolves to the same name before checking pet sharing.
+  baseline for Any unique. The pin resolves to the same name.
   A second activity receipt must never count the same kill.
 - **Searches.** `RewardReaders` pairs a reward pool or cart receipt with the fall in that
   pool’s remaining rewards. A Big-search spends five chances. The two pools have separate
@@ -239,12 +238,9 @@ How Drop luck counts:
   "Sacrifice" at twice the pet's rate. The card opens on the titan and its crown when a titan
   and the pet row share a kill. The sidebar total subtracts the overlap between solo titan
   kills and the fight row. A shared crown attempt or a solo pages-only roll remains one
-  attempt. Sharing still sends each rated row separately. A pet row goes only
-  with *Include pet rewards* under *Notable drops and levels*. Without it every pet row stays home,
-  had or not, and the fingerprint is taken over the rows less their pets: the map knows that third
-  shape, reads the pet alone as not shared, and the other rows travel as they would with pets
-  shared, the untouched defaults left out. Sending the list as not whole instead spelled out every
-  untouched row and cost a withheld log about three times the bytes.
+  attempt. The snapshot still sends each rated row separately. Before 1.13.0 a player could keep pets
+  out of the rows, and the fingerprint was then taken over the rows less their pets: the map still knows
+  that third shape, and reads the pet alone as not shared.
 
 ## Validation and limits
 

@@ -7,7 +7,12 @@ This is the rest: every control and rule a player might ask about, one feature a
 
 **Connect** makes a group for you, called *Our group*. You can use it on your own, and rename it with
 **Rename group…** under its name, or **Switch ▾ → Rename group…** under **Open the map**. The gear opens
-**Settings**, where you can change what you share whenever you like.
+**Settings**.
+
+Connect shares with your group your character's name, location, levels, quests, tasks, kills and drops. In Settings,
+tick **Hide me in the Wilderness** to stay off the map there and on PvP worlds. **Leave group** stops all of
+it, and so does turning the plugin off. If you connected with an older version and shared less than that, or
+under another name, your group is kept but nothing is sent until you press **Connect** once more.
 
 A group made on the website joins the way an invite does: paste its invite, or the connection code from
 its Companion panel. If a group closes or removes you, the orange button reads **Start a new group**:
@@ -63,8 +68,8 @@ right-click the box for **Pause**, **Reroute** and **Dismiss**, or **End run** o
 off on it. RuneLite's settings for the plugin can give Reroute and Follow a key of your own,
 which work with the sidebar closed. A destination on a world of its own says which, in green
 once you are on it. When you reach the place, on its world if it names one, its
-pin, arrow and card go on their own; a farm run moves on to its next stop instead. The website uses what you share under **Progress and
-travel** to suggest routes around your account's quests, diaries, items and transport unlocks.
+pin, arrow and card go on their own; a farm run moves on to its next stop instead. The website uses what you share under **Your
+account** to suggest routes around your account's quests, diaries, items and transport unlocks.
 
 You can also plan a route to a friend, a meetup or a precise star site, back to where you died,
 and to the step of the clue you carry: a coordinate, a map, or a step in words, which the
@@ -76,16 +81,15 @@ Path does not say which plugin sent it, so another plugin's path can show its ti
 A voyage in your own boat is its own steps: board your boat, sail, and dock, where the boat then
 stays. They tick when you step on deck, reach the far mooring and step ashore, the sail is drawn
 as a line on the world map, and the docking mooring's Sailing level and quests show under it.
-Shortest Path draws only the walks. With **Your account** shared, which includes your boats
-and moorings, voyages start where your boats are.
+Shortest Path draws only the walks. Voyages start where your boats are.
 
 Each of your boats is pinned on the game's world map at the port where it is moored, read from
 your own client with nothing sent, so the pins need no Connect. Two boats at one port share a pin.
 **Your boats on the world map** in Settings turns them off.
 
-In **Settings → Player-owned house**, tick **Fairy ring** or **Spirit tree** if you built them. With
-**Your account** shared, the plugin reads your house town and syncs those two choices with your map,
-and you can change them on either screen. Other furniture stays in the map's settings.
+In **Settings → Player-owned house**, tick **Fairy ring** or **Spirit tree** if you built them. Once
+you connect, the plugin reads your house town and syncs those two choices with your map, and you can
+change them on either screen. Other furniture stays in the map's settings.
 
 ## Search for a place or item
 
@@ -98,7 +102,7 @@ it is at the right of its row.
 
 ## Slayer in RuneLite
 
-With **Your account** shared, Home lists the website's ranked places for your Slayer task.
+Once you connect, Home lists the website's ranked places for your Slayer task.
 The counter follows kills in this client. Better places you cannot use yet stay visible with their
 requirements; expand the list for other places, ranking choices, the Wilderness filter and the
 kinds that count. One place is open at a time, the best one you can use to begin with: press
@@ -114,7 +118,7 @@ each stays as you left it. Locations and rates are from the
 
 The website offers the same ranking with a larger map.
 
-Share your task to compare ranked places to do it and the other monsters that count.
+Compare ranked places to do your task and the other monsters that count.
 See access requirements, filter out Wilderness or unusable places, and send your chosen place
 to RuneLite to follow the route there.
 
@@ -125,7 +129,7 @@ Build a run on the website and press **Send run to RuneLite**, or choose a prese
 **Farm run** on Home and press **Start run**. The list opens on **Herb run** the first time, and
 then on the run you picked last;
 the choice steps aside while the run is going, so a stray press cannot replace it.
-**Ready now**, your contract and the Sea charting run need **Your account** shared. The Dailies run visits
+The Dailies run visits
 every daily your diaries and quests allow, leaving out what you have collected today when **Dailies
 collected** is on.
 The sidebar lists your stops and how to reach each one, with the steps to the next stop between two
@@ -159,7 +163,7 @@ one in the same client session.
 
 ## Port tasks in RuneLite
 
-With **Your account** shared, Home lists the port tasks you hold. Each has a count at the right
+Once you connect, Home lists the port tasks you hold. Each has a count at the right
 of its name: a courier's crates collected, then delivered, of those it asks for, such as 2/3, and
 a bounty's parts in hand of those it asks for, such as 6/15. Under the name is where to go next:
 where to collect the crates and who they are for, where to deliver them, or the board a bounty's
@@ -201,10 +205,12 @@ To change worlds, type `::hop` and the world, for example `::hop 444`.
 
 **Group** shows your friends' locations and their latest news: a level, a drop, a quest or an
 achievement diary. A friend's row starts with the world they are on, in green when it is yours,
-so you can see who needs a hop to reach.
-Friends who share their position appear on the website and, if you enable it,
-on RuneLite's world map in the same colours. **Route** plans the way to a friend's current position.
-**World map** beside a friend draws them on the game's own map while **Group on the world map** is off.
+so you can see who needs a hop to reach. While a friend is killing a
+monster with a known drop rate, their row says how it is going, such as *Nex · very dry right now* or
+*Nex · spooned*, for luck better than nine players in ten.
+Friends appear on the website and, with **Group in RuneLite** on, on RuneLite's world map in
+the same colours. **Route** plans the way to a friend's current position.
+**World map** beside a friend draws them on the game's own map while **Group in RuneLite** is off.
 **Open website** beside a death opens it on osrs-map.com in your browser.
 
 If you made the group or own it, right-click a friend and choose **Remove from group…** to take them out;

@@ -58,15 +58,6 @@ final class HarnessStore implements ConfigStore
 		this.onChanged = listener;
 	}
 
-	/** Which RuneLite profile these settings stand for; a test that changes profile names another. */
-	volatile long profile;
-
-	@Override
-	public long profile()
-	{
-		return profile;
-	}
-
 	@Nullable
 	@Override
 	public synchronized String get(String key)
@@ -95,7 +86,11 @@ final class HarnessStore implements ConfigStore
 	{
 		synchronized (this)
 		{
-			values.remove(key);
+			/* RuneLite says nothing of a setting that was not stored. */
+			if (values.remove(key) == null)
+			{
+				return;
+			}
 		}
 		onChanged.accept(key);
 	}

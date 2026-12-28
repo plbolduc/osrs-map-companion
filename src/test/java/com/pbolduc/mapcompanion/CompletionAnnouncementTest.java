@@ -37,7 +37,6 @@ import net.runelite.api.GameState;
 import net.runelite.api.Quest;
 import net.runelite.api.QuestState;
 import net.runelite.api.events.GameStateChanged;
-import net.runelite.client.events.ConfigChanged;
 import net.runelite.client.events.RuneScapeProfileChanged;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
@@ -62,10 +61,6 @@ public class CompletionAnnouncementTest
 
 	public CompletionAnnouncementTest() throws Exception
 	{
-		config.set(MapCompanionConfig.KEY_SHARE_MILESTONES, true);
-		config.set("shareQuests", true);
-		config.set("shareQuestLog", true);
-		config.set("shareDiaries", true);
 		store.set(MapCompanionConfig.KEY_PAIRING_CODE, "ABC234");
 		game.login("Bob", 444, 3222, 3218, 0);
 		game.setQuest(Quest.DRAGON_SLAYER_I, QuestState.IN_PROGRESS);
@@ -78,6 +73,7 @@ public class CompletionAnnouncementTest
 		CollectionItemCatalog catalog = definitions.catalog();
 		plugin.loop.milestones = new MilestoneOutbox();
 		plugin.loop.pairing = new Pairing(store, new Gson());
+		assertTrue(plugin.loop.pairing.connect(JoinCode.parse("ABC234"), () -> true));
 		plugin.loop.destinationState = new DestinationState(new Gson());
 		plugin.loop.destinationRoute = new DestinationRoute();
 		plugin.destinationMarker = new TestDestinationMarker();
@@ -105,7 +101,7 @@ public class CompletionAnnouncementTest
 		set("dailyReader", new DailyReader(game.client()));
 		set("seaChartReader", new SeaChartReader(game.client()));
 		set("mortimerOfferReader", new MortimerOfferReader(game.client()));
-		set("assignmentReader", new AssignmentReader(game.client(), store));
+		set("assignmentReader", new AssignmentReader(game.client()));
 		set("deathWatcher", construct(DeathWatcher.class, game.client()));
 		set("lootLog", new LootLog(game.client(), store, new Gson(), LootLog.NotableItems.NONE));
 		set("directiveStream", new DirectiveStream(new okhttp3.OkHttpClient(), new Gson(), (action, delay) -> null));
@@ -222,71 +218,6 @@ public class CompletionAnnouncementTest
 	}
 
 	@Test
-	public void turningAnnouncementsBackOnIsANewBaseline()
-	{
-		settleThenWatch();
-		toggle(MapCompanionConfig.KEY_SHARE_MILESTONES, false);
-		readAgain();
-		game.setQuest(Quest.DRAGON_SLAYER_I, QuestState.FINISHED);
-		game.setVarbit(DiaryTable.completionOf("Varrock")[1], 1);
-		readAgain();
-		toggle(MapCompanionConfig.KEY_SHARE_MILESTONES, true);
-		readAgain();
-		readAgain();
-		assertEquals(0, plugin.loop.milestones.pendingCount());
-	}
-
-	@Test
-	public void eachKindNeedsItsOwnSharingChoiceAndTurningItBackOnIsANewBaseline()
-	{
-		settleThenWatch();
-		config.set("shareQuestLog", false);
-		toggle("shareQuests", false);
-		toggle("shareDiaries", false);
-		game.setQuest(Quest.DRAGON_SLAYER_I, QuestState.FINISHED);
-		game.setVarbit(DiaryTable.completionOf("Varrock")[1], 1);
-		readAgain();
-		assertEquals("neither is watched with its choice off", 0, plugin.loop.milestones.pendingCount());
-		config.set("shareQuestLog", true);
-		toggle("shareQuests", true);
-		toggle("shareDiaries", true);
-		readAgain();
-		readAgain();
-		assertEquals("and what was done meanwhile is not news when they come back", 0,
-			plugin.loop.milestones.pendingCount());
-	}
-
-	/**
-	 * Within one tick, so the plugin's own per-tick check never sees the choice off: only the
-	 * setting's handler can make the next reading a baseline.
-	 */
-	@Test
-	public void aChoiceOffAndOnBetweenTwoTicksIsStillANewBaseline()
-	{
-		settleThenWatch();
-		toggle("shareDiaries", false);
-		game.setVarbit(DiaryTable.completionOf("Varrock")[1], 1);
-		toggle("shareDiaries", true);
-		readAgain();
-		readAgain();
-		assertEquals(0, plugin.loop.milestones.pendingCount());
-	}
-
-	@Test
-	public void theTravelQuestsAloneAnnounceATravelQuest()
-	{
-		config.set("shareQuestLog", false);
-		game.setQuest(Quest.PRIEST_IN_PERIL, QuestState.IN_PROGRESS);
-		settleThenWatch();
-		game.setQuest(Quest.PRIEST_IN_PERIL, QuestState.FINISHED);
-		game.setQuest(Quest.DRAGON_SLAYER_I, QuestState.FINISHED);
-		readAgain();
-		List<CompanionSnapshot.Milestone> sent = plugin.loop.milestones.take(now);
-		assertEquals("only the quest that choice shares", 1, sent.size());
-		assertEquals("Priest in Peril", sent.get(0).quest);
-	}
-
-	@Test
 	public void nothingIsWatchedUnpaired()
 	{
 		store.unset(MapCompanionConfig.KEY_PAIRING_CODE);
@@ -316,15 +247,6 @@ public class CompletionAnnouncementTest
 	{
 		now += 30_000L;
 		plugin.loop.announceCompletions(now);
-	}
-
-	private void toggle(String key, boolean on)
-	{
-		config.set(key, on);
-		ConfigChanged changed = new ConfigChanged();
-		changed.setGroup(MapCompanionConfig.GROUP);
-		changed.setKey(key);
-		plugin.onConfigChanged(changed);
 	}
 
 	/** A boundary as the client raises it: logged out first where the game would be. */
