@@ -88,6 +88,11 @@ public class DropLuckPanelTest
 		assertTrue(SidebarWords.words(panel).isEmpty());
 	}
 
+	/**
+	 * The answer opens under the row it is about, before the next drop, since 26 December 2026. It was
+	 * under every row and a hairline, so on Nex it was the last thing in the sidebar, and pressing
+	 * another drop changed words that were out of sight.
+	 */
 	@Test
 	public void killingSomethingOpensItsCardWithTheVerdictFirst()
 	{
@@ -105,15 +110,67 @@ public class DropLuckPanelTest
 		 * line, and does not name the row again. This was an abyssal demon's card until Any unique was
 		 * kept to the uniques a page lists; its page lists none, and it opens on the whip.
 		 */
-		assertTrue(words, words.contains("Any unique | 1 in 250 | 1 | Very lucky | Magic longbow (u) | 1 in 255"));
-		assertTrue(words, words.contains("Lucky overall, fine right now. | Had | 1 (usual under 0.1) | Since last drop | 1 kill"));
+		assertTrue(words, words.contains("Any unique | 1 in 250 | 1 | Very lucky | Lucky overall, fine right now. | Had"
+			+ " | 1 (usual under 0.1) | Since last drop | 1 kill"));
 		assertEquals(words, 1, words.split("Burning claw", -1).length - 1);
 		assertTrue(words, words.contains("1 kill | >99% of players would still be waiting too"));
-		assertTrue(words, words.endsWith("Next 100 kills | 33% chance"));
+		assertTrue("then the other drops: " + words, words.contains("Next 100 kills | 33% chance | Magic longbow (u) | 1 in 255"));
 		assertFalse(words, words.contains("Pin"));
-		/* The claw's own detail keeps its Pin. */
+		/* The claw's own answer keeps its Pin, and opens under the claw, with none left under Any unique. */
 		assertTrue(words, SidebarWords.press(panel, "Burning claw"));
-		assertTrue(words(), words().contains("Lucky overall, fine right now. | Pin | Had | 1 (usual under 0.1)"));
+		assertTrue(words(), words().contains("Any unique | 1 in 250 | 1 | Very lucky | Magic longbow (u)"));
+		assertTrue(words(), words().matches(
+			".*Burning claw \\| 1 in \\d+ \\| 1 \\| Very lucky \\| Lucky overall, fine right now\\. \\| Pin \\| Had \\| 1 \\(usual under 0\\.1\\).*"));
+		assertEquals("one answer on the card", 1, words().split("Next 100 kills", -1).length - 1);
+	}
+
+	/**
+	 * The last answer closes as the next one opens, so a row pressed under it moves up by its height.
+	 * With that answer already scrolled past, the row and what it had to say would arrive off the top of
+	 * the sidebar; the press brings them into view. A row whose answer is in view stays where it is.
+	 */
+	@Test
+	public void aDropPressedDownTheCardKeepsItsAnswerInView() throws Exception
+	{
+		for (int i = 0; i < 120; i++)
+		{
+			log.recordEvent("Barrows", new ArrayList<>(), null, true);
+		}
+		var pane = new javax.swing.JScrollPane[1];
+		int[] scrolled = new int[1];
+		SwingUtilities.invokeAndWait(() ->
+		{
+			panel.refresh();
+			pane[0] = new javax.swing.JScrollPane(panel);
+			pane[0].setSize(PluginPanel.PANEL_WIDTH, 260);
+			layout(pane[0]);
+			Component row = rowOf("Ahrim's hood");
+			scrolled[0] = SwingUtilities.convertPoint(row, 0, 0, panel).y;
+			pane[0].getViewport().setViewPosition(new java.awt.Point(0, scrolled[0]));
+			assertTrue(SidebarWords.press(panel, "Ahrim's hood"));
+			layout(pane[0]);
+		});
+		SwingUtilities.invokeAndWait(() ->
+		{
+			var view = pane[0].getViewport().getViewRect();
+			for (String text : new String[] {"Ahrim's hood", "Next 100 chests"})
+			{
+				Component line = rowOf(text);
+				int top = SwingUtilities.convertPoint(line, 0, 0, panel).y;
+				assertTrue(text + " at " + top + " in " + view, top >= view.y && top + line.getHeight() <= view.y + view.height);
+			}
+			assertTrue("the view followed the row up", view.y < scrolled[0]);
+			scrolled[0] = view.y;
+			assertTrue(SidebarWords.press(panel, "Ahrim's hood"));
+			layout(pane[0]);
+		});
+		SwingUtilities.invokeAndWait(() -> assertEquals(scrolled[0], pane[0].getViewport().getViewPosition().y));
+	}
+
+	private JLabel rowOf(String text)
+	{
+		return labels(panel, new ArrayList<>()).stream()
+			.filter(label -> text.equals(label.getText().replaceAll("<[^>]+>", ""))).findFirst().orElseThrow();
 	}
 
 	/**
@@ -320,13 +377,13 @@ public class DropLuckPanelTest
 	}
 
 	/**
-	 * Barrows' 24 pieces and Any unique put the verdict two screens under the row it is about. Past ten
-	 * rows the card shows the first eight, the selected and the pinned, then a Show all row held open
-	 * for that monster, as the map's card does, so the verdict and the forward line come before the
-	 * ninth piece.
+	 * Barrows' 24 pieces and Any unique are two screens of rows. Past ten rows the card shows the first
+	 * eight, the selected and the pinned, then a Show all row held open for that monster, as the map's
+	 * card does. The answer is under its row, over Show all, where it was under Show all until 26
+	 * December 2026; a selected row from past the eighth takes its answer with it.
 	 */
 	@Test
-	public void aLongTableFoldsSoTheVerdictComesBeforeTheNinthPiece()
+	public void aLongTableFoldsAndTheAnswerStaysUnderItsRow()
 	{
 		for (int i = 0; i < 120; i++)
 		{
@@ -336,7 +393,8 @@ public class DropLuckPanelTest
 		String words = words();
 		assertTrue(words, words.contains("Next 100 chests"));
 		assertFalse("the ninth row, the eighth piece, waits behind Show all: " + words, words.contains("Dharok's platelegs"));
-		assertTrue(words, words.indexOf("Show all 24 · 17 more drops") < words.indexOf("Next 100 chests"));
+		assertTrue(words, words.indexOf("Next 100 chests") < words.indexOf("Ahrim's hood"));
+		assertTrue(words, words.endsWith("Show all 24 · 17 more drops"));
 		assertTrue(words, SidebarWords.press(panel, "Show all 24 · 17 more drops"));
 		assertTrue(words(), words().contains("Verac's plateskirt"));
 		assertTrue(words(), SidebarWords.press(panel, "Show fewer"));
@@ -345,6 +403,8 @@ public class DropLuckPanelTest
 			&& SidebarWords.press(panel, "Verac's plateskirt") && SidebarWords.press(panel, "Pin")
 			&& SidebarWords.press(panel, "Show fewer"));
 		assertTrue(words(), words().contains("Verac's plateskirt") && words().contains("16 more drops"));
+		assertTrue(words(), words().indexOf("Verac's plateskirt") < words().indexOf("Pinned")
+			&& words().indexOf("Next 100 chests") < words().indexOf("16 more drops"));
 	}
 
 	/**
@@ -883,6 +943,24 @@ public class DropLuckPanelTest
 		kill("Abyssal demon", 995);
 		panel.refresh();
 		assertTrue(panel.total.getText(), panel.total.getText().contains("2 attempts across 2 sources"));
+	}
+
+	/**
+	 * "212 kills counted" under a card said "212 recorded kills" from the top of the same card again,
+	 * and under a Barrows card it counted monsters that were not on it. It is under All monsters alone.
+	 */
+	@Test
+	public void theHistoryTotalIsUnderAllMonstersAlone()
+	{
+		panel.refresh();
+		assertFalse("nothing counted", panel.total.isVisible());
+		kill("Abyssal demon", 995);
+		panel.refresh();
+		assertFalse("on a card", panel.total.isVisible());
+		assertTrue(SidebarWords.press(panel, "All monsters ›"));
+		assertTrue("under the list", panel.total.isVisible());
+		assertTrue(SidebarWords.press(panel, "Abyssal demon"));
+		assertFalse("on a card opened from the list", panel.total.isVisible());
 	}
 
 	@Test

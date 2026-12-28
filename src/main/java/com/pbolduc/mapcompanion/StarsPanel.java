@@ -503,7 +503,7 @@ final class StarsPanel extends JPanel
 		relayout(this);
 		if (headed)
 		{
-			SwingUtilities.invokeLater(() -> selection.scrollRectToVisible(new Rectangle(selection.getSize())));
+			reveal(selection);
 		}
 	}
 
@@ -819,13 +819,10 @@ final class StarsPanel extends JPanel
 			service.model.selected = star.id.equals(service.model.selected) ? null : star.id;
 			redraw();
 			/* A pick at the foot of the view scrolls its button into it; one already in view stays put. */
-			SwingUtilities.invokeLater(() ->
+			if (pickedCard != null)
 			{
-				if (pickedCard != null)
-				{
-					pickedCard.scrollRectToVisible(new Rectangle(pickedCard.getSize()));
-				}
-			});
+				reveal(pickedCard);
+			}
 			return;
 		}
 		if (star.left(service.model.elapsed()) <= 0 || pins(destinations.getDestination(), star))

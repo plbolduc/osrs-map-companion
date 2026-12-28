@@ -944,12 +944,18 @@ client or against the production map.
       boat's hold carries: the card says the map's reason, and Start run and Route can be pressed
       again five seconds later, not half a minute. With the map stopped, the half minute stands.
 - [ ] **A long drop table folds.** Under Drop luck, open Barrows after a few chests: the card shows
-      its first eight rows, the selected and pinned ones wherever they sit, the verdict and *Next
-      100 chests*, then a *Show all … more drops* line. Press it: every piece is drawn and the line
+      its first eight rows, the selected and pinned ones wherever they sit, then a *Show all … more
+      drops* line, with the verdict and *Next 100 chests* under the selected row. Press it: every piece is drawn and the line
       reads *Show fewer*; press that and the rest folds away. Pin a piece past the eighth: it stays
       drawn while folded. With Barrows shown in full, open another monster with more than ten rows:
       it opens folded, and showing all of it folds Barrows again. A card of ten rows or fewer, Nex's,
       has no line. Only `DropLuckPanelTest` has drawn this; no picture or client has.
+- [ ] **Drop luck's answer under its drop.** Kill something with several drops: the verdict, *Had*,
+      *Since last drop*, the strip and *Next 100 kills* are right under *Any unique*, or the first drop
+      where the page lists no uniques, and the other drops follow. Press one lower down: the answer
+      opens under it and closes above. Scroll until the open answer is off the top and press the first
+      drop in view: that drop and its answer are both in the sidebar afterwards. *N kills counted* is
+      under **All monsters** and not under a card.
 - [ ] **Dry now on Any unique.** Under **All monsters**, a monster whose card leads with a dry
       *Any unique* (Barrows long after its last piece, or a raid long after its last unique, are the
       likely ones) carries the *Dry now* chip, outlining the picture of its commonest unique, and
