@@ -100,15 +100,13 @@ public class AnsweredWherePressedTest
 	/**
 	 * The first page was "Not connected", Connect and an invite field: what the plugin does, and that it
 	 * can be used alone, was only in Connect's tooltip. The status card says it until a group is joined,
-	 * naming the server Connect asks, and the button no longer says it over again. It ended "You choose
-	 * what to share next." while a step after Connect asked; Connect is what shares now, so the line says
-	 * what the group sees and where to hide the one part that can be, before the press.
+	 * and the button no longer says it over again. Connect is what shares, so the line says that too
+	 * before the press, in two short sentences. Its tooltip has each part and the server's name.
 	 */
 	@Test
 	public void beforeAGroupTheCardSaysWhatConnectIsFor()
 	{
-		String line = "Routes, farm runs and stars from osrs-map.com."
-			+ " Your group sees your name, location, levels, quests, tasks, kills and drops.";
+		String line = "Routes, Slayer, farm runs, stars and more. Share your location and progress with your group.";
 		draw();
 		assertTrue(shown(label(line)));
 		assertEquals("small print, as the sharing line it stands in for", ColorScheme.LIGHT_GRAY_COLOR, label(line).getForeground());
@@ -116,12 +114,12 @@ public class AnsweredWherePressedTest
 
 		store.put(MapCompanionConfig.KEY_RELAY_URL, "https://map.example.org");
 		draw();
-		assertTrue("another map is named as itself", shown(label(line.replace("osrs-map.com", "map.example.org"))));
+		assertTrue("another map is named as itself", plain(label(line).getToolTipText()).contains("it keeps a connection to map.example.org open"));
 		store.put(MapCompanionConfig.KEY_RELAY_URL, MapCompanionConfig.DEFAULT_MAP_URL);
 
 		assertTrue(pairing.connect(JoinCode.parse("ABC234"), () -> true));
 		draw();
-		assertNull("in a group that line is what is shared", find(card, line, null));
+		assertFalse("and it goes once there is a group", shown(label(line)));
 	}
 
 	/** The line over Connect is short, so the rest is in its tooltip; and a group kept from an older version is told the same. */
@@ -139,8 +137,7 @@ public class AnsweredWherePressedTest
 		assertTrue(pairing.connect(JoinCode.parse("ABC234"), () -> true));
 		store.unset(Pairing.KEY_SERVER_CONSENT);
 		draw();
-		assertEquals("Your group sees your name, location, levels, quests, tasks, kills and drops.",
-			plain(((JLabel) named("companion.sharing")).getText()));
+		assertEquals("Share your location and progress with your group.", plain(((JLabel) named("companion.sharing")).getText()));
 		assertEquals("Press Connect", ConnectCard.statusWords(true, false, false, null, Health.WAITING, "", null));
 	}
 

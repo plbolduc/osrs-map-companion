@@ -1,7 +1,7 @@
 <!-- Copyright (c) 2026, pbolduc. All rights reserved. SPDX-License-Identifier: BSD-2-Clause -->
 # Network and storage
 
-The line over **Connect** says what a group sees, and its tooltip the rest. This page is the detail: every
+The line over **Connect** says that it shares with your group, and its tooltip each part. This page is the detail: every
 field that is sent, which requests carry it, what identifies a member, and what is kept. The
 [submission guide](plugin-hub-submission.md#network-requests) lists every endpoint.
 
@@ -155,8 +155,8 @@ a hop the boats last read before it are sent. Boat names, health, type and cargo
 voyage's steps; that sends nothing.
 
 **A first Connect.** Nothing is sent and **Group in RuneLite** is off until it. The line over
-**Connect** says that the group sees the player's name, location, levels, quests, tasks, kills and
-drops; its tooltip names the rest, that Settings can hide them in the Wilderness, the two weeks news is kept
+**Connect** says that it shares the player's location and progress with their group; its tooltip
+names each part, that Settings can hide them in the Wilderness, the two weeks news is kept
 and the connection held open. The press approves sending all of the above to that map, and
 turns on Group in RuneLite. Only the Connect that approves its map does it, which happens once per map.
 Reminders about meetups stay off.

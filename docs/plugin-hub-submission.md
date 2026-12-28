@@ -82,8 +82,8 @@ The third-party warning is the manifest's `warning=` above, which RuneLite shows
 rule asks for it "either on the plugin, or on the configuration option", so no setting repeats it as
 an "Are you sure?". The first Connect to osrs-map.com is the opt-in and asks nothing more; a
 changed **Map address** is asked about once, naming the server, before any request goes there.
-The page says what the press shares before it: the line over **Connect** reads
-*Your group sees your name, location, levels, quests, tasks, kills and drops*, and its tooltip
+The page says that the press shares before it: the line over **Connect** reads
+*Routes, Slayer, farm runs, stars and more. Share your location and progress with your group*, and its tooltip
 lists each part, that Settings can hide them in the Wilderness, the two weeks a group keeps news for, and
 the receive stream (one held connection to the named map, carrying the group code, member id and member
 key). [Network and storage](network.md#what-your-group-sees) lists every field. The press also turns on
