@@ -1,6 +1,9 @@
 # The quests a transport on the map gates on, one a line, spelled as the game spells them: the
 # join with the map's transport table is on the name. QuestReader reads these and no others
 # unless the full quest log is shared; the map's contract test holds every name to a transport.
+A Taste of Hope
+Another Slice of H.A.M.
+Beneath Cursed Sands
 Between a Rock...
 Biohazard
 Bone Voyage
@@ -13,40 +16,68 @@ Desert Treasure I
 Desert Treasure II - The Fallen Empire
 Dragon Slayer II
 Eadgar's Ruse
+Enakhra's Lament
+Enlightened Journey
+Ernest the Chicken
+Fairytale I - Growing Pains
+Fairytale II - Cure a Queen
+Fallen From Grace
 Fishing Contest
+Ghosts Ahoy
 Haunted Mine
 Holy Grail
+Icthlarin's Little Helper
 In Search of the Myreque
+Land of the Goblins
 Lunar Diplomacy
 Making Friends with My Arm
 Monkey Madness I
 Monkey Madness II
+Mourning's End Part I
 Mourning's End Part II
 Nature Spirit
 One Small Favour
 Pandemonium
+Perilous Moons
 Plague City
 Priest in Peril
+Prince Ali Rescue
 Ratcatchers
 Recipe for Disaster - King Awowogei
 Regicide
+Royal Trouble
 Rum Deal
 Sea Slug
 Shades of Mort'ton
 Shilo Village
 Sins of the Father
 Song of the Elves
+Swan Song
 Tai Bwo Wannai Trio
+Tale of the Righteous
+Tears of Guthix
 Temple of the Eye
+The Ascent of Arceuus
+The Blood Moon Rises
 The Corsair Curse
+The Depths of Despair
+The Final Dawn
+The Forsaken Tower
 The Fremennik Exiles
+The Fremennik Isles
 The Fremennik Trials
 The Giant Dwarf
+The Golem
 The Grand Tree
+The Graveyard
 The Great Brain Robbery
+The Ides of Milk
 The Path of Glouphrie
+The Queen of Thieves
+The Red Reef
 Throne of Miscellania
 Tree Gnome Village
 Troubled Tortugans
 Twilight's Promise
 Watchtower
+While Guthix Sleeps

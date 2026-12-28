@@ -3,7 +3,7 @@
 Read [`CONTRIBUTING.md`](CONTRIBUTING.md) before changing anything. Follow **Rules a change
 must keep** and [Commits and pull requests](CONTRIBUTING.md#commits-and-pull-requests).
 
-- **Done means** `./gradlew clean build -PruneLiteVersion=1.13.4` passes, and a test added for a
+- **Done means** `./gradlew clean build -PruneLiteVersion=1.13.10` passes, and a test added for a
   fix fails when the fix is reverted.
 - **The Hub reviews an update automatically only under 200k tokens** of `src/main/java` without
   comments. `SourceSizeTest` fails above 740,000 characters. The Hub decides eligibility.

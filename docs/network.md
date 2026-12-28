@@ -225,11 +225,6 @@ finished while logged in rides the next snapshot as an announcement: the quest's
 diary's region and tier, with a random id, retried until the map names it, like a drop.
 Announcements are built from the snapshot's own
 readings, so watching adds no client reads beyond them and no requests. Only a change
-diary's region and tier, with a random id, retried until the map names it, like a drop. Each kind
-also needs its own field, all three under **Your account**: *Full quest progress* for any
-quest, *Travel quest completion* for the 49 travel quests, *Achievement diaries* for a tier.
-Announcements are built from those fields'
-existing readings, so watching adds no client reads beyond them and no requests. Only a change
 the plugin saw happen is announced: the first reading after a login, a world hop, a lost game
 connection, or a change of character or group is a new
 baseline, and nothing done before it is announced. Quest starts, single diary tasks and the
