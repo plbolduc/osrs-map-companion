@@ -37,7 +37,8 @@ import static com.pbolduc.mapcompanion.MapCompanionPanel.*;
 import static com.pbolduc.mapcompanion.RouteStepsView.*;
 
 /**
- * The short list and the full ranking occupy the same space above the steps.
+ * The short list and the full ranking occupy the same space above the steps. Once the first step is
+ * done the trip is chosen, so only the link is left there, and it opens the full ranking.
  * Folding and looking at a lock are local to this panel. Neither can reach
  * the route selection, the walking line or the map's request budget.
  */
@@ -90,6 +91,8 @@ final class RouteChoicesView
 	@Nullable
 	private String destination, peek;
 	private boolean expanded;
+	/** Past the first step, as last shown: getting there folds the list once, and a press opens it again. */
+	private boolean underway;
 
 	static boolean ranked(View view)
 	{
@@ -107,10 +110,17 @@ final class RouteChoicesView
 			expanded = false;
 			peek = null;
 		}
+		if (view.step > 0 && !underway)
+		{
+			expanded = false;
+			peek = null;
+		}
+		underway = view.step > 0;
+		var open = expanded || !underway;
 		panel.removeAll();
 		if (list.all.size() > 1)
 		{
-			var faster = !expanded && list.saving > 0;
+			var faster = !expanded && !underway && list.saving > 0;
 			long count = list.all.stream().filter(w -> !w.viaHouse && w.rank != null).count();
 			String title = expanded ? phrase("choices.fewer") : faster ? phrase("choices.faster")
 				: count > 1 ? String.format(phrase("choices.compare"), count) : phrase("choices.more");
@@ -134,7 +144,7 @@ final class RouteChoicesView
 				show(view);
 			});
 			JCheckBox carried = null;
-			if (list.canPrefer)
+			if (open && list.canPrefer)
 			{
 				carried = tag("routes.prefer", small(new JCheckBox(phrase("choices.carry"), list.prefer)));
 				carried.setForeground(INK);
@@ -146,8 +156,11 @@ final class RouteChoicesView
 			}
 			panel.add(left(capped(bar(2, SURFACE, fold, null, carried))));
 		}
-		var rows = expanded ? list.all : list.shortList(view.way());
-		rows.forEach(way -> panel.add(row(view, way)));
+		if (open)
+		{
+			var rows = expanded ? list.all : list.shortList(view.way());
+			rows.forEach(way -> panel.add(row(view, way)));
+		}
 		relayout(panel);
 	}
 
@@ -168,7 +181,7 @@ final class RouteChoicesView
 		button.setOpaque(true);
 		frame(button, new LineBorder(picked ? MapPin.AMBER : opened ? LINK : ground), 2, 1, 2, 1);
 
-		var price = word(way.tiles == null ? "" : way.tiles + "t", ink);
+		var price = word(way.tiles == null ? "" : TravelTime.figure(way.tiles), ink);
 		// The RuneLite font gives a single arrow 19 pixels. Leave room for the menu number
 		// even with the rank and cost visible. The full name stays in the tooltip and speech.
 		String face = way.face == null ? way.label : way.face.replace(" → Minecart ", " > Cart ").replace(" → ", " > ");
@@ -186,9 +199,9 @@ final class RouteChoicesView
 		pad(extra, 0, widthOf(leading) + 2, 0, 0);
 		String note = way.blocked ? opened ? phrase("choices.needs") : phrase("choices.locked") : remote ? phrase("choices.get") : "";
 		Integer taken = view.canFollow() ? view.way().tiles : null;
-		if (way.blocked && !opened && !expanded && view.comparison.saving > 0 && !way.viaHouse && way.tiles != null)
+		if (way.blocked && !opened && !expanded && TravelTime.tells(view.comparison.saving) && !way.viaHouse && way.tiles != null)
 		{
-			note += " · " + phrase("choices.saves") + " " + view.comparison.saving + "t";
+			note += " · " + phrase("choices.saves") + " " + TravelTime.figure(view.comparison.saving);
 		}
 		if (!note.isEmpty())
 		{
@@ -207,16 +220,16 @@ final class RouteChoicesView
 			}
 			if (taken != null && way.tiles != null && !taken.equals(way.tiles))
 			{
-				int delta = taken - way.tiles;
-				extra.add(left(wrapped(Math.abs(delta) + " tiles "
-					+ (delta > 0 ? phrase("choices.shorter") : phrase("choices.longer")) + " than yours", INK, room)));
+				int delta = taken - way.tiles, apart = Math.abs(delta);
+				extra.add(left(wrapped(!TravelTime.tells(apart) ? phrase("choices.same") : "About " + TravelTime.figure(apart) + " "
+					+ (delta > 0 ? phrase("choices.quicker") : phrase("choices.slower")) + " than yours", INK, room)));
 			}
 		}
 		if (extra.getComponentCount() > 0)
 		{
 			button.add(extra, BorderLayout.CENTER);
 		}
-		var tip = wayLine(way);
+		var tip = wayLine(way) + (way.tiles == null ? "" : ", at running pace");
 		if (way.face != null && !face.equals(way.face))
 		{
 			tip = way.face + " · " + tip;

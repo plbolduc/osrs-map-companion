@@ -408,10 +408,8 @@ The website plan's second session, once the routes in the game are built: a memb
       starting point on the two screens. With the Kourend easy reward claimed, put on Rada's
       blessing and bank the talisman. Compare their times, check *Prefer carried*, bring the
       talisman back. Before following or picking a route,
-      blessing and bank the talisman. Compare their costs, check *Prefer carried*, bring the
-      talisman back, then turn account sharing off. Before following or picking a route,
       the cart should lead with only the blessing, then yield to the faster talisman. Check
-      the blessing picture and cart number fit beside the cost. The cart step should still
+      the blessing picture and cart number fit beside the time. The cart step should still
       show a cart. At Kourend Woodland, reroute beside the cart and check that the row
       also shows a cart. Check the ring of shadows before and after *Get steps* for the boat. No row should claim to know the contents of the bank.
 - [ ] **The ways fold on the way.** On Home and on Stars, take the first step of a route with several
@@ -420,8 +418,6 @@ The website plan's second session, once the routes in the game are built: a memb
       the steps move on. Pick another way there, then take its first step: it folds again. Reroute on
       the way: the short list is back until the next first step. Note a route whose first step is a
       walk of four tiles or fewer: its list folds at once.
-      also shows a cart. Check the ring of shadows before and after *Get steps* for the boat.
-      Opting out hides the checkbox. No row should claim to know the contents of the bank.
 - [ ] **Keep the route.** While following a walk, open the route count or gold *Faster routes* link,
       inspect a lock and press *Show fewer*. Confirm the selected way, numbered step, edge pin, next target and Shortest
       Path stay put. With every way locked, verify there is no Follow action or step marker.
@@ -432,7 +428,7 @@ The website plan's second session, once the routes in the game are built: a memb
       single pin at the landing. On Ynysdail check the charter and last boat have different
       pictures. In each case confirm only actionable items or spells receive outlines.
 - [ ] **Column width.** Check the journey on Home and a pinned star on Stars. Hover long
-      labels to read the full name. Check prices and every button stay inside the card
+      labels to read the full name. Check times and every button stay inside the card
       as the pictures load. A voyage is a boat and a walk on its own keeps the boot.
 - [ ] **A pick outlasts Reroute until you set off.** On a route with two ways you can take,
       choose an alternative and press Reroute before moving. The same row is still

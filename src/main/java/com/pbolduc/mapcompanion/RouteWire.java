@@ -339,8 +339,9 @@ class RouteWire
 		}
 		var clean = new RouteStep();
 		clean.slot = step.slot;
-		clean.title = title;
-		clean.detail = text(step.detail, MAX_DETAIL);
+		clean.title = TravelTime.spelled(title);
+		var detail = text(step.detail, MAX_DETAIL);
+		clean.detail = detail == null ? null : TravelTime.spelled(detail);
 		List<String> notes = cleaned(step.notes, MAX_NOTES, note -> text(note, MAX_NOTE));
 		clean.notes = notes.isEmpty() ? null : notes;
 		/* A voyage's rows are sailed, never walked, whatever the wire says. */

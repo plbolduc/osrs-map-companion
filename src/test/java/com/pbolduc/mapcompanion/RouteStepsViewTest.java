@@ -48,6 +48,7 @@ import net.runelite.api.coords.WorldPoint;
 import net.runelite.client.ui.ColorScheme;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
@@ -106,7 +107,7 @@ public class RouteStepsViewTest
 	 * pinned "▸ 1. Lumbridge Home Teleport" as one line: the mark the folds also use, before a
 	 * number that started at a different x on every kind of row.
 	 *
-	 * <p>The line over the steps was the way's length alone, "52 tiles", because step 1 already names
+	 * <p>The line over the steps was the way's time alone, "About 15s", because step 1 already names
 	 * the way, and the other ways were a fold under the steps. With several ways the strip comes first,
 	 * each chip a name, and the line under it is the chosen way's length again: its chip names it.
 	 */
@@ -115,7 +116,7 @@ public class RouteStepsViewTest
 	{
 		receive();
 		assertEquals(
-			"Lumbridge Home Teleport | Walk | Lumbridge Castle | Docking point | 52 tiles | 1 | Lumbridge Home Teleport"
+			"Lumbridge Home Teleport | Walk | Lumbridge Castle | Docking point | About 15s | 1 | Lumbridge Home Teleport"
 			+ " | Standard spellbook | Ten seconds to cast, and a combat hit stops it | Walk 12 tiles to the bank",
 			shown());
 		/* Colours, not weights: the test's look and feel draws every label bold already. */
@@ -144,7 +145,7 @@ public class RouteStepsViewTest
 		route.advance(new WorldPoint(3222, 3218, 0), DestinationRoute.Sailing.ASHORE_UNKNOWN);
 		view.show(route.view(), null);
 		/* A step behind is its title alone, so the step being walked is the first bright line. */
-		assertEquals("Lumbridge Home Teleport | Walk | Lumbridge Castle | Docking point | 52 tiles | 1"
+		assertEquals("Lumbridge Home Teleport | Walk | Lumbridge Castle | Docking point | About 15s | 1"
 			+ " | Lumbridge Home Teleport | Walk 12 tiles to the bank", shown());
 		/* Dimmed, but read: RuneLite's MEDIUM_GRAY was 2:1 on the card, and a struck stop's Done barely read. */
 		assertEquals(RouteStepsView.DONE, label("1").getForeground());
@@ -240,8 +241,8 @@ public class RouteStepsViewTest
 	public void aChipForEveryWayInAnOrderAPressDoesNotChange() throws IOException
 	{
 		receive();
-		List<String> ways = Arrays.asList("Lumbridge Home Teleport · 52 tiles · best", "Walk",
-			"Lumbridge tablet · 58 tiles", "Docking point · 1340 tiles");
+		List<String> ways = Arrays.asList("Lumbridge Home Teleport · about 15s · best", "Walk",
+			"Lumbridge tablet · about 15s", "Docking point · about 7m");
 		assertEquals("each chip says its way in full when pointed at", ways, tips());
 		assertEquals(Arrays.asList(ColorScheme.BRAND_ORANGE, ColorScheme.MEDIUM_GRAY_COLOR, ColorScheme.MEDIUM_GRAY_COLOR,
 			ColorScheme.MEDIUM_GRAY_COLOR), outlines());
@@ -262,7 +263,7 @@ public class RouteStepsViewTest
 		assertEquals(Color.WHITE, name(chips().get(2)).getForeground());
 		assertEquals(ColorScheme.LIGHT_GRAY_COLOR, name(chips().get(0)).getForeground());
 		assertTrue("and the steps are the pressed way's: " + shown(),
-			shown().endsWith("Docking point | 58 tiles · 6 more than best | 1 | Use Lumbridge tablet | Lumbridge Castle"
+			shown().endsWith("Docking point | About 15s | 1 | Use Lumbridge tablet | Lumbridge Castle"
 				+ " | Walk 13 tiles to the bank"));
 
 		chips().get(2).doClick();
@@ -336,28 +337,28 @@ public class RouteStepsViewTest
 
 	/**
 	 * The line under the strip is the chosen way's length and how it compares. Its chip names it, so
-	 * the line does not: it is the length, then how much longer than the best the way is. The best
+	 * the line does not: it is the time, then how much more than the best the way takes. The best
 	 * way's line has nothing to compare and says so by saying nothing more, and a way the map priced
-	 * no length for has no line.
+	 * no time for has no line.
 	 */
 	@Test
-	public void theLineUnderTheStripIsTheChosenWaysLengthAndComparesIt() throws IOException
+	public void theLineUnderTheStripIsTheChosenWaysTimeAndComparesIt() throws IOException
 	{
 		receive();
-		assertEquals("52 tiles", way());
+		assertEquals("About 15s", way());
 		pick("Lumbridge tablet");
-		assertEquals("58 tiles · 6 more than best", way());
+		assertEquals("About 15s", way());
 		pick("Walk");
 		assertEquals("a way the map did not price has no line", "", way());
 
 		List<RelayResponse.RouteOption> ways = fixture().route.options;
 		RelayResponse.RouteOption tablet = ways.get(2);
 		tablet.tiles = 40;
-		assertEquals("a shorter way that is not the best says only its length", "40 tiles",
+		assertEquals("a quicker way that is not the best says only its time", "About 10s",
 			RouteStepsView.chosenWayLine(ways, tablet));
 		ways.get(0).tiles = null;
 		tablet.tiles = 58;
-		assertEquals("and so does one the best has no price to compare with", "58 tiles",
+		assertEquals("and so does one the best has no price to compare with", "About 15s",
 			RouteStepsView.chosenWayLine(ways, tablet));
 	}
 
@@ -373,7 +374,7 @@ public class RouteStepsViewTest
 		route.sync(DestinationRouteTest.destination("Al Kharid bank", one), null);
 		view.show(route.view(), null);
 		assertTrue(chips().isEmpty());
-		assertTrue(shown(), shown().startsWith("80 tiles | 1 | Ring of dueling | Walk 9 tiles to the stairs | 2 | Climb the staircase"));
+		assertTrue(shown(), shown().startsWith("About 25s | 1 | Ring of dueling | Walk 9 tiles to the stairs | 2 | Climb the staircase"));
 	}
 
 	/**
@@ -522,8 +523,8 @@ public class RouteStepsViewTest
 		fixture.route.options.get(2).blocked = true;
 		route.sync(fixture, null);
 		view.show(route.view(), null);
-		List<String> ways = Arrays.asList("Lumbridge Home Teleport · 52 tiles · best", "Walk", "Docking point · 1340 tiles",
-			"Lumbridge tablet · 58 tiles. You can't take this way yet. Press to check the requirements.");
+		List<String> ways = Arrays.asList("Lumbridge Home Teleport · about 15s · best", "Walk", "Docking point · about 7m",
+			"Lumbridge tablet · about 15s. You can't take this way yet. Press to check the requirements.");
 		assertEquals("the ways that can be taken, then the one that cannot", ways, tips());
 		JButton tablet = chips().get(3);
 		assertFalse("its picture faded", tablet.getComponent(0).isEnabled());
@@ -594,10 +595,10 @@ public class RouteStepsViewTest
 		docking.tiles = 1340;
 		RelayResponse.RouteStep walk = new RelayResponse.RouteStep();
 		walk.title = "Walk to Port Sarim";
-		assertEquals("Docking point · 1340 tiles", RouteStepsView.currentWayLine(docking, Arrays.asList(walk)));
+		assertEquals("Docking point · about 7m", RouteStepsView.currentWayLine(docking, Arrays.asList(walk)));
 		RelayResponse.RouteStep board = new RelayResponse.RouteStep();
 		board.title = "Use the docking point";
-		assertEquals("whatever its capitals", "1340 tiles", RouteStepsView.currentWayLine(docking, Arrays.asList(board)));
+		assertEquals("whatever its capitals", "About 7m", RouteStepsView.currentWayLine(docking, Arrays.asList(board)));
 		docking.tiles = null;
 		assertEquals("", RouteStepsView.currentWayLine(docking, Arrays.asList(board)));
 		assertEquals("Docking point", RouteStepsView.currentWayLine(docking, null));
@@ -736,7 +737,7 @@ public class RouteStepsViewTest
 		receive();
 		pick("Docking point");
 		/* The walk to the pier is one line, its title and where it goes, as the map draws it. */
-		assertTrue(shown(), shown().contains("Walk 12t north-west to Port Sarim | 1 | Board your boat"));
+		assertTrue(shown(), shown().contains("Walk 12 tiles north-west to Port Sarim | 1 | Board your boat"));
 		assertTrue(shown(), shown().contains("1 | Board your boat at Port Sarim | 2 | Sail to Catherby | About 650 tiles"
 			+ " | ✓ 20 Sailing | 3 | Dock at Catherby | Your boat stays there"));
 	}
@@ -773,13 +774,13 @@ public class RouteStepsViewTest
 		Map<Integer, String> moored = new HashMap<>();
 		moored.put(1, "Rimmington");
 		route.advance(new WorldPoint(3100, 3200, 0), new DestinationRoute.Sailing(false, moored));
-		view.show(route.view(), "Shortest Path draws each walk when you reach it.");
+		view.show(route.view(), "Shortest Path is drawing the walk for step 1.");
 		String said = shown();
 		int boat = said.indexOf(RouteStepsView.boatAwayLine("Port Sarim"));
 		assertTrue(said, boat > said.indexOf("Your boat stays there"));
 		assertTrue("and under the way line, with the strip: " + said,
-			boat > said.indexOf("1340 tiles · 1288 more than best"));
-		assertTrue("and before Shortest Path's line: " + said, boat < said.indexOf("Shortest Path draws"));
+			boat > said.indexOf("About 7m · 6m more than best"));
+		assertTrue("and before Shortest Path's line: " + said, boat < said.indexOf("Shortest Path is drawing"));
 	}
 
 	@Test
@@ -883,21 +884,26 @@ public class RouteStepsViewTest
 	}
 
 	/**
-	 * Shortest Path draws walks only. A sea charting run's legs are sails from end to end, and the
-	 * line under them said it would draw each walk when you reached it, on a leg with none to draw.
+	 * Between walks a line promised that Shortest Path would draw the next one, under every route and
+	 * every stop of a run. This pinned where it was said; it is gone everywhere.
+	 * A walk being drawn is still named, so its line on the ground is explained.
 	 */
 	@Test
-	public void saysShortestPathDrawsAWalkOnlyWhereOneIsLeft()
+	public void saysShortestPathOnlyWhileItDrawsAWalk() throws IOException
 	{
-		RelayResponse.RouteStep sail = new RelayResponse.RouteStep();
-		sail.slot = "sail";
-		RelayResponse.RouteStep walk = new RelayResponse.RouteStep();
-		walk.slot = "walk";
-		walk.walk = true;
-		assertFalse("a leg that is all sail", RouteStepsView.walkLeft(Arrays.asList(sail, sail), 0));
-		assertTrue("a walk still ahead", RouteStepsView.walkLeft(Arrays.asList(sail, walk), 0));
-		assertTrue("the walk you are on", RouteStepsView.walkLeft(Arrays.asList(sail, walk), 1));
-		assertFalse("a walk already behind you", RouteStepsView.walkLeft(Arrays.asList(walk, sail), 1));
+		receive();
+		route.follow(true);
+		DestinationRoute.View teleport = route.view();
+		assertNull("a walk still ahead", RouteStepsView.shortestPathLine(teleport, true, 0));
+
+		route.advance(new WorldPoint(3222, 3218, 0), DestinationRoute.Sailing.ASHORE_UNKNOWN);
+		DestinationRoute.View walk = route.view();
+		String line = "Shortest Path is drawing the walk for step ";
+		assertTrue(RouteStepsView.shortestPathLine(walk, true, 2).startsWith(line));
+		assertNull("the walk before this one", RouteStepsView.shortestPathLine(walk, true, 1));
+		assertNull("switched off or not installed", RouteStepsView.shortestPathLine(walk, false, 2));
+		route.follow(false);
+		assertNull("paused", RouteStepsView.shortestPathLine(route.view(), true, 2));
 	}
 
 	/** WCAG's contrast ratio, for the quiet words. */
