@@ -56,9 +56,10 @@ public class PluginDescriptionTest
 		PluginDescriptor descriptor = MapCompanionPlugin.class.getAnnotation(PluginDescriptor.class);
 		assertEquals(manifest.getProperty("description"), descriptor.description());
 		assertEquals(manifest.getProperty("tags"), String.join(",", descriptor.tags()));
-		for (String feature : new String[]{"routes", "search", "farm runs", "shooting stars", "osrs-map.com"})
+		String said = descriptor.description().toLowerCase(java.util.Locale.ROOT);
+		for (String feature : new String[]{"routes", "shooting star", "slayer task", "clue", "friend", "drop luck"})
 		{
-			assertTrue("says " + feature, descriptor.description().contains(feature));
+			assertTrue("says " + feature, said.contains(feature));
 		}
 		assertFalse("no pairing by a shared code", descriptor.description().contains("code"));
 	}

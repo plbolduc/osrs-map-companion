@@ -343,7 +343,7 @@ class RouteWire
 		clean.detail = text(step.detail, MAX_DETAIL);
 		List<String> notes = cleaned(step.notes, MAX_NOTES, note -> text(note, MAX_NOTE));
 		clean.notes = notes.isEmpty() ? null : notes;
-		/* A voyage's rows are sailed, never walked, whatever the wire says: Shortest Path cannot sail. */
+		/* A voyage's rows are sailed, never walked, whatever the wire says. */
 		clean.walk = step.walk && !voyageSlot(step.slot);
 		/* One picture a step, the item before the spell: decoration, so a bad id costs only itself. */
 		clean.itemId = gameId(step.itemId);

@@ -25,9 +25,6 @@
  */
 package com.pbolduc.mapcompanion;
 
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Paths;
 import net.runelite.api.gameval.ItemID;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -124,20 +121,5 @@ public class RouteButtonsTest
 		assertEquals("Elite clue", NowCards.clueTitle(unread.tier));
 		assertEquals("Read the scroll to see its step", NowCards.clueDetail(unread));
 		assertEquals("Clue scroll", NowCards.clueTitle(null));
-	}
-
-	/** A clue or a death the player does not share leaves in a Route press, so the README says so. */
-	@Test
-	public void theReadmeSaysWhatARoutePressSends() throws Exception
-	{
-		String readme = new String(Files.readAllBytes(Paths.get("README.md")), StandardCharsets.UTF_8)
-			.replaceAll("\\s+", " ");
-		/* Quest Helper's step has its Route on Home too, and leaves as a tile the same way. */
-		assertTrue(readme.contains("**Route**, beside your clue, your last death, your Quest Helper step, a star or a meetup, sends the tile you are standing on and the tile it goes to"));
-		assertTrue(readme.contains("That includes your clue's tile and where you died when you do not share them"));
-		/* A map's Route sends its scroll as a worded step's sends its words, so the README names both. */
-		assertTrue(readme.contains("For a clue step that is words, or a map above beginner, Route sends the clue instead"));
-		/* Home is the tab that was Overview; the README follows the sidebar's own name for it. */
-		assertTrue(readme.contains("**Search**, at the top of Home once you are connected, sends what you type to the map"));
 	}
 }

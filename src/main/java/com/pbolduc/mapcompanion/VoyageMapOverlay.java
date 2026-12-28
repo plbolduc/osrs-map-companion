@@ -40,7 +40,7 @@ import net.runelite.client.ui.overlay.worldmap.*;
  *
  * <p>The one route this plugin draws as a line. Everywhere else the numbered pins and Shortest Path
  * say the way, because Shortest Path draws a walk better than straight segments could. At sea there
- * is no Shortest Path, which has no row for sailing a player's own boat, and no landmark to steer by,
+ * is no landmark to steer by, and Shortest Path is given only this plugin's walks,
  * so the map sends the sail it traces, simplified to a few dozen tiles, and it is drawn here (the
  * map's plan, <i>A sailing leg in the game</i>). Drawn while the destination's step pins are, and in
  * the current step's amber while the voyage is the step being followed.

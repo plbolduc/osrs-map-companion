@@ -1,12 +1,26 @@
 # Every feature, in full
 
-The [README](../README.md) is the Plugin Hub page, so it gives each feature a picture and a few
-lines. This is the rest: every control and rule a player might ask about, in the README's order.
+The [README](../README.md) is the Plugin Hub page, so it says what the plugin is for in a few lines.
+This is the rest: every control and rule a player might ask about, one feature at a time.
+
+## Connecting and your group
+
+**Connect** makes a group for you, called *Our group*. You can use it on your own, and rename it with
+**Rename group…** under its name, or **Switch ▾ → Rename group…** under **Open the map**. The gear opens
+**Settings**, where you can change what you share whenever you like.
+
+A group made on the website joins the way an invite does: paste its invite, or the connection code from
+its Companion panel. If a group closes or removes you, the orange button reads **Start a new group**:
+one press makes you a new one, or joins the invite you have pasted. **Leave group**, at the foot of
+Settings, tells the group you left, so your friends stop seeing you.
+
+**Open the map** opens osrs-map.com already in your group, as you, for a bigger map on another screen.
 
 ## Routes in RuneLite
 
 Send a place from the website or pick a search result, and the sidebar lists the way there; a
-place sent from the website says so in the chat box.
+place sent from the website says so in the chat box, and says how long ago it was sent, so a star's
+time left is not read as new.
 The short list shows up to four ways, including the fastest locked shortcut if it would
 save travel. **Faster routes** opens the full ranking when a locked way beats the fastest
 unlocked trip. Otherwise the link shows the route count. A ring or tree in your
@@ -56,7 +70,8 @@ You can also plan a route to a friend, a meetup or a precise star site, back to 
 and to the step of the clue you carry: a coordinate, a map, or a step in words, which the
 map places for you. With Quest Helper's *Use 'Shortest Path' plugin* setting on, Home shows your
 current quest step as *Quest Helper step* with **Route**; nothing is drawn or planned for it until
-you press Route, and each new step Quest Helper names replaces it. Or right-click any spot on the game's world map and choose **Route here**.
+you press Route, and each new step Quest Helper names replaces it. A path handed to Shortest
+Path does not say which plugin sent it, so another plugin's path can show its tile there instead. Or right-click any spot on the game's world map and choose **Route here**.
 
 A voyage in your own boat is its own steps: board your boat, sail, and dock, where the boat then
 stays. They tick when you step on deck, reach the far mooring and step ashore, the sail is drawn
@@ -68,10 +83,16 @@ Each of your boats is pinned on the game's world map at the port where it is moo
 your own client with nothing sent, so the pins need no Connect. Two boats at one port share a pin.
 **Your boats on the world map** in Settings turns them off.
 
+In **Settings → Player-owned house**, tick **Fairy ring** or **Spirit tree** if you built them. With
+**Your account** shared, the plugin reads your house town and syncs those two choices with your map,
+and you can change them on either screen. Other furniture stays in the map's settings.
+
 ## Search for a place or item
 
 Search for banks, shops, NPCs, monsters and items from **Home**. An item can show the monsters
 that drop it and the shops that sell it. Pick a place, monster or shop to plan the way there.
+Search for **Raw cave eel** to find fishing spots and tackle, or **Ourg bones** to find ogre coffins and
+how to open them. The website shows what to bring before you send a route to RuneLite.
 Results use the game's map icons and item sprites, and each place the map measured says how far
 it is at the right of its row.
 
@@ -104,6 +125,9 @@ Build a run on the website and press **Send run to RuneLite**, or choose a prese
 **Farm run** on Home and press **Start run**. The list opens on **Herb run** the first time, and
 then on the run you picked last;
 the choice steps aside while the run is going, so a stray press cannot replace it.
+**Ready now**, your contract and the Sea charting run need **Your account** shared. The Dailies run visits
+every daily your diaries and quests allow, leaving out what you have collected today when **Dailies
+collected** is on.
 The sidebar lists your stops and how to reach each one, with the steps to the next stop between two
 lines under it; a finished stop folds to one line. A bar under the run's name shows how many of its
 stops are behind you, a stop still ahead says how far it is at the right of its row, and the line
@@ -114,11 +138,15 @@ while it is held, and each task shows the
 tool it takes, with the length of its sail or walk at the right, and a bar and the tiles left
 under the run's name. **Before you leave** is a bank checklist:
 closed, it counts the teleports it can tell you are not carrying, and in the bank it outlines them.
+The Sea charting run sails your boat through the nearest seas you have not charted, docking where a task
+is done on foot. **Skip this stop**, under a task you cannot do yet, moves it to the end, and the run
+plans on from where you are.
 Numbered pins mark the stops on the game's world map.
 
 A farm stop becomes **Done** after the plugin witnesses every patch it needs being replanted.
 Arriving or harvesting alone does not finish it. Birdhouses use a fresh seeded Time Tracking
-sighting, labelled as such. Personal stops say **Visited** when you reach them.
+sighting, labelled as such. They need RuneLite's **Time Tracking** plugin. Farm timers are estimates;
+disease and later visits can change them. Personal stops say **Visited** when you reach them.
 **Reroute** reorders what remains from where you stand; **End run** clears the run. After its last
 stop there is nothing to clear: the card says what the run came to, *Run finished · 3 done, 1
 visited*, under **Start run**, until you start the next. Close RuneLite in the middle of a run and it
@@ -164,6 +192,8 @@ Pressing down the list pins each star you press and plans only for the one you s
 cannot answer, the star stays pinned and says why, and **Route** beside **Unpin** asks again. A
 star whose spot is approximate opens **Open website** instead, and a star with no time left
 cannot be pinned.
+The pin clears itself when you get there. On a Hardcore or League world the tab lists that game's stars
+instead.
 
 To change worlds, type `::hop` and the world, for example `::hop 444`.
 
@@ -174,6 +204,8 @@ achievement diary. A friend's row starts with the world they are on, in green wh
 so you can see who needs a hop to reach.
 Friends who share their position appear on the website and, if you enable it,
 on RuneLite's world map in the same colours. **Route** plans the way to a friend's current position.
+**World map** beside a friend draws them on the game's own map while **Group on the world map** is off.
+**Open website** beside a death opens it on osrs-map.com in your browser.
 
 If you made the group or own it, right-click a friend and choose **Remove from group…** to take them out;
 only a new invite lets them back. Co-owners are removed on the website.
@@ -190,8 +222,18 @@ timers and the farm patches you have visited.
 Patch tracking includes hops, bushes, hardwood and spirit trees, cactus and the Guild's
 special patches, alongside herbs, allotments, flowers and trees.
 Completed farming contracts point back to Guildmaster Jane to hand them in.
+Mortimer's offer is ranked as soon as you open it, the sea charts you have charted are marked, and the
+dailies you have collected are left out of a dailies run. A world hop blanks none of it: your quests,
+boats and tasks stay as they were while the next world loads.
+
+The plugin forgets your hunter rumour and your Mahogany Homes job when you log out. To see them on the
+website again, check the rumour with the quetzal whistle and ask Amy or another Mahogany Homes contractor
+about the job. A world hop keeps both.
 
 ## Drop luck
+
+Drop luck counts the kills the plugin has seen on normal members worlds, not your lifetime kill count,
+and only drops with a sourced rate get odds.
 
 See how lucky or dry you are on the monster you are killing, with sourced drop odds, a dry-streak
 comparison and the chance over your next kills. Each drop shows its rate as the wiki prints it, and
@@ -219,7 +261,7 @@ at a time — the brimstone ring, the noxious halberd — is one row, whichever 
 that hands its drops out by damage — Callisto, Venenatis, Vet'ion, the Hueycoatl, Nex, Yama — counts a
 kill shared with others as your share of it, your damage over everyone's, and Nex's MVP keeps her
 10% bonus; their pets, but for Nexling and Huberte, and every drop at other group bosses count
-only the kills nobody else hit. A Yama fight a contract was
+only the kills nobody else hit, as every drop does at the Nightmare, Scurrius and Zalcano. A Yama fight a contract was
 spent on is not counted, since its reward was guaranteed. A Royal Titan counts when you loot it,
 not when you take pages or sacrifice, and its crown counts your share of a duo. Bran is rolled once
 a fight, whichever titan you loot, so it is its own monster, **Royal Titans**, counting every fight
@@ -231,7 +273,8 @@ and a lizardman shaman in the Chambers of Xeric is not counted. An awakened Dese
 boss is its own monster, at three times the unique odds, and a fight in the quest is not counted.
 A vestige counts each of the three steps the game shows — a gold ring, two, then the vestige — as
 one drop of its progress.
-Optional chat lines report your luck when a drop lands. Drop luck also works without connecting
+Optional chat lines report your luck when a drop lands, with their own checkbox under **Settings → In
+your game**. Drop luck also works without connecting
 to the website.
 
 ### While you play

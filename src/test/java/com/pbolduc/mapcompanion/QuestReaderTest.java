@@ -225,7 +225,7 @@ public class QuestReaderTest
 	{
 		/**
 		 * The count is pinned so that dropping a row while adding one cannot pass unnoticed, and
-		 * because the README states this number to a reader deciding whether to install the plugin.
+		 * because docs/network.md states this number to a reader.
 		 */
 		assertEquals(49, QuestReader.GATED_QUESTS.size());
 		assertTrue("a whitelist the size of the quest log is not a whitelist",

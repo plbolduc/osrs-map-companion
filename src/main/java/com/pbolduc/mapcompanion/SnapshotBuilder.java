@@ -37,7 +37,7 @@ import net.runelite.api.*;
 /**
  * Assembling one snapshot — and the only place that decides what leaves this client.
  *
- * <p>Every field is gated on its own setting, so the disclosure in the README is enforced here
+ * <p>Every field is gated on its own setting, so what sharing-fields.txt says is enforced here
  * rather than merely described. A reviewer wanting to know what this plugin sends should be able to
  * read this file and {@link RelayClient} and know the whole answer.
  *
@@ -141,7 +141,7 @@ public class SnapshotBuilder
 		/*
 		 * These two used to be sent unconditionally, which quietly made them the exception to this
 		 * plugin's own rule that every category is separately refusable — and neither appeared in the
-		 * README's disclosure or in the sidebar's summary of what is going out. Both have a setting
+		 * disclosure or in the sidebar's summary of what is going out. Both have a setting
 		 * now. The wire fields are boxed so that "not shared" is absent rather than a default: an
 		 * idleMs of 0 would have been a claim that the player just moved.
 		 */

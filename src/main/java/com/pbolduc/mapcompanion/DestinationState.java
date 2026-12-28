@@ -43,8 +43,8 @@ import static com.pbolduc.mapcompanion.RelayResponse.Destination;
  * queues an action. That is a rule about what this feature is, not an unimplemented feature.
  *
  * <p>Dismiss is local. The map has {@code DELETE /api/companion/destination}, but issuing that
- * from here would be a new write path and would break the README's "that connection only
- * receives". The same directive keeps arriving on stream frames and POST replies; a fingerprint
+ * from here would be a new write path and would break the rule that this connection only
+ * receives. The same directive keeps arriving on stream frames and POST replies; a fingerprint
  * of the dismissed destination is what keeps it hidden without touching the relay. A
  * <em>different</em> destination clears the dismissal.
  */

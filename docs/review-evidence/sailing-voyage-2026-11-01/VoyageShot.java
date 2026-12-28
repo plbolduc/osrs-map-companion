@@ -74,11 +74,11 @@ public class VoyageShot
 				GameSprites sprites = com.google.inject.Guice.createInjector(Sprites::bind).getInstance(GameSprites.class);
 				RouteStepsView view = new RouteStepsView(route::choose, sprites);
 				route.advance(new WorldPoint(3051, 3192, 0), new DestinationRoute.Sailing(false, moored));
-				view.show(route.view(), "Shortest Path draws each walk when you reach it.");
+				view.show(route.view(), null);
 				shots.put(out + "/voyage-board.png", view);
 				route.advance(new WorldPoint(3051, 3192, 0), new DestinationRoute.Sailing(true, null));
 				view = new RouteStepsView(route::choose, sprites);
-				view.show(route.view(), "Shortest Path draws each walk when you reach it.");
+				view.show(route.view(), null);
 				shots.put(out + "/voyage-sail.png", view);
 				DestinationRoute moved = new DestinationRoute();
 				moved.sync(destination, null);
