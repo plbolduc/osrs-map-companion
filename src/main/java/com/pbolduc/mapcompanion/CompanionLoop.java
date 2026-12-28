@@ -522,18 +522,11 @@ class CompanionLoop
 		{
 			return;
 		}
-		synchronized (rewardObserver)
-		{
-			var context = activeRewardContext();
-			if (context != null && (context.pets || context.collections))
-			{
-				rewardObserver.onScriptPreFired(event, context.pets, context.collections);
-			}
-		}
+		whileRewarding(() -> rewardObserver.onScriptPreFired(event));
 	}
 
 	/**
-	 * Read local game messages for pickpockets and explicitly enabled reward notices.
+	 * Read local game messages for pickpockets and reward notices.
 	 *
 	 * <p>No chat line travels on the wire. RewardObserver extracts only a local item/pet observation;
 	 * the pickpocket sentence keeps thieving out of the kill log.
@@ -541,14 +534,7 @@ class CompanionLoop
 	void onChatMessage(ChatMessage event)
 	{
 		assignmentReader.onChatMessage(event, System.currentTimeMillis());
-		synchronized (rewardObserver)
-		{
-			var context = activeRewardContext();
-			if (context != null)
-			{
-				rewardObserver.onChatMessage(event, context.pets, context.collections);
-			}
-		}
+		whileRewarding(() -> rewardObserver.onChatMessage(event));
 		var type = event.getType();
 		if (type != ChatMessageType.GAMEMESSAGE && type != ChatMessageType.SPAM)
 		{
@@ -571,8 +557,7 @@ class CompanionLoop
 	 */
 	void readCarried()
 	{
-		var compare = destinationRoute.looksAtPack() && settings.on("shareCapabilities")
-			&& GameReads.playing(client);
+		var compare = destinationRoute.looksAtPack() && GameReads.playing(client);
 		if (!compare)
 		{
 			destinationRoute.carried(null);
@@ -628,7 +613,7 @@ class CompanionLoop
 		{
 			farmRunState.observe(farmingObserver.observations(now), birdhouseReader.read(now), standing(client), now);
 			/* A port-task run's stops tick by the slots read this tick, and by nothing else. */
-			farmRunState.observePorts(settings.on("sharePortTasks") ? portTaskReader.latest() : null);
+			farmRunState.observePorts(portTaskReader.latest());
 		}
 		farmRunState.finished(settings.character());
 		farmRunRoute.sync();
@@ -656,7 +641,7 @@ class CompanionLoop
 		surface.drawn(now);
 		/*
 		 * The task counter, so a kill can be matched to the counter it moved — see TaskKills — and the
-		 * collection vocabulary's retry, which drop luck needs whether or not rewards are shared.
+		 * collection vocabulary's retry, which drop luck needs connected or not.
 		 */
 		int tickCount = client.getTickCount(), task = client.getVarpValue(VarPlayerIds.SLAYER_TARGET), kills = client.getVarpValue(VarPlayerIds.SLAYER_COUNT);
 		lootLog.onTick(tickCount, task, kills);
@@ -787,13 +772,8 @@ class CompanionLoop
 	 */
 	void postIfDue(long now, String server, String code)
 	{
-		/*
-		 * What a reply can bring that the player waits for: a place, a run and the meetups with
-		 * destinations on, and the spots for a shared Slayer task. The roster comes too, and
-		 * twenty seconds is soon enough for a list of who is in the group.
-		 */
-		long heartbeat = directiveStream.isConnected() || !config.showDestination() && !settings.on("shareSlayer")
-			? STREAMED_HEARTBEAT_MS : HEARTBEAT_MS;
+		/* With no stream delivering, a place, a run, a meetup and a Slayer task's spots come only on a post's reply. */
+		long heartbeat = directiveStream.isConnected() ? STREAMED_HEARTBEAT_MS : HEARTBEAT_MS;
 		var heartbeatDue = now - lastPostAtMs >= heartbeat;
 		if (!dirty && !heartbeatDue)
 		{
@@ -856,7 +836,7 @@ class CompanionLoop
 			{
 				suffixClaimed = true;
 			}
-			if (gardenScope != null && settings.on("sharePermanentTravel"))
+			if (gardenScope != null)
 			{
 				GardenChoices.adopt(settings.character(), gardenScope, response.garden);
 			}
@@ -896,7 +876,7 @@ class CompanionLoop
 		}
 	}
 
-	/** Runs {@code action} under the observer monitor, and only while rewards are being shared. */
+	/** Runs {@code action} under the observer monitor, and only while the player is connected to a group. */
 	void whileRewarding(Runnable action)
 	{
 		synchronized (rewardObserver)
@@ -911,7 +891,7 @@ class CompanionLoop
 	/** Caller holds the observer monitor. Config writes become visible before ConfigChanged runs. */
 	private RewardContext activeRewardContext()
 	{
-		var current = new RewardContext(config, settings);
+		var current = new RewardContext(pairing);
 		if (rewardContext != null && !rewardContext.sameAs(current))
 		{
 			rewardObserver.reset();
@@ -919,7 +899,7 @@ class CompanionLoop
 			completions.reset();
 		}
 		rewardContext = current;
-		if (!current.enabled || current.code.isEmpty() || !GameReads.playing(client))
+		if (!current.connected || !GameReads.playing(client))
 		{
 			rewardObserver.reset();
 			return null;
@@ -930,22 +910,18 @@ class CompanionLoop
 	private static final class RewardContext
 	{
 		final String code, server;
-		final boolean enabled, pets, collections;
+		final boolean connected;
 
-		RewardContext(MapCompanionConfig config, ConfigStore settings)
+		RewardContext(Pairing pairing)
 		{
-			server = Pairing.normalizeServer(config.relayUrl());
-			code = Pairing.codeIn(config);
-			enabled = settings.on(MapCompanionConfig.KEY_SHARE_MILESTONES);
-			pets = settings.on(MapCompanionConfig.KEY_SHARE_PETS);
-			collections = settings.on(MapCompanionConfig.KEY_SHARE_COLLECTION);
+			server = pairing.serverUrl();
+			code = pairing.code();
+			connected = pairing.hasServerConsent();
 		}
 
 		boolean sameAs(RewardContext other)
 		{
-			return Objects.equals(server, other.server) && code.equals(other.code)
-				   && enabled == other.enabled && pets == other.pets
-				   && collections == other.collections;
+			return Objects.equals(server, other.server) && Objects.equals(code, other.code) && connected == other.connected;
 		}
 	}
 
@@ -960,36 +936,19 @@ class CompanionLoop
 				return;
 			}
 			var settled = rewardObserver.onGameTick(now, client.getTickCount());
-			if (!context.sameAs(new RewardContext(config, settings)))
+			if (!context.sameAs(new RewardContext(pairing)))
 			{
 				activeRewardContext();
 				return;
 			}
 			for (var reward : settled)
 			{
-				var pet = "pet".equals(reward.rewardType)
-							  || (reward.itemId != null && collectionItems.isPet(reward.itemId));
-				var collection = context.collections && Boolean.TRUE.equals(reward.collectionNew);
-				if (pet && !context.pets)
-				{
-					if (!collection)
-					{
-						continue;
-					}
-					reward = new RewardObservation("collection_log", reward.item, reward.itemId, null,
-												   null, null, true, reward.at);
-				}
-				else if (!context.collections && reward.collectionNew != null)
-				{
-					reward = new RewardObservation(reward.rewardType, reward.item, reward.itemId, reward.quantity,
-												   reward.sourceKind, reward.sourceName, null, reward.at);
-				}
 				milestones.reward(reward, now);
 				dirty = true;
 			}
 			// A settings write can happen during enqueue while its event waits for this monitor.
 			// Recheck before releasing it, so that write cannot leave an old-context batch queued.
-			if (!context.sameAs(new RewardContext(config, settings)))
+			if (!context.sameAs(new RewardContext(pairing)))
 			{
 				activeRewardContext();
 			}
@@ -997,14 +956,12 @@ class CompanionLoop
 	}
 
 	/**
-	 * Queue the quests and diary tiers finished since the last tick, while sharing allows it.
+	 * Queue the quests and diary tiers finished since the last tick, while connected to a group.
 	 *
 	 * <p>Read from what the snapshot already reads, so watching costs nothing new: the full quest log
-	 * with <i>Full quest progress</i>, the travel quests with <i>Quest completion</i> alone, both
-	 * cached for thirty seconds, and the diary flags with <i>Achievement diaries</i>. Each needs its
-	 * own choice and <i>Drops and levels</i>, which is the choice to announce at all and to have the
-	 * group's feed keep it. With either off, nothing is watched, so turning it on starts from a new
-	 * baseline instead of announcing what was done meanwhile — see {@link CompletionWatcher}.
+	 * and the diary flags, cached for thirty seconds. Not connected, nothing is watched, so Connect
+	 * starts from a new baseline instead of announcing what was done meanwhile — see
+	 * {@link CompletionWatcher}.
 	 *
 	 * <p>Under the reward lock, like every other way into the outbox, so a withdrawal written on
 	 * another thread cannot land between the context check and the queueing.
@@ -1023,31 +980,15 @@ class CompanionLoop
 				completions.reset();
 				return;
 			}
-			if (settings.on("shareQuestLog") || settings.on("shareQuests"))
+			for (var quest : completions.quests(questReader.readLog(now)))
 			{
-				var quests = settings.on("shareQuestLog") ? questReader.readLog(now)
-					: questReader.settled(now) ? questReader.readStates(now) : null;
-				for (var quest : completions.quests(quests))
-				{
-					milestones.quest(quest, now);
-					dirty = true;
-				}
+				milestones.quest(quest, now);
+				dirty = true;
 			}
-			else
+			for (var tier : completions.diaries(diaryReader.readTiers(now)))
 			{
-				completions.forgetQuests();
-			}
-			if (settings.on("shareDiaries"))
-			{
-				for (var tier : completions.diaries(diaryReader.readTiers(now)))
-				{
-					milestones.diary(tier[0], tier[1], now);
-					dirty = true;
-				}
-			}
-			else
-			{
-				completions.forgetDiaries();
+				milestones.diary(tier[0], tier[1], now);
+				dirty = true;
 			}
 		}
 	}
@@ -1208,7 +1149,7 @@ class CompanionLoop
 		var notification = config.notifyMeetups();
 		List<String> due = meetupReminder.due(
 			MeetupReminder.of(destinationState.getEvents()), now,
-			notification.isEnabled(), config.meetupReminderMinutes());
+			notification.isEnabled());
 		due.forEach(line -> surface.remind(notification, line));
 	}
 
@@ -1220,10 +1161,7 @@ class CompanionLoop
 	private void acceptDirective(@Nullable String member, @Nullable RelayResponse.Directive directive)
 	{
 		destinationState.acceptSocial(directive, config.showDestination());
-		if (settings.on("shareSlayer"))
-		{
-			slayerState.accept(member, directive, System.currentTimeMillis());
-		}
+		slayerState.accept(member, directive, System.currentTimeMillis());
 		if (config.showDestination())
 		{
 			destinationState.accept(directive);
@@ -1305,8 +1243,6 @@ class CompanionLoop
 		 * Idempotent, and called from here rather than from the login event so that enabling the
 		 * plugin while already logged in starts the settling clock too — that path raises no game
 		 * state change at all, and without this the readers would wait for a logout to begin.
-		 * Ahead of the sharing toggle, because a clock that only runs while a setting is on would
-		 * make turning the setting on mid-session read a fresh set of zeroes.
 		 */
 		for (var reader : readers())
 		{
@@ -1314,33 +1250,16 @@ class CompanionLoop
 		}
 		assignmentReader.observe(now);
 		/*
-		 * Read every tick while the choice is on, for the sidebar as much as the snapshot: the slots
-		 * are five varbits and a cached row each. Off, nothing is read or shown.
+		 * Read every tick, for the sidebar as much as the snapshot: the slots are five varbits and a
+		 * cached row each.
 		 */
-		if (settings.on("shareSlayer"))
-		{
-			mortimerOfferReader.observe(now);
-		}
-		if (settings.on("sharePortTasks"))
-		{
-			portTaskReader.read(now);
-		}
-		else
-		{
-			portTaskReader.forget();
-		}
+		mortimerOfferReader.observe(now);
+		portTaskReader.read(now);
 		/* The sidebar's clue card reads the last reading; a scroll dropped or finished goes with it. */
 		clueReader.read();
 		/* The death card's gravestone line, from the game's own timer; local, and never sent. */
 		deathWatcher.readGravestone(now);
-		if (settings.on("shareFarming") || farmRunState.active())
-		{
-			farmingObserver.observe(now, currentRegionId());
-		}
-		else
-		{
-			farmingObserver.resetSession();
-		}
+		farmingObserver.observe(now, currentRegionId());
 	}
 
 	/**

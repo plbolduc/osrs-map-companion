@@ -28,8 +28,8 @@ package com.pbolduc.mapcompanion;
 import java.util.*;
 import java.util.regex.*;
 import lombok.experimental.*;
-import net.runelite.api.Client;
-import net.runelite.api.GameState;
+import net.runelite.api.*;
+import net.runelite.api.gameval.VarbitID;
 
 /**
  * The rows of game-reads.txt, the table of game variables the progress readers read, and of the
@@ -44,6 +44,16 @@ class GameReads
 {
 	/** Every row of one kind, split on its bars, without the kind. */
 	private final List<String> LINES = Resources.lines("/game-reads.txt");
+
+	/**
+	 * Whether the player is where Hide me in the Wilderness hides them, by the game's own flag, which the
+	 * Ferox Enclave does not raise, or anywhere on a PvP or Deadman world. Client thread, in a settled session.
+	 */
+	boolean exposed(Client client)
+	{
+		var kinds = client.getWorldType();
+		return client.getVarbitValue(VarbitID.INSIDE_WILDERNESS) != 0 || kinds != null && WorldType.isPvpWorld(kinds);
+	}
 
 	List<String[]> rows(String kind)
 	{

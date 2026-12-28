@@ -82,7 +82,7 @@ public class RefusedGroupTest
 	}).build();
 	private final ConnectCard card = new ConnectCard(new JPanel(), config, store, new MapCompanionPlugin(), identity, pairing,
 		relay, new DirectiveStream(new OkHttpClient(), new Gson(), (action, delay) -> null),
-		new ConnectClient(map, new Gson()), new RecommendedSharing(config, store, () -> { }),
+		new ConnectClient(map, new Gson()),
 		() -> { }, open -> { }, () -> MapCompanionConfig.DEFAULT_MAP_URL);
 	private GroupPanel groupPanel;
 

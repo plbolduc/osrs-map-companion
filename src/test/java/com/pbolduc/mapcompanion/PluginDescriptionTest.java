@@ -74,10 +74,10 @@ public class PluginDescriptionTest
 	public void theDropLuckBoxIsDescribedAsItBehaves() throws IOException
 	{
 		String readme = new String(Files.readAllBytes(Paths.get("README.md")), StandardCharsets.UTF_8).replaceAll("\\s+", " ");
-		SharingFields.Field box = SharingFields.DROP_LUCK_BOX;
+		SettingsFields.Field box = SettingsFields.DROP_LUCK_BOX;
 		assertTrue(readme.contains("While you kill a monster with known drop odds, a small box over the game"));
 		assertTrue(readme.contains("Pin a drop to choose which one it counts."));
-		assertTrue(readme.contains("untick **" + box.label + "** under **Settings → " + SharingControls.CLIENT_TITLE + "**"));
+		assertTrue(readme.contains("untick **" + box.label + "** under **Settings → " + SettingsBoxes.CLIENT_TITLE + "**"));
 		assertTrue(box.detail, box.detail.startsWith("While you kill a monster") && box.detail.contains("A pin chooses which drop."));
 	}
 }

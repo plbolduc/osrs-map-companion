@@ -140,6 +140,8 @@ public class WireContractTest
 			assertTrue(cara.routable);
 			assertEquals("Woodcutting 80", cara.news.title);
 			assertEquals("Woodcutting", cara.news.skill);
+			assertEquals("nothing to say of a friend who is not killing anything", null, cara.luck);
+			assertEquals("Nex · very dry right now", directive.roster.get(1).luck);
 			assertEquals("Abyssal whip", directive.roster.get(1).news.title);
 			assertEquals("a drop names its item, whose sprite the news line draws", Integer.valueOf(4151), directive.roster.get(1).news.itemId);
 			assertEquals("a friend who shares no position has no world and no landmark", null, directive.roster.get(2).near);

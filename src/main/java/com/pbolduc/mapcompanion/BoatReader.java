@@ -67,8 +67,8 @@ import net.runelite.api.gameval.*;
  * at sea. Until the live check in {@code docs/live-checks.md} has watched it, a player standing on a
  * deck sends no reading, so a boat sailing away from Port Sarim is never reported moored there.
  *
- * <p>Client thread only. Off unless the player shares it; {@link DestinationRoute} reads it locally
- * either way to follow a voyage, which sends nothing.
+ * <p>Client thread only. {@link DestinationRoute} reads it locally too, connected or not, to follow
+ * a voyage, which sends nothing.
  */
 @Singleton
 public class BoatReader extends SettlingReader

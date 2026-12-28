@@ -177,6 +177,10 @@ public class DestinationCardTest
 	 * Without Shortest Path, Follow is still offered, because following is what puts the step in the
 	 * box over the game. Offered only where Shortest Path could draw, a route somebody sent never
 	 * reached the box, and one pressed here put the box up with no button to take it down.
+	 *
+	 * <p>Its tooltip names the plugin since 26 December 2026, where it said only what the box does:
+	 * nothing else told a new player that the walks can be drawn on the ground. One who has Shortest
+	 * Path and turned its drawing off here knows, and is told only of the box.
 	 */
 	@Test
 	public void followShowsTheStepOverTheGameWithoutShortestPath() throws Exception
@@ -184,7 +188,14 @@ public class DestinationCardTest
 		received();
 		refresh();
 		assertEquals(Arrays.asList("Follow", "Reroute", "Dismiss"), actions());
+		assertEquals("Show the step you're on in a box over the game. With the Shortest Path plugin, walks are drawn on the"
+			+ " ground too.", button("Follow").getToolTipText());
+		shortestPathRunning = true;
+		config.set("drawWithShortestPath", false);
+		refresh();
 		assertEquals("Show the step you're on in a box over the game", button("Follow").getToolTipText());
+		shortestPathRunning = false;
+		refresh();
 		SwingUtilities.invokeAndWait(() ->
 		{
 			java.awt.Component row = button("Follow").getParent();

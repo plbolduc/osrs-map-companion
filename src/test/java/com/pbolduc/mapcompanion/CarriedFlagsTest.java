@@ -71,12 +71,11 @@ public class CarriedFlagsTest
 	}
 
 	@Test
-	public void theSidebarUsesTheSameContainerReadAndForgetsItWhenSharingStops() throws Exception
+	public void theSidebarUsesTheSameContainerReadAndForgetsItWithTheDestination() throws Exception
 	{
 		DestinationRoute route = sidebar.plugin.loop.destinationRoute;
 		route.sync(DestinationRouteTest.destination("Chambers", RouteComparisonTest.chambers()), null);
 		carrying = Arrays.asList("radasBlessing");
-		sidebar.store.set("shareCapabilities", "true");
 		sidebar.plugin.loop.readCarried();
 		assertEquals(1, asked);
 		assertEquals(true, route.view().comparison.canPrefer);
@@ -84,10 +83,10 @@ public class CarriedFlagsTest
 		sidebar.plugin.onItemContainerChanged(new ItemContainerChanged(InventoryID.WORN, null));
 		sidebar.plugin.loop.readCarried();
 		assertEquals("the destination alone still reads changes", 2, asked);
-		sidebar.store.set("shareCapabilities", "false");
+		route.sync(null, null);
 		sidebar.plugin.loop.readCarried();
 		assertEquals(2, asked);
-		assertEquals(false, route.view().comparison.canPrefer);
+		assertNull(route.view());
 	}
 
 	@Test

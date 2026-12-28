@@ -58,7 +58,7 @@ public class ForgetKillLogTest
 		assertTrue(log.hasLog());
 		assertFalse(SettingsPage.forgetKillLog(log, () -> false));
 		assertTrue("the press was not followed by a yes", log.hasLog());
-		assertEquals(1, log.snapshot(true).npcs.get(0).kills);
+		assertEquals(1, log.snapshot().npcs.get(0).kills);
 	}
 
 	@Test

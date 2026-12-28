@@ -75,17 +75,21 @@ public class SocialWireTest
 			+ "{\"id\":\"cara\",\"name\":\"Cara\",\"colour\":\"#f472b6\",\"presence\":\"online\",\"routable\":true},"
 			+ "{\"id\":7,\"name\":{\"not\":\"a name\"},\"routable\":\"yes\"},"
 			+ "{\"name\":\"no id\"},"
-			+ "{\"id\":\"dax\",\"name\":\"<b>Dax</b>\\n\",\"colour\":\"red\",\"presence\":\"asleep\",\"world\":99999,\"nearYou\":false}"
+			+ "{\"id\":\"dax\",\"name\":\"<b>Dax</b>\\n\",\"colour\":\"red\",\"presence\":\"asleep\",\"world\":99999,\"nearYou\":false,"
+			+ "\"luck\":\"  Nex\\u0007 · " + "very ".repeat(40) + "dry right now\"}"
 			+ "],\"events\":{\"not\":\"a list\"}}");
 		assertEquals("the reply around them stands", "kept", reply.memberSecret);
 		assertEquals(2, reply.directive.roster.size());
 		assertEquals("cara", reply.directive.roster.get(0).id);
+		assertNull("a map older than the field says nothing", reply.directive.roster.get(0).luck);
 		RelayResponse.RosterRow dax = reply.directive.roster.get(1);
 		assertEquals("<b>Dax</b>", dax.name);
 		assertNull("a colour that is not #rrggbb is dropped for the fallback", dax.colour);
 		assertNull("a presence outside the map's words is not guessed", dax.presence);
 		assertNull(dax.world);
 		assertNull(dax.nearYou);
+		assertTrue("printable, as the other words are: " + dax.luck, dax.luck.startsWith("Nex · very very "));
+		assertTrue("and cut as they are: " + dax.luck.length(), dax.luck.length() <= 80);
 		assertNull("a value that is not a list reads as absent", reply.directive.events);
 	}
 

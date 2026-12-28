@@ -75,7 +75,7 @@ import static com.pbolduc.mapcompanion.MapCompanionConfig.*;
  *       never by anything derived from the account: there is no field in the wire format for an
  *       account hash, for chat, or for bank or inventory contents. The character name travels as a
  *       <i>label</i> under its own toggle — the map draws it beside a dot and looks nothing up by
- *       it — and the nickname is still there for anybody who would rather appear as something else.
+ *       it.
  * </ul>
  *
  * <p><b>When it sends.</b> On a game tick, at most every two seconds, when the snapshot's content
@@ -305,24 +305,11 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 		return this;
 	}
 
-	/** RuneLite's ordinary settings, which is where the sharing fields RuneLite does not declare are read. */
+	/** RuneLite's ordinary settings, for the keys its own page does not declare. */
 	@Provides
 	ConfigStore provideSettings(ConfigManager configManager)
 	{
 		return ConfigStore.of(configManager);
-	}
-
-	/**
-	 * Reset, under RuneLite's list: RuneLite puts back what the config declares, and the sharing fields
-	 * under the four groups are not declared, so they are turned off here, as Reset always turned them.
-	 */
-	@Override
-	public void resetConfiguration()
-	{
-		for (var section : SharingFields.GROUPS)
-		{
-			section.fields.forEach(field -> settings().unset(field.key));
-		}
 	}
 
 	@Provides
@@ -335,8 +322,8 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 	@Override
 	protected void startUp()
 	{
-		/* First, so no snapshot is built from a group whose switch was pressed while this was off. */
-		settleSharing();
+		/* First, so nothing is sent for a player an older version kept something back for. */
+		Sharing.settle(loop.pairing, settings);
 		lifetime++;
 		panel = injector.getInstance(MapCompanionPanel.class);
 		var icon = ImageUtil.loadImageResource(getClass(), "/icon.png");
@@ -532,7 +519,7 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 	private void announceUpdate()
 	{
 		var usedBefore = !Pairing.codeIn(config).isEmpty();
-		var line = UpdateNotice.due(ConfigStore.of(configManager), usedBefore);
+		var line = UpdateNotice.due(ConfigStore.of(configManager), usedBefore, usedBefore && !loop.pairing.hasServerConsent());
 		if (line != null)
 		{
 			say(chatMessageManager, "OSRS Map Companion " + CompanionVersion.VERSION + ": ", line + " " + UpdateNotice.WHERE);
@@ -767,58 +754,13 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 			return;
 		}
 		var key = event.getKey();
-		/*
-		 * A sharing switch and its fields, kept in step before anything below reads a field. A switch's
-		 * fan-out raises each field's own event, so what follows still runs once per field that moved.
-		 *
-		 * Only for a write on the profile last settled. When RuneLite changes profile it loads the
-		 * new one, then raises this for every setting that differs from the old, and only then says
-		 * the profile changed. Those are not presses: read as presses, a switch that is on in the new
-		 * profile would turn on every field under it, one an update added and the player never chose
-		 * among them. They are left for the settle that follows, which knows which fields are new.
-		 */
-		if (event.getProfile() == null && settledProfile == settings().profile())
-		{
-			SharingGroups.changed(key, event.getNewValue(), config, settings());
-		}
 		if (key.equals("preferCarried"))
 		{
 			loop.destinationRoute.readPreference(config.preferCarried());
 		}
-		if (key.equals("shareCapabilities") && !settings().on(key))
-		{
-			loop.destinationRoute.carried(null);
-		}
-		if (key.equals("shareSlayer") && !settings().on(key))
-		{
-			loop.slayerState.clear();
-		}
 		if (key.equals("slayerOrder") || key.equals("slayerHideWilderness"))
 		{
 			loop.slayerState.choices(config.slayerOrder(), config.slayerHideWilderness());
-		}
-		/*
-		 * A quest or diary finished while its sharing choice was off was watched by nobody allowed to
-		 * say so; forgetting the baseline here makes the next reading, after it is back on, a new one.
-		 */
-		if (key.equals("shareQuests") || key.equals("shareQuestLog"))
-		{
-			loop.completions.forgetQuests();
-		}
-		if (key.equals("shareDiaries"))
-		{
-			loop.completions.forgetDiaries();
-		}
-		if (KEY_SHARE_MILESTONES.equals(key)
-			|| KEY_SHARE_PETS.equals(key)
-			|| KEY_SHARE_COLLECTION.equals(key))
-		{
-			/*
-			 * A queued observation is still private when its sharing choice is withdrawn. Done on
-			 * the writer's thread, under the observer's own lock, so the withdrawal cannot wait
-			 * behind a tick that is about to deliver it.
-			 */
-			loop.resetRewardDelivery();
 		}
 		if (KEY_RELAY_URL.equals(key))
 		{
@@ -831,9 +773,7 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 		 * ConfigChanged is posted on whichever thread wrote the setting — the EDT for the sidebar
 		 * and the config panel — and the readers below are the client thread's, unsynchronized.
 		 */
-		if (key.equals("shareClue") || key.equals("shareQuestLog") || key.equals("shareHunterRumours")
-			|| key.equals("shareMahoganyHomes") || CONNECTION_KEYS.contains(key)
-			|| KEY_PAIRING_SUFFIX.equals(key))
+		if (CONNECTION_KEYS.contains(key) || KEY_PAIRING_SUFFIX.equals(key))
 		{
 			clientThread.invoke(() -> applySettingChange(key));
 		}
@@ -841,47 +781,19 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 	}
 
 	/**
-	 * Another RuneLite profile is in use, with its own sharing choices: read its switches as a start
-	 * reads them. RuneLite raises this without restarting a plugin that is on in both profiles.
+	 * Another RuneLite profile is in use, with what an older version stored in it: settle it as a start does.
+	 * RuneLite raises this without restarting a plugin that is on in both profiles.
 	 */
 	@Subscribe
 	public void onProfileChanged(ProfileChanged event)
 	{
-		settleSharing();
+		Sharing.settle(loop.pairing, settings);
 		loop.dirty = true;
-	}
-
-	/** Read the open RuneLite profile's switches as a start does, and remember it is the one read. */
-	private void settleSharing()
-	{
-		SharingGroups.settle(config, settings());
-		settledProfile = settings().profile();
-	}
-
-	/** The RuneLite profile {@link #settleSharing} last read; see {@link #onConfigChanged}. Written and read on any thread. */
-	volatile long settledProfile;
-
-	/** RuneLite's settings, as {@link SharingGroups} and the sharing fields read them; a test gives its own. */
-	ConfigStore settings()
-	{
-		return settings;
 	}
 
 	/** The part of a setting change that touches what a game tick owns. Client thread only. */
 	private void applySettingChange(String key)
 	{
-		if (key.equals("shareClue"))
-		{
-			loop.clueReader.reset();
-		}
-		if (key.equals("shareQuestLog"))
-		{
-			loop.questReader.clearLog();
-		}
-		if (key.equals("shareHunterRumours") || key.equals("shareMahoganyHomes"))
-		{
-			loop.assignmentReader.onSharingChanged();
-		}
 		if (CONNECTION_KEYS.contains(key))
 		{
 			/** A corrected code deserves a clean slate rather than inheriting the old one's failure. */
@@ -909,8 +821,6 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 	 * is the menu entry the player already chose, and it is how the interface is told apart when
 	 * scrolls of several tiers are carried.
 	 *
-	 * <p>The clue is read whether or not it is shared, because the sidebar's clue card offers Route
-	 * either way. The snapshot carries it only with <i>Share clue</i>; see {@link ClueReader#current}.
 	 */
 	/** Where a right-click opened, for Route here on the world map; see {@link WorldMapRouteHere}. */
 	@Subscribe
@@ -1067,7 +977,6 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 			if (event.getGroupId() == InterfaceID.QUESTSCROLL)
 			{
 				loop.questReader.onQuestScroll();
-				loop.dirty = true;
 			}
 			if (event.getGroupId() == InterfaceID.TRAIL_CLUETEXT)
 			{
@@ -1077,10 +986,7 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 			{
 				loop.clueReader.onMapWidget(event.getGroupId());
 			}
-			if (settings().on("shareClue"))
-			{
-				loop.dirty = true;
-			}
+			loop.dirty = true;
 		});
 	}
 

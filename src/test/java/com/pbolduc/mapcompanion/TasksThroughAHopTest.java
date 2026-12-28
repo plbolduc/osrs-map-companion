@@ -96,9 +96,6 @@ public class TasksThroughAHopTest
 
 	public TasksThroughAHopTest() throws Exception
 	{
-		config.set("shareSlayer", true);
-		config.set("sharePortTasks", true);
-		config.set("shareBoats", true);
 		game.login("Example", 444, 3222, 3218, 0);
 		game.setDbValue(DBTableID.SlayerTask.ID, DBTableID.SlayerTask.COL_ID, GARGOYLES, 9007,
 			DBTableID.SlayerTask.COL_NAME_UPPERCASE, "Gargoyles");
@@ -164,7 +161,7 @@ public class TasksThroughAHopTest
 		set("dailyReader", new DailyReader(game.client()));
 		set("seaChartReader", new SeaChartReader(game.client()));
 		set("mortimerOfferReader", new MortimerOfferReader(game.client()));
-		set("assignmentReader", new AssignmentReader(game.client(), store));
+		set("assignmentReader", new AssignmentReader(game.client()));
 		set("deathWatcher", construct(DeathWatcher.class));
 		set("lootLog", new LootLog(game.client(), store, gson, LootLog.NotableItems.NONE));
 		set("directiveStream", new DirectiveStream(new OkHttpClient(), gson, (action, delay) -> null));
@@ -227,14 +224,11 @@ public class TasksThroughAHopTest
 	/**
 	 * The account is the same on the other world, so its facts go through the hop's wait as they
 	 * last settled, where they used to be left out and the map read an account it knew nothing
-	 * about, so every quest-gated way was merely uncertain. The tasks still wait. Each still goes
-	 * behind its own switch, and a logout forgets them, since a relog can be hours later.
+	 * about, so every quest-gated way was merely uncertain. The tasks still wait, and a logout forgets them, since a relog can be hours later.
 	 */
 	@Test
 	public void aHopSendsTheAccountAsItLastSettledAndALogoutDoesNot() throws Exception
 	{
-		config.set("shareQuests", true);
-		config.set("shareAccountType", true);
 		game.setQuest(net.runelite.api.Quest.LUNAR_DIPLOMACY, net.runelite.api.QuestState.FINISHED);
 		settledWithPlaces();
 		CompanionSnapshot settled = tick();
@@ -245,9 +239,6 @@ public class TasksThroughAHopTest
 		assertEquals("the hop's wait sends the quests as they settled", settled.questStates, unsettled.questStates);
 		assertEquals(settled.accountType, unsettled.accountType);
 		assertNull("the task still waits", unsettled.slayer);
-		config.set("shareQuests", false);
-		assertNull("each behind its own switch", tick().questStates);
-		config.set("shareQuests", true);
 
 		plugin.onGameStateChanged(event(GameState.LOGIN_SCREEN));
 		game.login("Example", 444, 3222, 3218, 0);

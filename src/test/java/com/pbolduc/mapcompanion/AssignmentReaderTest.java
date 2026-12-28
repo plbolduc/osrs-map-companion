@@ -37,32 +37,10 @@ import net.runelite.client.plugins.timetracking.farming.Produce;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
-/** Accepted assignments, consent withdrawal and session gaps are different evidence. */
+/** Accepted assignments, finished ones and session gaps are different evidence. */
 public class AssignmentReaderTest
 {
-	private final Map<String, Boolean> enabled = new HashMap<>();
 	private final Map<Integer, Integer> bits = new HashMap<>();
-	/* The three sharing fields by key, as RuneLite's settings hold them, each from its kind's switch below. */
-	private final ConfigStore settings = new ConfigStore()
-	{
-		@Override
-		public String get(String key)
-		{
-			String kind = key.equals("shareHunterRumours") ? "rumour" : key.equals("shareMahoganyHomes") ? "home"
-				: key.equals("shareFarmingContracts") ? "farm" : null;
-			return kind == null ? null : String.valueOf(enabled.getOrDefault(kind, false));
-		}
-
-		@Override
-		public void set(String key, String value)
-		{
-		}
-
-		@Override
-		public void unset(String key)
-		{
-		}
-	};
 	private final Client client = (Client) Proxy.newProxyInstance(Client.class.getClassLoader(), new Class<?>[] {Client.class},
 		(proxy, method, args) ->
 		{
@@ -71,7 +49,7 @@ public class AssignmentReaderTest
 			if (method.getName().equals("getVarbitValue")) return bits.getOrDefault((Integer) args[0], -1);
 			throw new UnsupportedOperationException(method.getName());
 		});
-	private final AssignmentReader reader = new AssignmentReader(client, settings);
+	private final AssignmentReader reader = new AssignmentReader(client);
 
 	private void message(ChatMessageType type, String text, long now)
 	{
@@ -85,9 +63,6 @@ public class AssignmentReaderTest
 	public void onlyTheWhistlesServerMessageConfirmsARumour()
 	{
 		String text = "Your current rumour target is a red salamander, assigned by Wolf.";
-		message(ChatMessageType.GAMEMESSAGE, text, 100);
-		enabled.put("rumour", true);
-		assertNull(reader.rumour(101));
 		message(ChatMessageType.PUBLICCHAT, text, 100);
 		assertNull(reader.rumour(101));
 		message(ChatMessageType.GAMEMESSAGE, text, 100);
@@ -99,10 +74,6 @@ public class AssignmentReaderTest
 		message(ChatMessageType.GAMEMESSAGE, text, 300);
 		assertEquals("return", reader.rumour(301).state);
 		assertNull(reader.rumour(7_200_301));
-		enabled.put("rumour", false);
-		reader.onSharingChanged();
-		enabled.put("rumour", true);
-		assertNull(reader.rumour(400));
 		message(ChatMessageType.GAMEMESSAGE, text, 500);
 		reader.onSessionEnded();
 		assertNull(reader.rumour(501));
@@ -116,8 +87,6 @@ public class AssignmentReaderTest
 	@Test
 	public void aHopKeepsTheRumourAndTheJobAndOtherEndingsForgetThem()
 	{
-		enabled.put("rumour", true);
-		enabled.put("home", true);
 		message(ChatMessageType.GAMEMESSAGE, "Your current rumour target is a red salamander, assigned by Wolf.", 100);
 		reader.readHomeDialog("Go see Jess, north of Ardougne church. You can get another job once you have furnished her home.", 200);
 		reader.onSessionEnded(SessionEnd.HOP);
@@ -136,7 +105,6 @@ public class AssignmentReaderTest
 	@Test
 	public void acceptedHomeAndReminderAreBoundedAndCompletionClearsThem()
 	{
-		enabled.put("home", true);
 		reader.readHomeDialog("Go see Jess, north of Ardougne church. You can get another job once you have furnished her home.", 1_000);
 		assertEquals("Jess", reader.home(1_001).name);
 		reader.readHomeDialog("You're currently on an Expert Contract. Go see Norman, in Falador. You can get another job once you have furnished his home.", 2_000);
@@ -153,7 +121,6 @@ public class AssignmentReaderTest
 	@Test
 	public void farmingUsesTheCoreCatalogueAfterEachLoginSettles()
 	{
-		enabled.put("farm", true);
 		reader.observe(10_000);
 		bits.put(VarbitID.FARMGUILD_CONTRACT_COMPLETE, 0);
 		bits.put(VarbitID.FARMGUILD_CONTRACT_TYPE, Produce.SNAPDRAGON.getContractVarbitValue());
@@ -164,9 +131,6 @@ public class AssignmentReaderTest
 		// A completed crop still needs handing in; it is not the absence of a contract.
 		assertEquals("Snapdragon", reader.farming(25_000).name);
 		assertEquals("return", reader.farming(25_000).state);
-		enabled.put("farm", false);
-		assertNull(reader.farming(25_000));
-		enabled.put("farm", true);
 		bits.put(VarbitID.FARMGUILD_CONTRACT_COMPLETE, -1);
 		assertNull(reader.farming(25_000));
 		bits.put(VarbitID.FARMGUILD_CONTRACT_COMPLETE, 0);

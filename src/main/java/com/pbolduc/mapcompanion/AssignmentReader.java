@@ -43,9 +43,8 @@ import static com.pbolduc.mapcompanion.CompanionSnapshot.Assignment;
  * is not an assignment. Mahogany Homes uses the accepted-job and reminder sentences. Their
  * reviewed source pins and licences travel with the generated name lists in resources.
  *
- * <p>These observations expire after two hours, on logout, another character and withdrawal of
- * consent, and are kept through a hop. Farming contracts
- * are read from the same variables and Produce catalogue as RuneLite Time Tracking, after the
+ * <p>These observations expire after two hours, on logout and another character, and are kept
+ * through a hop. Farming contracts are read from the same variables and Produce catalogue as RuneLite Time Tracking, after the
  * login settling window; no regional patch state is used to infer the current assignment.
  */
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE, onConstructor_ = @Inject)
@@ -62,7 +61,6 @@ public class AssignmentReader extends SettlingReader
 		HOME_REMINDER = GameReads.pattern("home reminder"),
 		HOME_FINISHED = GameReads.pattern("home finished");
 	private final Client client;
-	private final ConfigStore settings;
 	private Assignment rumour, home;
 	private long rumourAt, homeAt;
 	private String lastHomeDialog;
@@ -93,19 +91,6 @@ public class AssignmentReader extends SettlingReader
 		}
 	}
 
-	void onSharingChanged()
-	{
-		if (!settings.on("shareHunterRumours"))
-		{
-			rumour = null;
-		}
-		if (!settings.on("shareMahoganyHomes"))
-		{
-			home = null;
-			lastHomeDialog = null;
-		}
-	}
-
 	void observe(long now)
 	{
 		if (!GameReads.playing(client))
@@ -113,17 +98,13 @@ public class AssignmentReader extends SettlingReader
 			return;
 		}
 		settle.resumed(now);
-		onSharingChanged();
-		if (settings.on("shareMahoganyHomes"))
+		var dialog = client.getWidget(InterfaceID.ChatLeft.TEXT);
+		var text = dialog == null ? null : Text.sanitizeMultilineText(dialog.getText());
+		if (text != null && !text.equals(lastHomeDialog))
 		{
-			var dialog = client.getWidget(InterfaceID.ChatLeft.TEXT);
-			var text = dialog == null ? null : Text.sanitizeMultilineText(dialog.getText());
-			if (text != null && !text.equals(lastHomeDialog))
-			{
-				readHomeDialog(text, now);
-			}
-			lastHomeDialog = text;
+			readHomeDialog(text, now);
 		}
+		lastHomeDialog = text;
 	}
 
 	void onChatMessage(ChatMessage event, long now)
@@ -136,40 +117,34 @@ public class AssignmentReader extends SettlingReader
 		var lower = text.toLowerCase(Locale.ROOT);
 		if (event.getType() == ChatMessageType.GAMEMESSAGE)
 		{
-			if (settings.on("shareHunterRumours"))
+			if (text.startsWith("Your current rumour target is"))
 			{
-				if (text.startsWith("Your current rumour target is"))
+				var name = referenced(RUMOURS, lower);
+				var hunter = referenced(Arrays.asList(HUNTERS), lower);
+				// Rechecking the same assignment cannot un-find an observed rare part.
+				var same = rumour != null && rumour.name.equals(name) && Objects.equals(rumour.detail, hunter);
+				if (!same)
 				{
-					var name = referenced(RUMOURS, lower);
-					var hunter = referenced(Arrays.asList(HUNTERS), lower);
-					// Rechecking the same assignment cannot un-find an observed rare part.
-					var same = rumour != null && rumour.name.equals(name) && Objects.equals(rumour.detail, hunter);
-					if (!same)
-					{
-						rumour = name == null ? null : assignment(name, hunter);
-					}
-					rumourAt = now;
+					rumour = name == null ? null : assignment(name, hunter);
 				}
-				else if (lower.contains("you find a rare piece of the creature! you should take it back to the hunter guild.") && rumour != null)
-				{
-					rumour.state = "return";
-					rumourAt = now;
-				}
+				rumourAt = now;
 			}
-			if (settings.on("shareMahoganyHomes"))
+			else if (lower.contains("you find a rare piece of the creature! you should take it back to the hunter guild.") && rumour != null)
 			{
-				var assigned = HOME_ASSIGNED.matcher(text);
-				if (assigned.matches())
-				{
-					setHome(assigned.group(2), assigned.group(1), now);
-				}
-				else if (HOME_FINISHED.matcher(text).matches())
-				{
-					home = null;
-				}
+				rumour.state = "return";
+				rumourAt = now;
+			}
+			var assigned = HOME_ASSIGNED.matcher(text);
+			if (assigned.matches())
+			{
+				setHome(assigned.group(2), assigned.group(1), now);
+			}
+			else if (HOME_FINISHED.matcher(text).matches())
+			{
+				home = null;
 			}
 		}
-		else if (settings.on("shareHunterRumours") && event.getType() == ChatMessageType.DIALOG && inBurrows())
+		else if (event.getType() == ChatMessageType.DIALOG && inBurrows())
 		{
 			for (int id : HUNTER_IDS)
 			{
@@ -207,19 +182,19 @@ public class AssignmentReader extends SettlingReader
 	@Nullable
 	Assignment rumour(long now)
 	{
-		return settings.on("shareHunterRumours") ? aged(rumour, rumourAt, now) : null;
+		return aged(rumour, rumourAt, now);
 	}
 
 	@Nullable
 	Assignment home(long now)
 	{
-		return settings.on("shareMahoganyHomes") ? aged(home, homeAt, now) : null;
+		return aged(home, homeAt, now);
 	}
 
 	@Nullable
 	Assignment farming(long now)
 	{
-		if (!settings.on("shareFarmingContracts") || !settle.settled(now))
+		if (!settle.settled(now))
 		{
 			return null;
 		}

@@ -41,17 +41,15 @@ import javax.annotation.*;
  *
  * <p>The baseline is thrown away, and the next reading becomes the new one, whenever the readings
  * on either side of it might not be about the same watched stretch of play: a login, a world hop,
- * a lost connection to the game, a change of character, a new pairing, and any of the matching
- * sharing choices being turned off. The last is what makes turning one back on announce nothing:
- * the quest finished while it was off was not watched by anybody who was allowed to say so.
+ * a lost connection to the game, a change of character and a new pairing.
  *
  * <p>Whole quests and whole tiers only. A quest that has been started is not news here, and neither
  * is a single diary task; the readers below never see either, which is the point of building on
  * them. The Recipe for Disaster subquests are skipped: RuneLite lists them beside the quest they
  * are parts of, and the map does not take them as quests of their own.
  *
- * <p>Synchronized, because the readings arrive on the client thread and a sharing choice is
- * withdrawn on whichever thread wrote it.
+ * <p>Synchronized, because the readings arrive on the client thread and a pairing is
+ * changed on whichever thread wrote it.
  */
 final class CompletionWatcher
 {
@@ -137,19 +135,7 @@ final class CompletionWatcher
 		return finished;
 	}
 
-	/** Quest sharing went off or changed source: the next quest reading is a baseline. */
-	synchronized void forgetQuests()
-	{
-		quests = null;
-	}
-
-	/** Diary sharing went off: the next diary reading is a baseline. */
-	synchronized void forgetDiaries()
-	{
-		diaries = null;
-	}
-
-	/** A session, character, pairing or announcement-sharing boundary: both start again. */
+	/** A session, character or pairing boundary: both start again. */
 	synchronized void reset()
 	{
 		quests = null;

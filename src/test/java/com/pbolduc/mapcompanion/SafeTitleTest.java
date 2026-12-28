@@ -92,12 +92,4 @@ public class SafeTitleTest
 		destination.name = null;
 		assertEquals("Destination", DestinationSceneOverlay.label(destination));
 	}
-
-	/** The preview window shows a suffix by its ends only: with the code it admits to a group. */
-	@Test
-	public void thePreviewShowsOnlyTheEndsOfASuffix()
-	{
-		assertEquals("K7••••3X", SettingsPage.masked("K7PQ2M3X"));
-		assertEquals("••••", SettingsPage.masked("K7P"));
-	}
 }

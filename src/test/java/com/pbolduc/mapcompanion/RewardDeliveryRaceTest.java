@@ -41,7 +41,6 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.BiFunction;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
-import net.runelite.client.events.ConfigChanged;
 import net.runelite.client.game.ItemStack;
 import net.runelite.client.plugins.loottracker.LootReceived;
 import net.runelite.http.api.loottracker.LootRecordType;
@@ -93,7 +92,7 @@ public class RewardDeliveryRaceTest
 	}
 
 	@Test
-	public void aVisiblePrivacyWriteInvalidatesAFlushBeforeItsConfigEventGetsTheLock() throws Exception
+	public void aGroupWrittenDuringAFlushInvalidatesItBeforeTheResetGetsTheLock() throws Exception
 	{
 		AtomicInteger enqueued = new AtomicInteger();
 		MilestoneOutbox outbox = new MilestoneOutbox()
@@ -113,15 +112,12 @@ public class RewardDeliveryRaceTest
 		{
 			Future<?> flush = threads.submit(fixture::settle);
 			fixture.tickPause.awaitEntered();
-			fixture.pets.set(false);
+			fixture.code.set("DEF567");
 			CountDownLatch resetStarted = new CountDownLatch(1);
 			Future<?> reset = threads.submit(() ->
 			{
-				ConfigChanged changed = new ConfigChanged();
-				changed.setGroup(MapCompanionConfig.GROUP);
-				changed.setKey(MapCompanionConfig.KEY_SHARE_PETS);
 				resetStarted.countDown();
-				fixture.plugin.onConfigChanged(changed);
+				fixture.plugin.onGroupChanged();
 			});
 			assertTrue(resetStarted.await(5, TimeUnit.SECONDS));
 			assertWaiting(reset);
@@ -132,7 +128,7 @@ public class RewardDeliveryRaceTest
 			assertEquals(0, outbox.pendingCount());
 			fixture.loot();
 			fixture.settle();
-			assertEquals("a new ordinary reward still follows the new sharing choices", 1, enqueued.get());
+			assertEquals("a new reward goes to the new group", 1, enqueued.get());
 		}
 		finally
 		{
@@ -262,7 +258,6 @@ public class RewardDeliveryRaceTest
 		final MapCompanionPlugin plugin = TestLoop.in(new MapCompanionPlugin());
 		final AtomicReference<String> code = new AtomicReference<>("ABC234");
 		final AtomicReference<String> server = new AtomicReference<>(MapCompanionConfig.DEFAULT_MAP_URL);
-		final AtomicBoolean pets = new AtomicBoolean(true);
 		final AtomicBoolean deferTick = new AtomicBoolean();
 		final Pause tickPause = new Pause();
 
@@ -290,57 +285,42 @@ public class RewardDeliveryRaceTest
 						return server.get();
 					case "pairingCode":
 						return code.get();
-					/*
-					 * The loot group's switch in RuneLite's list, which the plugin reads to keep it in step
-					 * with a field written (SharingGroups). This group is not whole, so it reads off.
-					 */
-					case "shareLootAndMilestones":
-						return false;
 					default:
 						throw new AssertionError("Unexpected setting access: " + method);
 				}
 			});
-			/* The fields RuneLite does not declare are read by key from its settings, as strictly. */
-			ConfigStore settings = new ConfigStore()
-			{
-				@Override
-				public String get(String key)
-				{
-					switch (key)
-					{
-						case MapCompanionConfig.KEY_SHARE_MILESTONES:
-						case MapCompanionConfig.KEY_SHARE_COLLECTION:
-							return "true";
-						case MapCompanionConfig.KEY_SHARE_PETS:
-							return String.valueOf(pets.get());
-						default:
-							throw new AssertionError("Unexpected setting access: " + key);
-					}
-				}
-
-				@Override
-				public void set(String key, String value)
-				{
-					throw new AssertionError("Unexpected setting write: " + key);
-				}
-
-				@Override
-				public void unset(String key)
-				{
-					throw new AssertionError("Unexpected setting write: " + key);
-				}
-			};
+			HarnessStore settings = new HarnessStore();
 			plugin.loop.milestones = outbox;
 			plugin.loop.destinationState = new DestinationState(new Gson());
 			plugin.destinationMarker = new TestDestinationMarker();
 			plugin.groupMarkers = new GroupMarkers(null, null);
-			plugin.loop.pairing = new Pairing(new HarnessStore(), new Gson());
+			/* Every group and map this fixture names is approved, so only the change of either can drop a batch. */
+			plugin.loop.pairing = new Pairing(settings, new Gson())
+			{
+				@Override
+				public boolean hasServerConsent()
+				{
+					return true;
+				}
+
+				@Override
+				public String code()
+				{
+					return code.get();
+				}
+
+				@Override
+				public String serverUrl()
+				{
+					return server.get();
+				}
+			};
 			plugin.loop.rewardObserver = new RewardObserver(game.client, catalog, catalog::contains, () -> 1000L);
 			TestFarmRuns.attach(plugin);
 			set("client", client);
 			set("config", config);
 			set("settings", settings);
-			set("assignmentReader", new AssignmentReader(client, settings));
+			set("assignmentReader", new AssignmentReader(client));
 			set("collectionItems", catalog);
 		}
 

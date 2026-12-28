@@ -29,7 +29,7 @@ import java.util.*;
 import lombok.*;
 
 /**
- * When to say a meetup is about to start: once for each, a chosen number of minutes before.
+ * When to say a meetup is about to start: once for each, five minutes before.
  *
  * <p>A countdown that only exists in the sidebar is a countdown you miss, because the sidebar is
  * shut and the game is on the other screen. So this is the one moment the plugin interrupts, through
@@ -46,6 +46,8 @@ import lombok.*;
  */
 final class MeetupReminder
 {
+	/** How long before the start a notice is given. */
+	static final long LEAD_MS = 5 * 60_000L;
 	/** How long after the start a notice is still worth giving. */
 	static final long GRACE_MS = 2 * 60_000L;
 	/** Notices for meetups that keep changing are spaced by at least this. */
@@ -65,19 +67,18 @@ final class MeetupReminder
 	/**
 	 * The sentences to notify now, at most one. Nothing when the setting is off, which is its default.
 	 */
-	List<String> due(List<Upcoming> meetups, long now, boolean on, int minutesBefore)
+	List<String> due(List<Upcoming> meetups, long now, boolean on)
 	{
 		var out = new ArrayList<String>();
 		if (!on || now - lastAtMs < SPACING_MS)
 		{
 			return out;
 		}
-		long lead = Math.max(1, minutesBefore) * 60_000L;
 		for (var meetup : meetups)
 		{
 			long until = meetup.startsAtMs - now;
 			var key = meetup.key + "|" + meetup.startsAtMs + "|" + meetup.title;
-			if (until > lead || until < -GRACE_MS || said.contains(key))
+			if (until > LEAD_MS || until < -GRACE_MS || said.contains(key))
 			{
 				continue;
 			}

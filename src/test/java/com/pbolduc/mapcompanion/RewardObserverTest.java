@@ -339,16 +339,6 @@ public class RewardObserverTest
 	}
 
 	@Test
-	public void collectionOnlySharingDoesNotStartAPetObservation()
-	{
-		observer.onChatMessage(chat("You have a funny feeling like you're being followed."), false, true);
-		observer.onChatMessage(chat("New item added to your collection log: Pet replacement"), false, true);
-		List<RewardObservation> result = flush();
-		assertEquals(1, result.size());
-		assertEquals("collection_log", result.get(0).rewardType);
-	}
-
-	@Test
 	public void fixedCoreRewardSourcesUseTheSameNotableItemPolicy()
 	{
 		List<String> sources = Arrays.asList("Herbiboar", "Zombie Pirate's Locker", "Golem Crafting",
@@ -368,19 +358,6 @@ public class RewardObserverTest
 			assertEquals(Integer.valueOf(10020), rewards.get(i).itemId);
 			assertNull(rewards.get(i).collectionNew);
 		}
-	}
-
-	@Test
-	public void petOnlySharingCanNameThePetWithoutSharingCollectionStatus()
-	{
-		observer.onChatMessage(chat("You have a funny feeling like you're being followed."), true, false);
-		observer.onChatMessage(chat("New item added to your collection log: Pet replacement"), true, false);
-		observer.onChatMessage(chat("New item added to your collection log: Item 10020"), true, false);
-		List<RewardObservation> result = flush();
-		assertEquals(1, result.size());
-		assertEquals("pet", result.get(0).rewardType);
-		assertEquals("Pet replacement", result.get(0).item);
-		assertNull(result.get(0).collectionNew);
 	}
 
 	@Test

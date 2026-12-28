@@ -106,14 +106,13 @@ final class NowCards extends JPanel
 	/**
 	 * The map at the tile where you died, which is the question the line above it raises.
 	 *
-	 * <p>Offered whether or not the death spot is shared, because it does not share it: the tile goes
-	 * into the address of a page opened in this reader's own browser, and only when they press this.
-	 * With sharing on, the group's map has the tile already and this is simply the short way to it.
+	 * <p>The tile goes into the address of a page opened in this reader's own browser, and only when
+	 * they press this.
 	 */
 	JButton deathMapButton = smallButton(OPEN_WEBSITE);
 	/**
-	 * The way back from where you stand. With the death spot not shared, its tile leaves this client
-	 * only in this request, once per press, and the map plans with it and keeps nothing.
+	 * The way back from where you stand. The request carries the death's tile, once per press, and the
+	 * map plans with it and keeps nothing.
 	 */
 	JButton deathRouteButton = tag("now.death.route", smallButton("Route back"));
 	JLabel deathSaid = tag("now.death.said", feedback());
@@ -282,15 +281,16 @@ final class NowCards extends JPanel
 	 * the path Shortest Path drew goes with it.
 	 *
 	 * @param drawable Shortest Path is running and the setting lets it draw
+	 * @param installed it is running, drawing or not; the tip names it to somebody who has not got it
 	 * @param box the step on screen is on
 	 */
-	static String followTip(boolean following, boolean drawable, boolean box)
+	static String followTip(boolean following, boolean drawable, boolean installed, boolean box)
 	{
 		if (following)
 		{
 			return phrase("now.unfollowTip") + (drawable ? phrase("now.clearPath") : "");
 		}
-		return !drawable ? phrase("now.boxTip") : box ? phrase("now.boxAndPathTip") : phrase("now.pathTip");
+		return !installed ? phrase("now.boxOrPluginTip") : !drawable ? phrase("now.boxTip") : box ? phrase("now.boxAndPathTip") : phrase("now.pathTip");
 	}
 
 	/**
@@ -549,7 +549,7 @@ final class NowCards extends JPanel
 		if (followable)
 		{
 			followButton.setText(route.following ? "Pause" : "Follow");
-			hint(followButton, followTip(route.following, drawable, box));
+			hint(followButton, followTip(route.following, drawable, shortestPath.installed(), box));
 		}
 		var now = nowMs();
 		if (steps)
@@ -592,10 +592,9 @@ final class NowCards extends JPanel
 				graveBar.setMaximumValue(stone.ticksFull);
 				graveBar.setValue(stone.ticksLeft);
 			}
-			hint(deathMapButton, config.shareDeath() ? phrase("now.deathMapTip") : phrase("now.deathMapUnsharedTip"));
-			String routeBackTip = config.shareDeath() ? phrase("now.routeBackTip") : phrase("now.routeBackUnsharedTip");
+			hint(deathMapButton, phrase("now.deathMapTip"));
 			syncRow(deathActions, deathMapButton, ready ? deathRouteButton : null);
-			routeState(deathRouteButton, deathSaid, "death", "Route back", asks, loggedIn ? routeBackTip : RoutePress.LOG_IN, now);
+			routeState(deathRouteButton, deathSaid, "death", "Route back", asks, loggedIn ? phrase("now.routeBackTip") : RoutePress.LOG_IN, now);
 		}
 
 		var clue = clueReader.current();

@@ -71,7 +71,7 @@ public class MortimerOfferReader extends SettlingReader
 		held = null;
 	}
 
-	/** Each tick while the Slayer task is shared: look at the interface, or keep what it showed. */
+	/** Each tick: look at the interface, or keep what it showed. */
 	public void observe(long nowMs)
 	{
 		if (!settle.settled(nowMs) || client.getVarpValue(VarPlayerID.SLAYER_COUNT) > 0)

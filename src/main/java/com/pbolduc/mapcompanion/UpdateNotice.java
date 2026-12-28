@@ -50,6 +50,9 @@ final class UpdateNotice
 	 */
 	static final String LINE = Words.of("update.line");
 
+	/** Said instead to a player whose group waits for Connect; see {@link Sharing#settle}. */
+	static final String CONNECT = Words.of("update.connect");
+
 	/** Where the rest of it is written, as words: a game message cannot carry a link. */
 	static final String WHERE = "What's new: osrs-map.com/whats-new";
 
@@ -62,9 +65,10 @@ final class UpdateNotice
 	 *
 	 * @param usedBefore whether this installation was ever connected to a group, the one sign that
 	 *     the player has seen an earlier version
+	 * @param waits whether their group waits for Connect
 	 */
 	@Nullable
-	static String due(ConfigStore store, boolean usedBefore)
+	static String due(ConfigStore store, boolean usedBefore, boolean waits)
 	{
 		var told = store.get(KEY_TOLD);
 		if (CompanionVersion.VERSION.equals(told))
@@ -72,6 +76,6 @@ final class UpdateNotice
 			return null;
 		}
 		store.set(KEY_TOLD, CompanionVersion.VERSION);
-		return told == null && !usedBefore ? null : LINE;
+		return told == null && !usedBefore ? null : waits ? CONNECT : LINE;
 	}
 }

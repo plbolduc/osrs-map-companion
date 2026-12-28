@@ -284,15 +284,6 @@ public class PortTaskReaderTest
 		assertNull("a logout forgets it until it is stood on again", reader.wire(80_000).hold);
 	}
 
-	@Test
-	public void withdrawingSharingHidesTheReading()
-	{
-		settle();
-		reader.read(20_000);
-		reader.forget();
-		assertNull(reader.latest());
-	}
-
 	private void standIn(int view)
 	{
 		WorldView boat = (WorldView) Proxy.newProxyInstance(WorldView.class.getClassLoader(), new Class<?>[] {WorldView.class},

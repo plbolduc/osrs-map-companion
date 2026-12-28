@@ -37,9 +37,9 @@ import net.runelite.api.*;
 /**
  * Assembling one snapshot — and the only place that decides what leaves this client.
  *
- * <p>Every field is gated on its own setting, so what sharing-fields.txt says is enforced here
- * rather than merely described. A reviewer wanting to know what this plugin sends should be able to
- * read this file and {@link RelayClient} and know the whole answer.
+ * <p>Built only for a map the player pressed Connect for ({@link Pairing#hasServerConsent}), and then
+ * whole, but for the place of a player who hides it in the Wilderness. A reviewer wanting to know what
+ * this plugin sends should be able to read this file and {@link RelayClient} and know the whole answer.
  *
  * <p>Must run on the client thread: every read below is live game state.
  */
@@ -56,7 +56,6 @@ public class SnapshotBuilder
 
 	Client client;
 	MapCompanionConfig config;
-	/** RuneLite's settings, where the sharing fields but the position are read; see {@link SharingFields}. */
 	ConfigStore settings;
 	MemberIdentity identity;
 	SlayerTaskReader slayerReader;
@@ -119,7 +118,7 @@ public class SnapshotBuilder
 		var k = settled ? null : kept;
 		var held = k != null;
 		var snapshot = new CompanionSnapshot();
-		snapshot.member = new Member(identity.id(), nickname());
+		snapshot.member = new Member(identity.id(), NO_NICKNAME);
 		snapshot.sentAtMs = nowMs;
 		if (config.showDestination())
 		{
@@ -127,37 +126,26 @@ public class SnapshotBuilder
 		}
 
 		/*
-		 * The one field that names the account rather than describing it, so it is gated like every
-		 * other category — and read from the live player rather than remembered. Reading it here is
-		 * what makes "refreshed on login and on a change of character" true with no machinery for
-		 * either: the name comes off whoever is logged in at the moment the snapshot is built, and
-		 * this method has already returned null if that is nobody.
+		 * The one field that names the account rather than describing it, read from the live player
+		 * rather than remembered. Reading it here is what makes "refreshed on login and on a change
+		 * of character" true with no machinery for either: the name comes off whoever is logged in at
+		 * the moment the snapshot is built, and this method has already returned null if that is nobody.
 		 */
-		if (config.shareName())
-		{
-			snapshot.member.characterName = sanitizeCharacterName(local.getName());
-		}
+		snapshot.member.characterName = sanitizeCharacterName(local.getName());
+
+		/* Varbits read zero for a moment after a login, and zero is "normal": wait it out. */
+		snapshot.accountType = held ? k.accountType : settled ? accountType() : null;
+
+		snapshot.idleMs = xpTracker.idleMs(nowMs);
+		snapshot.activeSkill = xpTracker.snapshot(nowMs);
 
 		/*
-		 * These two used to be sent unconditionally, which quietly made them the exception to this
-		 * plugin's own rule that every category is separately refusable — and neither appeared in the
-		 * disclosure or in the sidebar's summary of what is going out. Both have a setting
-		 * now. The wire fields are boxed so that "not shared" is absent rather than a default: an
-		 * idleMs of 0 would have been a claim that the player just moved.
+		 * Hide me in the Wilderness: there and on a PvP world the whole of the place stays here, the world
+		 * and its kind with the tile, since either alone is most of the way to finding somebody. Until the
+		 * session settles the game's flag reads as nowhere in particular, so the place waits for it.
 		 */
-		if (settings.on("shareAccountType"))
-		{
-			/* Varbits read zero for a moment after a login, and zero is "normal": wait it out. */
-			snapshot.accountType = held ? k.accountType : settled ? accountType() : null;
-		}
-
-		if (settings.on("shareActivity"))
-		{
-			snapshot.idleMs = xpTracker.idleMs(nowMs);
-			snapshot.activeSkill = xpTracker.snapshot(nowMs);
-		}
-
-		if (config.sharePosition())
+		var hides = config.hideInWilderness();
+		if (!(hides && (!settled || GameReads.exposed(client))))
 		{
 			snapshot.world = client.getWorld();
 			snapshot.worldFlags = worldFlags();
@@ -166,169 +154,96 @@ public class SnapshotBuilder
 			snapshot.pos = position(local);
 		}
 
-		if (settings.on("shareSkills"))
-		{
-			snapshot.skills = skills();
-		}
+		snapshot.skills = skills();
 
 		/**
-		 * Null when not shared, and that is not the same as an empty list — the map's router treats
+		 * Null when not read, and that is not the same as an empty list — the map's router treats
 		 * an empty list as "none finished" and marks quest-gated routes unusable, while null leaves
 		 * them merely uncertain. Leaving the field unset is how "don't assume" is expressed.
 		 */
-		if (settings.on("shareQuestLog"))
-		{
-			snapshot.questLog = held ? k.questLog : questReader.readLog(nowMs);
-		}
-		if (settings.on("shareQuests"))
-		{
-			/*
-			 * States rather than a list of the finished ones, because only states can say that a
-			 * quest was asked about and is not done — which reads differently from a quest nobody
-			 * asked about, all the way through to whether a route is offered.
-			 */
-			snapshot.questStates = held ? k.questStates : settled ? questReader.readStates(nowMs) : null;
-		}
-
+		snapshot.questLog = held ? k.questLog : questReader.readLog(nowMs);
 		/*
-		 * Its own toggle rather than riding on the quest one. A diary is a different kind of fact
-		 * about an account and somebody may reasonably want their friends to see one and not the
-		 * other, and the rule this plugin holds is that every category is separately refusable.
+		 * States rather than a list of the finished ones, because only states can say that a
+		 * quest was asked about and is not done — which reads differently from a quest nobody
+		 * asked about, all the way through to whether a route is offered.
 		 */
-		if (settings.on("shareDiaries"))
-		{
-			snapshot.diaries = held ? k.diaries : diaryReader.readCompleted(nowMs);
-			snapshot.diaryRewards = held ? k.diaryRewards : diaryReader.readRewards(nowMs);
-		}
+		snapshot.questStates = held ? k.questStates : settled ? questReader.readStates(nowMs) : null;
 
-		if (settings.on("sharePermanentTravel"))
-		{
-			snapshot.travelUnlocks = held ? k.travelUnlocks : travelUnlockReader.read(nowMs);
-			snapshot.house = held ? k.house : travelUnlockReader.house(nowMs);
-			snapshot.garden = GardenChoices.read(settings.character());
-		}
+		snapshot.diaries = held ? k.diaries : diaryReader.readCompleted(nowMs);
+		snapshot.diaryRewards = held ? k.diaryRewards : diaryReader.readRewards(nowMs);
 
-		if (settings.on("shareStash"))
-		{
-			snapshot.stashUnits = held ? k.stashUnits : stashReader.read(nowMs);
-		}
-		if (settings.on("shareSeaCharts"))
-		{
-			snapshot.seaCharts = held ? k.seaCharts : seaChartReader.read(nowMs);
-		}
+		snapshot.travelUnlocks = held ? k.travelUnlocks : travelUnlockReader.read(nowMs);
+		snapshot.house = held ? k.house : travelUnlockReader.house(nowMs);
+		snapshot.garden = GardenChoices.read(settings.character());
+
+		snapshot.stashUnits = held ? k.stashUnits : stashReader.read(nowMs);
+		snapshot.seaCharts = held ? k.seaCharts : seaChartReader.read(nowMs);
 
 		/*
 		 * Null whenever the reader cannot vouch for every slot — unsettled, aboard, unreadable, or no
 		 * boat seen — which the map reads as "not told" and keeps its docking network for.
 		 */
-		if (settings.on("shareBoats"))
-		{
-			snapshot.boats = held ? k.boats : boatReader.read(nowMs);
-		}
+		snapshot.boats = held ? k.boats : boatReader.read(nowMs);
 
-		if (settings.on("shareCapabilities"))
-		{
-			snapshot.capabilities = capabilities.evaluate();
-		}
+		snapshot.capabilities = capabilities.evaluate();
 
-		if (settings.on("shareSlayer"))
+		snapshot.slayer = settled ? slayerReader.read() : null;
+		if (settled && (snapshot.slayer != null || slayerReader.none()))
 		{
-			snapshot.slayer = settled ? slayerReader.read() : null;
-			if (settled && (snapshot.slayer != null || slayerReader.none()))
-			{
-				slayerState.local(identity.id(), snapshot.slayer, config.slayerOrder(), config.slayerHideWilderness());
-			}
-			else
-			{
-				/*
-				 * Unsettled, or a task this client cannot name: sent as no task all the same, and the
-				 * card is told the game has not said, so it never tells a player with a task to get one.
-				 */
-				slayerState.unread(identity.id(), config.slayerOrder(), config.slayerHideWilderness());
-			}
-			snapshot.slayerPreferences = slayerState.preferences();
-			snapshot.mortimerOffer = mortimerOfferReader.offer();
+			slayerState.local(identity.id(), snapshot.slayer, config.slayerOrder(), config.slayerHideWilderness());
 		}
 		else
 		{
-			slayerState.clear();
+			/*
+			 * Unsettled, or a task this client cannot name: sent as no task all the same, and the
+			 * card is told the game has not said, so it never tells a player with a task to get one.
+			 */
+			slayerState.unread(identity.id(), config.slayerOrder(), config.slayerHideWilderness());
 		}
+		snapshot.slayerPreferences = slayerState.preferences();
+		snapshot.mortimerOffer = mortimerOfferReader.offer();
 
-		if (settings.on("shareClue"))
-		{
-			snapshot.clue = clueReader.read();
-		}
+		snapshot.clue = clueReader.read();
 
-		if (settings.on("shareHunterRumours"))
-		{
-			snapshot.hunterRumour = assignmentReader.rumour(nowMs);
-		}
-		if (settings.on("shareMahoganyHomes"))
-		{
-			snapshot.mahoganyHome = assignmentReader.home(nowMs);
-		}
-		if (settings.on("shareFarmingContracts"))
-		{
-			snapshot.farmingContract = assignmentReader.farming(nowMs);
-		}
-		if (settings.on("shareBirdhouses"))
-		{
-			snapshot.birdhouses = birdhouseReader.read(nowMs);
-		}
-		if (settings.on("sharePortTasks"))
-		{
-			snapshot.portTasks = portTaskReader.wire(nowMs);
-		}
-		if (settings.on("shareDailies"))
-		{
-			snapshot.dailies = dailyReader.read(nowMs);
-		}
+		snapshot.hunterRumour = assignmentReader.rumour(nowMs);
+		snapshot.mahoganyHome = assignmentReader.home(nowMs);
+		snapshot.farmingContract = assignmentReader.farming(nowMs);
+		snapshot.birdhouses = birdhouseReader.read(nowMs);
+		snapshot.portTasks = portTaskReader.wire(nowMs);
+		snapshot.dailies = dailyReader.read(nowMs);
 
-		if (settings.on("shareFarming"))
+		var patches = farming.observations(nowMs);
+		if (!patches.isEmpty())
 		{
-			var patches = farming.observations(nowMs);
-			if (!patches.isEmpty())
-			{
-				var f = new Farming();
-				f.patches = patches;
-				/*
-				 * Stated by the sender rather than inferred by the receiver from a field being
-				 * present. The map has to be able to read an absent completionId as "this patch was
-				 * not replanted while I was watching" instead of "this plugin cannot tell", and only
-				 * the sender knows which of those is true.
-				 */
-				f.progressVersion = 1;
-				snapshot.farming = f;
-			}
+			var f = new Farming();
+			f.patches = patches;
+			/*
+			 * Stated by the sender rather than inferred by the receiver from a field being
+			 * present. The map has to be able to read an absent completionId as "this patch was
+			 * not replanted while I was watching" instead of "this plugin cannot tell", and only
+			 * the sender knows which of those is true.
+			 */
+			f.progressVersion = 1;
+			snapshot.farming = f;
 		}
 
 		/*
-		 * The tallies are gathered whether or not they are shared — the log is the player's own and
-		 * lives on their disk either way. This toggle decides only whether the totals leave the
-		 * machine, which is the distinction the setting text makes too. A pet's row goes only where
-		 * pets do, on Notable drops and levels with Include pet rewards: that is the switch a player
-		 * turns off to keep a pet to themselves.
+		 * The tallies are gathered with or without a group — the log is the player's own and lives on
+		 * their disk either way.
 		 */
-		if (settings.on("shareLoot"))
-		{
-			snapshot.loot = lootLog.snapshot(settings.on(MapCompanionConfig.KEY_SHARE_MILESTONES)
-				&& settings.on(MapCompanionConfig.KEY_SHARE_PETS));
-		}
+		snapshot.loot = lootLog.snapshot();
 
 		/*
 		 * Taken, not drained. An event stays in the outbox until the reply names its id, so a post
 		 * that never lands carries the same events again next time rather than losing them.
 		 */
-		if (settings.on(MapCompanionConfig.KEY_SHARE_MILESTONES))
+		var batch = milestones.take(nowMs);
+		if (!batch.isEmpty())
 		{
-			var batch = milestones.take(nowMs);
-			if (!batch.isEmpty())
-			{
-				snapshot.milestones = batch;
-			}
+			snapshot.milestones = batch;
 		}
 
-		if (config.shareDeath())
+		if (!(hides && deathWatcher.isExposed()))
 		{
 			snapshot.death = deathWatcher.snapshot(nowMs);
 		}
@@ -361,8 +276,7 @@ public class SnapshotBuilder
 	 * name written the way Jagex writes it rather than an oddity: without this every two-word name
 	 * would fail the pattern and quietly never be sent.
 	 *
-	 * <p>Package-private and static so the rule can be pinned without a client, which matters
-	 * because this is the field a reader turned a toggle on to allow.
+	 * <p>Package-private and static so the rule can be pinned without a client.
 	 */
 	@Nullable
 	static String sanitizeCharacterName(@Nullable String raw)
@@ -377,30 +291,9 @@ public class SnapshotBuilder
 
 	/**
 	 * The nickname the map reads as none (its {@code DEFAULT_NICKNAME}), so it labels the member
-	 * by their shared character name, else "Member". Any other value wins over the name, so an
-	 * empty box sends this rather than a placeholder of its own.
+	 * by their character name, else "Member".
 	 */
 	static final String NO_NICKNAME = "Me";
-
-	/** The alias the player typed, or "" for none, a saved {@link #NO_NICKNAME} included. */
-	static String alias(MapCompanionConfig config)
-	{
-		var nick = config.nickname();
-		var trimmed = Words.trim(nick);
-		return trimmed.equals(NO_NICKNAME) ? "" : trimmed;
-	}
-
-	/**
-	 * The alias only while the character name is not shared. One choice decides what the group
-	 * sees, so a name ticked to be shown is never sent only to be hidden behind an alias. Never
-	 * falls back to the RuneScape name either: that travels as {@code characterName} under its own
-	 * toggle, or not at all.
-	 */
-	private String nickname()
-	{
-		var alias = alias(config);
-		return config.shareName() || alias.isEmpty() ? NO_NICKNAME : alias;
-	}
 
 	/**
 	 * The player's own position in world coordinates.

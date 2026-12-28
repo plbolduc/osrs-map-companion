@@ -247,7 +247,7 @@ public class LootLogDropLuckTest
 		kill("Gargoyle", COINS);
 		log.pin("Abyssal demon", "Abyssal whip");
 		now += 5_000L;
-		CompanionSnapshot.Loot loot = log.snapshot(true);
+		CompanionSnapshot.Loot loot = log.snapshot();
 		assertEquals("the pinned monster first, whatever its age", "Abyssal demon", loot.npcs.get(0).npc);
 		assertEquals("Gargoyle", loot.npcs.get(1).npc);
 		assertEquals(Long.valueOf(65_000L), loot.npcs.get(0).lastKillMsAgo);
@@ -259,22 +259,19 @@ public class LootLogDropLuckTest
 	}
 
 	@Test
-	public void aPrivatePetPinStaysLocalAndDoesNotReorderTheSharedList()
+	public void aPinnedMonsterGoesFirst()
 	{
 		kill("Cerberus", COINS);
 		now += 60_000L;
 		kill("Gargoyle", COINS);
 		log.pin("Cerberus", "Hellpuppy");
 
-		CompanionSnapshot.Loot shared = log.snapshot(false);
-		assertNull(shared.pinned);
-		assertEquals("Gargoyle", shared.npcs.get(0).npc);
 		assertEquals("Hellpuppy", log.pin()[1]);
-		assertEquals("Hellpuppy", log.snapshot(true).pinned.item);
-		assertEquals("Cerberus", log.snapshot(true).npcs.get(0).npc);
+		assertEquals("Hellpuppy", log.snapshot().pinned.item);
+		assertEquals("Cerberus", log.snapshot().npcs.get(0).npc);
 
 		log.pin("Abyssal demon", "Abyssal whip");
-		assertEquals("Abyssal whip", log.snapshot(false).pinned.item);
+		assertEquals("Abyssal whip", log.snapshot().pinned.item);
 	}
 
 
@@ -284,7 +281,7 @@ public class LootLogDropLuckTest
 		log.onTick(1, 42, 150);
 		kill("Abyssal demon", COINS);
 		log.onTick(2, 42, 149);
-		assertEquals(Boolean.TRUE, log.snapshot(true).currentOnTask);
+		assertEquals(Boolean.TRUE, log.snapshot().currentOnTask);
 		assertEquals(Integer.valueOf(149), log.taskRemaining("Abyssal demon"));
 	}
 
@@ -297,7 +294,7 @@ public class LootLogDropLuckTest
 		}
 		now += 60_000L;
 		kill("Today", COINS);
-		assertEquals("Today", log.snapshot(true).npcs.get(0).npc);
+		assertEquals("Today", log.snapshot().npcs.get(0).npc);
 	}
 
 	@Test
@@ -441,7 +438,7 @@ public class LootLogDropLuckTest
 		assertEquals(Double.valueOf(512), tooth.boostOneIn);
 		assertEquals(LootLog.SLAYER_TASK, tooth.boostWhen);
 		CompanionSnapshot.Drop wire = null;
-		for (CompanionSnapshot.Drop drop : DropLuckViewTestSupport.npc(log.snapshot(true), "Drake").drops)
+		for (CompanionSnapshot.Drop drop : DropLuckViewTestSupport.npc(log.snapshot(), "Drake").drops)
 		{
 			if (drop.item.equals("Drake's tooth"))
 			{
@@ -844,7 +841,7 @@ public class LootLogDropLuckTest
 		assertEquals(0, hilt.sharedSinceLast);
 		assertEquals(0, hilt.shareSinceLast, 0);
 		assertEquals("the kill itself is credited", 0.5, hilt.shareWatched, 1e-9);
-		CompanionSnapshot.Drop wire = DropLuckViewTestSupport.npc(log.snapshot(true), "Nex").drops.stream()
+		CompanionSnapshot.Drop wire = DropLuckViewTestSupport.npc(log.snapshot(), "Nex").drops.stream()
 			.filter(d -> d.item.equals("Ancient hilt")).findFirst().orElse(null);
 		assertEquals(Integer.valueOf(0), wire.sharedSinceLast);
 		assertEquals(Double.valueOf(0), wire.shareSinceLast);
@@ -884,7 +881,7 @@ public class LootLogDropLuckTest
 		log.onHitsplat("Nex", false, true, 2, game.client().getTickCount());
 		kill("Nex", BONES);
 		kill("Abyssal demon", BONES);
-		CompanionSnapshot.Loot loot = log.snapshot(true);
+		CompanionSnapshot.Loot loot = log.snapshot();
 		CompanionSnapshot.Drop hilt = DropLuckViewTestSupport.npc(loot, "Nex").drops.stream()
 			.filter(d -> d.item.equals("Ancient hilt")).findFirst().orElse(null);
 		assertNotNull("never dropped, and sent for its shared kill", hilt);
@@ -1131,43 +1128,6 @@ public class LootLogDropLuckTest
 		assertEquals("Fire element staff crown", DropLuckView.selected(shown, null, null).item);
 	}
 
-	/**
-	 * Every monster in the bundled table with a pet, fifty kills each: not sharing pets sends no more
-	 * than sharing them. Withheld, every such monster went as not whole with its every untouched row
-	 * spelled out, about three times the bytes, in a snapshot whose budget gives up the kill log first.
-	 */
-	@Test
-	public void withholdingPetsCostsNoMoreBytesThanSharingThem() throws java.io.IOException
-	{
-		String table = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("src", "main", "resources",
-			"unique-rates.json")), java.nio.charset.StandardCharsets.UTF_8);
-		Set<String> pets = new HashSet<>();
-		for (com.google.gson.JsonElement row : new com.google.gson.JsonParser().parse(table).getAsJsonObject().getAsJsonArray("rates"))
-		{
-			com.google.gson.JsonObject rate = row.getAsJsonObject();
-			if (rate.has("pet") && rate.get("pet").getAsBoolean())
-			{
-				pets.add(rate.get("npc").getAsString());
-			}
-		}
-		assertTrue(pets.size() > 30);
-		for (String npc : pets)
-		{
-			for (int i = 0; i < 50; i++)
-			{
-				kill(npc, BONES);
-			}
-		}
-		Gson gson = new Gson();
-		int shared = gson.toJson(log.snapshot(true)).length();
-		int withheld = gson.toJson(log.snapshot(false)).length();
-		assertTrue(withheld + " bytes withheld against " + shared + " shared", withheld <= shared);
-		for (CompanionSnapshot.Npc npc : log.snapshot(false).npcs)
-		{
-			assertEquals(npc.npc, Boolean.TRUE, npc.dropsComplete);
-		}
-	}
-
 	/** The pet's line, after a fight looted at either titan, is Bran's. */
 	@Test
 	public void aPetLineAfterARoyalTitansFightCreditsBran()
@@ -1264,7 +1224,7 @@ public class LootLogDropLuckTest
 		assertNotNull("the count at the window is kept with the log", reloaded);
 		assertEquals(1, reloaded.obtained);
 
-		CompanionSnapshot.Npc wire = DropLuckViewTestSupport.npc(log.snapshot(true), "General Graardor");
+		CompanionSnapshot.Npc wire = DropLuckViewTestSupport.npc(log.snapshot(), "General Graardor");
 		Map<String, Integer> atWindow = new HashMap<>();
 		for (CompanionSnapshot.Drop drop : wire.drops)
 		{
@@ -1275,9 +1235,9 @@ public class LootLogDropLuckTest
 		assertNull("the newest rows, which open the window, say nothing", atWindow.get("Godsword shard 1"));
 	}
 
-	/** The map receives the same rows and privacy choices as in the standalone plugin's contract. */
+	/** The map receives the same rows as in the standalone plugin's contract. */
 	@Test
-	public void integratedLogMatchesBothStandaloneSnapshots() throws Exception
+	public void integratedLogMatchesTheStandaloneSnapshot() throws Exception
 	{
 		var gson = new Gson();
 		var history = new LootLog(game.client(), store, gson, LootLog.NotableItems.NONE);
@@ -1294,10 +1254,9 @@ public class LootLogDropLuckTest
 
 		/* The old bridge carried the transient trim hint in memory. Only the map payload omits it. */
 		var bridge = new GsonBuilder().excludeFieldsWithModifiers(Modifier.STATIC).create();
-		assertFalse(gson.toJson(history.snapshot(true)).contains("\"collection\""));
+		assertFalse(gson.toJson(history.snapshot()).contains("\"collection\""));
 		var pair = new JsonObject();
-		pair.add("withPets", bridge.toJsonTree(history.snapshot(true)));
-		pair.add("withoutPets", bridge.toJsonTree(history.snapshot(false)));
+		pair.add("withPets", bridge.toJsonTree(history.snapshot()));
 		var expected = Files.readString(Path.of("src/test/resources/contract/bridge.json"));
 		assertEquals(gson.fromJson(expected, JsonObject.class), pair);
 	}

@@ -94,10 +94,6 @@ public class CompletionWatcherTest
 		watcher.reset();
 		assertTrue("after a boundary the next reading is a baseline again",
 			watcher.quests(quests("Dragon Slayer II", "finished")).isEmpty());
-
-		watcher.quests(quests("Monkey Madness I", "in_progress"));
-		watcher.forgetQuests();
-		assertTrue(watcher.quests(quests("Monkey Madness I", "finished")).isEmpty());
 	}
 
 	@Test
@@ -105,9 +101,9 @@ public class CompletionWatcherTest
 	{
 		CompletionWatcher watcher = new CompletionWatcher();
 		watcher.quests(quests("Lost City", "in_progress"));
-		/** The source widened, from the travel quests to the full log: what is new is a baseline. */
+		/** A quest the reading had left out is a baseline when it comes. */
 		assertTrue(watcher.quests(quests("Lost City", "in_progress", "Dragon Slayer I", "finished")).isEmpty());
-		/** And a quest the narrower source dropped is not remembered for when it comes back. */
+		/** And one a reading dropped is not remembered for when it comes back. */
 		watcher.quests(quests("Lost City", "in_progress"));
 		assertTrue(watcher.quests(quests("Lost City", "in_progress", "Dragon Slayer I", "finished")).isEmpty());
 	}
@@ -139,7 +135,7 @@ public class CompletionWatcherTest
 		/** Karamja's easy flag at 1: neither done nor plainly not done. */
 		watcher.diaries(diary("Karamja", null, false, false, false));
 		assertTrue(watcher.diaries(diary("Karamja", true, false, false, false)).isEmpty());
-		watcher.forgetDiaries();
+		watcher.reset();
 		watcher.diaries(diary("Karamja", true, false, false, false));
 		assertEquals(Arrays.asList("Karamja", "medium"),
 			Arrays.asList(watcher.diaries(diary("Karamja", true, true, false, false)).get(0)));

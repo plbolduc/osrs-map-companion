@@ -97,8 +97,8 @@ public class ClueReader
 	/**
 	 * The clue as the last read found it, for the sidebar's clue card and its Route. Written on the
 	 * client thread by {@link #read} and read on Swing's, so it is one immutable reading behind a
-	 * volatile field. It is read whether or not the clue is shared: the snapshot carries it only with
-	 * <i>Share clue</i>, and a Route press sends its tile once, in the request that asks for the way.
+	 * volatile field. It is read whether or not a group is connected: the snapshot carries it only
+	 * after Connect, and a Route press sends its tile once, in the request that asks for the way.
 	 */
 	@Nullable
 	private volatile Clue current;

@@ -494,7 +494,7 @@ final class GroupPanel extends JPanel
 		{
 			for (var row : roster)
 			{
-				sb.add(row.id, row.name, row.colour, row.presence, row.world, row.near, row.nearYou, row.routable,
+				sb.add(row.id, row.name, row.colour, row.presence, row.world, row.near, row.nearYou, row.routable, row.luck,
 					row.news == null ? "" : row.news.title + row.news.atMs, group.shown(row.id),
 					group.finding(row.id, now), group.lost(row.id));
 				sb.add(group.inside(row.id));
@@ -596,7 +596,7 @@ final class GroupPanel extends JPanel
 		return menu;
 	}
 
-	/** One friend: their disc and name, where they are, Route and World map beside both, then their news. */
+	/** One friend: their disc and name, where they are, their buttons beside both, how their kills are going, then their news. */
 	private JPanel friend(RosterRow row, @Nullable String destinationKey, long now)
 	{
 		var card = friendCard(row, destinationKey, now);
@@ -618,7 +618,8 @@ final class GroupPanel extends JPanel
 			onClick(route, () -> routeToFriend(row.id));
 		}
 		var positioned = row.routable || row.near != null;
-		JButton map = positioned ? worldMapButton(row) : null;
+		/* None while the whole group is drawn there: a grey "On world map" stood on every row and did nothing. */
+		JButton map = positioned && !config.showGroupOnWorldMap() ? worldMapButton(row) : null;
 		/*
 		 * Route and World map stacked at the right, beside the name and where they are. World map had a
 		 * full-width row of its own under the card, a row per friend for a button pressed now and then;
@@ -630,7 +631,7 @@ final class GroupPanel extends JPanel
 		/*
 		 * With nobody logged in the roster is the last frame the map sent, kept so the tab is not
 		 * emptied, and nothing is refreshing it. The friend, their world and where they were stay;
-		 * online and near you are claims about now, and nobody is making them.
+		 * online, near you and how their kills are going are claims about now, and nobody is making them.
 		 */
 		var presence = loggedIn ? row.presence : null;
 		name.setIcon(new Disc(colour(row.colour), MapPin.initials(row.name), presenceColour(presence)));
@@ -648,6 +649,10 @@ final class GroupPanel extends JPanel
 			top.add(left(line));
 		}
 		card.add(left(buttons.length == 0 ? top : beside(top, buttons)));
+		if (loggedIn && row.luck != null)
+		{
+			card.add(tag("group.luck." + row.id, wrapped(row.luck, SUBTLE, CARD_WIDTH)));
+		}
 		var event = row.news;
 		if (event != null)
 		{
@@ -714,11 +719,9 @@ final class GroupPanel extends JPanel
 	 */
 	private JButton worldMapButton(RosterRow row)
 	{
-		boolean layer = config.showGroupOnWorldMap();
-		boolean shown = group.shown(row.id);
-		var map = tag("group.show." + row.id, smallButton(layer ? "On world map" : shown ? "Hide on map" : WORLD_MAP));
-		map.setEnabled(!layer && ready);
-		hint(map, layer ? phrase("group.allOnMapTip") : phrase("group.drawOneTip", row.name));
+		var map = tag("group.show." + row.id, smallButton(group.shown(row.id) ? "Hide on map" : WORLD_MAP));
+		map.setEnabled(ready);
+		hint(map, phrase("group.drawOneTip", row.name));
 		onClick(map, () ->
 		{
 			group.toggleShown(row.id);

@@ -159,14 +159,13 @@ public class QuestReaderTest
 		TestLoop.set(plugin, "settings", new HarnessStore());
 		TestLoop.set(plugin, "clueReader", new ClueReader(game.client()));
 		TestLoop.set(plugin, "questReader", reader);
-		plugin.loop.dirty = false;
 		WidgetLoaded other = new WidgetLoaded();
 		other.setGroupId(InterfaceID.QUESTJOURNAL);
 		plugin.onWidgetLoaded(other);
 		reader.readStates(116_000);
 		reader.readLog(116_000);
 		assertEquals("another interface keeps them", once, calls.get());
-		assertFalse("and asks for no snapshot", plugin.loop.dirty);
+		plugin.loop.dirty = false;
 
 		WidgetLoaded scroll = new WidgetLoaded();
 		scroll.setGroupId(InterfaceID.QUESTSCROLL);

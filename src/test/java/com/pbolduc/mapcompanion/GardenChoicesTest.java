@@ -25,6 +25,10 @@
  */
 package com.pbolduc.mapcompanion;
 
+import java.awt.Component;
+import java.awt.Container;
+import javax.swing.JLabel;
+import javax.swing.SwingUtilities;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
@@ -44,5 +48,46 @@ public class GardenChoicesTest
 		GardenChoices saved = GardenChoices.read(profile);
 		assertTrue(saved.fairyRing < 0);
 		assertEquals(100, saved.spiritTree);
+	}
+
+	/**
+	 * The line under the two boxes is for a player who has not connected; Connect syncs them.
+	 */
+	@Test
+	public void theHintNamesThePressThatSyncsTheBoxes() throws Exception
+	{
+		TestSidebar sidebar = new TestSidebar();
+		SwingUtilities.invokeAndWait(() ->
+		{
+			JLabel hint = (JLabel) named(sidebar.panel, "settings.gardenHint");
+			sidebar.panel.act(MapCompanionPanel.Act.FOLLOW);
+			assertFalse("synced needs no line", hint.isVisible());
+
+			String approved = sidebar.store.get(Pairing.KEY_SERVER_CONSENT);
+			sidebar.store.unset(Pairing.KEY_SERVER_CONSENT);
+			sidebar.panel.act(MapCompanionPanel.Act.FOLLOW);
+			assertEquals("Connect to sync these with your map.", words(hint));
+			sidebar.store.set(Pairing.KEY_SERVER_CONSENT, approved);
+			sidebar.panel.act(MapCompanionPanel.Act.FOLLOW);
+			assertFalse("synced needs no line", hint.isVisible());
+		});
+	}
+
+	private static Component named(Container parent, String name)
+	{
+		for (Component child : parent.getComponents())
+		{
+			Component found = name.equals(child.getName()) ? child : child instanceof Container ? named((Container) child, name) : null;
+			if (found != null)
+			{
+				return found;
+			}
+		}
+		return null;
+	}
+
+	private static String words(JLabel label)
+	{
+		return label.isVisible() ? label.getText().replaceAll("<[^>]+>", "").trim() : "";
 	}
 }

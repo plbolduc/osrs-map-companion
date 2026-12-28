@@ -25,6 +25,7 @@
  */
 package com.pbolduc.mapcompanion;
 
+import com.google.gson.Gson;
 import java.awt.Component;
 import java.awt.Container;
 import java.awt.Dimension;
@@ -142,7 +143,7 @@ public class CompanionViewsTest
 				if ("true".equals(value) || "false".equals(value)) config.set(key, Boolean.parseBoolean(value));
 			});
 			JPanel daily = sized(30);
-			SharingControls sharing = new SharingControls(config, store, () -> true);
+			SettingsBoxes sharing = new SettingsBoxes(config, store, new Pairing(store, new Gson()), () -> true);
 			SidebarPages pages = new SidebarPages(daily, sharing);
 			int quiet = pages.getPreferredSize().height;
 			assertTrue(daily.isVisible());
@@ -153,8 +154,7 @@ public class CompanionViewsTest
 			assertFalse(daily.isVisible());
 			assertTrue(named(pages, "companionSettings").isVisible());
 			assertTrue(pages.getPreferredSize().height > quiet);
-			/* A switch, which was a field's box before sharing went by group. */
-			((JCheckBox) named(sharing, "share.where")).doClick();
+			((JCheckBox) named(sharing, "hideInWilderness")).doClick();
 
 			((JButton) named(pages, "settings.back")).doClick();
 			assertTrue(daily.isVisible());
@@ -163,11 +163,9 @@ public class CompanionViewsTest
 			assertFalse("refresh cannot open the page", named(pages, "companionSettings").isVisible());
 
 			pages.open(true);
-			assertTrue(config.sharePosition());
-			assertTrue(store.on("shareActivity"));
-			assertFalse(config.shareName());
+			assertTrue(config.hideInWilderness());
 			assertTrue("In your game is always open", named(sharing, "showDestination").getParent().isVisible());
-			assertTrue(((JCheckBox) named(sharing, "share.where")).isSelected());
+			assertTrue(((JCheckBox) named(sharing, "hideInWilderness")).isSelected());
 			assertNull(store.get(Pairing.KEY_SERVER_CONSENT));
 		});
 	}

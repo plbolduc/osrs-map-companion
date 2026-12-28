@@ -64,7 +64,7 @@ public class CompanionSnapshot
 	public Integer world;
 	public List<String> worldFlags;
 	public Tile pos;
-	/** Boxed like every other optional: absent means "not shared", where false would mean "not in one". */
+	/** Boxed like every other optional: absent means "not told", where false would mean "not in one". */
 	public Boolean instanced;
 	/**
 	 * How that instance was built, while {@link #instanced} is true: {@code copy} when it is one place
@@ -83,16 +83,15 @@ public class CompanionSnapshot
 	 * {@code unknown}. A list of the finished ones cannot say the difference between a quest that
 	 * is not done and one this client could not read, and the map's router treats those two
 	 * oppositely — so naming every quest asked about is how coverage travels alongside the answer.
-	 * Null means "not shared", which is not the same as "none finished" and must stay distinct.
+	 * Null means "not told", which is not the same as "none finished" and must stay distinct.
 	 */
 	public Map<String, String> questStates;
-	/** Separate full-log consent, with unknown states kept explicit. */
+	/** The whole quest and miniquest log, with unknown states kept explicit. */
 	public Map<String, String> questLog;
 	/**
 	 * The highest achievement diary tier finished in each of the twelve regions.
 	 *
-	 * <p>Region name to a tier, {@code none} or {@code unknown}. Null while the field is not being
-	 * shared, or while the session is too young for the flags to mean anything — see
+	 * <p>Region name to a tier, {@code none} or {@code unknown}. Null while the session is too young for the flags to mean anything — see
 	 * {@link DiaryReader}, which explains why an over-eager read here would tell the map that a
 	 * player who has done every diary has done none.
 	 */
@@ -116,12 +115,12 @@ public class CompanionSnapshot
 	public Assignment hunterRumour, mahoganyHome, farmingContract;
 	/**
 	 * The five Sailing port task slots, each with its state and the game's own counters. Null while
-	 * not shared or while the session is too young to read; see {@link PortTaskReader}.
+	 * the session is too young to read; see {@link PortTaskReader}.
 	 */
 	public PortTasks portTasks;
 	/**
 	 * The dailies read, by the map's daily id, true when collected today; see {@link DailyReader}. Null
-	 * while not shared, unsettled, or after the session crossed midnight UTC. A daily not read is absent.
+	 * while unsettled, or after the session crossed midnight UTC. A daily not read is absent.
 	 */
 	public Map<String, Boolean> dailies;
 	/**

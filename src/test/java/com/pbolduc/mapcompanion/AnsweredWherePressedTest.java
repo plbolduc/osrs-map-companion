@@ -63,7 +63,7 @@ public class AnsweredWherePressedTest
 	private final MemberIdentity identity = new MemberIdentity(store);
 	private final ConnectCard card = new ConnectCard(new JPanel(), config, store, new MapCompanionPlugin(), identity, pairing,
 		new RelayClient(new OkHttpClient(), new Gson()), new DirectiveStream(new OkHttpClient(), new Gson(), (action, delay) -> null),
-		new ConnectClient(new OkHttpClient(), new Gson()), new RecommendedSharing(config, store, () -> { }),
+		new ConnectClient(new OkHttpClient(), new Gson()),
 		() -> { }, open -> { }, () -> MapCompanionConfig.DEFAULT_MAP_URL);
 	private GroupPanel groupPanel;
 
@@ -95,6 +95,53 @@ public class AnsweredWherePressedTest
 		Component field = named("join.field");
 		assertTrue(shown(field));
 		assertFalse(card.groupActions.isAncestorOf(field));
+	}
+
+	/**
+	 * The first page was "Not connected", Connect and an invite field: what the plugin does, and that it
+	 * can be used alone, was only in Connect's tooltip. The status card says it until a group is joined,
+	 * naming the server Connect asks, and the button no longer says it over again. It ended "You choose
+	 * what to share next." while a step after Connect asked; Connect is what shares now, so the line says
+	 * what the group sees and where to hide the one part that can be, before the press.
+	 */
+	@Test
+	public void beforeAGroupTheCardSaysWhatConnectIsFor()
+	{
+		String line = "Routes, farm runs and stars from osrs-map.com."
+			+ " Your group sees your name, location, levels, quests, tasks, kills and drops.";
+		draw();
+		assertTrue(shown(label(line)));
+		assertEquals("small print, as the sharing line it stands in for", ColorScheme.LIGHT_GRAY_COLOR, label(line).getForeground());
+		assertNull(((JButton) named("companion.orange")).getToolTipText());
+
+		store.put(MapCompanionConfig.KEY_RELAY_URL, "https://map.example.org");
+		draw();
+		assertTrue("another map is named as itself", shown(label(line.replace("osrs-map.com", "map.example.org"))));
+		store.put(MapCompanionConfig.KEY_RELAY_URL, MapCompanionConfig.DEFAULT_MAP_URL);
+
+		assertTrue(pairing.connect(JoinCode.parse("ABC234"), () -> true));
+		draw();
+		assertNull("in a group that line is what is shared", find(card, line, null));
+	}
+
+	/** The line over Connect is short, so the rest is in its tooltip; and a group kept from an older version is told the same. */
+	@Test
+	public void theLineOverConnectHasTheRestInItsTooltip()
+	{
+		draw();
+		String tip = plain(((JLabel) named("companion.sharing")).getToolTipText());
+		for (String said : new String[]{"your dot, training, death spot", "name, levels, quests, tasks, timers", "kills, drops and levels",
+			MapCompanionConfig.FEED_KEPT, "it keeps a connection to osrs-map.com open", "your member id and its key"})
+		{
+			assertTrue(said, tip.contains(said));
+		}
+
+		assertTrue(pairing.connect(JoinCode.parse("ABC234"), () -> true));
+		store.unset(Pairing.KEY_SERVER_CONSENT);
+		draw();
+		assertEquals("Your group sees your name, location, levels, quests, tasks, kills and drops.",
+			plain(((JLabel) named("companion.sharing")).getText()));
+		assertEquals("Press Connect", ConnectCard.statusWords(true, false, false, null, Health.WAITING, "", null));
 	}
 
 	/** The menu's Rename group… answers under the row it was pressed in; the card's link in the card. */

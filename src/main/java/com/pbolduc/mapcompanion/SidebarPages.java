@@ -33,8 +33,8 @@ import static com.pbolduc.mapcompanion.MapCompanionPanel.*;
  * The sidebar as two pages: the daily one — status, Open the map and the tabs — and Settings,
  * which takes its place whole while it is open and gives it back with the arrow at its top.
  *
- * <p>A page and not a fold, because what is in it — every sharing choice, the map address, Show
- * what's sent, Leave group — is long, and set once. Under the tabs it pushed the day's facts a
+ * <p>A page and not a fold, because what is in it — what is shared, what shows in the game, the map
+ * address, Leave group — is long, and set once. Under the tabs it pushed the day's facts a
  * screen down; as a page it costs the daily view one gear. Both pages stay alive while hidden, so a
  * Customise left open, or a half-typed address, is still there when the reader comes back.
  */

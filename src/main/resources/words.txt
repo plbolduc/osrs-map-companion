@@ -50,12 +50,12 @@ farm.restarted=The map restarted; start or send the run again.
 
 # ConnectCard: Connect, Join, the group's menu, Rename and Copy invite. What Copy invite puts on a
 # clipboard stays in the Java, where the map's contract test reads it.
-connect.settingsTip=Settings: what you share, what shows in your game and Show what's sent
+connect.settingsTip=Settings: what you share and what shows in your game
 connect.renameTip=Change the name everybody in the group sees
 connect.pasteTip=Read the clipboard. Only ever when you press this.
 connect.joinFieldTip=Paste the invite a friend sent you, or the code from osrs-map.com's Companion panel
 connect.joinTip=Join the group this invite or code is for
-connect.otherMap=Send your data to %s instead of osrs-map.com?\n\nIt is a map server RuneLite has not checked. It receives your IP address, and what you choose to share goes to it and to your group there.
+connect.otherMap=Send your data to %s instead of osrs-map.com?\n\nIt is a map server RuneLite has not checked. It receives your IP address, and what you share goes to it and to your group there.
 connect.nothingToPaste=There is nothing to paste. Copy the invite first, then press Paste.
 connect.noInvite=No invite or code found. Ask a friend in the group for an invite.
 connect.pasteOrStart=Paste the invite a friend sent you, or press Connect to start your own group.
@@ -75,39 +75,28 @@ connect.inviteFailed=Couldn't make an invite, so nothing was copied. Try again i
 connect.inviteByCode= — then install the "OSRS Map Companion" RuneLite plugin and enter code
 connect.clipboardFailed=Couldn't put the invite on the clipboard.
 connect.askInvite=Ask someone in %s for an invite and paste it here.
-connect.playAlone=Make a group for you on %s. Play alone, or invite friends to it.
+connect.playAlone=Routes, farm runs and stars from %s.
+connect.shares=Your group sees your name, location, levels, quests, tasks, kills and drops.
+connect.hide=Settings can hide you in the Wilderness and on PvP worlds.
+connect.hidden=Hidden in the Wilderness
+connect.stream=While you're logged in, it keeps a connection to %s open. It brings the places your group sends, meetups and your friends' positions, and carries your group's code, your member id and its key, and nothing about your character.
 
-# RecommendedSharing: the step after a first Connect.
-share.intro=Your group sees your character name and what's ticked. Change it any time in Settings.
-share.stream=While you're logged in, it keeps a connection to %s open. It brings the places your group sends, meetups and your friends' positions, and carries your group's code, your member id and its key, and nothing about your character.
-share.destinationsDetail=Places your group sends you, and your group's meetups, in the sidebar and on the world map. Nothing is clicked or walked for you.
-share.groupDetail=Your group's dots on the game's world map, from what they already share.
-share.shareTip=Turn on the ticked settings, as the switches in Settings do. Nothing else changes.
-share.skipTip=Share nothing yet. Every choice stays off until you turn it on in Settings.
-
-# SettingsPage: Settings, Show what's sent, Leave group and Forget kill log. Where a line runs on
+# SettingsPage: Settings, Leave group and Forget kill log. Where a line runs on
 # into a server, a code or a count, the Java puts that after it.
 settings.whatsNewTip=osrs-map.com's What's new page, where every update is written down
-settings.previewTip=Print the exact snapshot this plugin would send right now
-settings.loggedOut=Nothing goes out while you're logged out. Log in to see what would.
-settings.notGrouped=You're not in a group, so nothing goes out. Connect would start sending this to %s:\n\n
-settings.notConnected=You're not connected to %s, so nothing goes out. Connect would start sending this:\n\n
-settings.sendsEvery=This goes to %s every couple of seconds while you're logged in. Your group sees it.\n\n
-settings.twoKeys=Two keys go with it, never shown here: your member key (X-Companion-Member-Secret) and this RuneLite's own key (X-Companion-Installation). Leave group deletes the first and replaces the second.
-settings.oneKey=A key goes with it, never shown here: this RuneLite's own key (X-Companion-Installation).
-settings.codeGoes=Your RuneLite code goes with it too (X-Companion-Suffix),
-settings.codeDeleted=, until the map says it has connected your dot to your browser; then it is deleted.\n\n
-settings.meMeans=\n\n"Me" means you set no name of your own: your group sees
 settings.leaving=Your group stops seeing you, and you stop seeing them. Coming back needs a new invite, and you'll join as a new member.
 settings.leaveOther= Your other group will need a new invite too, so it leaves your list.
 settings.leaveOthers= Your %s other groups will need a new invite too, so they leave your list.
+settings.garden=Connect to sync these with your map.
 settings.forgetLoot=Forget every kill and drop counted for this character?\n\nDrop luck starts again from zero, and your pinned drop goes with it.\nThis cannot be undone.
 
-# SharingControls: What you share in Settings.
+# SettingsBoxes: What you share in Settings, and the tooltip over Connect.
 group.meetStand=A meetup where you stand
 group.meetSpot=A meetup at the spot you picked
-settings.nicknameTip=What your group sees beside your dot. Saves on Enter or when you leave the field.
-sharing.emptyHint=Leave it empty to show as Member.
+sharing.beforeConnect=Nothing yet. Connect starts sharing with your group.
+sharing.where=your dot, training, death spot
+sharing.account=name, levels, quests, tasks, timers
+sharing.loot=kills, drops and levels
 
 # NowCards: the cards under Now on Home, their Route buttons, the death card and the chat box's line
 # when a place arrives from the map, and Quest Helper's step; meetup.routeTip is the Group tab's
@@ -126,12 +115,11 @@ now.dismissTip=Hide this destination on this client. The map is not told.
 now.unfollowTip=Keep this route and stop following it until you press Follow
 now.clearPath=, and clear the path Shortest Path drew
 now.boxTip=Show the step you're on in a box over the game
+now.boxOrPluginTip=Show the step you're on in a box over the game. With the Shortest Path plugin, walks are drawn on the ground too.
 now.boxAndPathTip=Show the step you're on in a box over the game, and have Shortest Path draw each walking step.
 now.pathTip=Have Shortest Path draw each walking step of this route.
 now.deathMapTip=Open osrs-map.com at the tile where you died
-now.deathMapUnsharedTip=Open osrs-map.com at the tile where you died. Sharing it is off; the tile leaves only when you press this.
 now.routeBackTip=Plan the way back from where you stand
-now.routeBackUnsharedTip=Plan the way back from where you stand. Sharing it is off; the map doesn't keep the tile.
 now.arrival=, from your group. Follow it from the sidebar
 now.arrivalKey= or with
 now.arrivalYours=, from the map. Following it
@@ -142,10 +130,9 @@ group.meetHereTip=Make a meetup where you stand, on this world, and copy its lin
 group.titleTip=The meetup's title, up to sixty characters. Everybody in the group sees it.
 group.makeTip=Make the meetup at the tile and world you are on, and copy its link
 group.makeSpotTip=Make the meetup at the spot you picked, on the world you are on, and copy its link
-group.alone=Just you so far. Send a friend an invite.
+group.alone=Nobody else is on right now. Copy invite adds a friend.
 group.logIn=Log in to see your group.
 group.routeFriendTip= stands now. Nothing follows them; press again to ask again.
-group.allOnMapTip=Your whole group is on the world map already
 group.drawOneTip=Draw %s's dot on the game's world map, without the rest of the group
 group.inside= is inside an instance. Route works once they're out.
 group.openMeetupTip=Open this meetup: who is coming, Route and your answer
@@ -190,12 +177,8 @@ luck.paused=Not counted on this world: drop luck counts normal members worlds on
 
 # FarmRunPanel, PortTasksPanel and RunView: farm and port-task runs.
 farm.afterPortRun=Start a run after the port run ends.
-farm.needsPatches=Ready now reads your patches. Turn on Your account in Settings.
-farm.needsContract=Turn on Your account in Settings to plan your contract.
-farm.needsSeaCharts=A charting run plans what you have not charted. Turn on Your account in Settings.
 farm.kindTip=Choose a run the map can build from your character's shared readings
 farm.startTip=Ask the map for the run chosen above, starting from where you stand
-port.needsBoats=Turn on Your account in Settings, which shares your boats, to plan these as one run.
 port.boardOnce=Board your boat once so the run knows its hold.
 port.afterRun=Start run after the current run ends.
 port.startTip=Ask the map for one run over every task you hold, starting from your boat
@@ -219,7 +202,7 @@ choices.get=Get steps
 choices.saves=saves
 choices.shorter=shorter
 choices.longer=longer
-choices.getTip=Get steps sends your current tile, destination and selected way to the map once, even with position sharing off.
+choices.getTip=Get steps sends your current tile, destination and selected way to the map once.
 steps.noOrigin=Planned without your position. Reroute plans from where you stand.
 steps.drawing=Shortest Path is drawing the walk for step
 steps.drawsEach=Shortest Path draws each walk when you reach it.
@@ -236,6 +219,7 @@ steps.planning=Planning from where you stand…
 
 # UpdateNotice: the one chat line an update says, on the first login after it. Every release writes
 # it again for what that release changed, and moves CompanionVersion.LINE_VERSION with it.
+update.connect=Your group can't see you until you press Connect in the sidebar.
 update.line=Compare routes and favour items you carry. Pin a drop to see your count over the game. Drop luck also tracks raids and reward searches.
 
 # Kill history is private, so a storage warning never names the character or any loot.

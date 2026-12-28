@@ -45,29 +45,28 @@ public class MeetupReminderTest
 		{
 		};
 		assertFalse("the reminder is opt-in", defaults.notifyMeetups().isEnabled());
-		assertEquals(5, defaults.meetupReminderMinutes());
 
 		MeetupReminder reminder = new MeetupReminder();
 		List<MeetupReminder.Upcoming> soon = Collections.singletonList(new MeetupReminder.Upcoming("hunt", "Star hunt", NOW + 60_000L));
-		assertTrue("nothing is said while it is off", reminder.due(soon, NOW, defaults.notifyMeetups().isEnabled(), 5).isEmpty());
+		assertTrue("nothing is said while it is off", reminder.due(soon, NOW, defaults.notifyMeetups().isEnabled()).isEmpty());
 	}
 
 	@Test
-	public void saysEachMeetupOnceAtTheChosenLead()
+	public void saysEachMeetupOnceFiveMinutesBefore()
 	{
 		MeetupReminder reminder = new MeetupReminder();
 		List<MeetupReminder.Upcoming> week = Arrays.asList(
 			new MeetupReminder.Upcoming("hunt", "Star hunt", NOW + 20 * 60_000L),
 			new MeetupReminder.Upcoming("raids", "Raids", NOW + 26 * 3_600_000L));
-		assertTrue("twenty minutes out is not yet fifteen", reminder.due(week, NOW, true, 15).isEmpty());
-		assertEquals(Collections.singletonList("Meetup: Star hunt starts in 15m"),
-			reminder.due(week, NOW + 5 * 60_000L, true, 15));
-		assertTrue("once", reminder.due(week, NOW + 10 * 60_000L, true, 15).isEmpty());
+		assertTrue("six minutes out is not yet five", reminder.due(week, NOW + 14 * 60_000L, true).isEmpty());
+		assertEquals(Collections.singletonList("Meetup: Star hunt starts in 5m"),
+			reminder.due(week, NOW + 15 * 60_000L, true));
+		assertTrue("once", reminder.due(week, NOW + 17 * 60_000L, true).isEmpty());
 
 		/* Moved to another hour, it is a new time to be told about. */
 		List<MeetupReminder.Upcoming> moved = Collections.singletonList(
 			new MeetupReminder.Upcoming("hunt", "Star hunt", NOW + 75 * 60_000L));
-		assertEquals(1, reminder.due(moved, NOW + 65 * 60_000L, true, 15).size());
+		assertEquals(1, reminder.due(moved, NOW + 71 * 60_000L, true).size());
 	}
 
 	/** An untitled meetup is a meetup, not "somewhere", which would read as where it is. */
@@ -75,13 +74,13 @@ public class MeetupReminderTest
 	public void anUntitledMeetupIsAMeetup()
 	{
 		assertEquals(Collections.singletonList("A meetup starts in 1m"), new MeetupReminder().due(
-			Collections.singletonList(new MeetupReminder.Upcoming("hunt", null, NOW + 60_000L)), NOW, true, 5));
+			Collections.singletonList(new MeetupReminder.Upcoming("hunt", null, NOW + 60_000L)), NOW, true));
 		assertEquals(Collections.singletonList("A meetup starts in 1m"), new MeetupReminder().due(
-			Collections.singletonList(new MeetupReminder.Upcoming("hunt", "  ", NOW + 60_000L)), NOW, true, 5));
+			Collections.singletonList(new MeetupReminder.Upcoming("hunt", "  ", NOW + 60_000L)), NOW, true));
 		assertEquals(Collections.singletonList("A meetup is starting"), new MeetupReminder().due(
-			Collections.singletonList(new MeetupReminder.Upcoming("hunt", "", NOW)), NOW, true, 5));
+			Collections.singletonList(new MeetupReminder.Upcoming("hunt", "", NOW)), NOW, true));
 		assertEquals("a titled one keeps its title", Collections.singletonList("Meetup: Star hunt is starting"),
-			new MeetupReminder().due(Collections.singletonList(new MeetupReminder.Upcoming("hunt", "Star hunt", NOW)), NOW, true, 5));
+			new MeetupReminder().due(Collections.singletonList(new MeetupReminder.Upcoming("hunt", "Star hunt", NOW)), NOW, true));
 	}
 
 	@Test
@@ -89,7 +88,7 @@ public class MeetupReminderTest
 	{
 		MeetupReminder reminder = new MeetupReminder();
 		List<MeetupReminder.Upcoming> past = Collections.singletonList(new MeetupReminder.Upcoming("hunt", "Star hunt", NOW - 10 * 60_000L));
-		assertTrue(reminder.due(past, NOW, true, 5).isEmpty());
+		assertTrue(reminder.due(past, NOW, true).isEmpty());
 	}
 
 	/*

@@ -194,6 +194,7 @@
         "world": 330,
         "near": "in an instance",
         "routable": false,
+        "luck": "Nex · very dry right now",
         "news": {
           "kind": "npc_drop",
           "title": "Abyssal whip",

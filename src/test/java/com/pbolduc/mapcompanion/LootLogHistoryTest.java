@@ -233,7 +233,7 @@ public class LootLogHistoryTest
 	 */
 	private CompanionSnapshot.Drop whip()
 	{
-		CompanionSnapshot.Npc npc = log.snapshot(true).npcs.get(0);
+		CompanionSnapshot.Npc npc = log.snapshot().npcs.get(0);
 		for (CompanionSnapshot.Drop drop : npc.drops)
 		{
 			if (drop.item.equals("Abyssal whip"))
@@ -269,14 +269,14 @@ public class LootLogHistoryTest
 	{
 		log.record(loot(new ItemStack(4151, 1)), null);
 		store.profile = "b";
-		assertNull(log.snapshot(true));
+		assertNull(log.snapshot());
 		log.record(loot(new ItemStack(995, 1)), null);
 		assertEquals(0, whip().obtained);
-		assertEquals(1, log.snapshot(true).npcs.get(0).kills);
+		assertEquals(1, log.snapshot().npcs.get(0).kills);
 		store.profile = "a";
 		assertEquals(1, whip().obtained);
 		assertEquals(Integer.valueOf(1), whip().killsAtLast);
-		assertEquals(1, log.snapshot(true).npcs.get(0).kills);
+		assertEquals(1, log.snapshot().npcs.get(0).kills);
 	}
 
 	@Test
@@ -284,23 +284,23 @@ public class LootLogHistoryTest
 	{
 		log.record(loot(new ItemStack(995, 1)), null);
 		store.profile = null;
-		assertNull(log.snapshot(true));
+		assertNull(log.snapshot());
 		log.record(loot(new ItemStack(995, 1)), null);
 		store.profile = "a";
-		assertEquals(1, log.snapshot(true).npcs.get(0).kills);
+		assertEquals(1, log.snapshot().npcs.get(0).kills);
 		log.reload();
-		assertEquals(1, log.snapshot(true).npcs.get(0).kills);
+		assertEquals(1, log.snapshot().npcs.get(0).kills);
 	}
 
 	@Test
 	public void ambiguousUnscopedHistoryIsPreservedWithoutBeingAdopted()
 	{
 		store.values.put("a:lootLogV1", "{\"Abyssal demon\":{\"kills\":10000}}");
-		assertNull(log.snapshot(true));
+		assertNull(log.snapshot());
 		log.record(loot(new ItemStack(995, 1)), null);
-		assertEquals(1, log.snapshot(true).npcs.get(0).kills);
+		assertEquals(1, log.snapshot().npcs.get(0).kills);
 		log.clear();
-		assertNull(log.snapshot(true));
+		assertNull(log.snapshot());
 		assertTrue(store.values.containsKey("a:lootLogV1"));
 	}
 
@@ -313,11 +313,11 @@ public class LootLogHistoryTest
 	public void quantityIsNotKillsAndAnotherKillAdvancesTheLastDropCounter()
 	{
 		log.record(loot(new ItemStack(4151, 2)), null);
-		assertEquals(1, log.snapshot(true).npcs.get(0).kills);
+		assertEquals(1, log.snapshot().npcs.get(0).kills);
 		assertEquals(1, whip().obtained);
 		assertEquals(Integer.valueOf(1), whip().killsAtLast);
 		log.record(loot(new ItemStack(995, 80)), null);
-		assertEquals(2, log.snapshot(true).npcs.get(0).kills);
+		assertEquals(2, log.snapshot().npcs.get(0).kills);
 		assertEquals(Integer.valueOf(1), whip().killsAtLast);
 		log.record(loot(new ItemStack(4151, 1), new ItemStack(4151, 1)), null);
 		assertEquals("two stacks in one receipt are still one kill that dropped it", 2, whip().obtained);
@@ -348,7 +348,7 @@ public class LootLogHistoryTest
 		assertEquals("no drought is claimed for kills nobody watched", 0, sidebarWhip().sinceLast);
 		log.record(loot(new ItemStack(995, 1)), null);
 		assertEquals(Integer.valueOf(500), whip().trackedSinceKill);
-		assertEquals(501, log.snapshot(true).npcs.get(0).kills);
+		assertEquals(501, log.snapshot().npcs.get(0).kills);
 	}
 	/**
 	 * Drop luck says a drought in players' words, as values the card lays out.
@@ -434,7 +434,7 @@ public class LootLogHistoryTest
 		assertEquals("inside the window nothing more is written", first, store.values.get("a:" + LootLog.STORE_KEY));
 		log.reload();
 		assertTrue(store.values.get("a:" + LootLog.STORE_KEY).contains("\"kills\":3"));
-		assertEquals(3, log.snapshot(true).npcs.get(0).kills);
+		assertEquals(3, log.snapshot().npcs.get(0).kills);
 	}
 
 	/**
@@ -503,11 +503,11 @@ public class LootLogHistoryTest
 		log.record(loot(new ItemStack(995, 1)), null);
 		game.worldTypes(EnumSet.of(WorldType.MEMBERS, WorldType.SEASONAL));
 		log.record(loot(new ItemStack(4151, 1)), null);
-		assertNull(log.snapshot(true));
+		assertNull(log.snapshot());
 		assertTrue("nothing to draw on a world whose kills are not counted", log.monsters().isEmpty());
 		assertEquals(LootLog.PAUSED, log.summary());
 		game.worldTypes(EnumSet.of(WorldType.MEMBERS));
-		assertEquals(1, log.snapshot(true).npcs.get(0).kills);
+		assertEquals(1, log.snapshot().npcs.get(0).kills);
 		assertEquals(0, whip().obtained);
 	}
 	/**
@@ -573,7 +573,7 @@ public class LootLogHistoryTest
 		log.clear();
 		store.profile = "a";
 		assertTrue("the log was still there at the next login", log.hasLog());
-		assertEquals(1, log.snapshot(true).npcs.get(0).kills);
+		assertEquals(1, log.snapshot().npcs.get(0).kills);
 	}
 
 	/** A note about the world is not a log; the button used to appear for players who had none. */
@@ -601,7 +601,7 @@ public class LootLogHistoryTest
 	public void anInformativeRowStillTravels()
 	{
 		log.record(loot(new ItemStack(4151, 1)), null);
-		CompanionSnapshot.Npc npc = log.snapshot(true).npcs.get(0);
+		CompanionSnapshot.Npc npc = log.snapshot().npcs.get(0);
 		assertEquals("only the drop that actually landed", 1, npc.drops.size());
 		assertEquals("Abyssal whip", npc.drops.get(0).item);
 		assertEquals(1, npc.drops.get(0).obtained);
@@ -618,9 +618,9 @@ public class LootLogHistoryTest
 	public void neverObtainedRowsAreImpliedByACompleteListRatherThanSent()
 	{
 		log.record(loot(new ItemStack(995, 1)), null);
-		assertEquals(Boolean.TRUE, log.snapshot(true).npcs.get(0).dropsComplete);
+		assertEquals(Boolean.TRUE, log.snapshot().npcs.get(0).dropsComplete);
 		assertTrue("the default row is not worth its bytes",
-				   log.snapshot(true).npcs.get(0).drops.isEmpty());
+				   log.snapshot().npcs.get(0).drops.isEmpty());
 		assertEquals(Integer.valueOf(0), whip().trackedSinceKill);
 		assertEquals(0, whip().obtained);
 		assertNull(whip().killsAtLast);
@@ -646,7 +646,7 @@ public class LootLogHistoryTest
 		store.readFailures = 1;
 		log.record(loot(new ItemStack(995, 1)), null);
 		log.reload();
-		assertEquals(2, log.snapshot(true).npcs.get(0).kills);
+		assertEquals(2, log.snapshot().npcs.get(0).kills);
 		assertEquals(1, whip().obtained);
 	}
 
@@ -718,7 +718,7 @@ public class LootLogHistoryTest
 		assertNotNull(log.warning());
 		assertFalse("cannot forget an unavailable log", log.forget(() -> true));
 		log.reload();
-		assertEquals(1, log.snapshot(true).npcs.get(0).kills);
+		assertEquals(1, log.snapshot().npcs.get(0).kills);
 		assertEquals(1, whip().obtained);
 		assertNull(log.warning());
 	}

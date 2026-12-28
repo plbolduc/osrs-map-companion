@@ -94,8 +94,8 @@ public class DestinationRoute
 
 	/**
 	 * What the game says about the player's boats this tick: whether they stand on a deck, and each
-	 * boat's port by slot from {@link BoatReader}, or null where it cannot say. Read here whether or
-	 * not the boats are shared, to follow a voyage; nothing of it is sent.
+	 * boat's port by slot from {@link BoatReader}, or null where it cannot say. Read here connected
+	 * or not, to follow a voyage; nothing of it is sent.
 	 */
 	@AllArgsConstructor
 	static final class Sailing

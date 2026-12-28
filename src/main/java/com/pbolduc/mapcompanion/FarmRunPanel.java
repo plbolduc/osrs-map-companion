@@ -38,18 +38,11 @@ import static com.pbolduc.mapcompanion.MapCompanionPanel.*;
  * <p>Time Tracking remains the patch timer. This adds only the itinerary and the evidence that
  * advances it. A port-task run is followed on the Port tasks card instead; while one is going, this
  * card says a farm run waits for it, since a Start here would replace it.
- *
- * <p>Ready now and a contract are planned from what this client shares, so with that choice off the
- * map could only refuse. The card checks first, as the Port tasks card checks Boats and moorings:
- * Start run waits, a line under it names the choice to turn on, and nothing is sent.
  */
 final class FarmRunPanel extends RunView.Card
 {
 	static final String AFTER_PORT_RUN = phrase("farm.afterPortRun");
-	/* Settings names its switches, not their fields: patches, contracts and sea charts all share under Your account. */
-	static final String NEEDS_PATCHES = phrase("farm.needsPatches"),
-		NEEDS_CONTRACT = phrase("farm.needsContract"),
-		NEEDS_SEA_CHARTS = phrase("farm.needsSeaCharts"), PICKED = "Run: ";
+	static final String PICKED = "Run: ";
 	/** The picker's runs, in its order: the kind the map plans, then its name in the list. */
 	private static final List<String> STARTS = Resources.lines("/farm-starts.txt");
 	/** Where the run last picked is kept, by the kind the map plans, since the list's words may change. */
@@ -57,14 +50,6 @@ final class FarmRunPanel extends RunView.Card
 
 	private final JComboBox<String> kind = new JComboBox<>();
 
-	/* Under Start run while the kind chosen plans from a sharing choice that is off. */
-	private final JLabel needs = label(SUBTLE);
-	/** Connected and free to press, as of the last refresh: a new pick of kind is offered by it. EDT. */
-	private boolean ready;
-	/** The wait every Route shares, as that refresh found it: what Start run says while it is greyed. EDT. */
-	private long wait;
-	/** What Start run says of itself as that refresh found it: what it asks, or that it waits for a character. EDT. */
-	private String tip;
 	/*
 	 * The kind of run and Start run, hidden while a run is going or being planned: there is one run at
 	 * a time, so a press here would replace the run being walked. The Port tasks card holds the same
@@ -102,69 +87,21 @@ final class FarmRunPanel extends RunView.Card
 		picker.add(start, BorderLayout.SOUTH);
 		pad(picker, 5, 0, 5, 0);
 		card.add(left(picker));
-		visible(false, needs);
-		card.add(needs);
 		pad(waiting, 5, 0, 5, 0);
 		stack(card, waiting, run);
 
 		onClick(start, () ->
 		{
 			var chosen = chosen();
-			if (needs(chosen[0], model.settings) == null)
-			{
-				model.client.start(chosen[0], chosen[1]);
-			}
+			model.client.start(chosen[0], chosen[1]);
 		});
-		/* At once, not at the next refresh: a pick that needs a choice off must not leave Start pressable. */
-		kind.addActionListener(e ->
-		{
-			model.settings.set(LAST, chosen()[0]);
-			offer();
-			relayout(this);
-		});
+		kind.addActionListener(e -> model.settings.set(LAST, chosen()[0]));
 	}
 
 	/** The run picked: the kind the map plans, then its name in the list. EDT. */
 	private String[] chosen()
 	{
 		return STARTS.get(kind.getSelectedIndex()).split("\\|");
-	}
-
-	/**
-	 * The line a kind of run says while the sharing choice it is planned from is off, or null when it
-	 * needs none or that choice is on. Ready now reads the patches this client has shared and a contract
-	 * the contract it shared; the presets and Birdhouses are planned from the map's own tables.
-	 *
-	 * <p>The dailies run says nothing: the map plans it from the account it already reads, and Dailies
-	 * collected only leaves out what was collected today. This line holds Start back, so a choice
-	 * that would only improve a run is not one it names.
-	 *
-	 * <p>The sea charting run does: the map plans it from Sea charts charted alone, which is what says
-	 * which tasks are left and what ticks each stop, so without it the map could only refuse.
-	 */
-	@Nullable
-	static String needs(String kind, ConfigStore settings)
-	{
-		if ("ready-now".equals(kind) && !settings.on("shareFarming"))
-		{
-			return NEEDS_PATCHES;
-		}
-		if ("contract".equals(kind) && !settings.on("shareFarmingContracts"))
-		{
-			return NEEDS_CONTRACT;
-		}
-		return FarmRunWire.SEA_CHARTS.equals(kind) && !settings.on("shareSeaCharts") ? NEEDS_SEA_CHARTS : null;
-	}
-
-	/** Start run, and the line under it, for the kind chosen now. EDT. */
-	private void offer()
-	{
-		var missing = needs(chosen()[0], model.settings);
-		start.setEnabled(ready && missing == null);
-		/* Greyed by the wait alone, it says how long is left; a choice that is off has the line under it. Else what the press asks. */
-		MapWait.tip(start, tip, missing == null ? wait : 0L);
-		visible(picker.isVisible() && missing != null, needs);
-		setWrapped(needs, missing == null ? "" : missing, CARD_WIDTH);
 	}
 
 	/**
@@ -177,11 +114,10 @@ final class FarmRunPanel extends RunView.Card
 		setVisible(connected || showing);
 		visible(!run.busy() && !run.otherBusy(), picker);
 		visible(!run.busy() && run.otherBusy(), waiting);
-		ready = connected && loggedIn && model.client.ready();
-		wait = model.routes.pressWait(nowMs());
-		tip = loggedIn ? phrase("farm.startTip") : RoutePress.LOG_IN;
+		start.setEnabled(connected && loggedIn && model.client.ready());
+		/* Greyed by the wait alone, it says how long is left. Else what the press asks. */
+		MapWait.tip(start, loggedIn ? phrase("farm.startTip") : RoutePress.LOG_IN, model.routes.pressWait(nowMs()));
 		/* Choosing asks the map nothing, so the wait between presses holds Start run and not the picker. */
 		kind.setEnabled(connected && loggedIn);
-		offer();
 	}
 }
