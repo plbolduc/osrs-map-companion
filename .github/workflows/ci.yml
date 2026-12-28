@@ -7,7 +7,7 @@
 # the size the Plugin Hub reviews by itself, and NetworkDisclosureTest holds the README's "What
 # you share" to what a snapshot carries. Until this file, both ran only when somebody ran Gradle.
 #
-# It builds what a local build builds: RuneLite pinned to 1.13.4, compiled and tested with the
+# It builds what a local build builds: RuneLite pinned to 1.13.10, compiled and tested with the
 # Java 11 toolchain build.gradle asks for. The Plugin Hub builds with its own template and its
 # own client version; this does not stand in for that, see docs/plugin-hub-submission.md.
 name: CI
@@ -61,4 +61,4 @@ jobs:
           restore-keys: ${{ runner.os }}-gradle-
 
       - name: Build and test
-        run: ./gradlew clean build -PruneLiteVersion=1.13.4
+        run: ./gradlew clean build -PruneLiteVersion=1.13.10

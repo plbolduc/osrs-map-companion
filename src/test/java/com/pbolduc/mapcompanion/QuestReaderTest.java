@@ -226,7 +226,10 @@ public class QuestReaderTest
 		 * The count is pinned so that dropping a row while adding one cannot pass unnoticed, and
 		 * because docs/network.md states this number to a reader.
 		 */
-		assertEquals(49, QuestReader.GATED_QUESTS.size());
+		assertEquals(80, QuestReader.GATED_QUESTS.size());
+		/** Left out until a player who had never begun them was sent by fairy ring and by balloon. */
+		assertTrue(QuestReader.GATED_QUESTS.containsAll(java.util.Arrays.asList(
+			"Fairytale I - Growing Pains", "Fairytale II - Cure a Queen", "Enlightened Journey")));
 		assertTrue("a whitelist the size of the quest log is not a whitelist",
 				   QuestReader.GATED_QUESTS.size() < Quest.values().length / 2);
 	}

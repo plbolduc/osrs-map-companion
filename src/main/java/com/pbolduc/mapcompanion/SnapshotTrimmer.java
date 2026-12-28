@@ -57,6 +57,9 @@ import java.util.stream.*;
  * reads, as the default. A week-old reading is not disclosed: the map drops it on arrival, so
  * leaving it here costs nobody anything, while sending it cost monsters off the kill log.
  *
+ * <p>Then what is said twice: the quest log's rows that the travel quests already state, which the
+ * map puts back on arrival. Nobody loses anything by it, so nothing is disclosed.
+ *
  * <p>If that is not enough, the least useful thing goes first: the kill log's collection rows, from
  * the monsters at the foot of the list, then whole monsters from the foot, then the optional full
  * quest log, then the patch observations, oldest first. A drought counter is a curiosity and a
@@ -143,6 +146,17 @@ public class SnapshotTrimmer
 			return;
 		}
 		var questLog = s.questLog;
+		if (questLog != null && s.questStates != null)
+		{
+			/* A copy: the reader's own log is held for the next snapshot. */
+			questLog = new LinkedHashMap<>(questLog);
+			questLog.entrySet().removeAll(s.questStates.entrySet());
+			s.questLog = questLog;
+			if (fits(s))
+			{
+				return;
+			}
+		}
 		var stash = s.stashUnits;
 		List<Patch> patches = s.farming == null ? new ArrayList<>() : s.farming.patches;
 		List<Npc> npcs = s.loot == null ? new ArrayList<>() : s.loot.npcs;

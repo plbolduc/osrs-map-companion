@@ -81,9 +81,9 @@ public class QuestReader extends SettlingReader
 	 * has not done.
 	 *
 	 * <p>{@code in_progress} is reported and deliberately proves very little. A quest half done can
-	 * open a travel gate — Plague City's Ardougne teleport works partway through — but the client
-	 * cannot say <i>which</i> step, so the map treats it as neither open nor shut and this does not
-	 * pretend otherwise. Only {@code finished} proves a gate.
+	 * open a door or a travel gate — the fairy rings work partway through Fairytale II — but the client
+	 * cannot say <i>which</i> step, so the map leaves those neither open nor shut. A route whose table
+	 * row asks for the whole quest stays shut. Only {@code finished} proves a gate.
 	 *
 	 * <p>The vocabulary is the map's: {@code finished}, {@code in_progress}, {@code not_started},
 	 * {@code unknown} — see {@code lib/companion-progress.ts}, which turns anything else it is sent
@@ -93,7 +93,7 @@ public class QuestReader extends SettlingReader
 	{
 		/*
 		 * Cached for the same thirty seconds as the full log. Each read runs a client script per
-		 * quest, 49 of them, and a snapshot goes out every two to six seconds; a quest finished in
+		 * quest, 80 of them, and a snapshot goes out every two to six seconds; a quest finished in
 		 * the meantime reaches the map one cache later, which is soon enough for a route.
 		 */
 		if (travel == null || now < travelReadAt || now - travelReadAt >= 30_000L)

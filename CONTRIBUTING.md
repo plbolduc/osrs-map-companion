@@ -4,11 +4,11 @@
 ## Building and running
 
 ```sh
-./gradlew clean build -PruneLiteVersion=1.13.4
+./gradlew clean build -PruneLiteVersion=1.13.10
 ./gradlew runClient
 ```
 
-On Windows use `gradlew.bat`; PowerShell needs `'-PruneLiteVersion=1.13.4'` quoted. The build
+On Windows use `gradlew.bat`; PowerShell needs `'-PruneLiteVersion=1.13.10'` quoted. The build
 fetches a Java 11 toolchain, and the Plugin Hub uses its own standard build and client version.
 [Network and storage](docs/network.md) is the full account of what the plugin sends and keeps.
 
@@ -40,7 +40,7 @@ after cancellation. A connection generation identifies a lifetime even when the 
 the same code. Do not hold its reset lock while reading a response body. Unit tests should drive
 the real reader or callback at the boundary that could go wrong, without needing a game server.
 
-Run `./gradlew clean build -PruneLiteVersion=1.13.4`; PowerShell needs the property argument
+Run `./gradlew clean build -PruneLiteVersion=1.13.10`; PowerShell needs the property argument
 quoted, and Windows uses `gradlew.bat`. The version property pins local checks; the Hub controls
 its own compiler and client dependency. The [submission guide](docs/plugin-hub-submission.md) describes
 that separate build and the release order. The map repository's contract tests and `npm run story`

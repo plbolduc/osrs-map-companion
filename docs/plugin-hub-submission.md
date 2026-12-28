@@ -316,7 +316,7 @@ The Hub carries 1.12.0 (`3ed0a39`).
       `tags=` in `runelite-plugin.properties`, and the same two on `MapCompanionPlugin`'s
       `@PluginDescriptor`, which RuneLite's plugin list shows. They must agree, which
       `PluginDescriptionTest` checks, and still say what the plugin does, which only a reader can.
-- [ ] Run `./gradlew clean build -PruneLiteVersion=1.13.4` from a clean checkout.
+- [ ] Run `./gradlew clean build -PruneLiteVersion=1.13.10` from a clean checkout.
       Recheck the Hub's [current client version](https://github.com/runelite/plugin-hub/blob/master/runelite.version).
 - [ ] `SourceSizeTest` passes: `src/main/java` without comments stays under 740,000 characters.
       This is a local estimate. Check the Hub’s response on the latest submission for its 200k-token limit.

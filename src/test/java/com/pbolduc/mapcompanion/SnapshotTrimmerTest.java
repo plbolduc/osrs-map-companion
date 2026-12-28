@@ -31,6 +31,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
@@ -257,6 +258,42 @@ public class SnapshotTrimmerTest
 						   kept.observedMsAgo <= 12 * 60_000L);
 			}
 		}
+	}
+
+	/**
+	 * Connect ticks the travel quests and the full log, so the 80 names travel twice. The map puts
+	 * back in the log what the travel list says, so those rows go before a monster does.
+	 */
+	@Test
+	public void saysATravelQuestOnceBeforeItCutsTheKillLog()
+	{
+		CompanionSnapshot snapshot = snapshotWith(0, 0);
+		snapshot.questStates = new LinkedHashMap<>();
+		snapshot.questLog = new LinkedHashMap<>();
+		for (net.runelite.api.Quest quest : net.runelite.api.Quest.values())
+		{
+			snapshot.questLog.put(quest.getName(), "finished");
+			if (QuestReader.GATED_QUESTS.contains(quest.getName()))
+			{
+				snapshot.questStates.put(quest.getName(), "finished");
+			}
+		}
+		snapshot.questStates.put("Priest in Peril", "unknown");
+		Map<String, String> held = snapshot.questLog;
+		int monsters = 0;
+		while (trimmer.sizeOf(snapshot) <= SnapshotTrimmer.BUDGET_BYTES)
+		{
+			snapshot.loot = snapshotWith(++monsters, 8).loot;
+		}
+
+		trimmer.fit(snapshot);
+
+		assertTrue(trimmer.sizeOf(snapshot) <= SnapshotTrimmer.BUDGET_BYTES);
+		assertEquals(monsters, snapshot.loot.npcs.size());
+		assertNull("nothing was lost, so nothing is said", snapshot.detailsTruncated);
+		assertEquals("a quest the two lists read differently stays in both", "finished", snapshot.questLog.get("Priest in Peril"));
+		assertEquals(held.size() - snapshot.questStates.size() + 1, snapshot.questLog.size());
+		assertEquals("the reader's own log is left whole", net.runelite.api.Quest.values().length, held.size());
 	}
 
 	@Test
@@ -600,8 +637,7 @@ public class SnapshotTrimmerTest
 	 * Everything this plugin can send, all at once, at the longest each field can be.
 	 *
 	 * <p>The lengths are the real ones: 25 is the longest monster name in {@code unique-rates.json}
-	 * and 30 the longest drop, 38 is "Desert Treasure II - The Fallen Empire", and the patch ids
-	 * are the catalog's own.
+	 * and 30 the longest drop, and the quests and the patch ids are the lists' own.
 	 */
 	private static CompanionSnapshot worstCase()
 	{
@@ -622,9 +658,8 @@ public class SnapshotTrimmerTest
 		}
 
 		snapshot.questStates = new LinkedHashMap<>();
-		for (int i = 0; i < 49; i++)
+		for (String quest : QuestReader.GATED_QUESTS)
 		{
-			String quest = pad("Quest number " + i, 38);
 			snapshot.questStates.put(quest, "not_started");
 		}
 

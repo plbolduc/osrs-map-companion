@@ -121,30 +121,31 @@
     ],
     "compare": [
       {
-        "id": "fairy_ring:2801,3003,0#1",
-        "label": "C K R",
-        "tiles": 75,
+        "id": "teleport_item:2789,3066,0",
+        "label": "Tai bwo wannai teleport",
+        "tiles": 80,
         "blocked": true,
         "rank": 2,
+        "needs": [
+          "Tai Bwo Wannai Trio"
+        ],
+        "itemId": 12409
+      },
+      {
+        "id": "fairy_ring:2801,3003,0#1",
+        "label": "C K R",
+        "tiles": 82,
+        "blocked": true,
+        "rank": 3,
         "needs": [
           "Fairytale I - Growing Pains",
           "Fairytale II - Cure a Queen (partial)"
         ],
         "pack": [
-          "dramenStaff"
+          "dramenStaff",
+          "slayerRing"
         ],
         "rideIcon": "fairy_ring"
-      },
-      {
-        "id": "teleport_item:2789,3066,0",
-        "label": "Tai bwo wannai teleport",
-        "tiles": 80,
-        "blocked": true,
-        "rank": 3,
-        "needs": [
-          "Tai Bwo Wannai Trio"
-        ],
-        "itemId": 12409
       },
       {
         "id": "teleport_item:2840,9387,0",
@@ -179,7 +180,7 @@
       {
         "id": "fairy_ring:2900,3111,0#1",
         "label": "D K P",
-        "tiles": 157,
+        "tiles": 164,
         "blocked": true,
         "rank": 7,
         "needs": [
@@ -187,7 +188,8 @@
           "Fairytale II - Cure a Queen (partial)"
         ],
         "pack": [
-          "dramenStaff"
+          "dramenStaff",
+          "slayerRing"
         ],
         "rideIcon": "fairy_ring"
       }
@@ -756,7 +758,7 @@
       {
         "id": "fairy_ring:2801,3003,0#1",
         "label": "C K R",
-        "tiles": 144,
+        "tiles": 151,
         "blocked": true,
         "rank": 5,
         "needs": [
@@ -779,7 +781,7 @@
       {
         "id": "fairy_ring:2900,3111,0#1",
         "label": "D K P",
-        "tiles": 197,
+        "tiles": 204,
         "blocked": true,
         "rank": 7,
         "needs": [

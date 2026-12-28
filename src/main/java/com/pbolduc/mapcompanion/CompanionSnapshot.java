@@ -77,7 +77,7 @@ public class CompanionSnapshot
 	public String instanceLayout;
 	public Map<String, Integer> skills;
 	/**
-	 * The 49 quests that gate travel, with the state of each.
+	 * The 80 quests that gate travel, with the state of each.
 	 *
 	 * <p>Quest name to {@code finished}, {@code in_progress}, {@code not_started} or
 	 * {@code unknown}. A list of the finished ones cannot say the difference between a quest that
