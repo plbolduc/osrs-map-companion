@@ -875,7 +875,7 @@ client or against the production map.
       and the greyed button counts down. A Reroute that is sent and then refused by the map is
       still drawn only in the sidebar: saying that in chat, as Route here does, was not built.
 - [ ] **A charting run's heading.** Start a Sea charting run from the farm run card: its heading
-      reads *Charting run* while the run is held and *Farm run* again after End run, and the card
+      reads *Charting run* while the run is walked and *Farm run* again once it is finished or ended, and the card
       stays folded or open as it was. With a charting run going, the Port tasks card says *Start
       run after the current run ends.* Note that the heading's icon is still the watering can.
 - [ ] **A character switch.** Log out and in as another character: nothing of the first one's
@@ -1014,6 +1014,12 @@ continuously witnessed empty-to-newly-planted transition mints a stable completi
       an older receiver does not. The sidebar and world map use the same stop numbers.
 - [ ] Arrive, harvest without planting, then replant. Only the replant finishes that stop and
       moves the arrow/current leg. A mixed allotment stop waits for every selected patch.
+- [ ] With a map that sends the beds of one place as one stop, start *Herb + allotment + flower*: *Falador
+      farm · herb, allotments, flower* is one numbered row, its name wrapped beside one length. Plant
+      its beds in any order: the stop is done with the last of them and not before, and a Reroute
+      between two of them forgets neither.
+- [ ] On a fresh RuneLite profile the farm card reads *Run: Herb run* and its first **Start run** makes
+      one. Pick *Birdhouses*, close RuneLite and open it: the card reads *Run: Birdhouses*.
 - [ ] Start Ready now, each preset, Birdhouses and a contract from the sidebar. With position
       sharing off, Start still plans from the tile sent on that press; no live position is shared.
 - [ ] Start the Dailies run with no website open. Its stops are the dailies your diaries and
@@ -1037,6 +1043,14 @@ continuously witnessed empty-to-newly-planted transition mints a stable completi
       picture in a run, and the box over the game, are still a teleport's and never a boot.
 - [ ] On a farm run and a port-task run a bar under the run's name fills as stops are done, and
       a port-task run's stops have their sail at the right with the tiles left in the count.
+- [ ] On a herb run with your bank at its end, *0 of N done* counts every numbered stop, the bank too.
+      Replant a patch before its turn: the count rises by one and that stop is struck where it is on
+      the list. Pass a stop that is only visited: it says Visited and the count rises. The steps to
+      the next stop stand between two lines with no heading.
+- [ ] Start a birdhouse run: *Ticks when Time Tracking sees it seeded* is under the birdhouse you are
+      on alone, and moves on with you.
+- [ ] Follow a route and a run with Shortest Path running: nothing is said of it during a teleport or a
+      sail, and *Shortest Path is drawing the walk for step N.* is there while its line is on the ground.
 - [ ] On a Sea charting run, each task still ahead has its tool's picture beside it: a spyglass,
       a captain's log, a crowbar, a current duck, a fishbowl helmet or a portable weather station.
       This is the first time a client draws those six items by their ids, so say which, if any,
@@ -1044,7 +1058,7 @@ continuously witnessed empty-to-newly-planted transition mints a stable completi
       bar fills a step for each task charted, and a charted task is one cut line.
 - [ ] On a Sea charting run with tasks done on foot — the Kharidian Sea from Port Sarim once the
       Bay of Sarim and Mudskipper Sound are charted: Chartin' Charles in the Pandemonium Cave, then
-      the spyglass spot at its entrance — This leg moves from the sail to Dock at The Pandemonium
+      the spyglass spot at its entrance — the leg's steps move from the sail to Dock at The Pandemonium
       once you are ashore there, then walks into the cave; standing by Charles does not tick the
       stop until it is charted. The next stop walks to the entrance with no sail, and the one after
       starts with Walk back to your boat at The Pandemonium and moves to the sail once you board.
@@ -1060,7 +1074,18 @@ continuously witnessed empty-to-newly-planted transition mints a stable completi
       last of it is withdrawn; withdraw one and the outlines go within a tick. Seeds and a tablet no
       travel flag names are never outlined, and nothing moves or hides.
 - [ ] Start a herb run: the kind of run and Start run leave the card while it is planned and walked,
-      and come back after End run or once the run is gone.
+      and come back after End run, with the last stop done, or once the run is gone.
+- [ ] Finish a herb run: the stops, *Before you leave* and the buttons go, the kinds of run and Start run
+      are back, and under them stand *Herb run*, a full bar and *Run finished · N done*. No numbered
+      pin of it is left on the world map, and the box and the arrow are gone. Start another over
+      it: the two lines give way to the new run's stops. Start one again, and press Cancel while it
+      is planned: *Run ended.*, and neither run comes back.
+- [ ] Finish a port-task run: the tasks held and Start run are back above *Run finished · N done*, and
+      a task taken from the board since is among them, with no line about tasks that have changed.
+- [ ] Finish a run, close RuneLite and open it again within three hours: the card has the kinds of run
+      and Start run, and nothing of the finished run is on it, in the box or on the world map. Start
+      another, close RuneLite with a stop left and open it again: that run is back, to walk. Finish
+      one on each of two characters: neither gets its own back when it logs in again.
 - [ ] Reach a personal stop. It says Visited, never Done. Reroute keeps completed and visited
       stops at their original numbers and orders only the rest.
 - [ ] Pause, then replant. The list can record it without reclaiming a Shortest Path route

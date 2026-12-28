@@ -1,7 +1,8 @@
 # The farm run card's picker, in its order: the run the map plans, a bar, then the name the list
 # shows for it. The first part is what the map is asked to plan, a wire value; the second is words.
-ready-now|Ready now
+# The first run is what a new player's Start run asks for, so it is one that needs nothing seen yet.
 preset:herb|Herb run
+ready-now|Ready now
 preset:tree|Tree run
 preset:fruit|Fruit tree run
 preset:hardwood|Hardwood run

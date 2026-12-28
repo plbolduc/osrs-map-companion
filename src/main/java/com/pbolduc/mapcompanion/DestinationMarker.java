@@ -353,29 +353,27 @@ public class DestinationMarker
 	private void syncFarmStops()
 	{
 		var view = farming == null ? null : farming.view();
-		var key = view == null ? null : view.run.id + "|" + view.revision + "|" + view.done + "|" + view.visited + "|" + view.following;
+		var next = view == null ? null : view.next();
+		/* A finished run leaves no pins: its card has no End run left to take them down. */
+		var key = next == null ? null : view.run.id + "|" + view.revision + "|" + view.done + "|" + view.visited + "|" + view.following;
 		if (Objects.equals(key, farmKey))
 		{
 			return;
 		}
 		removeFarmStops();
 		farmKey = key;
-		if (view == null)
+		if (next == null)
 		{
 			return;
 		}
-		var next = view.next();
 		var ordered = new ArrayList<FarmStop>(view.run.stops);
-		if (next != null)
-		{
-			ordered.remove(next);
-			ordered.add(next); // The current stop draws over another stop on the same tile.
-		}
+		ordered.remove(next);
+		ordered.add(next); // The current stop draws over another stop on the same tile.
 		for (var stop : ordered)
 		{
 			var done = view.done.contains(stop.n);
 			var visited = view.visited.contains(stop.n);
-			var current = next != null && stop.n == next.n;
+			var current = stop.n == next.n;
 			var words = stop.n + ". " + stop.name + (done ? " · done" : visited ? " · visited" : current ? " · next" : "");
 			var pin = new MapPin(FarmRunState.point(stop), current ? MapPin.AMBER : STEP, String.valueOf(stop.n),
 				done || visited, "Farm stop " + stop.n, () -> words).atEdge(edge, stop.name);

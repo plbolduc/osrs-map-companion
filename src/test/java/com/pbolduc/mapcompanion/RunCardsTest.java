@@ -36,7 +36,9 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.AbstractExecutorService;
 import java.util.concurrent.TimeUnit;
 import javax.swing.AbstractButton;
@@ -234,7 +236,8 @@ public class RunCardsTest
 	 * Follow go, and the card falls back to its picker. It used to do that without a word, and a
 	 * player mid-run read it as the plugin losing the run. The card that held it now says what
 	 * happened and what to press, in the refusal pink, and the other card says nothing. A new map
-	 * with no run held to lose says nothing either.
+	 * with no run held to lose says nothing either, nor one that forgets a finished run, which stays
+	 * on its card now that no End run is asked for.
 	 */
 	@Test
 	public void aMapRestartSaysTheRunWentOnTheCardThatHeldIt() throws Exception
@@ -271,6 +274,13 @@ public class RunCardsTest
 		refresh();
 		assertFalse(shown(farm).toString(), shown(farm).contains(restarted));
 		assertFalse(shown(ports).toString(), shown(ports).contains(restarted));
+
+		replant("falador-herb");
+		replant("catherby-herb");
+		assertNull("finished", state.view().next());
+		state.acceptFor(identity.id(), "fifth-relay-epoch", null, 0, System.currentTimeMillis());
+		refresh();
+		assertFalse(shown(farm).toString(), shown(farm).contains(restarted));
 	}
 
 	/**
@@ -391,12 +401,14 @@ public class RunCardsTest
 	/**
 	 * Ready now plans from the patches this client shares, and a contract from the contract. With that
 	 * choice off the map could only refuse, so the card says which choice to turn on, Start run waits,
-	 * and nothing is sent. A preset is planned from the map's own tables and needs neither.
+	 * and nothing is sent. A preset is planned from the map's own tables and needs neither, which is
+	 * why the list opens on one, Herb run, where it opened on Ready now until 26 December 2026.
 	 */
 	@Test
 	public void aRunPlannedFromASharingChoiceThatIsOffIsNotSent() throws Exception
 	{
 		refresh();
+		choose("Ready now");
 		List<String> readyNow = shown(farm);
 		assertTrue(readyNow.toString(), readyNow.contains(FarmRunPanel.NEEDS_PATCHES));
 		assertFalse("Start run waits for the choice", enabled(farm, "Start run"));
@@ -419,6 +431,64 @@ public class RunCardsTest
 		assertTrue(enabled(farm, "Start run"));
 		assertFalse(shown(farm).contains(FarmRunPanel.NEEDS_PATCHES));
 		assertEquals(0, asked);
+	}
+
+	/**
+	 * A new player's first press on Start run was refused: the list opened on Ready now, which needs a
+	 * patch the plugin has seen. It opens on Herb run, which with nothing shared and nothing picked is
+	 * sent as it is.
+	 */
+	@Test
+	public void aNewPlayersFirstStartRunAsksForAHerbRun() throws Exception
+	{
+		refresh();
+		assertEquals("Herb run", picked(farm));
+		assertTrue(shown(farm).toString(), enabled(farm, "Start run"));
+		assertNull("nothing picked, so nothing kept", store.get(FarmRunPanel.LAST));
+		click(farm, "Start run");
+		assertEquals("preset:herb", gson.fromJson(sent, JsonObject.class).get("start").getAsString());
+	}
+
+	/**
+	 * The list went back to its first run each time RuneLite started, two presses a day for somebody
+	 * who always takes another. What was picked is kept by the kind the map plans, and is what the
+	 * card opens on over the same settings; a kind this version does not list, or none, is the first.
+	 */
+	@Test
+	public void theRunLastPickedIsStillPickedAfterARestart() throws Exception
+	{
+		refresh();
+		choose("Ready now");
+		choose("Birdhouses");
+		assertEquals("birdhouses", store.get(FarmRunPanel.LAST));
+		farm = restarted();
+		refresh();
+		assertEquals("Birdhouses", picked(farm));
+		click(farm, "Start run");
+		assertEquals("birdhouses", gson.fromJson(sent, JsonObject.class).get("start").getAsString());
+
+		for (String kept : new String[] {"preset:gone", "", "Birdhouses", "ready-now|Ready now"})
+		{
+			store.put(FarmRunPanel.LAST, kept);
+			assertEquals("kept as " + kept, "Herb run", picked(restarted()));
+		}
+		store.put(FarmRunPanel.LAST, "sea-charts");
+		assertEquals("Sea charting run", picked(restarted()));
+	}
+
+	/** The card as RuneLite builds it at its next start, over the settings this one wrote. */
+	private FarmRunPanel restarted() throws Exception
+	{
+		FarmRunPanel[] card = new FarmRunPanel[1];
+		SwingUtilities.invokeAndWait(() -> card[0] = new FarmRunPanel(runModel(sprites)));
+		return card[0];
+	}
+
+	private static String picked(Component card) throws Exception
+	{
+		String[] picked = new String[1];
+		SwingUtilities.invokeAndWait(() -> picked[0] = (String) combo(card).getSelectedItem());
+		return picked[0];
 	}
 
 	/**
@@ -468,7 +538,9 @@ public class RunCardsTest
 	 * destination that paused it is shown, the card names it and the way back.
 	 *
 	 * <p>The count ends with how far is left now, as a charting run's does: the two stops ahead are
-	 * 26 and 29 tiles, so the lines this pinned read "· 55 tiles left" after the words they had.
+	 * 26 and 29 tiles, so the lines this pinned read "· 55 tiles left" after the words they had. They
+	 * said "1 of 3 tracked done" of a run of four stops; the count is now of every stop,
+	 * and the bank already visited is one of the two behind the player.
 	 */
 	@Test
 	public void aPausedRunSaysSoAndNamesTheRouteThatPausedIt() throws Exception
@@ -476,12 +548,12 @@ public class RunCardsTest
 		state.acceptFor(identity.id(), EPOCH, run("/contract/farm-run.json"), 1, System.currentTimeMillis());
 		follower.sync();
 		refresh();
-		assertTrue(shown(farm).toString(), shown(farm).contains("1 of 3 tracked done · 55 tiles left"));
+		assertTrue(shown(farm).toString(), shown(farm).contains("2 of 4 done · 55 tiles left"));
 
 		press(farm, "Pause");
 		refresh();
 		List<String> paused = shown(farm);
-		assertTrue(paused.toString(), paused.contains("Paused · 1 of 3 tracked done · 55 tiles left"));
+		assertTrue(paused.toString(), paused.contains("Paused · 2 of 4 done · 55 tiles left"));
 		assertFalse("the player paused it: nothing else to name", paused.contains(RunView.pausedLine("1. Falador farm")));
 
 		press(farm, "Follow");
@@ -490,33 +562,103 @@ public class RunCardsTest
 		follower.sync();
 		refresh();
 		List<String> detour = shown(farm);
-		assertTrue(detour.toString(), detour.contains("Paused · 1 of 3 tracked done · 55 tiles left"));
+		assertTrue(detour.toString(), detour.contains("Paused · 2 of 4 done · 55 tiles left"));
 		assertTrue(detour.toString(), detour.contains(RunView.pausedLine("Lumbridge Castle bank")));
 
 		destinations.dismiss();
 		refresh();
 		List<String> dismissed = shown(farm);
-		assertTrue("still paused, as the README says", dismissed.contains("Paused · 1 of 3 tracked done · 55 tiles left"));
+		assertTrue("still paused, as the README says", dismissed.contains("Paused · 2 of 4 done · 55 tiles left"));
 		assertFalse("but no longer for a destination gone from the screen",
 			dismissed.contains(RunView.pausedLine("Lumbridge Castle bank")));
 	}
 
 	/**
 	 * A finished run said only "Route finished." in grey, and kept Pause and Reroute greyed beside End
-	 * run. It says what it came to, done and visited apart, and leaves End run its one press.
+	 * run. It says what it came to, done and visited apart.
+	 *
+	 * <p>This pinned End run as its one press, with every struck stop still listed and the kinds of run
+	 * hidden until it was pressed: a run that was over stood in the way of the next one. It
+	 * folds itself, to its name, a full bar and that line, under the picker
+	 * and Start run. The next run takes their place.
 	 */
 	@Test
-	public void aFinishedRunSaysWhatItCameToAndOffersOnlyEndRun() throws Exception
+	public void aFinishedRunIsTwoLinesUnderStartRunUntilTheNextOne() throws Exception
 	{
 		state.acceptFor(identity.id(), EPOCH, run("/contract/farm-run.json"), 1, System.currentTimeMillis());
+		refresh();
+		SwingUtilities.invokeAndWait(() -> opener(farm).doClick());
+		refresh();
+		assertTrue(shown(farm).toString(), shown(farm).contains("Catherby tablet"));
 		replant("falador-herb");
 		replant("catherby-herb");
+		choose("Herb run");
 		refresh();
 		List<String> finished = shown(farm);
-		assertTrue(finished.toString(), finished.contains("Run finished · 3 done, 1 visited"));
-		assertTrue(finished.toString(), finished.contains("End run"));
-		assertFalse(finished.toString(), finished.contains("Pause") || finished.contains("Follow") || finished.contains("Reroute"));
-		assertTrue(enabled(farm, "End run"));
+		assertEquals("Start run, then the run that was, and nothing under it",
+			Arrays.asList("Start run", "Herb run", "Run finished · 3 done, 1 visited"),
+			finished.subList(finished.indexOf("Start run"), finished.size()));
+		assertTrue(enabled(farm, "Start run"));
+		javax.swing.JProgressBar bar = (javax.swing.JProgressBar) bar(farm);
+		assertTrue(drawn(bar));
+		assertEquals("full", bar.getMaximum(), bar.getValue());
+		assertEquals("and as thick as a run's being walked: its cap was under its own height",
+			bar.getPreferredSize().height, bar.getMaximumSize().height);
+
+		RelayResponse.FarmRun next = run("/contract/farm-run.json");
+		next.id = "the-run-after-it";
+		next.stops.forEach(stop -> stop.done = stop.visited = false);
+		RelayResponse.Directive reply = new RelayResponse.Directive();
+		reply.relayEpoch = EPOCH;
+		reply.run = next;
+		reply.runRevision = 2;
+		body = gson.toJson(reply);
+		press(farm, "Start run");
+		refresh();
+		List<String> walked = shown(farm);
+		assertTrue(walked.toString(), walked.contains("0 of 4 done · 323 tiles left") && walked.contains("End run"));
+		assertFalse(walked.toString(), walked.contains("Start run"));
+	}
+
+	/**
+	 * The Port tasks card hid the tasks held and Start run until End run was pressed on the finished
+	 * run, and said the tasks had changed since it was planned, naming a Reroute it no longer had. The
+	 * tasks and Start run are back with the last stop, over the same bar and line; the card's heading
+	 * names its one kind of run, so nothing repeats it.
+	 */
+	@Test
+	public void aFinishedPortRunGivesTheTasksAndStartRunBack() throws Exception
+	{
+		state.acceptFor(identity.id(), EPOCH, portRun(), 1, System.currentTimeMillis());
+		refresh();
+		assertFalse(shown(ports).toString(), shown(ports).contains(HONEY));
+		state.observePorts(Arrays.asList(empty(0), courier(1, 84, 3, 0), courier(2, 121, 0, 0), bounty(3, 466, 9), empty(4)));
+		state.observePorts(Arrays.asList(empty(0), courier(1, 84, 3, 3), courier(2, 121, 3, 3), bounty(3, 466, 0), empty(4)));
+		/* The board's next tasks, taken as the last was handed in. */
+		state.observePorts(Arrays.asList(courier(0, 6, 0, 0), empty(1), empty(2), empty(3), empty(4)));
+		refresh();
+		List<String> finished = shown(ports);
+		assertTrue(finished.toString(), finished.contains(HONEY));
+		assertEquals("Start run, then what the run came to, and nothing under it", Arrays.asList("Start run", "Run finished · 4 done"),
+			finished.subList(finished.indexOf("Start run"), finished.size()));
+		assertTrue(drawn(bar(ports)));
+	}
+
+	/** A finished charting run is under the picker that starts any run, so the card has its own name back. */
+	@Test
+	public void aFinishedChartingRunGivesTheCardItsNameBack() throws Exception
+	{
+		RelayResponse.FarmRun chart = run("/contract/sea-chart-run.json");
+		state.acceptFor(identity.id(), EPOCH, chart, 1, System.currentTimeMillis());
+		refresh();
+		assertTrue(shown(farm).toString(), shown(farm).contains("Charting run"));
+		chart.stops.forEach(stop -> stop.visited = true);
+		state.acceptFor(identity.id(), EPOCH, chart, 2, System.currentTimeMillis());
+		refresh();
+		List<String> finished = shown(farm);
+		assertTrue(finished.toString(), finished.contains("Farm run") && finished.contains("Start run"));
+		assertTrue(finished.toString(), finished.contains(chart.name) && finished.contains("Run finished · 4 charted"));
+		assertFalse(finished.toString(), finished.contains("Charting run"));
 	}
 
 	/**
@@ -610,6 +752,9 @@ public class RunCardsTest
 	 * The leg's steps came after the last stop, two stops below the one they lead to, and a stop behind
 	 * the player kept every line. The leg sits under its own stop and moves on with it; a finished
 	 * stop is one line that keeps its status word.
+	 *
+	 * <p>This found the leg by its heading, "This leg · 26 tiles". The heading said the stop's own
+	 * length again and is gone, so the leg is found by its first step, between its two hairlines.
 	 */
 	@Test
 	public void theLegSitsUnderItsStopAndAStopBehindIsOneLine() throws Exception
@@ -618,9 +763,9 @@ public class RunCardsTest
 		follower.sync();
 		refresh();
 		List<String> first = shown(farm);
-		/* The heading carries its leg's length, so it is found by its whole words. */
-		int leg = first.indexOf("This leg · 26 tiles");
+		int leg = first.indexOf("Use Explorer's ring 2: Teleport");
 		assertTrue(first.toString(), leg > first.indexOf("1. Falador farm") && leg < first.indexOf("2. Catherby"));
+		assertTrue("a line over the leg and one under it", ruled(farm));
 		assertTrue(first.toString(), first.contains("4. My bank · Visited"));
 		assertFalse("a visited stop's way there is spent", first.contains("Draynor Manor Teleport"));
 
@@ -630,31 +775,123 @@ public class RunCardsTest
 		List<String> second = shown(farm);
 		assertTrue(second.toString(), second.contains("1. Falador farm · Done"));
 		assertFalse("a done stop's way there is spent", second.contains("Explorer's ring 2: Teleport"));
-		int moved = second.indexOf("This leg · 29 tiles");
+		int moved = second.indexOf("Use Catherby tablet");
 		assertTrue(second.toString(), moved > second.indexOf("2. Catherby") && moved < second.indexOf("4. My bank · Visited"));
 	}
 
+	/** Whether the leg's steps stand between two lines that are drawn. */
+	private static boolean ruled(Container parent)
+	{
+		for (Component child : parent.getComponents())
+		{
+			if (child instanceof RouteStepsView)
+			{
+				int at = parent.getComponentZOrder(child);
+				return drawn(parent.getComponent(at - 1)) && drawn(parent.getComponent(at + 1));
+			}
+			if (child instanceof Container && ruled((Container) child))
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
 	/**
-	 * Under This leg, the leg's way line said the way the stop's own line just above it says,
-	 * "Explorer's ring 2: Teleport" twice in four lines. The stop says it once, and the leg's length
-	 * is in the heading. A voyage's leg has no length there: its Sail step says how far it sails.
+	 * The leg's way line said the way the stop's own line just above it says, "Explorer's ring 2:
+	 * Teleport" twice in four lines, and its heading, "This leg · 26 tiles", which this pinned, said
+	 * the length at the right edge of the same stop. The stop says both, once.
 	 */
 	@Test
-	public void thisLegSaysItsLengthAndTheStopSaysItsWay() throws Exception
+	public void theStopAloneSaysItsWayAndItsLength() throws Exception
 	{
 		state.acceptFor(identity.id(), EPOCH, run("/contract/farm-run.json"), 1, System.currentTimeMillis());
 		follower.sync();
 		refresh();
 		List<String> words = shown(farm);
-		assertTrue(words.toString(), words.contains("This leg · 26 tiles"));
 		assertEquals(words.toString(), 1, Collections.frequency(words, "Explorer's ring 2: Teleport"));
-		assertFalse(words.toString(), words.contains("Explorer's ring 2: Teleport · 26 tiles"));
-		assertEquals("This leg", RunView.legHeading(null));
+		assertEquals(words.toString(), 1, words.stream().filter(line -> line.contains("26")).count());
 	}
 
 	/**
-	 * A farm stop said how far its way was only while it was the leg being walked, in This leg's
-	 * heading, so the stops ahead could not be compared. A stop still ahead that the map priced has
+	 * The bar and the words counted the stops something can witness, "1 of 3 tracked done" of four
+	 * stops on the card. They count every stop now, wherever it is on the list: one done before its
+	 * turn, and one that can only be visited, which its own row still calls Visited. A charting task
+	 * passed over with Skip is behind the player and was not charted, so it counts for neither.
+	 */
+	@Test
+	public void theCountIsOfEveryStopBehindThePlayer() throws Exception
+	{
+		RelayResponse.FarmRun herbs = run("/contract/farm-run.json");
+		herbs.stops.forEach(stop -> stop.done = stop.visited = false);
+		assertEquals("0 of 4", counted(herbs, Collections.emptySet(), Collections.emptySet()));
+		assertEquals("done before the stop ahead of it", "1 of 4", counted(herbs, Collections.singleton(2), Collections.emptySet()));
+		assertEquals("only visited", "1 of 4", counted(herbs, Collections.emptySet(), Collections.singleton(4)));
+		assertEquals("2 of 4", counted(herbs, Collections.singleton(2), Collections.singleton(4)));
+		assertEquals("a number that is on no stop", "0 of 4", counted(herbs, Collections.singleton(9), Collections.emptySet()));
+
+		RelayResponse.FarmRun chart = run("/contract/sea-chart-run.json");
+		assertEquals("a skipped task is not a charted one", "1 of 4", counted(chart, Collections.singleton(2), Collections.singleton(1)));
+		assertEquals("nor when it is charted after all", "2 of 4",
+			counted(chart, Collections.singleton(2), new HashSet<>(Arrays.asList(1, 2))));
+
+		state.acceptFor(identity.id(), EPOCH, herbs, 1, System.currentTimeMillis());
+		replant("catherby-herb");
+		refresh();
+		assertTrue(shown(farm).toString(), shown(farm).contains("1. Falador farm") && shown(farm).contains("2. Catherby · Done"));
+		assertTrue(shown(farm).toString(), shown(farm).stream().anyMatch(line -> line.startsWith("1 of 4 done")));
+		assertEquals(1, ((javax.swing.JProgressBar) bar(farm)).getValue());
+	}
+
+	/**
+	 * The website sends the beds of one place as one stop, "Falador farm · herb, allotments, flower".
+	 * It is one row with one way and one length, it is done when every bed it names is planted, in any
+	 * order and with a Reroute between two of them, and then it is one cut line with its word.
+	 */
+	@Test
+	public void aStopOfSeveralBedsIsDoneWhenAllOfThemArePlanted() throws Exception
+	{
+		String name = "1. Falador farm · herb, allotments, flower";
+		RelayResponse.FarmRun run = run("/contract/farm-run.json");
+		RelayResponse.FarmStop beds = run.stops.get(0);
+		beds.name = name.substring(3);
+		beds.patchIds = Arrays.asList("falador-herb", "falador-north-allotment", "falador-south-allotment", "falador-flower");
+		run.stops.get(3).visited = false;
+		state.acceptFor(identity.id(), EPOCH, run, 1, System.currentTimeMillis());
+		refresh();
+		List<String> words = shown(farm);
+		assertEquals("one length and one way under one name: " + words, Arrays.asList("26t", "Explorer's ring 2: Teleport"),
+			words.subList(words.indexOf(name) + 1, words.indexOf(name) + 3));
+		assertTrue(words.toString(), words.contains("1 of 4 done · 183 tiles left"));
+		SwingUtilities.invokeAndWait(() -> assertTrue("the name wraps beside its length and is not cut",
+			label(farm, name).getPreferredSize().width + label(farm, "26t").getPreferredSize().width <= MapCompanionPanel.CARD_WIDTH));
+
+		replant("falador-flower");
+		replant("falador-north-allotment");
+		replant("falador-herb");
+		assertEquals("three of its four beds", 1, state.view().next().n);
+		state.acceptFor(identity.id(), EPOCH, run, 2, System.currentTimeMillis());
+		assertEquals("rerouted, it still wants the fourth", 1, state.view().next().n);
+		replant("falador-south-allotment");
+		assertEquals(2, state.view().next().n);
+		refresh();
+		assertTrue(shown(farm).toString(), shown(farm).contains("2 of 4 done · 157 tiles left"));
+		String struck = shown(farm).stream().filter(line -> line.endsWith(" · Done")).findFirst().orElse("");
+		assertTrue(struck, struck.startsWith("1. Falador farm · herb, ") && struck.contains("… · Done"));
+	}
+
+	/** The count as the words give it and as the bar does, which must agree. */
+	private static String counted(RelayResponse.FarmRun run, Set<Integer> done, Set<Integer> visited)
+	{
+		FarmRunState.View view = new FarmRunState.View(run, done, visited, Collections.emptySet(), true, 0, 1, null, false);
+		String count = RunView.through(view) + " of " + run.stops.size();
+		assertTrue(RunView.progressLine(view), RunView.progressLine(view).startsWith(count + (view.charting() ? " charted" : " done")));
+		return count;
+	}
+
+	/**
+	 * A farm stop said how far its way was only while it was the leg being walked, in a heading over
+	 * its steps, so the stops ahead could not be compared. A stop still ahead that the map priced has
 	 * its length at the right edge of its name's row, in the column a charting run's lengths make,
 	 * with no word under it since its way is the line below; and the count under the bar says how far
 	 * is left. A stop behind the player keeps its one struck line.
@@ -665,7 +902,7 @@ public class RunCardsTest
 		state.acceptFor(identity.id(), EPOCH, run("/contract/farm-run.json"), 1, System.currentTimeMillis());
 		refresh();
 		List<String> words = shown(farm);
-		assertTrue(words.toString(), words.contains("1 of 3 tracked done · 55 tiles left"));
+		assertTrue(words.toString(), words.contains("2 of 4 done · 55 tiles left"));
 		int falador = words.indexOf("1. Falador farm");
 		assertEquals("the length follows the name it is beside: " + words, "26t", words.get(falador + 1));
 		assertEquals("and the stop's way is still the line under it", "Explorer's ring 2: Teleport", words.get(falador + 2));
@@ -690,7 +927,7 @@ public class RunCardsTest
 		replant("falador-herb");
 		refresh();
 		words = shown(farm);
-		assertTrue(words.toString(), words.contains("2 of 3 tracked done · 29 tiles left"));
+		assertTrue(words.toString(), words.contains("3 of 4 done · 29 tiles left"));
 		assertFalse("a done stop's length is spent with its way: " + words, words.contains("26t"));
 	}
 
@@ -707,7 +944,7 @@ public class RunCardsTest
 		state.acceptFor(identity.id(), EPOCH, herbs, 1, System.currentTimeMillis());
 		refresh();
 		List<String> words = shown(farm);
-		assertTrue(words.toString(), words.contains("1 of 3 tracked done"));
+		assertTrue(words.toString(), words.contains("2 of 4 done"));
 		assertEquals("the priced stop still says its own", "26t", words.get(words.indexOf("1. Falador farm") + 1));
 		assertEquals("the other is as it was", "Catherby tablet", words.get(words.indexOf("2. Catherby") + 1));
 
@@ -744,12 +981,12 @@ public class RunCardsTest
 
 	/**
 	 * A stop's picture came from the item it names alone, so a spell such as Draynor Manor Teleport
-	 * had none though This leg drew one for the same step, and a stop with no picture lost its place,
-	 * moving its way twenty pixels left of the others'. The picture is the one This leg draws, and
+	 * had none though the leg's steps drew one for the same step, and a stop with no picture lost its
+	 * place, moving its way twenty pixels left of the others'. The picture is the one the steps draw, and
 	 * every stop of a run keeps a picture's place when any has one; a run with none keeps none.
 	 */
 	@Test
-	public void eachStopShowsTheTeleportThisLegDrawsInOneColumn() throws Exception
+	public void eachStopShowsTheTeleportItsStepsDrawInOneColumn() throws Exception
 	{
 		/* The stops' pictures only: the bank checklist's lines ask for theirs too, and have their own test. */
 		List<String> asked = new ArrayList<>();
@@ -809,7 +1046,8 @@ public class RunCardsTest
 	 *
 	 * <p>This asserted that a farm run had no bar, when the bar was the charting run's alone. Every
 	 * run says its count in words, so every run now has the bar over them, counting what they count:
-	 * a charting run's tasks charted, and a farm run's stops that something can witness.
+	 * a charting run's tasks charted, and any other run's stops behind the player. It counted a farm
+	 * run's tracked stops alone, three of the four on the card; it counts every stop now.
 	 */
 	@Test
 	public void theBarIsDrawnForARunAndNeverOnACardWithNone() throws Exception
@@ -832,9 +1070,7 @@ public class RunCardsTest
 		SwingUtilities.invokeAndWait(() -> card[0].refresh(true, true));
 		assertTrue("and the farm run's that replaced it", drawn(bar(card[0])));
 		javax.swing.JProgressBar farm = (javax.swing.JProgressBar) bar(card[0]);
-		assertEquals("counting the stops the line under it counts", state.view().trackedDone() + " of " + state.view().tracked(),
-			farm.getValue() + " of " + farm.getMaximum());
-		assertTrue(state.view().tracked() > 0);
+		assertEquals("counting the stops the line under it counts", "2 of 4", farm.getValue() + " of " + farm.getMaximum());
 	}
 
 	private static Component bar(Container parent)
@@ -865,7 +1101,7 @@ public class RunCardsTest
 
 	/**
 	 * A charting stop the player cannot do held the run: only the game's charts tick one, so it stayed
-	 * the next stop, and This leg pointed at it, however many after it were charted. Skip, under the
+	 * the next stop, and its steps led to it, however many after it were charted. Skip, under the
 	 * next stop, passes it over at once and presses Reroute with it in done, which the map reads for
 	 * this kind as passed over and never as charted, and answers with the stop moved last.
 	 */
@@ -1361,6 +1597,10 @@ public class RunCardsTest
 	 * A birdhouse said "Done · seeded sighting", and before that, in 10px, "Tracked by Time Tracking
 	 * sightings"; every checklist teleport said "· 1 leg". Time Tracking is still named as the
 	 * evidence, in the words a player uses, and a teleport says its legs only when it serves several.
+	 *
+	 * <p>What will tick a birdhouse stood under each one still ahead, four times on a birdhouse run,
+	 * and this found it under the third stop with two before it. It is said under the birdhouse the
+	 * player is on, and nowhere else, since 26 December 2026.
 	 */
 	@Test
 	public void aRunSaysItsEvidenceInThePlayersWords() throws Exception
@@ -1376,8 +1616,12 @@ public class RunCardsTest
 		refresh();
 		SwingUtilities.invokeAndWait(() -> opener(farm).doClick());
 		refresh();
+		assertFalse("two stops are before it: " + shown(farm), shown(farm).contains(RunView.BIRDHOUSE_PENDING));
+		replant("falador-herb");
+		replant("catherby-herb");
+		refresh();
 		List<String> words = shown(farm);
-		assertTrue(words.toString(), words.contains(RunView.BIRDHOUSE_PENDING));
+		assertEquals(words.toString(), 1, Collections.frequency(words, RunView.BIRDHOUSE_PENDING));
 		assertTrue(words.toString(), words.contains("Explorer's ring 2 · 2 legs"));
 		assertTrue(words.toString(), words.contains("Catherby tablet"));
 		/*

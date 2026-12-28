@@ -560,14 +560,9 @@ public class MapCompanionPanel extends PluginPanel
 	/** A hairline over a row, with {@code above} clear pixels over the line and {@code below} under it. */
 	static <T extends JComponent> T ruled(T row, int above, int below)
 	{
-		return ruled(row, above, below, 0);
-	}
-
-	static <T extends JComponent> T ruled(T row, int above, int below, int bottom)
-	{
 		row.setBorder(createCompoundBorder(createEmptyBorder(above, 0, 0, 0),
 			createCompoundBorder(createMatteBorder(1, 0, 0, 0, MEDIUM_GRAY_COLOR),
-				createEmptyBorder(below, 0, bottom, 0))));
+				createEmptyBorder(below, 0, 0, 0))));
 		return row;
 	}
 

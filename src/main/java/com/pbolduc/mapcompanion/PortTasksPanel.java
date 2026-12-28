@@ -101,8 +101,8 @@ final class PortTasksPanel extends RunView.Card
 		boolean showing = run.refresh(connected, loggedIn, nowMs());
 		setVisible(worth || showing);
 		/*
-		 * A run already held is the order: no second Start beside it. A refusal or "Run ended." is
-		 * said under the card with no run behind it, so the tasks stay, and the Start that can try again.
+		 * A run being walked is the order: no second Start beside it. A finished run, a refusal or "Run
+		 * ended." is said under the tasks, which stay, and under the Start that can try again.
 		 */
 		boolean running = run.busy();
 		var offer = startable(slots) && !running;

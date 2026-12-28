@@ -413,6 +413,48 @@ public class FarmRunClientTest
 		assertEquals("Run ended.", client.said().message);
 	}
 
+	/**
+	 * A finished run stays on its card while the next is planned, so the Cancel of that plan found a run
+	 * held: it asked the map to end the finished one, by its id, and the plan it was pressed on could
+	 * still land. It names no run now, as with none held, and it is answered on the card that asked: a
+	 * port-task run planned after a farm run was called off on the farm run's card.
+	 */
+	@Test
+	public void aPlanCalledOffOverAFinishedRunIsTheOneThatEnds() throws Exception
+	{
+		connect();
+		RelayResponse.FarmRun finished = example();
+		finished.id = "the-run-before-it";
+		finished.stops.forEach(stop ->
+		{
+			stop.done = stop.n < 4;
+			stop.visited = stop.n == 4;
+		});
+		state.acceptFor(identity.id(), EPOCH, finished, 1, System.currentTimeMillis());
+		assertNull(state.view().next());
+		readyAnswer();
+		entered = new CountDownLatch(1);
+		release = new CountDownLatch(1);
+		FarmRunClient client = client();
+		client.start(FarmRunWire.PORT_TASKS);
+		assertTrue(entered.await(3, TimeUnit.SECONDS));
+		status.set(204);
+		client.end();
+		assertTrue("Ending run… is the Port tasks card's to say", client.said().port);
+		state.acceptFor(identity.id(), EPOCH, example(), 2, System.currentTimeMillis());
+		assertNull("the plan's late frame is refused", state.view());
+		long until = System.currentTimeMillis() + 3_000;
+		while (sent.size() < 2 && System.currentTimeMillis() < until)
+		{
+			Thread.sleep(5);
+		}
+		release.countDown();
+		settled(client);
+		assertEquals("DELETE", sent.get(1).method());
+		assertNull("no run is named, so the map drops the plan too", sent.get(1).url().queryParameter("run"));
+		assertNull(state.view());
+	}
+
 	@Test
 	public void endsWithTheServersRemovalRevisionEvenWhenTheRemovalStreamFrameWasMissed() throws Exception
 	{

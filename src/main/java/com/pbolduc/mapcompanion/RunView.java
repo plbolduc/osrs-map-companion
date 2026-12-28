@@ -49,11 +49,12 @@ import static net.runelite.client.ui.ColorScheme.*;
  * <p>The farm run card shows every kind but {@code port-tasks}; the Port tasks card shows that one.
  * There is one run at a time — the map keeps one a member — so a Start on either card replaces the
  * run held. Neither offers one beside a run still being walked, planned or ended, its own or the
- * other card's, and the card that did not start a run simply stops showing it. What a stop says
+ * other card's, and the card that did not start a run simply stops showing it. A finished run is its
+ * name and what it came to, under the card's own Start, until the next run takes their place. What a stop says
  * under its name is its own evidence: a farm stop's way there and the Time Tracking note; a
  * port-task stop's way and one line a task, the words the map ticks it by. A stop behind the
- * player folds to one line with its Done or Visited, and the leg being walked sits under the stop
- * it leads to.
+ * player folds to one line with its Done or Visited, and the steps of the leg being walked sit under
+ * the stop they lead to, between two hairlines.
  *
  * <p>The list rebuilds when its content changes, not on the sidebar's one-second refresh, so an
  * unchanged frame cannot swallow a press or close the bank checklist under the pointer. EDT only.
@@ -61,10 +62,10 @@ import static net.runelite.client.ui.ColorScheme.*;
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 final class RunView extends JPanel
 {
-	/** A stop's picture, at the size This leg draws a step's. */
+	/** A stop's picture, at the size the steps draw theirs. */
 	private static final int PICTURE = 16;
 	static final String CHANGED = phrase("run.changed");
-	/** A birdhouse stop not yet done: what will tick it, in the player's words rather than the evidence's. */
+	/** The birdhouse the player is on: what will tick it, in the player's words rather than the evidence's. */
 	static final String BIRDHOUSE_PENDING = phrase("run.birdhousePending");
 
 	/** Both cards use the same route and run services. Their controls are separate. */
@@ -110,7 +111,7 @@ final class RunView extends JPanel
 	@PackagePrivate
 	JLabel heading = new JLabel("Farm run");
 	JLabel title = label(Color.WHITE), progress = label(SUBTLE);
-	/** How much of a run is done, as a bar over the count that says it in words. */
+	/** How many of a run's stops are behind the player, as a bar over the count that says it in words. */
 	JProgressBar bar = new JProgressBar();
 	JLabel changed = label(MapPin.AMBER);
 	JButton before = linkButton("▸ Before you leave");
@@ -131,22 +132,19 @@ final class RunView extends JPanel
 	@NonFinal
 	int skipping;
 	JPanel actions = row(null);
-	/** A run shown, or one being planned or ended: the card's own Start would replace it. EDT. */
+	/** A run with stops left, or one being planned or ended: the card's own Start would replace it. EDT. */
 	@NonFinal
 	boolean busy;
 	/** The same of the other card's run, with stops left: a Start here would replace that one. EDT. */
 	@NonFinal
 	boolean otherBusy;
 	/*
-	 * A hairline and its own heading over the steps of the leg being walked. Without them the leg's
-	 * Walk, Board, Sail and Dock read as more stops. Shown with the steps, under the leg's own stop.
-	 * The heading says the leg's length, which the steps' way line said under it in the words of the
-	 * stop's own line just above.
+	 * A hairline over the steps of the leg being walked and one under them: without the first the leg's
+	 * Walk, Board, Sail and Dock read as more stops, without the second its last number runs on into the
+	 * next stop's. No heading between them: "This leg · 26 tiles" said the length of the stop just above.
 	 */
-	JLabel legHead = label(SUBTLE);
+	JLabel legHead = capped(ruled(new JLabel(), 6, 0)), legEnd = capped(ruled(new JLabel(), 6, 0));
 	RouteStepsView steps;
-	/* And one under them, so the leg's last numbered step does not run on into the next stop's number. */
-	JLabel legEnd = new JLabel();
 	/*
 	 * Where the leg was, while another destination has paused the run: what it waits for and the way
 	 * back. Without it a detour reads as the run's opposite, the destination above being followed while
@@ -171,18 +169,13 @@ final class RunView extends JPanel
 		left(this);
 		setName(port ? "portTaskRun" : "farmRunView");
 		add(title);
-		bar.setMaximumSize(new Dimension(Integer.MAX_VALUE, 4));
 		pad(bar, 3, 0, 0, 0);
+		/* Held at its own height: a cap under it, the padding forgotten, drew a finished run's bar one pixel thick. */
+		capped(bar);
 		stack(this, left(bar), progress, changed, before, bring, stops);
-		/* The paused line, This leg and its steps go under the next stop's row: see showStops. */
+		/* The paused line and the leg's steps go under the next stop's row: see showStops. */
 		pad(paused, 6, 0, 0, 0);
-		visible(false, paused);
-		legHead.setText(legHeading(null));
-		bold(legHead);
-		capped(ruled(legHead, 6, 5, 1));
-		visible(false, legHead);
-		capped(ruled(legEnd, 6, 0));
-		visible(false, legEnd);
+		visible(false, paused, legHead, legEnd);
 		actions.setOpaque(false);
 		pad(actions, 5, 0, 0, 0);
 		add(left(actions));
@@ -217,7 +210,7 @@ final class RunView extends JPanel
 		return port == FarmRunWire.PORT_TASKS.equals(run.kind);
 	}
 
-	/** Whether this card holds a run, or one being planned or ended, as of its last refresh. EDT. */
+	/** Whether this card holds a run with stops left, or one being planned or ended, as of its last refresh. EDT. */
 	boolean busy()
 	{
 		return busy;
@@ -274,7 +267,7 @@ final class RunView extends JPanel
 		// An End whose run id never arrived has no run to say whose it was; the farm card keeps it, as before.
 		var ending = model.state.ending() && (said == null ? !port : said.port == port);
 		var ready = connected && loggedIn && model.client.ready();
-		/* A run with every stop behind it has nothing to follow or reorder: End run is its one press. */
+		/* A run with every stop behind it leaves nothing to press or to lose: what it came to stays, and Start is back. */
 		var left = active && view.next() != null;
 		reroute.setEnabled(ready && left);
 		/* Greyed by the wait every Route shares, it says how long that wait has left; for want of a character, that. */
@@ -285,23 +278,30 @@ final class RunView extends JPanel
 		skipping = left ? view.next().n : 0;
 		end.setEnabled(!model.client.endingRequest() && (active || planning || (ending && ready)));
 		/* While a new run is planned there is no run to end yet: the same press calls the plan off. */
-		end.setText(!active && planning && !model.client.endingRequest() ? "Cancel" : "End run");
+		end.setText(!left && planning && !model.client.endingRequest() ? "Cancel" : "End run");
 		syncRow(actions, left ? follow : null, left ? reroute : null, end);
 		// The Port tasks card's own heading already names its one kind of run.
 		visible(active && !port, title);
-		heading.setText(active && view.charting() ? phrase("run.charting") : "Farm run");
-		visible(active, progress);
-		/* With the count it sits over, and never on a card that holds no run: a bar is visible until told otherwise. */
-		visible(active, bar);
-		visible(active && view.changed, changed);
-		visible(active && !view.run.bring.isEmpty(), before);
-		visible(active || planning || ending, actions);
-		busy = active || planning || ending;
+		heading.setText(left && view.charting() ? phrase("run.charting") : "Farm run");
+		/* The bar with the count it sits over, and never on a card that holds no run: a bar is visible until told otherwise. */
+		visible(active, progress, bar);
+		visible(left && view.changed, changed);
+		visible(left && !view.run.bring.isEmpty(), before);
+		busy = left || planning || ending;
+		visible(busy, actions);
 		// The other card's held run, its press in flight, or its End whose run id never arrived.
 		otherBusy = (any != null && !ours(any.run) && any.next() != null)
 			|| (said != null && said.port != port && said.planning)
 			|| (model.state.ending() && (said == null ? port : said.port != port));
 		if (active)
+		{
+			setWrapped(title, view.run.name, CARD_WIDTH);
+			setWrapped(progress, progressLine(view), CARD_WIDTH);
+			progress.setForeground(left ? SUBTLE : Color.WHITE);
+			bar.setMaximum(view.run.stops.size());
+			bar.setValue(through(view));
+		}
+		if (left)
 		{
 			var newRun = !Objects.equals(shownRun, view.run.id);
 			if (newRun)
@@ -309,17 +309,9 @@ final class RunView extends JPanel
 				bringOpen = false;
 			}
 			shownRun = view.run.id;
-			setWrapped(title, view.run.name, CARD_WIDTH);
-			setWrapped(progress, progressLine(view), CARD_WIDTH);
-			/* It counts what the line under it counts: the stops something can witness, or every stop where nothing can. */
-			var witnessed = view.tracked() > 0;
-			bar.setMaximum(witnessed ? view.tracked() : view.run.stops.size());
-			bar.setValue(witnessed ? view.trackedDone() : view.visited.size());
-			progress.setForeground(left ? SUBTLE : Color.WHITE);
 			setWrapped(changed, CHANGED, CARD_WIDTH);
 			follow.setText(view.following ? "Pause" : "Follow");
 			hint(follow, view.following ? phrase("run.unfollowTip") : null);
-			follow.setEnabled(left);
 			var key = view.run.id + "|" + view.revision + "|" + view.done + "|" + view.visited + "|" + view.here + "|" + view.carried;
 			if (!key.equals(shown))
 			{
@@ -342,9 +334,7 @@ final class RunView extends JPanel
 		var following = active && model.follower.ownsDestinationRoute(route);
 		var drawable = following && model.config.drawWithShortestPath() && model.shortest.installed() && !route.arrived();
 		steps.showRunLeg(following ? route : null, following ? shortestPathLine(route, drawable, model.shortest.drawing()) : null);
-		visible(steps.isVisible(), legHead);
-		setLine(legHead, legHeading(steps.tiles()));
-		visible(steps.isVisible(), legEnd);
+		visible(steps.isVisible(), legHead, legEnd);
 		var detour = left && !view.following ? model.follower.pausedFor() : null;
 		showLine(paused, detour == null ? null : pausedLine(detour), CARD_WIDTH);
 		var speaks = mine && said.shown(now);
@@ -355,10 +345,24 @@ final class RunView extends JPanel
 	}
 
 	/**
-	 * The run's state, then what its count counts: a farm run the patches it can witness, a port-task
-	 * run its stops, all ticked by counters, and a sea charting run the tasks the game says are charted. A run not followed says so first, since Pause or another
-	 * route changes nothing else on the card; a finished one says what it came to, done and visited
-	 * kept apart as the stops keep them.
+	 * The stops a run is through, wherever they are on its list, for the bar and for the count under it.
+	 * A stop nothing can witness is one once it was visited: the map can ask no more of it, and its own
+	 * row says Visited. A charting task passed over with Skip is none: the bar shows what was charted.
+	 */
+	static int through(View view)
+	{
+		int through = 0;
+		for (var stop : view.run.stops)
+		{
+			through += (view.charting() ? view.visited.contains(stop.n) : view.behind(stop)) ? 1 : 0;
+		}
+		return through;
+	}
+
+	/**
+	 * How many of the run's stops it is through, and how far is left. A run not followed says so first,
+	 * since Pause or another route changes nothing else on the card; a finished one says what it came
+	 * to, done and visited kept apart as the stops kept them.
 	 */
 	static String progressLine(View view)
 	{
@@ -378,20 +382,12 @@ final class RunView extends JPanel
 			}
 			if (visited > 0)
 			{
-				came.add(visited + " " + reached(view));
+				came.add(visited + (view.charting() ? " charted" : " visited"));
 			}
 			return "Run finished" + (came.isEmpty() ? "" : " · " + String.join(", ", came));
 		}
-		String count;
-		if (FarmRunWire.PORT_TASKS.equals(view.run.kind))
-		{
-			count = view.trackedDone() + " of " + view.tracked() + " stops done";
-		}
-		else
-		{
-			count = view.tracked() > 0 ? view.trackedDone() + " of " + view.tracked() + " tracked done"
-				: view.visited.size() + " of " + view.run.stops.size() + " " + reached(view);
-		}
+		var count = through(view) + " of " + view.run.stops.size()
+			+ (view.charting() ? " charted" : FarmRunWire.PORT_TASKS.equals(view.run.kind) ? " stops done" : " done");
 		/*
 		 * How far is left, where every stop ahead says its length in numbers: a charting run past its
 		 * first leg, a farm run whose stops the map priced. One stop in words alone and there is no
@@ -400,7 +396,7 @@ final class RunView extends JPanel
 		int left = 0;
 		for (var stop : view.run.stops)
 		{
-			if (!view.done.contains(stop.n) && !view.visited.contains(stop.n))
+			if (!view.behind(stop))
 			{
 				int tiles = tiles(stop);
 				left = tiles < 0 || left < 0 ? -1 : left + tiles;
@@ -415,29 +411,14 @@ final class RunView extends JPanel
 
 	/**
 	 * A stop's length in tiles, for the column at the rows' right edge and for what is left: its leg's
-	 * where the map sent one in numbers, else what the map priced a farm stop's way at, the number
-	 * This leg's heading says. Less than zero where it gave neither, a voyage's stop included, since
-	 * its Sail step says the distance sailed. Bounded as a leg's is, so no number can widen the card.
+	 * where the map sent one in numbers, else what the map priced a farm stop's way at. Less than zero
+	 * where it gave neither, a voyage's stop included, since its Sail step says the distance sailed.
+	 * Bounded as a leg's is, so no number can widen the card.
 	 */
 	static int tiles(FarmStop stop)
 	{
 		return stop.leg != null ? stop.leg.tiles
 			: stop.voyage == null && stop.costTiles > 0 && stop.costTiles <= 100_000 ? stop.costTiles : -1;
-	}
-
-	/** What a stop ticked without a replant came to: charted on a sea charting run, else visited. */
-	static String reached(View view)
-	{
-		return view.charting() ? "charted" : "visited";
-	}
-
-	/**
-	 * "This leg · 26 tiles": the heading over the leg's steps, with the leg's length where the map
-	 * priced one. A voyage's leg has none, since its Sail step says the sailed distance.
-	 */
-	static String legHeading(@Nullable Integer tiles)
-	{
-		return "This leg" + (tiles == null ? "" : " · " + tiles + " tiles");
 	}
 
 	/** Where the leg was, while a destination shown since has paused the run. */
@@ -536,7 +517,7 @@ final class RunView extends JPanel
 		var pictures = view.run.stops.stream().anyMatch(RunView::pictured);
 		for (var stop : view.run.stops)
 		{
-			var done = view.done.contains(stop.n);
+			var isNext = next != null && stop.n == next.n;
 			var at = status(view, stop);
 			var row = clearColumn();
 			pad(row, 6, 0, 0, 0);
@@ -545,7 +526,7 @@ final class RunView extends JPanel
 			 * tasks are spent, and the rows left are the ones still to walk. Done and visited are drawn
 			 * alike, struck and grey, as the world map fades both their pins; the word tells them apart.
 			 */
-			if (done || view.visited.contains(stop.n))
+			if (view.behind(stop))
 			{
 				var line = label(DONE);
 				var name = stop.n + ". " + stop.name;
@@ -585,7 +566,7 @@ final class RunView extends JPanel
 			top(length);
 			int beside = pictures ? CARD_WIDTH - PICTURE - 4 : CARD_WIDTH;
 			var name = label(Color.WHITE);
-			name.setText(stopName(stop, next != null && stop.n == next.n,
+			name.setText(stopName(stop, isNext,
 				tiles < 0 ? CARD_WIDTH : (far ? beside : CARD_WIDTH) - widthOf(length) - 4));
 			var method = new JPanel(new BorderLayout(4, 0));
 			method.setOpaque(false);
@@ -617,12 +598,13 @@ final class RunView extends JPanel
 			{
 				row.add(wrapped(at, MapPin.AMBER, CARD_WIDTH));
 			}
-			if (stop.birdhouseId != null)
+			/* Under the birdhouse the player is on and no other: a run of four said it four times. */
+			if (isNext && stop.birdhouseId != null)
 			{
 				row.add(wrapped(BIRDHOUSE_PENDING, SUBTLE, CARD_WIDTH));
 			}
 			stops.add(left(row));
-			if (next != null && stop.n == next.n)
+			if (isNext)
 			{
 				/*
 				 * The leg being walked, under the stop it leads to, so the step a player reads rises as
@@ -641,7 +623,7 @@ final class RunView extends JPanel
 	}
 
 	/**
-	 * The stop's picture, by the id its own step carries, the one This leg draws, so a teleport the
+	 * The stop's picture, by the id its own step carries, the one the steps draw, so a teleport the
 	 * map names no item for (a spell) still has one. The item's name is only the fallback.
 	 */
 	private void picture(JLabel icon, FarmStop stop)

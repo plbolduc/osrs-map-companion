@@ -630,6 +630,7 @@ class CompanionLoop
 			/* A port-task run's stops tick by the slots read this tick, and by nothing else. */
 			farmRunState.observePorts(settings.on("sharePortTasks") ? portTaskReader.latest() : null);
 		}
+		farmRunState.finished(settings.character());
 		farmRunRoute.sync();
 		/**
 		 * Before the pairing checks: a destination pinned from the Stars tab needs no group, and a

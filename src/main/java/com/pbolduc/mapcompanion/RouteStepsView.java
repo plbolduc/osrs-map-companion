@@ -150,8 +150,8 @@ final class RouteStepsView extends JPanel
 
 	/**
 	 * A run leg was planned from its preceding stop, so the destination card's origin warning is
-	 * inapplicable. Its way line goes too: the stop's own line just above names the same way, and
-	 * the leg's length is This leg's heading's to say, from {@link #tiles}.
+	 * inapplicable. Its way line goes too: the stop's own line just above names the same way
+	 * and its length.
 	 */
 	void showRunLeg(@Nullable View view, @Nullable String shortestPath)
 	{
@@ -164,14 +164,6 @@ final class RouteStepsView extends JPanel
 		{
 			setVisible(false);
 		}
-	}
-
-	/** The length of the way being shown, in run tiles, where the map priced one; null otherwise. */
-	@Nullable
-	Integer tiles()
-	{
-		var current = shown == null ? null : shown.way();
-		return current == null ? null : current.tiles;
 	}
 
 	/**
