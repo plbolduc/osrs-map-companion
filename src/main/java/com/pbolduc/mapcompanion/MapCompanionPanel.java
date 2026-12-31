@@ -41,6 +41,7 @@ import javax.swing.event.*;
 import javax.swing.text.Document;
 import lombok.*;
 import lombok.experimental.*;
+import net.runelite.api.gameval.ItemID;
 import net.runelite.client.callback.*;
 import net.runelite.client.ui.*;
 import static java.awt.BorderLayout.*;
@@ -125,6 +126,8 @@ public class MapCompanionPanel extends PluginPanel
 	/** Drop luck's heading, given up while the card's own first row says it (see DropLuckPanel.namesItself). */
 	JLabel dryHeading = sectionHead(DropLuckPanel.HEADING);
 	JPanel dryHeadingGap = gap(3);
+	/** Under Tasks while no clue is held: one that is has its card in Now, over them. */
+	final JPanel clueNone = new JPanel();
 	/** What the section says before the first kill, so a player finds it on Home. */
 	final JPanel dryNone = card();
 
@@ -239,8 +242,12 @@ public class MapCompanionPanel extends PluginPanel
 		 * Each card in a slot of its own, as Now's are, so three cards do not read as one dark block
 		 * with two Start runs in it.
 		 */
+		var clueHeading = new JLabel("Clue scroll");
+		taskCard(clueNone, "clue", clueHeading, sprites, null, settings)
+			.add(wrapped(phrase("now.clueNone"), SUBTLE, CARD_WIDTH));
+		sprites.item(clueHeading, ItemID.TRAIL_CLUE_HARD_MAP001, 16);
 		stack(tasks, sectionHead("Tasks"), gap(3), slot(farmRunPanel, 8), slot(slayerPanel, 8),
-			slot(portTasksPanel, 8), gap(2));
+			slot(clueNone, 8), slot(portTasksPanel, 8), gap(2));
 		overview.add(tasks);
 
 		/* Drop luck works with no pairing code set, so it sits above everything the group needs. */
@@ -519,7 +526,8 @@ public class MapCompanionPanel extends PluginPanel
 
 	/**
 	 * A card under Tasks: the farm run's, Slayer's or the port tasks', each a darker column under a white
-	 * heading in bold with its skill's icon, so the three read as one kind of thing. Returns the column
+	 * heading in bold with its skill's icon, so they read as one kind of thing. A clue has no skill, and
+	 * its card draws the scroll. Returns the column
 	 * under the heading, which the card fills.
 	 *
 	 * <p>The heading folds the card: pressed, or its arrow, everything in that column hides until it is
@@ -527,7 +535,7 @@ public class MapCompanionPanel extends PluginPanel
 	 * choice is kept under the card's name, for the next time the sidebar opens. The heading is the
 	 * card's own label, since the farm run card's words follow the run it holds.
 	 */
-	static JPanel taskCard(JPanel card, String name, JLabel heading, GameSprites sprites, String skill, ConfigStore settings)
+	static JPanel taskCard(JPanel card, String name, JLabel heading, GameSprites sprites, @Nullable String skill, ConfigStore settings)
 	{
 		column(card, SURFACE);
 		/* Each card's inset; the gap between cards is the Tasks column's to draw. */
@@ -708,9 +716,10 @@ public class MapCompanionPanel extends PluginPanel
 		farmRunPanel.refresh(ready, loggedIn);
 		slayerPanel.refresh(ready, loggedIn);
 		portTasksPanel.refresh(ready, loggedIn);
+		visible(searching && !nowCards.holdsClue(), clueNone);
 		/* Each card decides its own visibility; its slot follows, so a hidden card leaves no gap. */
 		var anyTask = false;
-		for (JComponent card : new JComponent[] {farmRunPanel, slayerPanel, portTasksPanel})
+		for (JComponent card : new JComponent[] {farmRunPanel, slayerPanel, clueNone, portTasksPanel})
 		{
 			card.getParent().setVisible(card.isVisible());
 			anyTask |= card.isVisible();

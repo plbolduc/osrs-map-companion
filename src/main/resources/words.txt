@@ -102,6 +102,7 @@ sharing.loot=kills, drops and levels
 # NowCards: the cards under Now on Home, their Route buttons, the death card and the chat box's line
 # when a place arrives from the map, and Quest Helper's step; meetup.routeTip is the Group tab's
 # meetup Route.
+now.clueNone=Get one and it shows at the top, with the way there.
 now.clueCoordinate=Coordinate · Route finds the dig spot
 now.clueBeginnerMap=Beginner map · dig where it shows
 now.clueMap=Map · Route finds where it shows

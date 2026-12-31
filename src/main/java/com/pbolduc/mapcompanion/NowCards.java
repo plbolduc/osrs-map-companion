@@ -383,6 +383,12 @@ final class NowCards extends JPanel
 		return small(new JLabel());
 	}
 
+	/** Whether a clue is held, and so has its card here. */
+	boolean holdsClue()
+	{
+		return clueReader.current() != null;
+	}
+
 	/** "Hard clue", from the tier the scroll's own name gives. */
 	static String clueTitle(@Nullable String tier)
 	{

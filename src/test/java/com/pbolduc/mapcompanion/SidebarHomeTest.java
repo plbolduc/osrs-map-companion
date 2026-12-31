@@ -27,6 +27,7 @@ package com.pbolduc.mapcompanion;
 
 import java.awt.Component;
 import java.awt.Container;
+import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -42,12 +43,13 @@ import org.junit.Test;
 
 /**
  * What Home shows a player with nothing going on: every card there is, each with a line saying what
- * fills it. Port tasks and Drop luck were hidden until they had something, so a player who had not
- * sailed or killed anything yet could not know they were there.
+ * fills it. Clues, Port tasks and Drop luck were hidden until they had something, so a player who had
+ * not held a clue, sailed or killed anything yet could not know they were there.
  */
 public class SidebarHomeTest
 {
-	private static final String NO_KILLS = "Kill a monster and your drop luck shows here.";
+	private static final String NO_KILLS = "Kill a monster and your drop luck shows here.",
+		NO_CLUE = "Get one and it shows at the top, with the way there.";
 	private final TestSidebar sidebar = new TestSidebar();
 	private final LootLog log = sidebar.injector.getInstance(LootLog.class);
 
@@ -91,7 +93,7 @@ public class SidebarHomeTest
 	public void everyCardIsThereBeforeItHasAnything() throws Exception
 	{
 		List<String> seen = seen();
-		assertTrue(seen.toString(), seen.containsAll(Arrays.asList("Farm run", "Slayer",
+		assertTrue(seen.toString(), seen.containsAll(Arrays.asList("Farm run", "Slayer", "Clue scroll", NO_CLUE,
 			"Port tasks", "Your port tasks appear here once the game has settled.", "Drop luck", NO_KILLS)));
 	}
 
@@ -105,7 +107,21 @@ public class SidebarHomeTest
 		assertTrue(seen.toString(), seen.contains("Goblin"));
 	}
 
-	/** With no character there is no log to be empty, so nothing is said about one. */
+	/** A clue held has its card in Now, over Tasks, so the one that says how to get one steps aside. */
+	@Test
+	public void aClueHeldTakesThePlaceOfItsLine() throws Exception
+	{
+		CompanionSnapshot.Clue clue = new CompanionSnapshot.Clue();
+		clue.tier = "hard";
+		Field current = ClueReader.class.getDeclaredField("current");
+		current.setAccessible(true);
+		current.set(sidebar.injector.getInstance(ClueReader.class), clue);
+		List<String> seen = seen();
+		assertFalse(seen.toString(), seen.contains(NO_CLUE));
+		assertTrue(seen.toString(), seen.contains("Hard clue"));
+	}
+
+	/** With no character there is no log to be empty and no inventory to hold a clue, so neither is asked for. */
 	@Test
 	public void theLoginScreenDoesNotAskForAKill() throws Exception
 	{
@@ -115,5 +131,6 @@ public class SidebarHomeTest
 		List<String> seen = seen();
 		assertTrue(seen.toString(), seen.contains("Logged out"));
 		assertFalse(seen.toString(), seen.contains(NO_KILLS));
+		assertFalse(seen.toString(), seen.contains(NO_CLUE));
 	}
 }
