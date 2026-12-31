@@ -1757,3 +1757,15 @@ shared, *Share these too*, a typed name.
   start. There is none left to turn on.
 - **The meetup reminder is always five minutes.** The number could be changed only on RuneLite's page,
   which no longer showed it.
+
+### Every card is on Home before it has anything, 31 December 2026
+
+Farm run and Slayer were always on Home, and a clue, Port tasks and Drop luck came only with a scroll
+held, a task held or a kill counted, so a player who had not done any of it could not know they were
+there. All five show once connected. *Clue scroll* says *Get one and it shows at the top, with the way
+there.*, and steps aside for the card in *Now* that a held clue has always had. Port tasks says *Take
+one from a port's task board and it shows here.*, as Slayer says where its task comes from, and until
+the game has settled it says to wait instead: a player with tasks is never told to take one. Drop luck
+says *Kill a monster and your drop luck shows here.* under its heading. Neither that nor the clue's line
+is said at the login screen, where there is no character to ask it of. A destination and a grave still
+show only while there is one: those are events, not something to go and start.

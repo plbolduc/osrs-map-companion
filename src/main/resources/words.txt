@@ -102,6 +102,7 @@ sharing.loot=kills, drops and levels
 # NowCards: the cards under Now on Home, their Route buttons, the death card and the chat box's line
 # when a place arrives from the map, and Quest Helper's step; meetup.routeTip is the Group tab's
 # meetup Route.
+now.clueNone=Get one and it shows at the top, with the way there.
 now.clueCoordinate=Coordinate · Route finds the dig spot
 now.clueBeginnerMap=Beginner map · dig where it shows
 now.clueMap=Map · Route finds where it shows
@@ -169,6 +170,7 @@ slayer.rankingAll=Ranking again with Wilderness places…
 slayer.waiting=Waiting for places from the map…
 
 # DropLuckPanel, DropLuckView and DropOdds: Drop luck.
+luck.none=Kill a monster and your drop luck shows here.
 luck.noDrops=No notable drops yet. Kills are counted; a drop gets odds where its rate is on file.
 luck.unpinTip=Unpin: the card goes back to the last monster you killed
 luck.pinTip=Keep this drop on the card when you are not killing anything
@@ -180,6 +182,8 @@ luck.paused=Not counted on this world: drop luck counts normal members worlds on
 farm.afterPortRun=Start a run after the port run ends.
 farm.kindTip=Choose a run the map can build from your character's shared readings
 farm.startTip=Ask the map for the run chosen above, starting from where you stand
+port.none=Take one from a port's task board and it shows here.
+port.settling=Your port tasks appear here once the game has settled.
 port.boardOnce=Board your boat once so the run knows its hold.
 port.afterRun=Start run after the current run ends.
 port.startTip=Ask the map for one run over every task you hold, starting from your boat
