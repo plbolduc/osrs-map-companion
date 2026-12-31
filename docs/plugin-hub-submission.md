@@ -276,35 +276,13 @@ stream. `java.lang.reflect.Type` appears only as Gson's `TypeToken`. The map's o
 contract tests and browser story live, is not public. Tests, the integration harness and
 screenshot tools are outside `src/main`. Bundled third-party notices accompany their resources.
 
-## Companion 1.13.0 changes since the approved submission
+## Companion 1.13.1 changes since the approved submission
 
-The Hub carries 1.12.0 (`3ed0a39`).
+The Hub carries 1.13.0 (`c348f97`).
 
-- **Route choices.** Compare the ranked ways in the sidebar and inspect a lock without
-  changing the step or pin. Prefer carried uses the travel item flags already available
-  with account sharing. Only pressing Get steps for a preview adds `way` to the existing
-  paired route request. See [Network requests](network.md) for the fields and limits.
-- **Following a route.** Number actions, highlight the walk in progress, put the destination
-  at the map edge when it is off screen and use bundled pictures for rides. Ghommal’s hilt and
-  the Sailing cape use the game's own item pictures.
-- **Travel unlocks.** The snapshot covers access to Mor Ul Rek’s inner city
-  and visits to Port Roberts, Deepfin Point, Grimstone and Laguna Aurorae. It also
-  carries the house town and two manual choices (fairy ring and spirit tree) with their edit
-  times. They sync through the existing snapshot and private reply without any extra requests.
-- **Sharing.** Connect shares what the line over it says. The 27 choices behind it are gone, with the
-  step that asked again after it and the preview. One box is new, *Hide me in the Wilderness*. No field is
-  added. A player who shared less than everything is asked to press Connect again and sends nothing until then.
-- **Friends.** A friend's row in Group shows the words the map sends for how their kills are going,
-  `luck` in the existing reply and stream. No request or shared field is added.
-- **Tasks.** Slayer marks places waiting for a new ranking. Stars reuses the current calls
-  when filters change.
-- **Drop Luck.** Companion still keeps the log on this computer. The existing loot
-  snapshot includes counts of searches and raids plus aggregate drop weights.
-  Team Tombs reads a local message from the Tombs of Amascut plugin. Individual raid scores
-  and team points stay in RuneLite. The infobox and chat controls are local.
-  A character with no kill log starts from a copy of the one the Drop Luck plugin keeps, by the
-  same author. `LootLog.read` looks in that plugin's config group, `mapdropluck`, once for each
-  character and never writes there.
+- **Home.** Clue scroll, Port tasks and Drop luck show before there is anything in them, each with a
+  line on how to begin. No request or shared field is added. The clue card's fold is kept on this
+  computer, as the other cards' folds are.
 
 ## Before submission
 
