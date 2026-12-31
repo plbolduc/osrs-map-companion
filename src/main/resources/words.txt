@@ -225,7 +225,7 @@ steps.planning=Planning from where you stand…
 # UpdateNotice: the one chat line an update says, on the first login after it. Every release writes
 # it again for what that release changed, and moves CompanionVersion.LINE_VERSION with it.
 update.connect=Your group can't see you until you press Connect in the sidebar.
-update.line=Compare routes and favour items you carry. Pin a drop to see your count over the game. Drop luck also tracks raids and reward searches.
+update.line=Clue scrolls, port tasks and drop luck now show in the sidebar from the start.
 
 # Kill history is private, so a storage warning never names the character or any loot.
 luck.switched=Character changed. Nothing was forgotten.

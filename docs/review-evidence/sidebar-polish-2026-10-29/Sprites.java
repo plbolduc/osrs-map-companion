@@ -178,6 +178,10 @@ final class Sprites
 			@Override
 			void skill(JLabel label, String name, int box)
 			{
+				if (name == null)
+				{
+					return;
+				}
 				show(label, read(root, "osrs-icons/1x/skill-" + name.toLowerCase() + ".png"), box);
 			}
 		});
