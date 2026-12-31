@@ -42,9 +42,9 @@ import static net.runelite.client.ui.ColorScheme.*;
  * no table and no request. The Hub's Sailing plugins already draw the tasks over the game, so this
  * says the one line each that a player plans by — where the crates wait and where they go, or a
  * bounty's part and the board it goes back to — with how far along the task is as a count at the
- * right of its name, so the counts are read down one edge. Shown while connected and
- * something is held or unreadable, through a hop from the reading before it; a slot the client
- * could not read is said, never folded into the free ones.
+ * right of its name, so the counts are read down one edge. Shown while connected, as the farm run
+ * and Slayer are: with nothing held it says where a task comes from. Through a hop it keeps the
+ * reading before it; a slot the client could not read is said, never folded into the free ones.
  *
  * <p>What those plugins do not draw is the order. <b>Start run</b> asks the map for it — the
  * couriers as one run within the hold, then each bounty out and back — and the run is followed
@@ -64,7 +64,7 @@ final class PortTasksPanel extends RunView.Card
 	private final PortTaskReader reader;
 	private final JPanel body = clearColumn();
 
-	private final JLabel hint = label(SUBTLE);
+	private final JLabel hint = label(SUBTLE), none = label(SUBTLE);
 	private final JPanel starter = new JPanel(new GridLayout(1, 1));
 	private List<Slot> shown;
 	private Integer shownHold;
@@ -76,7 +76,7 @@ final class PortTasksPanel extends RunView.Card
 		super(model, true);
 		this.reader = reader;
 		var card = taskCard(this, "portTasks", new JLabel("Port tasks"), model.sprites, "Sailing", model.settings);
-		card.add(body);
+		stack(card, none, body);
 		starter.setOpaque(false);
 		pad(starter, 4, 0, 0, 0);
 		hint(start, START_TIP);
@@ -98,7 +98,9 @@ final class PortTasksPanel extends RunView.Card
 		var kept = slots != null && reader.latest() == null;
 		var worth = slots != null && slots.stream().anyMatch(s -> s.held() || UNKNOWN.equals(s.state));
 		boolean showing = run.refresh(connected, loggedIn, nowMs());
-		setVisible(worth || showing);
+		setVisible(connected || showing);
+		/* Before a reading it only says to wait: a player with tasks is never told to take one. */
+		showLine(none, worth || showing ? null : slots == null ? phrase("port.settling") : phrase("port.none"), CARD_WIDTH);
 		/*
 		 * A run being walked is the order: no second Start beside it. A finished run, a refusal or "Run
 		 * ended." is said under the tasks, which stay, and under the Start that can try again.

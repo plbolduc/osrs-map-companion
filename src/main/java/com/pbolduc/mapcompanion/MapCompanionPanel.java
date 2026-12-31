@@ -125,6 +125,8 @@ public class MapCompanionPanel extends PluginPanel
 	/** Drop luck's heading, given up while the card's own first row says it (see DropLuckPanel.namesItself). */
 	JLabel dryHeading = sectionHead(DropLuckPanel.HEADING);
 	JPanel dryHeadingGap = gap(3);
+	/** What the section says before the first kill, so a player finds it on Home. */
+	final JPanel dryNone = card();
 
 	/** The status card, the orange button, the join field and the group's buttons. See {@link ConnectCard}. */
 	ConnectCard connectCard;
@@ -242,7 +244,8 @@ public class MapCompanionPanel extends PluginPanel
 		overview.add(tasks);
 
 		/* Drop luck works with no pairing code set, so it sits above everything the group needs. */
-		stack(drySection, dryHeading, dryHeadingGap, dropLuckPaused, dropLuck, dropLuck.total, gap(10));
+		dryNone.add(wrapped(phrase("luck.none"), SUBTLE, CARD_WIDTH));
+		stack(drySection, dryHeading, dryHeadingGap, dropLuckPaused, dryNone, dropLuck, dropLuck.total, gap(10));
 		overview.add(drySection);
 
 		var group = tag("companionGroupView", column());
@@ -730,7 +733,8 @@ public class MapCompanionPanel extends PluginPanel
 		visible(paused || issue != null, dropLuckPaused);
 		var headed = !paused && dropLuck.namesItself();
 		visible(!headed, dryHeading, dryHeadingGap);
-		visible(dropLuckPaused.isVisible() || dropLuck.hasContent(), drySection);
+		visible(ready && loggedIn && !dropLuckPaused.isVisible() && !dropLuck.hasContent(), dryNone);
+		visible(dropLuckPaused.isVisible() || dryNone.isVisible() || dropLuck.hasContent(), drySection);
 
 		/*
 		 * The group. In one: its invite beside the groups menu, which also joins another, over the

@@ -1757,3 +1757,14 @@ shared, *Share these too*, a typed name.
   start. There is none left to turn on.
 - **The meetup reminder is always five minutes.** The number could be changed only on RuneLite's page,
   which no longer showed it.
+
+### Every card is on Home before it has anything, 31 December 2026
+
+Farm run and Slayer were always on Home, and Port tasks and Drop luck came only with a task held or a
+kill counted, so a player who had not sailed or killed anything could not know they were there. All
+four show once connected. Port tasks says *Take one from a port's task board and it shows here.*, as
+Slayer says where its task comes from, and until the game has settled it says to wait instead: a
+player with tasks is never told to take one. Drop luck says *Kill a monster and your drop luck shows
+here.* under its heading, and not at the login screen, where there is no log to be empty. Home with
+nothing going on is 500px, from 367. What *Now* holds, a destination, a clue or a grave, still shows only
+while there is one: those are events, not places to start.

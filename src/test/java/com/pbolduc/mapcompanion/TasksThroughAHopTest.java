@@ -257,7 +257,7 @@ public class TasksThroughAHopTest
 		game.login("Example", 444, 3222, 3218, 0);
 		tick();
 		assertFalse(words(slayerCard).toString(), words(slayerCard).contains(TASK));
-		assertFalse(portCard.isVisible());
+		assertEquals("[Port tasks, ▾, Your port tasks appear here once the game has settled.]", words(portCard).toString());
 	}
 
 	/**
@@ -294,7 +294,19 @@ public class TasksThroughAHopTest
 		plugin.onRuneScapeProfileChanged(new RuneScapeProfileChanged("a", "b"));
 		tick();
 		assertFalse(words(slayerCard).toString(), words(slayerCard).contains(TASK));
-		assertFalse(portCard.isVisible());
+		assertEquals("[Port tasks, ▾, Your port tasks appear here once the game has settled.]", words(portCard).toString());
+	}
+
+	/** With every slot free the card stays and says where a task comes from. */
+	@Test
+	public void noPortTaskSaysWhereToGetOne() throws Exception
+	{
+		game.setVarbit(VarbitID.PORT_TASK_SLOT_0_ID, 0);
+		ports.onSessionResumed(now);
+		now += 15_000L;
+		tick();
+		assertTrue(portCard.isVisible());
+		assertEquals("[Port tasks, ▾, Take one from a port's task board and it shows here.]", words(portCard).toString());
 	}
 
 	/** Logged in and settled, with the task, the bounty and the map's places for the task. */
