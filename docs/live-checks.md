@@ -234,6 +234,9 @@ often. A clean run is now 443 tests with no failures or skips.
 - [ ] Compare a boss icon on Home and All monsters. Pin an item, check the box and tooltip,
       turn the box off independently of chat and check it disappears after ten minutes,
       on logout and on profile change. Repeat with a boss that has no icon.
+- [ ] Compare a monster's picture on the Slayer card, and on Drop luck after a kill of it, with the one
+      in the Slayer skill guide. Cave krakens and smoke devils are worth a task each: RuneLite names
+      their two items after something else, so only the picture can show they are the right ones.
 - [ ] Drop luck at Barrows: a chest after all six brothers counts; one after five does not. The
       six killed varbits must still be set when the chest's reward appears; no build has seen it.
       With *Drop luck in chat* on, a piece from the chest is announced after so many chests, not kills.

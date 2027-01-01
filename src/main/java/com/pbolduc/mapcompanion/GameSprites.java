@@ -35,6 +35,7 @@ import lombok.*;
 import net.runelite.api.Skill;
 import net.runelite.client.game.*;
 import net.runelite.client.util.*;
+import static com.pbolduc.mapcompanion.DropLuckPanel.MONSTER_ICON;
 
 /**
  * The game's own pictures for the sidebar and the box over the game: an item's sprite from
@@ -236,14 +237,20 @@ class GameSprites implements DropLuckPanel.Pictures
 	@Override
 	public boolean hasMonster(String npc)
 	{
-		return sprites != null && MonsterIcons.spriteFor(npc) != null;
+		return MonsterIcons.spriteFor(npc) != null ? sprites != null : items != null && MonsterIcons.itemFor(npc) > 0;
 	}
 
 	@Override
 	public void monster(String npc, JLabel label)
 	{
 		var id = MonsterIcons.spriteFor(npc);
-		if (id != null && sprites != null)
+		if (id == null)
+		{
+			/* On a boss icon's square, which is the room held for it: an item is wider than it is tall. */
+			item(MonsterIcons.itemFor(npc), MONSTER_ICON,
+				image -> paint(label::setIcon, ImageUtil.resizeCanvas(image, MONSTER_ICON, MONSTER_ICON)));
+		}
+		else if (sprites != null)
 		{
 			sprites.addSpriteTo(label, id, 0);
 		}

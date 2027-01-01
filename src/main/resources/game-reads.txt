@@ -190,9 +190,112 @@ xeric|Twisted buckler|4|4
 xeric|Arcane prayer scroll|14|12
 xeric|Dexterous prayer scroll|14|12
 
-# Loot source | corresponding hiscore boss icon
+# Loot source, Slayer task or boss | corresponding hiscore boss icon
 boss|barrows|barrows chests
 boss|crystalline hunllef|gauntlet
 boss|corrupted hunllef|corrupted gauntlet
 boss|branda fire queen|royal titans
 boss|eldric ice king|royal titans
+boss|barrows brothers|barrows chests
+boss|cave kraken boss|kraken
+boss|dawn|grotesque guardians
+boss|dusk|grotesque guardians
+
+# monster|the names a monster goes by, as the game's Slayer tasks and its kills say them, lower case|
+# the item that pictures it, for one with no boss icon. Most are the pictures the game's own Slayer
+# guide draws; the rest are its masks and ensouled heads, a house's guards and the Thieving guide's
+# people. Each is of the monster itself: one the game has no picture of has no row, never an item
+# that only goes with it.
+monster|aberrant spectres,aberrant spectre|SLAYERGUIDE_ABERRANTSPECTER=4144
+monster|abyssal demons,abyssal demon|SLAYERGUIDE_ABYSSALDEMON=4149
+monster|adamant dragons,adamant dragon|DRAGONMASK_ADAMANT=23270
+monster|ankou|ANKOU_HEAD=20095
+monster|aquanites,aquanite|SLAYERGUIDE_AQUANITE=32885
+monster|araxytes,araxyte|POH_ARAXYTE_HEAD=29788
+monster|aviansies,aviansie|ARCEUUS_CORPSE_AVIANSIE_INITIAL=13504
+monster|bandits,bandit|PICKPOCKET_GUIDE_DESERT_BANDIT=4625
+monster|banshees,banshee|SLAYERGUIDE_BANSHEE=4135
+monster|basilisks,basilisk|SLAYERGUIDE_BASILISK=4139
+monster|basilisk knight|SLAYERGUIDE_BASILISK_KNIGHT=24276
+monster|bears|ARCEUUS_CORPSE_BEAR_INITIAL=13462
+monster|black demons,black demon|BLACK_DEMON_MASK=20026
+monster|black dragons,black dragon|DRAGONMASK_BLACK=12524
+monster|bloodveld|SLAYERGUIDE_BLOODVELD=4141
+monster|blue dragons,blue dragon|DRAGONMASK_BLUE=12520
+monster|brine rats,brine rat|OLAF2_BRINE_RAT_INV=11047
+monster|bronze dragons,bronze dragon|DRAGONMASK_BRONZE=12363
+monster|brutal black dragons,brutal black dragon|SLAYERGUIDE_BRUTAL_BLACK=21391
+monster|cave bugs,cave bug|SWAMP_CAVE_BUG=4521
+monster|cave crawlers,cave crawler|SLAYERGUIDE_CAVECRAWLER=4134
+monster|cave horrors,cave horror|SLAYERGUIDE_HARMLESS_CAVE_HORROR=8900
+monster|cave slimes,cave slime|SWAMP_CAVE_SLIME=4520
+monster|chaos druids,chaos druid|ARCEUUS_CORPSE_CHAOSDRUID_INITIAL=13471
+monster|cockatrice|SLAYERGUIDE_COCKATRICE=4137
+monster|cows,cow|COW_MASK=11919
+monster|crawling hands,crawling hand|SLAYERGUIDE_CRAWLINGHAND=4133
+monster|custodian stalkers,mature custodian stalker|SLAYERGUIDE_CUSTODIAN_STALKER_MATURE=30994
+monster|juvenile custodian stalker|SLAYERGUIDE_CUSTODIAN_STALKER_JUVENILE=30993
+monster|elder custodian stalker|SLAYERGUIDE_CUSTODIAN_STALKER_ELDER=30995
+monster|dagannoth|POH_DAGGANOTH=8141
+monster|dark beasts,dark beast|SLAYERGUIDE_DARK_BEAST=6637
+monster|dogs,guard dog|POH_GUARD_DOG=8132
+monster|drakes,drake|SLAYERGUIDE_DRAKE=23041
+monster|dust devils,dust devil|SLAYERGUIDE_DUSTDEVIL=4145
+monster|elves|PICKPOCKET_GUIDE_WOODELF=6105
+monster|fever spiders,fever spider|SLAYERGUIDE_FEVER_SPIDER=6709
+monster|fossil island wyverns,long-tailed wyvern,spitting wyvern,taloned wyvern|SLAYERGUIDE_FOSSILWYVERN=21507
+monster|ancient wyvern|SLAYERGUIDE_FOSSILANCIENTWYVERN=21508
+monster|gargoyles,gargoyle|SLAYERGUIDE_GARGOYLE=4147
+monster|goblins,goblin|ARCEUUS_CORPSE_GOBLIN_INITIAL=13447
+monster|greater demons,greater demon|GREATER_DEMON_MASK=20023
+monster|green dragons,green dragon|DRAGONMASK_GREEN=12518
+monster|gryphons,gryphon|SLAYERGUIDE_GRYPHON=32884
+monster|harpie bug swarms,harpie bug swarm|SLAYERGUIDE_SWARM=7050
+monster|hellhounds,hellhound|POH_HELLHOUND=8137
+monster|hill giants,hill giant|ARCEUUS_CORPSE_GIANT_INITIAL=13474
+monster|hobgoblins,hobgoblin|POH_HOBGOBLIN=8133
+monster|hydras,hydra|SLAYERGUIDE_HYDRA=23042
+monster|infernal mages,infernal mage|SLAYERGUIDE_INFERNALMAGE=4140
+monster|iron dragons,iron dragon|DRAGONMASK_IRON=12365
+monster|jellies,jelly|SLAYERGUIDE_JELLY=4142
+monster|jungle horrors,jungle horror|ARCEUUS_CORPSE_HORROR_INITIAL=13486
+monster|kalphites,kalphite soldier|POH_KALPHITE_SOLDIER=8139
+monster|killerwatts,killerwatt|SLAYERGUIDE_KILLERWATT=7160
+monster|kurask|SLAYERGUIDE_KURASK=4146
+monster|lava dragons,lava dragon|DRAGONMASK_LAVA=12371
+monster|lesser demons,lesser demon|LESSER_DEMON_MASK=20020
+monster|lesser nagua|SLAYERGUIDE_LESSER_NAGUA=28823
+monster|lizards,lizard|SLAYERGUIDE_LIZARD=6695
+monster|metal dragons,steel dragons,steel dragon|DRAGONMASK_STEEL=12367
+monster|minotaurs,minotaur|ARCEUUS_CORPSE_MINOTAUR_INITIAL=13456
+monster|mithril dragons,mithril dragon|DRAGONMASK_MITH=12369
+monster|mogres,mogre|SLAYERGUIDE_MOGRE=6661
+monster|molanisks,molanisk|SLAYERGUIDE_MOLANISK=10997
+monster|monkeys,monkey|ARCEUUS_CORPSE_MONKEY_INITIAL=13450
+monster|mutated zygomites,zygomite|SLAYER_ZYGOMITE_OBJECT=7420
+monster|nechryael|SLAYERGUIDE_NECHRYAEL=4148
+monster|ogres,ogre|ARCEUUS_CORPSE_OGRE_INITIAL=13477
+monster|pyrefiends,pyrefiend|SLAYERGUIDE_PYRFIEND=4138
+monster|red dragons,red dragon|DRAGONMASK_RED=12522
+monster|rockslugs,rockslug|SLAYERGUIDE_ROCKSLUG=4136
+monster|rune dragons,rune dragon|DRAGONMASK_RUNE=23273
+monster|scorpions,scorpion|ARCEUUS_CORPSE_SCORPION_INITIAL=13459
+monster|skeletal wyverns,skeletal wyvern|SLAYERGUIDE_SKELETALWYVERN=6811
+monster|skeletons,skeleton|POH_SKELETON_GUARD=8131
+monster|spiders,spider|POH_SPIDER=8135
+monster|sulphur lizards,sulphur lizard|SLAYERGUIDE_SULPHURLIZARDS=23043
+monster|suqahs,suqah|SLAYERGUIDE_SUQAH_MONSTER=9105
+monster|terror dogs,terror dog|SLAYERGUIDE_TERRORDOG=10591
+monster|trolls|POH_TROLL=8136
+monster|turoth|SLAYERGUIDE_TUROTH=4143
+monster|tzhaar,tzhaar-hur,tzhaar-ket,tzhaar-mej,tzhaar-xil|ARCEUUS_CORPSE_TZHAAR_INITIAL=13498
+monster|vampyres|SLAYERGUIDE_VAMPYRE=24708
+monster|venators,venator|SLAYERGUIDE_VENATOR=33826
+monster|wall beasts,wall beast|SWAMP_WALLBEAST=4519
+monster|warped creatures,warped terrorbird|POG_SLAYER_DUMMY_WARPED_TERRORBIRD=28582
+monster|warped tortoise|POG_SLAYER_DUMMY_WARPED_TORTOISE=28581
+monster|wyrms,wyrm|SLAYERGUIDE_WYRM=23040
+monster|wolves,wolf|WOLF_MASK=23407
+monster|zombies,zombie|TRICK_OR_TREAT_HEAD=6722
+monster|cave kraken|CERT_EADGAR_FADE_TO_BLACK_INV=3272
+monster|smoke devils,smoke devil|CERT_GUIDE_ICON_DUMMY=5349

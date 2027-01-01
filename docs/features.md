@@ -103,7 +103,8 @@ it is at the right of its row.
 
 ## Slayer in RuneLite
 
-Once you connect, Home lists the website's ranked places for your Slayer task.
+Once you connect, Home lists the website's ranked places for your Slayer task, under the task and a
+picture of its monster where the game has one. The boss versions of a task have their boss icons.
 The counter follows kills in this client. Better places you cannot use yet stay visible with their
 requirements; expand the list for other places, ranking choices, the Wilderness filter and the
 kinds that count. One place is open at a time, the best one you can use to begin with: press
@@ -289,7 +290,8 @@ to the website.
 
 ### While you play
 
-On **Home**, a boss icon appears beside the name when RuneLite has one. Open **All monsters**
+On **Home**, a boss icon or the game's own picture of the monster appears beside the name, where there
+is one. Open **All monsters**
 to search, sort by recency, count or dryness, and pick a drop to pin. The total uses each
 activity’s own unit. A log with several kinds of activity calls the combined count *attempts*.
 A solo Royal Titans fight can appear under the titan and under **Royal Titans** for Bran.

@@ -52,6 +52,7 @@ public class GameReadsTest
 		CLASSES.put("patch", new Class<?>[] {VarbitID.class});
 		CLASSES.put("barrows", new Class<?>[] {VarbitID.class});
 		CLASSES.put("item", new Class<?>[] {ItemID.class});
+		CLASSES.put("monster", new Class<?>[] {ItemID.class});
 	}
 
 	@Test

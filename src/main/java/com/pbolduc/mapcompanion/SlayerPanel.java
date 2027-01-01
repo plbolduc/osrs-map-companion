@@ -59,7 +59,8 @@ final class SlayerPanel extends JPanel
 	final DestinationMarker marker;
 	final ClientThread clientThread;
 	final GameSprites sprites;
-	final JLabel task = line("", Color.WHITE), status = line("", MUTED);
+	JLabel task = line("", Color.WHITE);
+	final JLabel status = line("", MUTED);
 	final JPanel body = clearColumn();
 	@AllArgsConstructor
 	private static final class Actions
@@ -155,7 +156,6 @@ final class SlayerPanel extends JPanel
 		 */
 		String title = reading.task == null ? reading.settled ? NO_TASK : null
 					   : reading.task + (reading.remaining == null ? "" : reading.remaining == 0 ? " · Complete" : " · " + reading.remaining + " left");
-		showLine(task, title, CARD_WIDTH);
 		/*
 		 * Nothing left to kill: the card folds to its row and the step that changes it until the next
 		 * task is read, since a place and its Route are no use to a finished task.
@@ -172,7 +172,13 @@ final class SlayerPanel extends JPanel
 			kindsOpen = false;
 			open = null;
 			shownTask = reading.task;
+			/* A label of its own for each task, so a picture still loading for the last one never lands on this one's. */
+			remove(task);
+			task = DropLuckPanel.monsterName(sprites, Objects.toString(shownTask, ""), "", CARD_WIDTH, false);
+			add(task, 1);
+			relayout(this);
 		}
+		showLine(task, title, task.getIcon() == null ? CARD_WIDTH : CARD_WIDTH - DropLuckPanel.ICON_SPACE);
 		if (shown != places || shownWaiting != waiting || !Objects.equals(shownOrder, view.order) || shownHide != view.hideWilderness)
 		{
 			shown = places;
@@ -300,7 +306,8 @@ final class SlayerPanel extends JPanel
 					}
 					for (var boss : shown.bosses)
 					{
-						body.add(line(boss.name + (boss.where == null ? "" : " · " + boss.where), Color.WHITE));
+						body.add(DropLuckPanel.monsterName(sprites, boss.name,
+							boss.name + (boss.where == null ? "" : " · " + boss.where), CARD_WIDTH, false));
 						if (boss.entrance != null)
 						{
 							actions(body, "slayer:boss:" + boss.name, null, boss.entrance, boss.name);

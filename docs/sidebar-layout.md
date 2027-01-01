@@ -1786,3 +1786,20 @@ farm stop and a route step each start with a picture.
   place kept for one.
 
 Seen as pictures of the real panel, not yet in a client.
+
+## A monster's own picture, 1 January 2027
+
+Bosses had their hiscore icon on Drop luck, and every other monster was its name alone. The Slayer card
+had no picture of what the task is at all.
+
+- **The Slayer task starts with its monster**, 25px, the size of a boss icon, and keeps it while the card
+  is folded. **Boss versions** have their boss icons.
+- **Drop luck has the same pictures**, on the card and in *All monsters*.
+- **The pictures are items the game draws of a monster**: most from its Slayer skill guide, the rest masks,
+  ensouled heads, a house's guards and the Thieving guide's people. `game-reads.txt` lists them by the
+  names the Slayer tasks and the kills use.
+- **Never a stand-in.** RuneLite's own Slayer box shows a feather for birds and an amulet for ghosts. Beside
+  a name that already says it, that reads as something to bring. Fire giants, ghosts, crocodiles and the
+  others the game has no picture of are their names, with no gap held.
+
+Seen as pictures of the real panel, not yet in a client.
