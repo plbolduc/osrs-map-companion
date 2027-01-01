@@ -228,15 +228,6 @@ public class SidebarPolishShot
 		{
 			set(plugin, "status", "Connected to 127.0.0.1:9");
 			set(plugin, "health", Health.LIVE);
-			/*
-			 * What the one press at Connect turns on: every field it names, where you died among them,
-			 * and its two drawing choices. With the whole group drawn on the world map a friend's row has
-			 * Route alone, which is what a player who pressed it sees.
-			 */
-			for (String key : RecommendedSharing.KEYS)
-			{
-				config.set(key, true);
-			}
 		}
 		/* A game tick has read which world this is, as one has by the time a player sees the sidebar. */
 		lootLog.onTick(1, 0, 0);
@@ -736,7 +727,6 @@ public class SidebarPolishShot
 			{
 				/* The panel says nothing under the field after a Connect. */
 			}
-			((RecommendedSharing) get(panel, "recommendedSharing")).offer(pairing.serverLabel());
 		}
 		if (state.equals("group") || state.equals("meetup"))
 		{
