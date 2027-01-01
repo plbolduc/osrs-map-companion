@@ -95,7 +95,21 @@ final class Sprites
 		return name == null ? null : read(System.getenv("OSRS_MAP_PUBLIC"), "osrs-items/1x/" + name + ".png");
 	}
 
-	/** Drop luck's own pictures: an item's sprite, and Nex's boss icon, the one monster the README draws. */
+	/**
+	 * A monster's picture as GameSprites gives it: a boss's icon, or the item drawn of it on a boss icon's
+	 * square. Both are kept beside this file as the game cache holds them, and a monster with neither there
+	 * is drawn as one the client has no picture of.
+	 */
+	static BufferedImage monster(String npc)
+	{
+		Integer boss = MonsterIcons.spriteFor(npc);
+		BufferedImage picture = kept(boss != null ? boss.toString() : "item-" + MonsterIcons.itemFor(npc));
+		return boss != null || picture == null ? picture
+			: net.runelite.client.util.ImageUtil.resizeCanvas(GameSprites.fit(picture, DropLuckPanel.MONSTER_ICON),
+				DropLuckPanel.MONSTER_ICON, DropLuckPanel.MONSTER_ICON);
+	}
+
+	/** Drop luck's own pictures: an item's sprite and a monster's. */
 	static DropLuckPanel.Pictures dropLuck()
 	{
 		return new DropLuckPanel.Pictures()
@@ -109,14 +123,13 @@ final class Sprites
 			@Override
 			public boolean hasMonster(String npc)
 			{
-				return "Nex".equals(npc);
+				return Sprites.monster(npc) != null;
 			}
 
 			@Override
 			public void monster(String npc, JLabel label)
 			{
-				BufferedImage icon = kept(Integer.toString(net.runelite.client.hiscore.HiscoreSkill.NEX.getSpriteId()));
-				label.setIcon(new javax.swing.ImageIcon(icon));
+				label.setIcon(new javax.swing.ImageIcon(Sprites.monster(npc)));
 			}
 		};
 	}
@@ -126,6 +139,18 @@ final class Sprites
 		String root = System.getenv("OSRS_MAP_PUBLIC");
 		binder.bind(GameSprites.class).toInstance(new GameSprites(null, null, null)
 		{
+			@Override
+			public boolean hasMonster(String npc)
+			{
+				return Sprites.monster(npc) != null;
+			}
+
+			@Override
+			public void monster(String npc, JLabel label)
+			{
+				label.setIcon(new javax.swing.ImageIcon(Sprites.monster(npc)));
+			}
+
 			@Override
 			void item(JLabel label, int itemId, int box)
 			{

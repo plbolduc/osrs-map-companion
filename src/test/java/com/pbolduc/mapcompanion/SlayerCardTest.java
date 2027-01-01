@@ -30,11 +30,13 @@ import com.google.inject.AbstractModule;
 import com.google.inject.Guice;
 import java.awt.Component;
 import java.awt.Container;
+import java.awt.image.BufferedImage;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import javax.swing.AbstractButton;
+import javax.swing.ImageIcon;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JList;
@@ -48,6 +50,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
@@ -82,6 +85,23 @@ public class SlayerCardTest
 	/** What the game's world map is handed, with the game's thread run at once. */
 	private final List<WorldMapPoint> drawn = new ArrayList<>();
 	private SlayerPanel panel;
+	/** Whether the client has its pictures, and the labels still waiting for one: it hands them over later. */
+	private boolean pictured;
+	private final List<JLabel> waiting = new ArrayList<>();
+	private final GameSprites pictures = new GameSprites(null, null, null)
+	{
+		@Override
+		public boolean hasMonster(String npc)
+		{
+			return pictured && (MonsterIcons.spriteFor(npc) != null || MonsterIcons.itemFor(npc) > 0);
+		}
+
+		@Override
+		public void monster(String npc, JLabel label)
+		{
+			waiting.add(label);
+		}
+	};
 
 	public SlayerCardTest() throws Exception
 	{
@@ -108,8 +128,68 @@ public class SlayerCardTest
 		}, new DestinationRoute(), null);
 		RoutePress routes = new RoutePress(new OkHttpClient(), gson, game.client(), thread, new Pairing(store, gson),
 			identity, new DestinationRoute(), destinations, marker);
-		SwingUtilities.invokeAndWait(() -> panel = new SlayerPanel(state, store, routes, destinations, marker, thread,
-			new GameSprites(null, null, null)));
+		SwingUtilities.invokeAndWait(() -> panel = new SlayerPanel(state, store, routes, destinations, marker, thread, pictures));
+	}
+
+	/**
+	 * The task is drawn beside its monster, in room held until the picture lands. The count ticks on
+	 * the same label, and the next task gets one of its own, so a slow picture of the last monster is
+	 * never drawn beside the new one's name.
+	 */
+	@Test
+	public void theTaskIsDrawnBesideItsMonster() throws Exception
+	{
+		pictured = true;
+		CompanionSnapshot.Slayer task = gargoyles();
+		state.local(identity.id(), task, "best", true);
+		refresh();
+		JLabel gargoyles = said("Gargoyles · 143 left");
+		assertEquals(Arrays.asList(gargoyles), waiting);
+		assertEquals("its room is held", DropLuckPanel.MONSTER_ICON, gargoyles.getIcon().getIconWidth());
+		assertTrue("and taken from the words", gargoyles.getPreferredSize().width <= MapCompanionPanel.CARD_WIDTH);
+		int height = gargoyles.getPreferredSize().height;
+		gargoyles.setIcon(new ImageIcon(new BufferedImage(DropLuckPanel.MONSTER_ICON, DropLuckPanel.MONSTER_ICON, BufferedImage.TYPE_INT_ARGB)));
+		assertEquals("the card does not move as it lands", height, gargoyles.getPreferredSize().height);
+
+		task = gargoyles();
+		task.remaining = 142;
+		state.local(identity.id(), task, "best", true);
+		refresh();
+		assertSame("a kill keeps the picture", gargoyles, said("Gargoyles · 142 left"));
+		assertEquals(1, waiting.size());
+
+		task = gargoyles();
+		task.taskName = "Abyssal Demons";
+		state.local(identity.id(), task, "best", true);
+		refresh();
+		JLabel demons = said("Abyssal Demons · 143 left");
+		assertEquals(Arrays.asList(gargoyles, demons), waiting);
+		assertNull("the last task's label is off the card", gargoyles.getParent());
+		assertSame("under the heading, where the last one was", demons, panel.getComponent(1));
+
+		task = gargoyles();
+		task.taskName = "Fire Giants";
+		state.local(identity.id(), task, "best", true);
+		refresh();
+		assertNull("no picture of its own, and no gap for one", said("Fire Giants · 143 left").getIcon());
+	}
+
+	@Test
+	public void aBossVersionIsDrawnBesideItsIcon() throws Exception
+	{
+		pictured = true;
+		state.local(identity.id(), gargoyles(), "best", true);
+		received(places("best"), 1);
+		refresh();
+		press("▸ All 3 places & options");
+		waiting.clear();
+		press("▸ 1 kind counts");
+		assertEquals("Dawn and Dusk", 2, waiting.size());
+		assertSame(waiting.get(0), said("Dawn · with Dusk, on the Slayer Tower's roof"));
+		for (JLabel boss : waiting)
+		{
+			assertTrue(boss.getText(), boss.getPreferredSize().width <= MapCompanionPanel.CARD_WIDTH);
+		}
 	}
 
 	/**
@@ -609,6 +689,36 @@ public class SlayerCardTest
 			for (Component child : ((Container) component).getComponents())
 			{
 				AbstractButton found = button(child, words);
+				if (found != null)
+				{
+					return found;
+				}
+			}
+		}
+		return null;
+	}
+
+	/** The label on screen that says exactly this. */
+	private JLabel said(String words)
+	{
+		return said(panel, words);
+	}
+
+	private static JLabel said(Component component, String words)
+	{
+		if (!component.isVisible())
+		{
+			return null;
+		}
+		if (component instanceof JLabel && words.equals(plain(((JLabel) component).getText())))
+		{
+			return (JLabel) component;
+		}
+		if (component instanceof Container)
+		{
+			for (Component child : ((Container) component).getComponents())
+			{
+				JLabel found = said(child, words);
 				if (found != null)
 				{
 					return found;

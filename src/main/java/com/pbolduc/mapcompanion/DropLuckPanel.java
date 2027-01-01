@@ -100,20 +100,20 @@ final class DropLuckPanel extends JPanel
 		}
 	}
 
-	/** A monster's icon is the game's boss icon, 25px; its name sits this much right of the icon's edge. */
+	/** A monster's icon is the size of the game's boss icons, 25px; its name sits this much right of the icon's edge. */
 	static final int MONSTER_ICON = 25;
 	private static final int MONSTER_GAP = 5;
 	/** Swing adds a pixel to the width of an HTML label with an icon. */
-	private static final int ICON_SPACE = MONSTER_ICON + MONSTER_GAP + 1;
+	static final int ICON_SPACE = MONSTER_ICON + MONSTER_GAP + 1;
 
 	/**
-	 * A monster's name, with its icon to the left where it has one. The icon's room is held from the
-	 * start, so a sprite still loading does not move the name or the rows under it when it arrives.
+	 * The words about a monster, with its icon to the left where it has one. The icon's room is held from
+	 * the start, so a sprite still loading does not move the words or the rows under them when it arrives.
 	 */
-	private JLabel monsterName(String npc, int width, boolean large)
+	static JLabel monsterName(@Nullable Pictures pictures, String npc, String words, int width, boolean large)
 	{
 		boolean icon = pictures != null && pictures.hasMonster(npc);
-		var name = wrapped(npc, Color.WHITE, width - (icon ? ICON_SPACE : 0));
+		var name = wrapped(words, Color.WHITE, width - (icon ? ICON_SPACE : 0));
 		if (large)
 		{
 			regular(name);
@@ -324,7 +324,7 @@ final class DropLuckPanel extends JPanel
 		 * Wrapped and not bold: RuneLite's font has no bold face, so a derived bold is drawn wider
 		 * than it is measured and "Abyssal demon" lost its last letter.
 		 */
-		var name = monsterName(monster.npc, TEXT_WIDTH - (foldable ? widthOf(fold) + 4 : 0), true);
+		var name = monsterName(pictures, monster.npc, monster.npc, TEXT_WIDTH - (foldable ? widthOf(fold) + 4 : 0), true);
 		if (foldable)
 		{
 			foldWith(name, fold);
@@ -663,7 +663,7 @@ final class DropLuckPanel extends JPanel
 		 * the remaining space, so give the name its own line in that case. */
 		var meta = label(listMeta(monster, now), SUBTLE);
 		int available = COLUMN_WIDTH - 8 - widthOf(meta);
-		var name = monsterName(monster.npc, available, false);
+		var name = monsterName(pictures, monster.npc, monster.npc, available, false);
 		if (widthOf(name) > available)
 		{
 			setWrapped(name, monster.npc, COLUMN_WIDTH - 4 - (name.getIcon() == null ? 0 : ICON_SPACE));
