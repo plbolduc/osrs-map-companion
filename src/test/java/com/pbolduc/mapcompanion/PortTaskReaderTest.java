@@ -161,6 +161,8 @@ public class PortTaskReaderTest
 		assertEquals(1, spices.needed);
 		assertEquals(1, spices.taken);
 		assertEquals("slot 0's counter is not slot 1's", 0, spices.delivered);
+		assertEquals("the crate itself, not how many", 31000, spices.item);
+		assertEquals("an empty slot is about no item", 0, slots.get(0).item);
 	}
 
 	@Test
@@ -174,6 +176,7 @@ public class PortTaskReaderTest
 		assertEquals(9, terns.remaining);
 		assertEquals(15, terns.needed);
 		assertEquals("Tern feather", terns.part);
+		assertEquals(TERN_FEATHER, terns.item);
 		assertEquals("the board the parts are handed in at", "Port Sarim", terns.to);
 	}
 

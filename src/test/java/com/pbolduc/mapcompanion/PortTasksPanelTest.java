@@ -45,13 +45,13 @@ public class PortTasksPanelTest
 	private static PortTaskReader.Slot courier(int needed, int taken, int delivered)
 	{
 		return new PortTaskReader.Slot(0, PortTaskReader.COURIER, 6, "Port Sarim honey delivery", "Catherby", "Port Sarim",
-			needed, taken, delivered, 0, null);
+			needed, taken, delivered, 0, null, 0);
 	}
 
 	private static PortTaskReader.Slot bounty(int remaining)
 	{
 		return new PortTaskReader.Slot(1, PortTaskReader.BOUNTY, 438, "Port Sarim tern bounty", null, "Port Sarim",
-			15, 0, 0, remaining, "Tern feather");
+			15, 0, 0, remaining, "Tern feather", 0);
 	}
 
 	/**
@@ -90,13 +90,13 @@ public class PortTasksPanelTest
 	@Test
 	public void aTaskTheTablesHalfNamedKeepsItsGuards()
 	{
-		PortTaskReader.Slot nowhere = new PortTaskReader.Slot(0, PortTaskReader.COURIER, 6, null, null, null, 3, 1, 0, 0, null);
+		PortTaskReader.Slot nowhere = new PortTaskReader.Slot(0, PortTaskReader.COURIER, 6, null, null, null, 3, 1, 0, 0, null, 0);
 		assertEquals("Collect for the board", PortTasksPanel.next(nowhere));
 		assertEquals("1/3", PortTasksPanel.count(nowhere));
-		PortTaskReader.Slot uncounted = new PortTaskReader.Slot(0, PortTaskReader.COURIER, 6, null, "Catherby", null, 0, 0, 0, 0, null);
+		PortTaskReader.Slot uncounted = new PortTaskReader.Slot(0, PortTaskReader.COURIER, 6, null, "Catherby", null, 0, 0, 0, 0, null, 0);
 		assertEquals("Deliver to the board", PortTasksPanel.next(uncounted));
 		assertNull("crates the game did not count have no count", PortTasksPanel.count(uncounted));
-		PortTaskReader.Slot parts = new PortTaskReader.Slot(1, PortTaskReader.BOUNTY, 438, null, null, null, 0, 0, 0, 9, null);
+		PortTaskReader.Slot parts = new PortTaskReader.Slot(1, PortTaskReader.BOUNTY, 438, null, null, null, 0, 0, 0, 9, null, 0);
 		assertEquals("Parts · hand in at the board", PortTasksPanel.next(parts));
 		assertEquals("no total to count against, so what is owed", "9 left", PortTasksPanel.count(parts));
 		assertEquals("never fewer had than none", "0/15", PortTasksPanel.count(bounty(20)));

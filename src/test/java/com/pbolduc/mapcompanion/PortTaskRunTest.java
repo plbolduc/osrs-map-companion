@@ -61,12 +61,12 @@ public class PortTaskRunTest
 
 	private static PortTaskReader.Slot courier(int slot, int taskId, int taken, int delivered)
 	{
-		return new PortTaskReader.Slot(slot, PortTaskReader.COURIER, taskId, null, null, null, 3, taken, delivered, 0, null);
+		return new PortTaskReader.Slot(slot, PortTaskReader.COURIER, taskId, null, null, null, 3, taken, delivered, 0, null, 0);
 	}
 
 	private static PortTaskReader.Slot bounty(int slot, int taskId, int remaining)
 	{
-		return new PortTaskReader.Slot(slot, PortTaskReader.BOUNTY, taskId, null, null, null, 15, 0, 0, remaining, "Osprey feather");
+		return new PortTaskReader.Slot(slot, PortTaskReader.BOUNTY, taskId, null, null, null, 15, 0, 0, remaining, "Osprey feather", 0);
 	}
 
 	private static PortTaskReader.Slot empty(int slot)

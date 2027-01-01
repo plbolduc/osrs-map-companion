@@ -164,7 +164,8 @@ one in the same client session.
 
 ## Port tasks in RuneLite
 
-Once you connect, Home lists the port tasks you hold. Each has a count at the right
+Once you connect, Home lists the port tasks you hold, each beside its crate or the part it asks for. A
+crate wears the colours of the port it goes to, as it does in your hold. Each has a count at the right
 of its name: a courier's crates collected, then delivered, of those it asks for, such as 2/3, and
 a bounty's parts in hand of those it asks for, such as 6/15. Under the name is where to go next:
 where to collect the crates and who they are for, where to deliver them, or the board a bounty's

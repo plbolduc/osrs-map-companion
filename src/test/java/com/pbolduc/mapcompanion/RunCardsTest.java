@@ -110,8 +110,8 @@ public class RunCardsTest
 	private final GameSprites sprites = new GameSprites(null, null, null);
 	/** A courier and a bounty held, as the reader would have them once the session settled. */
 	private final List<PortTaskReader.Slot> slots = Arrays.asList(
-		new PortTaskReader.Slot(0, PortTaskReader.COURIER, 6, HONEY, "Catherby", "Port Sarim", 3, 0, 0, 0, null),
-		new PortTaskReader.Slot(1, PortTaskReader.BOUNTY, 438, "Port Sarim tern bounty", null, "Port Sarim", 15, 0, 0, 9, "Tern feather"),
+		new PortTaskReader.Slot(0, PortTaskReader.COURIER, 6, HONEY, "Catherby", "Port Sarim", 3, 0, 0, 0, null, 0),
+		new PortTaskReader.Slot(1, PortTaskReader.BOUNTY, 438, "Port Sarim tern bounty", null, "Port Sarim", 15, 0, 0, 9, "Tern feather", 0),
 		PortTaskReader.Slot.plain(2, PortTaskReader.EMPTY), PortTaskReader.Slot.plain(3, PortTaskReader.EMPTY),
 		PortTaskReader.Slot.plain(4, PortTaskReader.LOCKED));
 	private final PortTaskReader tasks = new PortTaskReader(game.client(), new CargoHolds())
@@ -1308,8 +1308,8 @@ public class RunCardsTest
 			List<Slot> latest()
 			{
 				return Arrays.asList(
-					new PortTaskReader.Slot(0, PortTaskReader.COURIER, 6, HONEY, "Catherby", "Port Sarim", 3, 3, 3, 0, null),
-					new PortTaskReader.Slot(1, PortTaskReader.BOUNTY, 438, "Port Sarim tern bounty", null, "Port Sarim", 15, 0, 0, 9, "Tern feather"));
+					new PortTaskReader.Slot(0, PortTaskReader.COURIER, 6, HONEY, "Catherby", "Port Sarim", 3, 3, 3, 0, null, 0),
+					new PortTaskReader.Slot(1, PortTaskReader.BOUNTY, 438, "Port Sarim tern bounty", null, "Port Sarim", 15, 0, 0, 9, "Tern feather", 0));
 			}
 
 			@Override
@@ -1344,7 +1344,7 @@ public class RunCardsTest
 			List<Slot> latest()
 			{
 				return Arrays.asList(
-					new PortTaskReader.Slot(0, PortTaskReader.COURIER, 6, HONEY, "Catherby", "Port Sarim", 3, collected[0], 0, 0, null),
+					new PortTaskReader.Slot(0, PortTaskReader.COURIER, 6, HONEY, "Catherby", "Port Sarim", 3, collected[0], 0, 0, null, 0),
 					PortTaskReader.Slot.plain(1, PortTaskReader.EMPTY));
 			}
 
@@ -1384,9 +1384,9 @@ public class RunCardsTest
 			List<Slot> latest()
 			{
 				return Arrays.asList(
-					new PortTaskReader.Slot(0, PortTaskReader.COURIER, 6, HONEY, "Catherby", "Port Sarim", 3, 3, 3, 0, null),
-					new PortTaskReader.Slot(1, PortTaskReader.COURIER, 7, "Port Khazard fruit delivery", "Brimhaven", "Port Khazard", 3, 1, 0, 0, null),
-					new PortTaskReader.Slot(2, PortTaskReader.BOUNTY, 438, "Port Sarim tern bounty", null, "Port Sarim", 15, 0, 0, 9, "Tern feather"));
+					new PortTaskReader.Slot(0, PortTaskReader.COURIER, 6, HONEY, "Catherby", "Port Sarim", 3, 3, 3, 0, null, 0),
+					new PortTaskReader.Slot(1, PortTaskReader.COURIER, 7, "Port Khazard fruit delivery", "Brimhaven", "Port Khazard", 3, 1, 0, 0, null, 0),
+					new PortTaskReader.Slot(2, PortTaskReader.BOUNTY, 438, "Port Sarim tern bounty", null, "Port Sarim", 15, 0, 0, 9, "Tern feather", 0));
 			}
 
 			@Override
@@ -1417,6 +1417,131 @@ public class RunCardsTest
 				label(card, "3/3").getForeground());
 			assertEquals(ColorScheme.LIGHT_GRAY_COLOR, count.getForeground());
 		});
+	}
+
+	/**
+	 * A task was words alone. The crate or the part it is about is drawn at its left, from the item the
+	 * game's own table gives: a port's crates wear its colours, so three couriers are told apart as
+	 * they are in the hold. A delivered task's picture fades with its words, and a task whose item was
+	 * not read keeps the place, so the names start in one column.
+	 */
+	@Test
+	public void eachTaskIsDrawnBesideItsCrateOrPart() throws Exception
+	{
+		List<String> asked = new ArrayList<>();
+		PortTaskReader held = holding(Arrays.asList(
+			new PortTaskReader.Slot(0, PortTaskReader.COURIER, 6, HONEY, "Catherby", "Port Sarim", 3, 3, 3, 0, null, 32_435),
+			new PortTaskReader.Slot(1, PortTaskReader.COURIER, 7, "Port Khazard fruit delivery", "Brimhaven", "Port Khazard", 3, 1, 0, 0, null, 0),
+			new PortTaskReader.Slot(2, PortTaskReader.BOUNTY, 438, "Port Sarim tern bounty", null, "Port Sarim", 15, 0, 0, 9, "Tern feather", 32_000)));
+		SwingUtilities.invokeAndWait(() ->
+		{
+			PortTasksPanel card = new PortTasksPanel(held, runModel(recordingTasks(asked)));
+			card.refresh(true, true);
+			assertEquals(Arrays.asList("32435 faded", "0", "32000"), asked);
+			card.setSize(MapCompanionPanel.CARD_WIDTH + 16, card.getPreferredSize().height);
+			layout(card);
+			int column = left(card, HONEY);
+			assertEquals("a picture and its gap in from the card's own words", left(card, PortTasksPanel.BOARD_ONCE) + 20, column);
+			for (String words : Arrays.asList("Delivered", "Port Khazard fruit delivery", "Collect at Brimhaven for Port Khazard",
+				"Port Sarim tern bounty", "Tern feather · hand in at Port Sarim"))
+			{
+				assertEquals(words, column, left(card, words));
+			}
+			assertTrue("the line under a name keeps to what is left beside the picture",
+				label(card, "Delivered").getText().contains("width='" + RunView.BESIDE + "'"));
+		});
+	}
+
+	/**
+	 * A port-task run's stops named their tasks in words alone. The map sends a task by its id, and
+	 * this client's slots say which item it is about, so each task's line has its picture once the
+	 * slots are read, and keeps it after a slot lets go of a task the run still lists.
+	 */
+	@Test
+	public void aRunsTasksShowWhatEachIsAbout() throws Exception
+	{
+		List<String> asked = new ArrayList<>();
+		List<PortTaskReader.Slot> read = new ArrayList<>();
+		PortTasksPanel[] card = new PortTasksPanel[1];
+		state.acceptFor(identity.id(), EPOCH, portRun(), 1, System.currentTimeMillis());
+		SwingUtilities.invokeAndWait(() ->
+		{
+			card[0] = new PortTasksPanel(holding(read), runModel(recordingTasks(asked)));
+			card[0].refresh(true, true);
+			assertEquals("nothing to draw before the slots are read", Collections.emptyList(), asked);
+
+			read.add(new PortTaskReader.Slot(2, PortTaskReader.COURIER, 121, "Ardougne sand delivery", "Port Khazard", "Ardougne", 3, 3, 0, 0, null, 32_500));
+			read.add(new PortTaskReader.Slot(3, PortTaskReader.BOUNTY, 466, "Brimhaven osprey bounty", null, "Brimhaven", 15, 0, 0, 9, "Osprey feather", 31_900));
+			card[0].refresh(true, true);
+			assertEquals("the sand, the hunt and the hand-in, and nothing for the stop behind",
+				Arrays.asList("32500", "31900", "31900"), asked);
+
+			asked.clear();
+			read.set(1, empty(3));
+			state.accept(rerouted(), 2, System.currentTimeMillis());
+			card[0].refresh(true, true);
+			assertEquals("the feather is still the bounty's", Arrays.asList("32500", "31900", "31900"), asked);
+		});
+	}
+
+	/** The port-task run again, as Reroute's answer sends it: the same run, under a later revision. */
+	private RelayResponse.FarmRun rerouted()
+	{
+		try
+		{
+			return portRun();
+		}
+		catch (Exception e)
+		{
+			throw new AssertionError(e);
+		}
+	}
+
+	private PortTaskReader holding(List<PortTaskReader.Slot> held)
+	{
+		return new PortTaskReader(game.client(), new CargoHolds())
+		{
+			@Override
+			List<Slot> latest()
+			{
+				return held.isEmpty() ? null : new ArrayList<>(held);
+			}
+		};
+	}
+
+	/** Each task's picture as it is asked for: its item, and whether it is drawn faded. */
+	private static GameSprites recordingTasks(List<String> asked)
+	{
+		return new GameSprites(null, null, null)
+		{
+			@Override
+			void item(JLabel label, int itemId, int box)
+			{
+				if (label instanceof RunView.Picture)
+				{
+					asked.add(itemId + (((RunView.Picture) label).faded ? " faded" : ""));
+				}
+			}
+		};
+	}
+
+	/** Where a shown label's words start, from the card's own left edge. */
+	private static int left(Container card, String words)
+	{
+		JLabel label = label(card, words);
+		return SwingUtilities.convertPoint(label, 0, 0, card).x;
+	}
+
+	private static void layout(Container parent)
+	{
+		parent.doLayout();
+		for (Component child : parent.getComponents())
+		{
+			if (child instanceof Container)
+			{
+				layout((Container) child);
+			}
+		}
 	}
 
 	/** The raw text of the shown label whose words are these, tags and all. */
@@ -1764,12 +1889,12 @@ public class RunCardsTest
 
 	private static PortTaskReader.Slot courier(int slot, int taskId, int taken, int delivered)
 	{
-		return new PortTaskReader.Slot(slot, PortTaskReader.COURIER, taskId, null, null, null, 3, taken, delivered, 0, null);
+		return new PortTaskReader.Slot(slot, PortTaskReader.COURIER, taskId, null, null, null, 3, taken, delivered, 0, null, 0);
 	}
 
 	private static PortTaskReader.Slot bounty(int slot, int taskId, int remaining)
 	{
-		return new PortTaskReader.Slot(slot, PortTaskReader.BOUNTY, taskId, null, null, null, 15, 0, 0, remaining, "Osprey feather");
+		return new PortTaskReader.Slot(slot, PortTaskReader.BOUNTY, taskId, null, null, null, 15, 0, 0, remaining, "Osprey feather", 0);
 	}
 
 	private static PortTaskReader.Slot empty(int slot)
