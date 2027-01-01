@@ -42,9 +42,10 @@ import static net.runelite.client.ui.ColorScheme.*;
  * no table and no request. The Hub's Sailing plugins already draw the tasks over the game, so this
  * says the one line each that a player plans by — where the crates wait and where they go, or a
  * bounty's part and the board it goes back to — with how far along the task is as a count at the
- * right of its name, so the counts are read down one edge. Shown while connected, as the farm run
- * and Slayer are: with nothing held it says where a task comes from. Through a hop it keeps the
- * reading before it; a slot the client could not read is said, never folded into the free ones.
+ * right of its name, so the counts are read down one edge, and the game's own sprite of the crate or
+ * the part at its left. Shown while connected, as the farm run and Slayer are: with nothing held it
+ * says where a task comes from. Through a hop it keeps the reading before it; a slot the client could
+ * not read is said, never folded into the free ones.
  *
  * <p>What those plugins do not draw is the order. <b>Start run</b> asks the map for it — the
  * couriers as one run within the hold, then each bounty out and back — and the run is followed
@@ -97,6 +98,11 @@ final class PortTasksPanel extends RunView.Card
 		/* Through a hop's window these are the tasks from before it: shown, but not a reading to plan from. */
 		var kept = slots != null && reader.latest() == null;
 		var worth = slots != null && slots.stream().anyMatch(s -> s.held() || UNKNOWN.equals(s.state));
+		/* Before the run draws: its stops picture the same tasks, which the map names by id alone. */
+		if (slots != null)
+		{
+			slots.stream().filter(s -> s.held() && s.item > 0).forEach(s -> run.taskItems.put(s.taskId, s.item));
+		}
 		boolean showing = run.refresh(connected, loggedIn, nowMs());
 		setVisible(connected || showing);
 		/* Before a reading it only says to wait: a player with tasks is never told to take one. */
@@ -130,6 +136,9 @@ final class PortTasksPanel extends RunView.Card
 		shownHold = hold;
 		shownRunning = running;
 		body.removeAll();
+		/* A picture's place on every task when any has one, so the names line up; none where none was read. */
+		var pictures = slots.stream().anyMatch(s -> s.held() && s.item > 0);
+		int width = pictures ? RunView.BESIDE : CARD_WIDTH;
 		for (Slot slot : slots)
 		{
 			if (!slot.held() || running)
@@ -146,13 +155,15 @@ final class PortTasksPanel extends RunView.Card
 			var tally = tag("port.count", label(count, finished ? MEDIUM_GRAY_COLOR : SUBTLE));
 			top(tally);
 			var name = wrapped(title(slot), finished ? MEDIUM_GRAY_COLOR : Color.WHITE,
-				count == null ? CARD_WIDTH : CARD_WIDTH - widthOf(tally) - 4);
+				count == null ? width : width - widthOf(tally) - 4);
 			var head = left(bar(4, null, null, name, count == null ? null : tally));
 			head.setOpaque(false);
-			pad(head, 4, 0, 0, 0);
+			var words = clearColumn();
+			stack(words, head, wrapped(next(slot), finished ? MEDIUM_GRAY_COLOR : SUBTLE, width));
+			var task = pictures ? run.taskRow(slot.item, finished, words) : left(words);
+			pad(task, 4, 0, 0, 0);
 			/* A hairline between tasks, so two lines of one do not run on into the next one's name. */
-			stack(body, capped(body.getComponentCount() == 0 ? head : ruled(head, 5, 3)),
-				line(next(slot), finished ? MEDIUM_GRAY_COLOR : SUBTLE, 0));
+			body.add(capped(body.getComponentCount() == 0 ? task : ruled(task, 5, 3)));
 		}
 		body.add(line(footer(slots, hold), SUBTLE, running ? 4 : 6));
 		relayout(this);

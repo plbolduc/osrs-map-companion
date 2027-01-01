@@ -307,6 +307,8 @@ steps wait on these readings (`osrs-stars-map/docs/plan-where-to-go-for-a-task.m
         tasks come back, never five empty slots. Through the hop the sidebar's Port tasks card
         keeps showing the tasks; after the logout it is gone until they are read again.
   - [ ] Cancel a task, and take a new one into the slot it left: the page replaces it.
+  - [ ] Each task on the sidebar's card, and each task line of a run, shows the crate or the part the
+        game does: compare a crate's colours with the one in the hold.
 - [ ] **A port-task run in the sidebar (built from the same sourced encodings, not yet seen live).**
       Connected, press **Start run** on the Port tasks card:
   - [ ] The stops are the website's *Port tasks* order, one per port visit, then each bounty's hunt

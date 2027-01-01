@@ -111,16 +111,18 @@ public class PortTaskReader extends SettlingReader
 		/** Bounty: the part's name, where the client names it. */
 		@Nullable
 		final String part;
+		/** The item the task is about, for its picture: a courier's crate, a bounty's part. Zero where none was read. */
+		final int item;
 
 		private static Slot of(int slot, String state, int taskId, Task task, int taken, int delivered, int remaining)
 		{
 			return new Slot(slot, state, taskId, task.name, task.from, task.to, task.needed, taken, delivered, remaining,
-				task.part);
+				task.part, task.item);
 		}
 
 		static Slot plain(int slot, String state)
 		{
-			return new Slot(slot, state, null, null, null, null, 0, 0, 0, 0, null);
+			return new Slot(slot, state, null, null, null, null, 0, 0, 0, 0, null, 0);
 		}
 
 		boolean held()
@@ -139,6 +141,7 @@ public class PortTaskReader extends SettlingReader
 		final int needed;
 		@Nullable
 		final String part;
+		final int item;
 	}
 
 	private final Client client;
@@ -390,19 +393,19 @@ public class PortTaskReader extends SettlingReader
 			task = new Task(row, TYPE_COURIER, string(column(row, COL_NAME)),
 				dock(column(row, COL_CARGO_PORT)),
 				dock(column(row, COL_ENDING_PORT)),
-				integer(client.getDBTableField(row, COL_CARGO, 1)), null);
+				integer(client.getDBTableField(row, COL_CARGO, 1)), null, integer(column(row, COL_CARGO)));
 		}
 		else if ((Integer) type == TYPE_BOUNTY)
 		{
 			task = new Task(row, TYPE_BOUNTY, string(column(row, COL_NAME)),
 				null, dock(column(row, COL_STARTING_PORT)),
 				integer(column(row, COL_BOUNTY_OBJECT_AMOUNT)),
-				itemName(first(column(row, COL_BOUNTY_OBJECT))));
+				itemName(first(column(row, COL_BOUNTY_OBJECT))), integer(column(row, COL_BOUNTY_OBJECT)));
 		}
 		else
 		{
 			/* A kind this reader does not know: the slot says unknown rather than guess at it. */
-			task = new Task(row, (Integer) type, null, null, null, 0, null);
+			task = new Task(row, (Integer) type, null, null, null, 0, null, 0);
 		}
 		tasks.put(value, task);
 		return task;

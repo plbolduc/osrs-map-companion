@@ -72,7 +72,7 @@ replanted it. **Dailies run** visits your dailies, like Bert's sand.
 ## Sailing
 
 <p>
-  <img src="docs/mockups/sidebar-port-tasks.png" width="205" alt="A port task run: one of four stops done, crates to deliver in Ardougne next, then an osprey hunt and Brimhaven's task board.">
+  <img src="docs/mockups/sidebar-port-tasks.png" width="205" alt="A port task run: one of four stops done, crates of sand to deliver in Ardougne next, then osprey feathers for Brimhaven's task board, each task beside its crate or feather.">
 </p>
 
 A trip in your own boat has its own steps: board, sail and dock. **Port tasks** turns the tasks you hold into

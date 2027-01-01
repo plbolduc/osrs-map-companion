@@ -35,6 +35,7 @@ final class Sprites
 	static
 	{
 		ITEMS.put(314, "feather");
+		ITEMS.put(32824, "osprey-feather");
 		ITEMS.put(2552, "ring-of-dueling-8");
 		ITEMS.put(3853, "games-necklace-8");
 		ITEMS.put(2722, "clue-scroll-hard");
@@ -81,6 +82,12 @@ final class Sprites
 		CHIPS.put(net.runelite.api.gameval.ItemID.NZONE_TELETAB_RIMMINGTON, "teleport-tab-rimmington");
 	}
 
+	/** A picture kept beside this file, by its name there; null for one that is not. */
+	static BufferedImage kept(String name)
+	{
+		return read("docs/review-evidence/sidebar-polish-2026-10-29", "sprites/" + name + ".png");
+	}
+
 	/** The same item sprite that the live client's ItemManager supplies to Drop luck. */
 	static BufferedImage itemImage(int itemId)
 	{
@@ -108,8 +115,7 @@ final class Sprites
 			@Override
 			public void monster(String npc, JLabel label)
 			{
-				BufferedImage icon = read("docs/review-evidence/sidebar-polish-2026-10-29",
-					"sprites/" + net.runelite.client.hiscore.HiscoreSkill.NEX.getSpriteId() + ".png");
+				BufferedImage icon = kept(Integer.toString(net.runelite.client.hiscore.HiscoreSkill.NEX.getSpriteId()));
 				label.setIcon(new javax.swing.ImageIcon(icon));
 			}
 		};
@@ -131,6 +137,11 @@ final class Sprites
 				else if (CHIPS.containsKey(itemId))
 				{
 					show(label, read(root, "osrs-icons/1x/" + CHIPS.get(itemId) + ".png"), box);
+				}
+				else
+				{
+					/* A crate, which the website keeps no copy of: kept beside this file, drawn from the game cache. */
+					show(label, kept("item-" + itemId), box);
 				}
 			}
 
@@ -162,7 +173,7 @@ final class Sprites
 				 * no copy of, so they are kept beside this file, as the game cache holds them.
 				 */
 				show(label, kept != null ? kept
-					: read("docs/review-evidence/sidebar-polish-2026-10-29", "sprites/" + spriteId + ".png"), box);
+					: kept(Integer.toString(spriteId)), box);
 			}
 
 			@Override

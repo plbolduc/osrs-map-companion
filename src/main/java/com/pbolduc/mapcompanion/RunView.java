@@ -62,8 +62,9 @@ import static net.runelite.client.ui.ColorScheme.*;
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 final class RunView extends JPanel
 {
-	/** A stop's picture, at the size the steps draw theirs. */
+	/** A stop's picture, at the size the steps draw theirs, and the width left beside one. */
 	private static final int PICTURE = 16;
+	static final int BESIDE = CARD_WIDTH - PICTURE - 4;
 	static final String CHANGED = phrase("run.changed");
 	/** The birdhouse the player is on: what will tick it, in the player's words rather than the evidence's. */
 	static final String BIRDHOUSE_PENDING = phrase("run.birdhousePending");
@@ -158,6 +159,13 @@ final class RunView extends JPanel
 	int missing;
 	@NonFinal
 	String shown, shownRun;
+	/**
+	 * The item each port task is about, by task id, as this client's own slots named them: the map
+	 * sends a task's words and its id, and the game holds the picture. Kept once read, since a slot
+	 * may let go of a task whose stop is still listed. Empty on the farm run card.
+	 */
+	@PackagePrivate
+	Map<Integer, Integer> taskItems = new TreeMap<>();
 
 	private RunView(boolean port, Model model)
 	{
@@ -312,7 +320,7 @@ final class RunView extends JPanel
 			setWrapped(changed, CHANGED, CARD_WIDTH);
 			follow.setText(view.following ? "Pause" : "Follow");
 			hint(follow, view.following ? phrase("run.unfollowTip") : null);
-			var key = view.run.id + "|" + view.revision + "|" + view.done + "|" + view.visited + "|" + view.here + "|" + view.carried;
+			var key = view.run.id + "|" + view.revision + "|" + view.done + "|" + view.visited + "|" + view.here + "|" + view.carried + "|" + taskItems;
 			if (!key.equals(shown))
 			{
 				shown = key;
@@ -475,14 +483,7 @@ final class RunView extends JPanel
 						   + (line.note == null ? "" : " · " + line.note);
 			var picture = new Picture(absent);
 			bringPicture(picture, line, view.run);
-			var top = new JPanel(new BorderLayout());
-			top.setOpaque(false);
-			top.add(picture, NORTH);
-			var text = wrapped(words, absent ? MapPin.AMBER : SUBTLE, CARD_WIDTH - PICTURE - 4);
-			var row = bar(4, null, top, text, null);
-			row.setOpaque(false);
-			pad(row, 1, 0, 1, 0);
-			bring.add(left(row));
+			bring.add(beside(picture, wrapped(words, absent ? MapPin.AMBER : SUBTLE, BESIDE)));
 		}
 	}
 
@@ -507,6 +508,29 @@ final class RunView extends JPanel
 			}
 		}
 		model.sprites.farmTravelItem(picture, line.name, PICTURE);
+	}
+
+	/** A picture at the top left of its words, however many lines they take. */
+	static JPanel beside(JLabel picture, JComponent words)
+	{
+		var top = new JPanel(new BorderLayout());
+		top.setOpaque(false);
+		top.add(picture, NORTH);
+		var row = bar(4, null, top, words, null);
+		row.setOpaque(false);
+		pad(row, 1, 0, 1, 0);
+		return left(row);
+	}
+
+	/**
+	 * An item at a task's side: the crate in its port's colours or the part itself, so a port that
+	 * takes three tasks' crates says which is which. A task whose item was not read keeps the place.
+	 */
+	JPanel taskRow(@Nullable Integer item, boolean faded, JComponent words)
+	{
+		var picture = new Picture(faded);
+		model.sprites.item(picture, item == null ? 0 : item, PICTURE);
+		return beside(picture, words);
 	}
 
 	private void showStops(View view)
@@ -564,7 +588,7 @@ final class RunView extends JPanel
 			length.setText("<html><div align='right'>" + tiles + "t"
 				+ (far ? "<br><font color='#7d7d7d'>" + stop.leg.by + "</font>" : "") + "</div></html>");
 			top(length);
-			int beside = pictures ? CARD_WIDTH - PICTURE - 4 : CARD_WIDTH;
+			int beside = pictures ? BESIDE : CARD_WIDTH;
 			var name = label(Color.WHITE);
 			name.setText(stopName(stop, isNext,
 				tiles < 0 ? CARD_WIDTH : (far ? beside : CARD_WIDTH) - widthOf(length) - 4));
@@ -592,7 +616,8 @@ final class RunView extends JPanel
 			row.add(left(method));
 			if (stop.tasks != null)
 			{
-				stop.tasks.forEach(task -> row.add(wrapped(task.text, SUBTLE, CARD_WIDTH)));
+				stop.tasks.forEach(task -> row.add(taskItems.isEmpty() ? wrapped(task.text, SUBTLE, CARD_WIDTH)
+					: taskRow(taskItems.get(task.taskId), false, wrapped(task.text, SUBTLE, BESIDE))));
 			}
 			if (!at.isEmpty())
 			{

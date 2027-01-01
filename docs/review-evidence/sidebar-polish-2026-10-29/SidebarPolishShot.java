@@ -228,15 +228,6 @@ public class SidebarPolishShot
 		{
 			set(plugin, "status", "Connected to 127.0.0.1:9");
 			set(plugin, "health", Health.LIVE);
-			/*
-			 * What the one press at Connect turns on: every field it names, where you died among them,
-			 * and its two drawing choices. With the whole group drawn on the world map a friend's row has
-			 * Route alone, which is what a player who pressed it sees.
-			 */
-			for (String key : RecommendedSharing.KEYS)
-			{
-				config.set(key, true);
-			}
 		}
 		/* A game tick has read which world this is, as one has by the time a player sees the sidebar. */
 		lootLog.onTick(1, 0, 0);
@@ -283,10 +274,10 @@ public class SidebarPolishShot
 				boolean unread = state.equals("port-tasks-unread");
 				PortTaskReader reader = injector.getInstance(PortTaskReader.class);
 				set(reader, "latest", Arrays.asList(
-					new PortTaskReader.Slot(0, PortTaskReader.COURIER, 81, "Corsair Cove sword delivery", "Brimhaven", "Corsair Cove", 3, 3, 0, 0, null),
-					new PortTaskReader.Slot(1, PortTaskReader.COURIER, 84, "Port Khazard fruit delivery", "Brimhaven", "Port Khazard", 3, 0, 0, 0, null),
-					new PortTaskReader.Slot(2, PortTaskReader.COURIER, 121, "Ardougne sand delivery", "Port Khazard", "Ardougne", 3, 0, 0, 0, null),
-					new PortTaskReader.Slot(3, PortTaskReader.BOUNTY, 466, "Brimhaven osprey bounty", null, "Brimhaven", 15, 0, 0, 9, "Osprey feather"),
+					new PortTaskReader.Slot(0, PortTaskReader.COURIER, 81, "Corsair Cove sword delivery", "Brimhaven", "Corsair Cove", 3, 3, 0, 0, null, 32531),
+					new PortTaskReader.Slot(1, PortTaskReader.COURIER, 84, "Port Khazard fruit delivery", "Brimhaven", "Port Khazard", 3, 0, 0, 0, null, 32619),
+					new PortTaskReader.Slot(2, PortTaskReader.COURIER, 121, "Ardougne sand delivery", "Port Khazard", "Ardougne", 3, 0, 0, 0, null, 32940),
+					new PortTaskReader.Slot(3, PortTaskReader.BOUNTY, 466, "Brimhaven osprey bounty", null, "Brimhaven", 15, 0, 0, 9, "Osprey feather", 32824),
 					PortTaskReader.Slot.plain(4, unread ? PortTaskReader.UNKNOWN : PortTaskReader.LOCKED)));
 				set(reader, "latestHold", unread ? null : 30);
 				/* Start run is offered beside the card once the boats are shared too. */
@@ -306,17 +297,17 @@ public class SidebarPolishShot
 				PortTaskReader reader = injector.getInstance(PortTaskReader.class);
 				List<PortTaskReader.Slot> planned = Arrays.asList(
 					PortTaskReader.Slot.plain(0, PortTaskReader.EMPTY),
-					new PortTaskReader.Slot(1, PortTaskReader.COURIER, 84, "Port Khazard fruit delivery", "Brimhaven", "Port Khazard", 3, 3, 0, 0, null),
-					new PortTaskReader.Slot(2, PortTaskReader.COURIER, 121, "Ardougne sand delivery", "Port Khazard", "Ardougne", 3, 0, 0, 0, null),
-					new PortTaskReader.Slot(3, PortTaskReader.BOUNTY, 466, "Brimhaven osprey bounty", null, "Brimhaven", 15, 0, 0, 9, "Osprey feather"),
+					new PortTaskReader.Slot(1, PortTaskReader.COURIER, 84, "Port Khazard fruit delivery", "Brimhaven", "Port Khazard", 3, 3, 0, 0, null, 32619),
+					new PortTaskReader.Slot(2, PortTaskReader.COURIER, 121, "Ardougne sand delivery", "Port Khazard", "Ardougne", 3, 0, 0, 0, null, 32940),
+					new PortTaskReader.Slot(3, PortTaskReader.BOUNTY, 466, "Brimhaven osprey bounty", null, "Brimhaven", 15, 0, 0, 9, "Osprey feather", 32824),
 					PortTaskReader.Slot.plain(4, PortTaskReader.LOCKED));
 				List<PortTaskReader.Slot> now = Arrays.asList(
 					PortTaskReader.Slot.plain(0, PortTaskReader.EMPTY),
 					PortTaskReader.Slot.plain(1, PortTaskReader.EMPTY),
 					changed
-						? new PortTaskReader.Slot(2, PortTaskReader.COURIER, 2, "Port Sarim spice delivery", "Catherby", "Port Sarim", 3, 0, 0, 0, null)
-						: new PortTaskReader.Slot(2, PortTaskReader.COURIER, 121, "Ardougne sand delivery", "Port Khazard", "Ardougne", 3, 3, 0, 0, null),
-					new PortTaskReader.Slot(3, PortTaskReader.BOUNTY, 466, "Brimhaven osprey bounty", null, "Brimhaven", 15, 0, 0, 9, "Osprey feather"),
+						? new PortTaskReader.Slot(2, PortTaskReader.COURIER, 2, "Port Sarim spice delivery", "Catherby", "Port Sarim", 3, 0, 0, 0, null, 32690)
+						: new PortTaskReader.Slot(2, PortTaskReader.COURIER, 121, "Ardougne sand delivery", "Port Khazard", "Ardougne", 3, 3, 0, 0, null, 32940),
+					new PortTaskReader.Slot(3, PortTaskReader.BOUNTY, 466, "Brimhaven osprey bounty", null, "Brimhaven", 15, 0, 0, 9, "Osprey feather", 32824),
 					PortTaskReader.Slot.plain(4, PortTaskReader.LOCKED));
 				set(reader, "latest", now);
 				set(reader, "latestHold", 30);
@@ -331,7 +322,7 @@ public class SidebarPolishShot
 				farm.accept(run, 1, System.currentTimeMillis() - 1_000);
 				farm.observePorts(planned);
 				farm.observePorts(changed
-					? Arrays.asList(now.get(0), new PortTaskReader.Slot(1, PortTaskReader.COURIER, 84, "Port Khazard fruit delivery", "Brimhaven", "Port Khazard", 3, 3, 3, 0, null),
+					? Arrays.asList(now.get(0), new PortTaskReader.Slot(1, PortTaskReader.COURIER, 84, "Port Khazard fruit delivery", "Brimhaven", "Port Khazard", 3, 3, 3, 0, null, 32619),
 						now.get(2), now.get(3), now.get(4))
 					: now);
 				injector.getInstance(FarmRunRoute.class).sync();
@@ -736,7 +727,6 @@ public class SidebarPolishShot
 			{
 				/* The panel says nothing under the field after a Connect. */
 			}
-			((RecommendedSharing) get(panel, "recommendedSharing")).offer(pairing.serverLabel());
 		}
 		if (state.equals("group") || state.equals("meetup"))
 		{

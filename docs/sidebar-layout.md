@@ -1230,8 +1230,8 @@ A port-task stop said *Sail from Port Khazard* under its name. The map now sends
 numbers too, so the stop is the charting run's row: its sail at the right edge, *from Port
 Khazard* under the name, and the count adds the tiles left. Its tasks keep their lines.
 
-A port-task stop has no picture of its own yet. A courier's crate and a bounty's part would be the
-ones, and the map keeps no picture of a cargo crate to check a client's against.
+A port-task stop has no picture of its own: its tasks have one each, on their own lines. See
+*A picture on every port task*.
 
 ## Settings in two halves, 12 November 2026
 
@@ -1769,3 +1769,20 @@ the game has settled it says to wait instead: a player with tasks is never told 
 says *Kill a monster and your drop luck shows here.* under its heading. Neither that nor the clue's line
 is said at the login screen, where there is no character to ask it of. A destination and a grave still
 show only while there is one: those are events, not something to go and start.
+
+## A picture on every port task, 1 January 2027
+
+The Port tasks card was the one card of words alone: three bounties read as three paragraphs, where a
+farm stop and a route step each start with a picture.
+
+- **The crate or the part, 16px, at the left of the task.** The names and the lines under them start in
+  one column beside it. A delivered task's picture fades with its words.
+- **A crate says which port it is for.** The game paints its crates in thirty liveries, one for each port
+  a courier delivers to, so three couriers are told apart as they are in the hold.
+- **A run's task lines have the same pictures.** One a task rather than one a stop, since a port may take
+  one task's crates and hand over another's.
+- **Read here, and sent nowhere.** The game's own task table names the item, and the client draws it. The
+  map still sends a run's tasks by id and words. Until the slots are read there is no picture and no
+  place kept for one.
+
+Seen as pictures of the real panel, not yet in a client.
