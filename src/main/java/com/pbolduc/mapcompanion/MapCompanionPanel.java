@@ -33,6 +33,7 @@ import java.time.chrono.IsoChronology;
 import java.time.format.*;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
+import java.util.function.Consumer;
 import javax.annotation.*;
 import javax.swing.*;
 import javax.swing.Timer;
@@ -58,8 +59,7 @@ import static net.runelite.client.ui.ColorScheme.*;
  * <p>Status and the one orange button come first, then three tabs ({@link CompanionViews}): Home
  * holds the search, farm runs, Slayer, what is happening now and Drop luck; Group the friends, the
  * meetups and the group's own buttons; Stars the star list. Settings is a page behind the gear on the
- * status card ({@link SidebarPages}): what is shared, what shows in the game, then Advanced, which keeps the address,
- * the snapshot preview and the reset actions out of the way even there.
+ * status card ({@link SidebarPages}): what is shared, what shows in the game, then the ways out.
  *
  * <p>This class is the frame around them: it builds each part, lays out the tabs and the pages, and
  * owns the one refresh that asks every part to redraw, in the order some of them depend on. The
@@ -118,6 +118,8 @@ public class MapCompanionPanel extends PluginPanel
 	SearchPanel searchPanel;
 	/** Each friend's row, the week's meetups and Meet here: the Group tab. */
 	GroupPanel groupPanel;
+	ClanCard clanCard;
+	FriendCard friendCard;
 
 	/* Drop luck: one monster's card, or every monster tracked. See {@link DropLuckPanel}. */
 	JPanel drySection = column();
@@ -131,16 +133,16 @@ public class MapCompanionPanel extends PluginPanel
 	/** What the section says before the first kill, so a player finds it on Home. */
 	final JPanel dryNone = card();
 
-	/** The status card, the orange button, the join field and the group's buttons. See {@link ConnectCard}. */
+	/** The status card, the orange button, the list of ways into a group and the group's buttons. See {@link ConnectCard}. */
 	ConnectCard connectCard;
 	CompanionViews views;
 	/**
-	 * Space under the connect card before a group. It ends on Paste and Join then, with nothing under
-	 * them, and the next thing on Home, Drop luck's heading for most, would sit 2px under them; in a
+	 * Space under the connect card before a group. It ends on the list then, with nothing under it, and
+	 * the next thing on Home, Drop luck's heading for most, would sit 2px under them; in a
 	 * group it ends on the orange button's own 10px, and the group's row follows.
 	 */
 	JPanel connectFoot = gap(8);
-	/** Copy invite and Switch ▾, between the orange button and the tabs. */
+	/** Invite friends and Join or switch ▾, between the orange button and the tabs. */
 	JPanel groupRow = column();
 	SidebarPages pages;
 	StarsPanel starsPanel;
@@ -188,7 +190,8 @@ public class MapCompanionPanel extends PluginPanel
 		FarmRunRoute farmRunRoute,
 		SlayerPanel slayerPanel,
 		PortTasksPanel portTasksPanel,
-		ConnectClient connectClient)
+		ConnectClient connectClient,
+		ClanWatch clanWatch)
 	{
 		this.config = config;
 		this.plugin = plugin;
@@ -200,10 +203,18 @@ public class MapCompanionPanel extends PluginPanel
 		this.portTasksPanel = portTasksPanel;
 		this.routePress = routePress;
 		searchPanel = new SearchPanel(searchClient, routePress, sprites);
-		connectCard = new ConnectCard(this, config, settings, plugin, identity, pairing, relay, directiveStream, connectClient,
+		connectCard = new ConnectCard(this, config, plugin, identity, pairing, relay, directiveStream, connectClient,
 			this::refresh, this::openSettings, this::mapUrl);
-		groupPanel = new GroupPanel(destinationState, groupState, routePress, meetupClient, config, sprites);
+		groupPanel = new GroupPanel(destinationState, groupState, routePress, meetupClient, sprites);
 		groupPanel.remover(connectCard);
+		clanCard = new ClanCard(connectCard, connectClient, clanWatch, destinationState, pairing, identity, groupState::world,
+			clientThread::invokeLater, this::refresh);
+		connectCard.player = clanWatch::getPlayer;
+		friendCard = new FriendCard(connectCard, connectClient, clanWatch, pairing, identity, groupState::world, this::refresh);
+		connectCard.ways.add(clanCard.line, 0);
+		connectCard.ways.add(friendCard.line);
+		connectCard.add(left(friendCard.door), 0);
+		groupPanel.clan(clanCard);
 		nowCards = new NowCards(config, destinationState, deathWatcher, destinationMarker, destinationRoute,
 			shortestPath, routePress, clueReader, farmRunRoute, sprites, this::refresh, this::mapUrl);
 		nowCards.world(groupState::world);
@@ -225,7 +236,7 @@ public class MapCompanionPanel extends PluginPanel
 		stack(body, connectCard, connectFoot);
 		/*
 		 * The group's buttons, over the tabs. An invite is wanted from any tab, and at the foot of the
-		 * Group tab every friend and every meetup put Copy invite a card further down.
+		 * Group tab every friend and every meetup put Invite friends a card further down.
 		 */
 		stack(groupRow, gap(4), left(connectCard.groupActions), gap(4));
 		body.add(groupRow);
@@ -302,6 +313,7 @@ public class MapCompanionPanel extends PluginPanel
 		onDeactivate();
 		starsPanel.service.stop();
 		searchPanel.search.clear();
+		friendCard.stop();
 	}
 
 	/**
@@ -675,8 +687,7 @@ public class MapCompanionPanel extends PluginPanel
 		long days = ChronoUnit.DAYS.between(Instant.ofEpochMilli(nowMs).atZone(zone).toLocalDate(), at.toLocalDate());
 		String day = days == 0 ? today
 			: days == 1 ? tomorrow
-			: days > 1 && days < 7 ? at.format(DateTimeFormatter.ofPattern(weekday, Locale.ENGLISH))
-			: at.format(DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH));
+			: at.format(DateTimeFormatter.ofPattern(days > 1 && days < 7 ? weekday : "d MMM", Locale.ENGLISH));
 		return day + " " + at.format(DateTimeFormatter.ofPattern(clockPattern(locale), Locale.ENGLISH));
 	}
 
@@ -702,8 +713,8 @@ public class MapCompanionPanel extends PluginPanel
 		 * At the login screen the status card says Logged out, the one true thing to say, and the
 		 * presses that ask the map as a member wait for a character, greyed, rather than each
 		 * answering a press with a fix for a connection nothing is wrong with. What acts here or as
-		 * the player stays: Follow, Pause, Dismiss, End run, World map, Pin, Open the map, Switch ▾
-		 * and Rename group….
+		 * the player stays: Follow, Pause, Dismiss, End run, World map, Pin, Open the map, Join or
+		 * switch ▾ and Rename group….
 		 */
 		boolean loggedIn = plugin.loggedIn();
 
@@ -746,8 +757,8 @@ public class MapCompanionPanel extends PluginPanel
 		visible(dropLuckPaused.isVisible() || dryNone.isVisible() || dropLuck.hasContent(), drySection);
 
 		/*
-		 * The group. In one: its invite beside the groups menu, which also joins another, over the
-		 * tabs. In none: the join field outright, and the remembered groups under it.
+		 * The group. In one: its invite beside the button that opens the list of the others and the ways
+		 * into more, over the tabs. In none: that list outright, under Connect.
 		 */
 		var known = pairing.knownCodes();
 		/*
@@ -767,6 +778,8 @@ public class MapCompanionPanel extends PluginPanel
 			groupPanel.refresh(true, loggedIn, nowMs());
 		}
 		connectCard.refreshButtons(paired, ready, loggedIn, known, nowMs());
+		clanCard.refresh(ready, connectCard.offersRemove(), connectCard.refused);
+		friendCard.refresh();
 		visible(!paired, connectFoot);
 		/* With the tabs: before a group there are none. */
 		visible(ready, groupRow);
@@ -1067,6 +1080,19 @@ public class MapCompanionPanel extends PluginPanel
 	}
 
 	/** Run after adding, removing or resizing children. */
+	/** Draw a list again only when what it shows changed, so that nothing moves under the cursor. */
+	static <T> void redraw(JPanel list, Collection<T> now, Consumer<T> draw)
+	{
+		var drawn = new ArrayList<>(now);
+		if (!drawn.equals(list.getClientProperty("drawn")))
+		{
+			list.putClientProperty("drawn", drawn);
+			list.removeAll();
+			drawn.forEach(draw);
+			relayout(list);
+		}
+	}
+
 	static void relayout(JComponent view)
 	{
 		view.revalidate();

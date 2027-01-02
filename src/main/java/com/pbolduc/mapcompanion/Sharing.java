@@ -25,8 +25,6 @@
  */
 package com.pbolduc.mapcompanion;
 
-import java.util.*;
-import java.util.function.*;
 import lombok.experimental.*;
 import static com.pbolduc.mapcompanion.MapCompanionPanel.*;
 
@@ -35,55 +33,20 @@ import static com.pbolduc.mapcompanion.MapCompanionPanel.*;
  * Connect until they leave.
  *
  * <p>There is no choice per field. A group is people the player invited or who invited them, and the line
- * over Connect says what it sees, its tooltip the rest ({@link #tip}). Settings has the one thing that can
+ * over Connect says that it sees them, its tooltip the rest ({@link #tip}). Settings has the one thing that can
  * be kept back, where the player is in the Wilderness and on PvP worlds.
  *
  * <p><b>Versions before 1.13.0 had a choice per field,</b> and an update must not share more than the
- * player had. So their Connect stands only for a player who shared all of it ({@link #settle}). For
- * anyone else the map is one they have not connected to yet: nothing is sent, and their group waits
- * under Connect, with the line that says what it sees.
+ * player had. So a Connect pressed in one does not count ({@link Pairing#approvedMap}): nothing is sent,
+ * and their group waits under Connect, with the line that says what it sees.
  */
 @UtilityClass
 class Sharing
 {
-	/** The choices older versions stored, by setting key, and the switches over them. Read by {@link #settle} alone. */
-	final List<String> OLD_CHOICES = Resources.lines("/old-sharing.txt"),
-		OLD_SWITCHES = List.of("shareMapPresence", "shareProgressAndTravel", "shareTasksAndTimers", "shareLootAndMilestones");
-
 	private final String[][] SEES = {{"Where you are", phrase("sharing.where")},
 		{"Your account", phrase("sharing.account")}, {"Loot and milestones", phrase("sharing.loot")}};
 
-	/**
-	 * At a start, and when RuneLite changes profile: keep the Connect an older version stored for a
-	 * player who shared everything it could, under their character's name.
-	 *
-	 * <p>One field off, one never written, another name typed, or a switch turned off while the plugin
-	 * was, and it is not kept. A list that cannot be read keeps none.
-	 */
-	void settle(Pairing pairing, ConfigStore store)
-	{
-		var name = Words.trim(store.get("nickname"));
-		if (!OLD_CHOICES.isEmpty() && OLD_CHOICES.stream().allMatch(store::on)
-			&& OLD_SWITCHES.stream().allMatch(key -> store.get(key) == null || store.on(key))
-			&& (name.isEmpty() || name.equals(SnapshotBuilder.NO_NICKNAME)))
-		{
-			pairing.keepApprovals();
-		}
-	}
-
-	/** Connect. The one that approves its map turns Group in RuneLite on, which receives what the group shares. */
-	boolean connect(Pairing pairing, JoinCode joined, BooleanSupplier notice, ConfigStore store)
-	{
-		boolean[] first = {false};
-		boolean connected = pairing.connect(joined, () -> first[0] = notice.getAsBoolean());
-		if (connected && first[0])
-		{
-			SettingsFields.CLIENT_ROWS.get(0).forEach(field -> store.set(field.key, "true"));
-		}
-		return connected;
-	}
-
-	/** Over the line that says what a group sees: each part, how long news is kept, and the connection. */
+	/** Over the line that says a group sees the player: each part, how long news is kept, and the connection. */
 	String tip(String server)
 	{
 		var tip = new StringBuilder("Your group sees:");

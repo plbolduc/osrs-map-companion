@@ -81,16 +81,11 @@ public class RelayClientRefusalsTest
 		assertEquals("You were removed from this group.", RelayClient.permanentReason(410, "removed"));
 	}
 
-	/** The address lives in Settings now, under its Advanced fold, so the sentence names the whole way there. */
+	/** Nobody can type an address anymore, so the sentence says the one press that puts the real one back. */
 	@Test
-	public void aRedirectNamesTheAddressToUseInstead()
+	public void anAddressThatDoesNotWorkSaysHowToPutItBack()
 	{
-		okhttp3.HttpUrl asked = okhttp3.HttpUrl.get("https://www.example.test/api/companion/snapshot");
-		assertEquals("This map address redirects to https://example.test. Enter that as Map address, in RuneLite's settings for this plugin.",
-			RelayClient.redirectMessage(asked, "https://example.test/api/companion/snapshot?x=1"));
-		assertEquals("This map address redirects to https://www.example.test:8443. Enter that as Map address, in RuneLite's settings for this plugin.",
-			RelayClient.redirectMessage(asked, "https://www.example.test:8443/api/companion/snapshot"));
-		assertTrue(RelayClient.redirectMessage(asked, null).startsWith("This map address redirects."));
+		assertEquals("This map address doesn't work. Press Reset in RuneLite's settings for this plugin, then Connect.", RoutePress.REDIRECTS);
 	}
 
 	@Test

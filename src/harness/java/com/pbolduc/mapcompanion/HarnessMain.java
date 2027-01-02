@@ -109,10 +109,12 @@ import okhttp3.Response;
  * rather than on a sleep. Commands: {@code login}, {@code logout}, {@code connect}
  * (the sidebar's Connect with no group, optionally with a {@code name}), {@code join}, {@code openMap},
  * {@code leave}, {@code tick}, {@code move}, {@code xp}, {@code loot}, {@code settledReward}, {@code varbit},
- * {@code varp}, {@code quest}, {@code config}, {@code copyInvite}, {@code state}, {@code quit}. Events: {@code hello},
+ * {@code varp}, {@code quest}, {@code clan}, {@code openClan}, {@code joinClan}, {@code friends}, {@code askFriend},
+ * {@code answerFriend}, {@code config}, {@code copyInvite}, {@code state}, {@code quit}. Events: {@code hello},
  * {@code done}, {@code state} (whenever it changes — what the sidebar would print), {@code http}
  * (every request this plugin makes and what came back), {@code posted}, {@code refused},
- * {@code directive}, {@code streamState}, {@code invite}, {@code joined}, {@code link}, {@code error}.
+ * {@code directive}, {@code streamState}, {@code invite}, {@code joined}, {@code knock}, {@code answered},
+ * {@code link}, {@code error}.
  */
 public final class HarnessMain implements CompanionLoop.Surface
 {
@@ -208,9 +210,9 @@ public final class HarnessMain implements CompanionLoop.Surface
 		{
 			@Override
 			public synchronized void start(String baseUrl, String code, String memberId, @Nullable String memberSecret,
-				boolean withMembers, Consumer<? super RelayResponse.StreamDirective> onDirective)
+				boolean clan, Consumer<? super RelayResponse.StreamDirective> onDirective)
 			{
-				super.start(baseUrl, code, memberId, memberSecret, withMembers, directive ->
+				super.start(baseUrl, code, memberId, memberSecret, clan, directive ->
 				{
 					onDirective.accept(directive);
 					streamed(directive);
@@ -418,7 +420,10 @@ public final class HarnessMain implements CompanionLoop.Surface
 			case "leave":
 				/** Exactly what the sidebar's <i>Leave group</i> does, in its order. */
 				pairing.leave();
-				identity.forget();
+				if (pairing.knownCodes().isEmpty())
+				{
+					identity.forget();
+				}
 				farmRunClient.clear();
 				farmRunState.clear();
 				slayerState.clear();
@@ -429,6 +434,7 @@ public final class HarnessMain implements CompanionLoop.Surface
 				{
 					game.tick();
 					loop.tick();
+					loop.clanWatch.knocks().forEach(name -> emit("knock", one("name", name)));
 					if (directiveStream.isConnected() != streamConnected)
 					{
 						streamConnected = directiveStream.isConnected();
@@ -496,6 +502,26 @@ public final class HarnessMain implements CompanionLoop.Surface
 						new WorldPoint(spot.target.x, spot.target.y, spot.target.plane), null));
 				}
 				break;
+			case "clan":
+				clan(command);
+				break;
+			case "openClan":
+				openClan(number(command, "rank", 100));
+				break;
+			case "joinClan":
+				joinClan();
+				break;
+			case "friends":
+				Map<String, Integer> friends = new LinkedHashMap<>();
+				command.getAsJsonObject("list").entrySet().forEach(friend -> friends.put(friend.getKey(), friend.getValue().getAsInt()));
+				game.friends(friends);
+				break;
+			case "askFriend":
+				askFriend(text(command, "to", ""), number(command, "times", 3));
+				break;
+			case "answerFriend":
+				answerFriend(command.get("letIn").getAsBoolean());
+				break;
 			case "copyInvite":
 				copyInvite();
 				break;
@@ -539,10 +565,10 @@ public final class HarnessMain implements CompanionLoop.Surface
 			emit("joined", one("found", null));
 			return;
 		}
-		if (joined.invite != null)
+		if (joined.invite != null || joined.chatCode != null)
 		{
 			ConnectClient.Outcome outcome = await(done ->
-				connectClient.join(pairing.serverUrl(), identity.installationKey(), joined.code, joined.invite, done));
+				connectClient.join(pairing.serverUrl(), identity.installationKey(), joined, done));
 			keep(outcome, "invite");
 			return;
 		}
@@ -554,11 +580,95 @@ public final class HarnessMain implements CompanionLoop.Surface
 		emit("joined", event);
 	}
 
-	/** The sidebar's Connect with no group: the map makes one, and names it. */
+	/** The whole clan at once, as this client sees it: its ranks' names, its members' ranks, and its chat with worlds. */
+	private void clan(JsonObject command)
+	{
+		HarnessClan clan = new HarnessClan(text(command, "name", "Iron Bees"));
+		command.getAsJsonObject("titles").entrySet().forEach(title -> clan.title(Integer.parseInt(title.getKey()), title.getValue().getAsString()));
+		command.getAsJsonObject("members").entrySet().forEach(member -> clan.member(member.getKey(), member.getValue().getAsInt()));
+		command.getAsJsonObject("chat").entrySet().forEach(member -> clan.chat(member.getKey(), member.getValue().getAsInt()));
+		game.clan(clan, command.getAsJsonObject("chat").size() > 0);
+	}
+
+	/** What {@link ClanCard}'s Open sends, and the mark it keeps when the map takes it. */
+	private void openClan(int rank)
+	{
+		ClanWatch.Mine mine = loop.clanWatch.getMine();
+		ConnectClient.ClanAsk ask = new ConnectClient.ClanAsk(mine.clan, mine.player);
+		ask.minRank = rank;
+		ask.rankName = mine.ranks.stream().filter(listed -> listed.rank == rank).findFirst().get().name;
+		ask.beside = false;
+		ConnectClient.Outcome outcome = await(done -> connectClient.openClan(pairing.signed(identity.id()), ask, done));
+		if (outcome.message == null)
+		{
+			pairing.vouch(pairing.serverUrl(), pairing.code());
+		}
+		Map<String, Object> event = one("message", outcome.message);
+		event.put("reason", outcome.said.reason);
+		emit("clanOpened", event);
+	}
+
+	/** What {@link ClanCard}'s Join sends, whether the clan bears the answer out, and the mark it keeps. */
+	private void joinClan()
+	{
+		ClanWatch.Mine mine = loop.clanWatch.getMine();
+		ConnectClient.ClanAsk ask = new ConnectClient.ClanAsk(mine.clan, mine.player);
+		ask.world = game.client().getWorld();
+		ask.skip = new ArrayList<>();
+		ConnectClient.Outcome outcome = await(done -> connectClient.joinClan(pairing.serverUrl(), identity.installationKey(), ask, done));
+		if (outcome.said.clan != null && !loop.clanWatch.proves(outcome.said.clan))
+		{
+			emit("joined", one("unproven", outcome.joined.code));
+			return;
+		}
+		keep(outcome, "clan");
+		if (outcome.joined != null)
+		{
+			pairing.vouch(pairing.serverUrl(), outcome.joined.code);
+		}
+	}
+
+	/** What {@link FriendCard}'s Join sends, as often as the map holds it without an answer, and what it makes of one. */
+	private void askFriend(String to, int times)
+	{
+		Map.Entry<String, Integer> friend = loop.clanWatch.friend(to);
+		Map<String, Object> ask = Map.of("to", friend == null ? to : friend.getKey(), "name", loop.clanWatch.getPlayer(),
+			"world", game.client().getWorld());
+		for (int asked = 1; ; asked++)
+		{
+			ConnectClient.Outcome outcome = await(done ->
+				connectClient.askFriend(pairing.serverUrl(), identity.installationKey(), ask, (call, answer) -> done.accept(answer)));
+			if (outcome.joined == null && outcome.message == null && asked < times)
+			{
+				continue;
+			}
+			RelayResponse.ClanVoucher by = outcome.said.friend;
+			if (by != null && !(friend != null && ClanWatch.same(by.name, friend.getKey()) && friend.getValue().equals(by.world)))
+			{
+				emit("joined", one("unproven", outcome.joined.code));
+				return;
+			}
+			keep(outcome, "friend");
+			return;
+		}
+	}
+
+	/** The press of Let in or No on the one who is asking. */
+	private void answerFriend(boolean letIn)
+	{
+		String id = loop.clanWatch.getWaiting().keySet().iterator().next();
+		Map<String, Object> said = Map.of("id", id, "letIn", letIn, "world", game.client().getWorld());
+		ConnectClient.Outcome outcome = await(done -> connectClient.answerFriend(pairing.signed(identity.id()), said, done));
+		emit("answered", one("message", outcome.message));
+	}
+
+	/** The sidebar's Connect with no group: the map makes one, called after the character, or names it itself. */
 	private void connect()
 	{
+		String player = loop.clanWatch.getPlayer();
+		String name = player == null ? null : MapCompanionPanel.phrase("connect.groupOf", player);
 		ConnectClient.Outcome outcome = await(done ->
-			connectClient.start(pairing.serverUrl(), identity.installationKey(), done));
+			connectClient.start(pairing.serverUrl(), identity.installationKey(), name, done));
 		keep(outcome, "connect");
 	}
 
@@ -586,10 +696,7 @@ public final class HarnessMain implements CompanionLoop.Surface
 	/** The sidebar's Open the map: the link the map hands this member, or null for the plain map. */
 	private void openMap()
 	{
-		String member = identity.id();
-		String server = pairing.serverUrl();
-		String url = this.<String>await(done -> connectClient.link(server, pairing.code(), member,
-			member == null ? null : pairing.secret(server, pairing.code(), member), done));
+		String url = this.<String>await(done -> connectClient.link(pairing.signed(identity.id()), done));
 		emit("link", one("url", url));
 	}
 
@@ -630,7 +737,7 @@ public final class HarnessMain implements CompanionLoop.Surface
 		loop.dirty = true;
 	}
 
-	/** Legacy NPC protocol fixture plus the real local kill log; not the new reward observer. */
+	/** A monster's drop through the real kill log, queued as the reward it settles into. */
 	private void loot(JsonObject command)
 	{
 		String npc = text(command, "npc", "Zulrah");
@@ -646,7 +753,7 @@ public final class HarnessMain implements CompanionLoop.Surface
 			long now = System.currentTimeMillis();
 			for (LootLog.Notable drop : notable)
 			{
-				milestones.npcDrop(drop.npc, drop.item, drop.itemId, drop.quantity, now);
+				milestones.reward(new RewardObservation("item", drop.item, drop.itemId, drop.quantity, "npc", drop.npc, null, now), now);
 			}
 		}
 		Map<String, Object> event = new LinkedHashMap<>();
@@ -688,7 +795,7 @@ public final class HarnessMain implements CompanionLoop.Surface
 	}
 
 	/**
-	 * The sidebar's <i>Copy invite</i>, including the plain-text message it falls back to for a group
+	 * The sidebar's <i>Invite friends</i>, including the plain-text message it falls back to for a group
 	 * that admits by its code, and no text at all when the map made no invite a friend could use.
 	 */
 	private void copyInvite()
@@ -711,6 +818,8 @@ public final class HarnessMain implements CompanionLoop.Surface
 					  ? "Join my OSRS map: " + config.relayUrl() + "/map?join=" + code + "&task=companion"
 					  + " — then install the \"OSRS Map Companion\" RuneLite plugin and enter code " + code
 					  : null);
+			event.put("chatCode", linked ? invite.chatCode : null);
+			event.put("chatCodeMs", linked ? invite.chatCodeMs : 0L);
 			emit("invite", event);
 		});
 	}
@@ -753,10 +862,7 @@ public final class HarnessMain implements CompanionLoop.Surface
 	 */
 	private void streamed(RelayResponse.StreamDirective directive)
 	{
-		if (config.showDestination())
-		{
-			emit("directive", describe(directive));
-		}
+		emit("directive", describe(directive));
 		publishState();
 	}
 

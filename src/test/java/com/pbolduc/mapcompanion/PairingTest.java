@@ -244,24 +244,25 @@ public class PairingTest
 	}
 
 	@Test
-	public void leavingForgetsEverySecretRatherThanOnlyThisGroupsOne()
+	public void leavingForgetsThisGroupsSecretsAndNoOther()
 	{
-		/**
-		 * The panel forgets the member id in the same breath, and a secret says which member of a
-		 * group this installation is — so once the id is gone there is nothing for any of them to
-		 * prove. See {@link SettingsPage#leaveGroup}.
-		 */
+		/** Every character's in this group, since all of them leave with the press. */
 		FakeStore store = new FakeStore();
 		Pairing pairing = new Pairing(store, gson);
 		pairing.join(JoinCode.parse("ABC234"), pairing.serverUrl());
 		pairing.rememberSecret(pairing.serverUrl(), "ABC234", MEMBER, SECRET);
 		pairing.join(JoinCode.parse("DEF567"), pairing.serverUrl());
 		pairing.rememberSecret(pairing.serverUrl(), "DEF567", MEMBER, SECRET);
+		pairing.rememberSecret(pairing.serverUrl(), "DEF567", "an-alt", SECRET);
+		pairing.approveServer();
 
-		pairing.leave();
+		assertEquals("one to tell the map for each character", 2, pairing.leave().size());
 
-		pairing.join(JoinCode.parse("ABC234"), pairing.serverUrl());
+		pairing.join(JoinCode.parse("DEF567"), pairing.serverUrl());
 		assertNull(pairing.secret(MEMBER));
+		assertNull(pairing.secret("an-alt"));
+		pairing.join(JoinCode.parse("ABC234"), pairing.serverUrl());
+		assertEquals(SECRET, pairing.secret(MEMBER));
 	}
 
 	@Test
@@ -326,12 +327,11 @@ public class PairingTest
 	}
 
 	@Test
-	public void leavingForgetsTheOtherGroupsItsSecretsWereFor()
+	public void leavingKeepsEveryOtherGroupAndItsWayBack()
 	{
 		/**
-		 * A group that issued a secret keeps members, and admits the new id Leave makes only by an
-		 * invite, so a pick from the menu afterwards would only ever say "This group needs an invite".
-		 * A group that issued none still admits by its code, and stays a pick away.
+		 * A player can be in a friend's group, their clan's and their own. Leaving one used to take all
+		 * of them off the list, with a warning; now the others stay a press away.
 		 */
 		FakeStore store = new FakeStore();
 		Pairing pairing = new Pairing(store, gson);
@@ -342,14 +342,12 @@ public class PairingTest
 		pairing.join(JoinCode.parse("GHJ789"), pairing.serverUrl());
 		pairing.rememberSecret(pairing.serverUrl(), "GHJ789", MEMBER, SECRET);
 
-		assertEquals("the groups Leave will cost, before it is pressed",
-			Arrays.asList("GHJ789", "DEF567"), pairing.codesHoldingSecrets());
-
 		pairing.leave();
 
-		assertEquals(Arrays.asList("ABC234"), pairing.knownCodes());
-		assertNull("and the name goes with the group", pairing.name("DEF567"));
-		assertTrue(pairing.codesHoldingSecrets().isEmpty());
+		assertEquals(Arrays.asList("DEF567", "ABC234"), pairing.knownCodes());
+		assertEquals("Iron buddies", pairing.name("DEF567"));
+		assertEquals(SECRET, pairing.secret(pairing.serverUrl(), "DEF567", MEMBER));
+		assertNull(pairing.secret(pairing.serverUrl(), "GHJ789", MEMBER));
 	}
 
 	@Test

@@ -1,0 +1,21 @@
+{
+  "open": { "clan": "Iron Bees", "minRank": 100, "rankName": "Administrator", "name": "Tobias", "beside": false },
+  "taken": { "reason": "clan_taken", "openedBy": "Tobias", "error": "Tobias already opened a group to this clan." },
+  "join": { "clan": "Iron Bees", "name": "Mara", "world": 302, "skip": [] },
+  "joined": {
+    "code": "ABC234",
+    "name": "Bees on the map",
+    "runeliteCode": "ABC234-K7PQ2M3X",
+    "expiresAt": 1800000600000,
+    "clan": { "name": "Iron Bees", "openedBy": "Tobias", "voucher": { "name": "Tobias", "world": 302 } }
+  },
+  "refused": { "error": "Iron Bees' group is for Administrator and up.", "reason": "clan_rank" },
+  "directive": {
+    "clan": { "name": "Iron Bees", "minRank": 100, "rankName": "Administrator" },
+    "clanChecks": [
+      { "id": "Q1W2E3R4T5Y6", "clan": "Iron Bees", "minRank": 100, "name": "Mara", "world": 302, "waitMs": 20000 }
+    ]
+  },
+  "news": { "kind": "joined", "title": "Joined from Iron Bees", "atMs": 1800000000000 },
+  "answer": { "answers": [{ "id": "Q1W2E3R4T5Y6", "says": "yes" }] }
+}

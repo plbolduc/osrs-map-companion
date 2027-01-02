@@ -98,8 +98,7 @@ final class SettingsBoxes extends JPanel
 	/**
 	 * A box over one of this client's settings or a row of them, named after the first, whose words
 	 * are markup of this plugin's own. A press writes every setting under it; partly on, it is off
-	 * with a dash, and a press turns the row on, since a row only draws here. Group in RuneLite is the
-	 * exception: either half keeps a connection open, so a press of its dash closes it.
+	 * with a dash, and a press turns the row on, since a row only draws here.
 	 */
 	private JCheckBox choice(List<Field> row, String words)
 	{
@@ -110,16 +109,15 @@ final class SettingsBoxes extends JPanel
 		/* A checkbox chooses data; only Connect may approve a server or start requests. */
 		onClick(box, () ->
 		{
-			var on = row.contains(DESTINATIONS) ? turnsOn(box) : box.isSelected();
 			for (var field : row)
 			{
 				if (field.notification)
 				{
-					store.chooseNotification(field.key, on);
+					store.chooseNotification(field.key, box.isSelected());
 				}
 				else
 				{
-					store.set(field.key, Boolean.toString(on));
+					store.set(field.key, Boolean.toString(box.isSelected()));
 				}
 			}
 			refresh();
@@ -175,12 +173,6 @@ final class SettingsBoxes extends JPanel
 		});
 		stack(panel, header, contents);
 		return panel;
-	}
-
-	/** Whether this press of a box turns it on: only one that was empty, never one that showed the dash. */
-	private static boolean turnsOn(JCheckBox box)
-	{
-		return box.isSelected() && box.getClientProperty(STATE) == null;
 	}
 
 	/** A partial selection shows a dash, which FlatLaf paints over a box that is off. */

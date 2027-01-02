@@ -63,6 +63,9 @@ public class ConnectClientTest
 	private static final String INSTALLATION = "K7PQ2M3XABCDEFGHJKMNPQRSTVWXYZ24";
 	private static final String SECRET = "ZYXWVTSRQPNMKJHGFEDCBA98765432KM";
 
+	private static final Pairing.Signed ZEZIMA = new Pairing.Signed(MAP, "ABC234", "zezima", SECRET);
+	private static final JoinCode INVITE = JoinCode.parse("https://map.example.test/map?join=ABC234&i=ABCDEFGHJKMNPQRS");
+
 	private final List<Request> sent = new CopyOnWriteArrayList<>();
 
 	private ConnectClient client(int status, String body)
@@ -103,23 +106,45 @@ public class ConnectClientTest
 	public void connectKeepsTheRuneLiteCodeTheMapHandsBackAsIfItHadBeenPasted() throws Exception
 	{
 		ConnectClient client = client(201, "{\"code\":\"ABC234\",\"name\":\"Our group\",\"runeliteCode\":\"ABC234-K7PQ2M3X\"}");
-		ConnectClient.Outcome outcome = outcome(done -> client.start(MAP, INSTALLATION, done));
+		ConnectClient.Outcome outcome = outcome(done -> client.start(MAP, INSTALLATION, null, done));
 
 		assertEquals("ABC234", outcome.joined.code);
 		assertEquals("K7PQ2M3X", outcome.joined.suffix);
 		assertEquals("Our group", outcome.name);
-		/** What went out: the installation key the snapshot already carries, and no name at all. */
+		/** What went out with nobody logged in: the installation key the snapshot already carries, and no name at all. */
 		Request request = sent.get(0);
 		assertEquals(MAP + "/api/companion/connect", request.url().toString());
 		assertEquals(INSTALLATION, request.header("X-Companion-Installation"));
 		assertEquals("{}", body(request).toString());
 	}
 
+	/** Logged in, the group starts as the character's, and that name is all Connect adds. */
+	@Test
+	public void connectSendsTheNameTheGroupStartsWith() throws Exception
+	{
+		ConnectClient client = client(201, "{\"code\":\"ABC234\",\"name\":\"Bob's group\",\"runeliteCode\":\"ABC234-K7PQ2M3X\"}");
+		assertEquals("Bob's group", outcome(done -> client.start(MAP, INSTALLATION, "Bob's group", done)).name);
+		JsonObject asked = body(sent.get(0));
+		assertEquals("Bob's group", asked.get("name").getAsString());
+		assertEquals(1, asked.size());
+	}
+
+	/** A code from the game's chat names no group, so the map says which, and only the code is sent. */
+	@Test
+	public void joinWithACodeFromTheGameSendsTheCodeAlone() throws Exception
+	{
+		ConnectClient client = client(200, "{\"code\":\"ABC234\",\"name\":\"Bob's group\",\"runeliteCode\":\"ABC234-K7PQ2M3X\"}");
+		ConnectClient.Outcome outcome = outcome(done -> client.join(MAP, INSTALLATION, JoinCode.parse("k7pq 2m3x"), done));
+		assertEquals("ABC234", outcome.joined.code);
+		assertEquals(MAP + "/api/companion/connect", sent.get(0).url().toString());
+		assertEquals("{\"chatCode\":\"K7PQ2M3X\"}", body(sent.get(0)).toString());
+	}
+
 	@Test
 	public void joinSpendsThePastedInviteAndKeepsABareCodeWhenTheMapNeedsNoTicket() throws Exception
 	{
 		ConnectClient client = client(200, "{\"code\":\"ABC234\",\"name\":\"Sunday hunt\"}");
-		ConnectClient.Outcome outcome = outcome(done -> client.join(MAP, INSTALLATION, "ABC234", "ABCDEFGHJKMNPQRS", done));
+		ConnectClient.Outcome outcome = outcome(done -> client.join(MAP, INSTALLATION, INVITE, done));
 
 		assertEquals("ABC234", outcome.joined.code);
 		assertNull("already in: the group lets this RuneLite in without a ticket", outcome.joined.suffix);
@@ -136,10 +161,10 @@ public class ConnectClientTest
 	public void refusesACodeThatIsNotTheOneAskedFor() throws Exception
 	{
 		ConnectClient other = client(200, "{\"code\":\"XYZ789\",\"runeliteCode\":\"XYZ789-K7PQ2M3X\"}");
-		assertNull(outcome(done -> other.join(MAP, INSTALLATION, "ABC234", "ABCDEFGHJKMNPQRS", done)).joined);
+		assertNull(outcome(done -> other.join(MAP, INSTALLATION, INVITE, done)).joined);
 
 		ConnectClient split = client(201, "{\"code\":\"ABC234\",\"runeliteCode\":\"XYZ789-K7PQ2M3X\"}");
-		ConnectClient.Outcome outcome = outcome(done -> split.start(MAP, INSTALLATION, done));
+		ConnectClient.Outcome outcome = outcome(done -> split.start(MAP, INSTALLATION, null, done));
 		assertNull(outcome.joined);
 		assertEquals(ConnectClient.FAILED, outcome.message);
 	}
@@ -148,7 +173,7 @@ public class ConnectClientTest
 	public void aRefusalIsTheMapsOwnSentence() throws Exception
 	{
 		ConnectClient client = client(403, "{\"reason\":\"expired\",\"error\":\"That invite has expired. Ask for a new one.\"}");
-		ConnectClient.Outcome outcome = outcome(done -> client.join(MAP, INSTALLATION, "ABC234", "ABCDEFGHJKMNPQRS", done));
+		ConnectClient.Outcome outcome = outcome(done -> client.join(MAP, INSTALLATION, INVITE, done));
 		assertNull(outcome.joined);
 		assertEquals("That invite has expired. Ask for a new one.", outcome.message);
 	}
@@ -157,13 +182,13 @@ public class ConnectClientTest
 	public void aSentenceWithMarkupOrNoneAtAllIsNotPrintedAsOne() throws Exception
 	{
 		ConnectClient tagged = client(403, "{\"reason\":\"expired\",\"error\":\"<b>That</b> invite <img src=x>expired.\"}");
-		assertEquals("That invite expired.", outcome(done -> tagged.start(MAP, INSTALLATION, done)).message);
+		assertEquals("That invite expired.", outcome(done -> tagged.start(MAP, INSTALLATION, null, done)).message);
 
 		ConnectClient wordless = client(500, "<html>proxy</html>");
-		assertEquals(ConnectClient.FAILED, outcome(done -> wordless.start(MAP, INSTALLATION, done)).message);
+		assertEquals(ConnectClient.FAILED, outcome(done -> wordless.start(MAP, INSTALLATION, null, done)).message);
 
 		ConnectClient busy = client(429, "{\"reason\":\"busy\",\"error\":\"Slow down a moment.\"}");
-		assertEquals(ConnectClient.BUSY, outcome(done -> busy.start(MAP, INSTALLATION, done)).message);
+		assertEquals(ConnectClient.BUSY, outcome(done -> busy.start(MAP, INSTALLATION, null, done)).message);
 	}
 
 	/** Without the installation key the map refuses anyway; nothing is sent to be refused. */
@@ -171,7 +196,7 @@ public class ConnectClientTest
 	public void sendsNothingWithoutAnInstallationKey() throws Exception
 	{
 		ConnectClient client = client(201, "{}");
-		ConnectClient.Outcome outcome = outcome(done -> client.start(MAP, "not-a-key", done));
+		ConnectClient.Outcome outcome = outcome(done -> client.start(MAP, "not-a-key", null, done));
 		assertNull(outcome.joined);
 		assertTrue(sent.isEmpty());
 	}
@@ -184,7 +209,7 @@ public class ConnectClientTest
 	public void renameSendsTheNameAsTheMemberAndKeepsOnlyWhatTheMapTook() throws Exception
 	{
 		ConnectClient client = client(200, "{\"code\":\"ABC234\",\"name\":\"Sunday raids\"}");
-		ConnectClient.Outcome outcome = outcome(done -> client.rename(MAP, "ABC234", "zezima", SECRET, "Sunday raids", done));
+		ConnectClient.Outcome outcome = outcome(done -> client.rename(ZEZIMA, "Sunday raids", done));
 		assertEquals("Sunday raids", outcome.name);
 		assertNull(outcome.joined);
 		Request request = sent.get(0);
@@ -196,7 +221,7 @@ public class ConnectClientTest
 		assertEquals("Sunday raids", body(request).get("name").getAsString());
 
 		ConnectClient refused = client(403, "{\"reason\":\"not_owner\",\"error\":\"Only an owner of this group can do that.\"}");
-		ConnectClient.Outcome no = outcome(done -> refused.rename(MAP, "ABC234", "zezima", SECRET, "Mine now", done));
+		ConnectClient.Outcome no = outcome(done -> refused.rename(ZEZIMA, "Mine now", done));
 		assertNull(no.name);
 		assertEquals("Only an owner of this group can do that.", no.message);
 	}
@@ -206,11 +231,11 @@ public class ConnectClientTest
 	public void renameReadsARefusalAsConnectDoes() throws Exception
 	{
 		ConnectClient busy = client(503, "");
-		assertEquals(ConnectClient.BUSY, outcome(done -> busy.rename(MAP, "ABC234", "zezima", SECRET, "Sunday raids", done)).message);
+		assertEquals(ConnectClient.BUSY, outcome(done -> busy.rename(ZEZIMA, "Sunday raids", done)).message);
 		ConnectClient slow = client(429, "{\"reason\":\"busy\",\"error\":\"Slow down a moment.\"}");
-		assertEquals(ConnectClient.BUSY, outcome(done -> slow.rename(MAP, "ABC234", "zezima", SECRET, "Sunday raids", done)).message);
+		assertEquals(ConnectClient.BUSY, outcome(done -> slow.rename(ZEZIMA, "Sunday raids", done)).message);
 		ConnectClient wordless = client(500, "<html>proxy</html>");
-		ConnectClient.Outcome failed = outcome(done -> wordless.rename(MAP, "ABC234", "zezima", SECRET, "Sunday raids", done));
+		ConnectClient.Outcome failed = outcome(done -> wordless.rename(ZEZIMA, "Sunday raids", done));
 		assertNull(failed.name);
 		assertEquals(ConnectClient.FAILED, failed.message);
 	}
@@ -220,7 +245,7 @@ public class ConnectClientTest
 	public void renameAsksNothingWithoutASecret() throws Exception
 	{
 		ConnectClient client = client(200, "{}");
-		assertNull(outcome(done -> client.rename(MAP, "ABC234", "zezima", null, "Sunday raids", done)).name);
+		assertNull(outcome(done -> client.rename(null, "Sunday raids", done)).name);
 		assertTrue(sent.isEmpty());
 	}
 
@@ -232,7 +257,7 @@ public class ConnectClientTest
 	public void removeNamesTheFriendAsTheMemberAndPrintsTheMapsRefusal() throws Exception
 	{
 		ConnectClient client = client(204, "");
-		ConnectClient.Outcome outcome = outcome(done -> client.remove(MAP, "ABC234", "zezima", SECRET, "friend", done));
+		ConnectClient.Outcome outcome = outcome(done -> client.remove(ZEZIMA, "friend", done));
 		assertNull(outcome.message);
 		assertNull(outcome.joined);
 		Request request = sent.get(0);
@@ -244,10 +269,10 @@ public class ConnectClientTest
 		assertEquals("{\"memberId\":\"friend\"}", body(request).toString());
 
 		ConnectClient refused = client(409, "{\"reason\":\"runs_group\",\"error\":\"They help run this group, so they can only be removed on the website.\"}");
-		ConnectClient.Outcome no = outcome(done -> refused.remove(MAP, "ABC234", "zezima", SECRET, "zezima alt", done));
+		ConnectClient.Outcome no = outcome(done -> refused.remove(ZEZIMA, "zezima alt", done));
 		assertEquals("They help run this group, so they can only be removed on the website.", no.message);
 		ConnectClient busy = client(503, "");
-		assertEquals(ConnectClient.BUSY, outcome(done -> busy.remove(MAP, "ABC234", "zezima", SECRET, "friend", done)).message);
+		assertEquals(ConnectClient.BUSY, outcome(done -> busy.remove(ZEZIMA, "friend", done)).message);
 	}
 
 	/** No secret, or nobody named, is a request certain to be refused, so none is sent. */
@@ -255,8 +280,8 @@ public class ConnectClientTest
 	public void removeAsksNothingWithoutASecretOrAFriend() throws Exception
 	{
 		ConnectClient client = client(204, "");
-		assertEquals(ConnectClient.FAILED, outcome(done -> client.remove(MAP, "ABC234", "zezima", null, "friend", done)).message);
-		assertEquals(ConnectClient.FAILED, outcome(done -> client.remove(MAP, "ABC234", "zezima", SECRET, "", done)).message);
+		assertEquals(ConnectClient.FAILED, outcome(done -> client.remove(null, "friend", done)).message);
+		assertEquals(ConnectClient.FAILED, outcome(done -> client.remove(ZEZIMA, "", done)).message);
 		assertTrue(sent.isEmpty());
 	}
 
@@ -265,7 +290,7 @@ public class ConnectClientTest
 	{
 		String link = MAP + "/map?task=companion#link=K7PQ2M3XABCDEFGHJKMNPQRS";
 		ConnectClient client = client(201, "{\"url\":\"" + link + "\",\"expiresAt\":1}");
-		assertEquals(link, url(done -> client.link(MAP, "ABC234", "zezima", SECRET, done)));
+		assertEquals(link, url(done -> client.link(ZEZIMA, done)));
 
 		Request request = sent.get(0);
 		assertEquals(MAP + "/api/companion/link", request.url().toString());
@@ -279,8 +304,7 @@ public class ConnectClientTest
 	public void openMapAsksNothingBeforeTheMapHasIssuedASecret() throws Exception
 	{
 		ConnectClient client = client(201, "{}");
-		assertNull(url(done -> client.link(MAP, "ABC234", "zezima", null, done)));
-		assertNull(url(done -> client.link(MAP, "ABC234", null, SECRET, done)));
+		assertNull(url(done -> client.link(null, done)));
 		assertTrue(sent.isEmpty());
 	}
 
@@ -300,9 +324,9 @@ public class ConnectClientTest
 		assertFalse(ConnectClient.isMapLink(asked, null));
 
 		ConnectClient elsewhere = client(201, "{\"url\":\"https://elsewhere.test/map#link=K7PQ2M3XABCDEFGHJKMNPQRS\"}");
-		assertNull(url(done -> elsewhere.link(MAP, "ABC234", "zezima", SECRET, done)));
+		assertNull(url(done -> elsewhere.link(ZEZIMA, done)));
 		ConnectClient legacy = client(404, "{\"reason\":\"not_found\",\"error\":\"There is no group with that code.\"}");
-		assertNull(url(done -> legacy.link(MAP, "ABC234", "zezima", SECRET, done)));
+		assertNull(url(done -> legacy.link(ZEZIMA, done)));
 	}
 
 	/**
@@ -340,11 +364,11 @@ public class ConnectClientTest
 		Pairing pairing = new Pairing(store, new Gson());
 		assertTrue(pairing.connect(JoinCode.parse("ABC234"), () -> true));
 		pairing.rememberSecret(pairing.serverUrl(), "ABC234", "main", SECRET);
-		pairing.rememberSecret(pairing.serverUrl(), "ABC234", "alt", INSTALLATION);
 		assertTrue(pairing.connect(JoinCode.parse("DEF567"), () -> true));
 		pairing.rememberSecret(pairing.serverUrl(), "DEF567", "main", SECRET);
+		pairing.rememberSecret(pairing.serverUrl(), "DEF567", "alt", INSTALLATION);
 		/* A map this player never approved issued nothing they agreed to tell it about. */
-		pairing.rememberSecret("https://elsewhere.test", "ABC234", "main", SECRET);
+		pairing.rememberSecret("https://elsewhere.test", "DEF567", "main", SECRET);
 
 		CountDownLatch answer = new CountDownLatch(1);
 		OkHttpClient http = new OkHttpClient.Builder().addInterceptor(chain ->
@@ -369,10 +393,9 @@ public class ConnectClientTest
 
 		assertTrue("the press returns without an answer", System.nanoTime() - pressed < TimeUnit.SECONDS.toNanos(2));
 		assertEquals("and has left here, with every request still unanswered", "", pairing.code());
-		assertTrue(pairing.codesHoldingSecrets().isEmpty());
 		answer.countDown();
 		long until = System.currentTimeMillis() + 5_000;
-		while (sent.size() < 3 && System.currentTimeMillis() < until)
+		while (sent.size() < 2 && System.currentTimeMillis() < until)
 		{
 			Thread.yield();
 		}
@@ -385,10 +408,9 @@ public class ConnectClientTest
 				+ request.header("X-Companion-Member-Secret"));
 		}
 		Set<String> expected = new HashSet<>();
-		expected.add("ABC234 main " + SECRET);
-		expected.add("ABC234 alt " + INSTALLATION);
 		expected.add("DEF567 main " + SECRET);
-		assertEquals(expected, told);
-		assertEquals("once each", 3, sent.size());
+		expected.add("DEF567 alt " + INSTALLATION);
+		assertEquals("each character in the group left, and no other group", expected, told);
+		assertEquals("once each", 2, sent.size());
 	}
 }

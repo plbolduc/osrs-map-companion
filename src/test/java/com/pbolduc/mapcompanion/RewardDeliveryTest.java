@@ -79,7 +79,6 @@ public class RewardDeliveryTest
 		assertEquals("npc", reward.source.kind);
 		assertEquals("Boss", reward.source.name);
 		assertEquals(Integer.valueOf(2), reward.quantity);
-		assertNull(reward.npc);
 		assertEquals(reward.id, plugin.loop.milestones.take(6000).get(0).id);
 		plugin.loop.milestones.acknowledge(Collections.singletonList(reward.id));
 		assertTrue(plugin.loop.milestones.take(7000).isEmpty());

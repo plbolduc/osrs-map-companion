@@ -218,6 +218,8 @@ public class WireContractTest
 		RelayResponse.StreamDirective frame = new Gson().fromJson(committed, RelayResponse.StreamDirective.class);
 		withPortTaskStops(frame.run);
 		withComparisons(frame.destination.route);
+		/* A friend's question has no clan in it, and is read into the clan question's class for the rest. */
+		frame.friendAsks.get(0).clan = "none";
 		assertEveryFieldSet("StreamDirective", frame);
 		assertEquals("Big Rob", frame.members.get(0).name);
 		assertEquals(Integer.valueOf(302), frame.members.get(0).world);
@@ -374,13 +376,12 @@ public class WireContractTest
 
 		/**
 		 * Built by the real outbox rather than by hand, so the fixture carries the kinds and the
-		 * field sets the plugin actually emits — `npc_drop`, `reward` and `level` each fill a
+		 * field sets the plugin actually emits — `reward` and `level` each fill a
 		 * different subset of one class. Only the two random values, the event id and the
 		 * session, are pinned — to fixed UUIDs, because the map refuses anything else there and
 		 * `UUID.randomUUID()` is what the outbox really sends.
 		 */
 		MilestoneOutbox outbox = new MilestoneOutbox();
-		outbox.npcDrop("Abyssal demon", "Abyssal whip", 4151, 1, 1_000L);
 		outbox.reward(new RewardObservation("item", "Abyssal whip", 4151, 1, "npc", "Abyssal demon", true, 1_000L), 1_000L);
 		outbox.levelUp("Mining", 72, 2_000L);
 		outbox.quest("Dragon Slayer I", 3_000L);
@@ -473,7 +474,6 @@ public class WireContractTest
 
 		s.activeSkill = new CompanionSnapshot.ActiveSkill();
 		s.activeSkill.skill = "Mining";
-		s.activeSkill.xpGained5m = 22_000;
 		s.activeSkill.msSinceLastDrop = 1_500L;
 		s.idleMs = 0L;
 		s.sentAtMs = 1_800_000_000_000L;

@@ -62,32 +62,46 @@ visit as listed in [Live checks](live-checks.md#farming-procedure).
 OSRS Map Companion shares character state with a private group on osrs-map.com, supports
 map destinations and shooting stars, and keeps local drop-luck counts. It reads the local
 character's game state; of other players it reads only how much their hits did to a monster the
-player is fighting too, for Drop luck's share of a kill. Other members' positions come from their
-consenting installations via the map.
+player is fighting too, for Drop luck's share of a kill, after the player presses a clan button,
+whether one named player is in their clan, and the names and worlds on the friends list, which stay on
+the computer (see below for both). Other members' positions come from their consenting installations
+via the map.
 
-Three things reviewers ask about first:
+Four things reviewers ask about first:
 
 - **Other players' locations.** The plugin reads no other player's position from the game. A
-  friend's dot on the world map is that friend's own installation sharing their own position, opted
-  into per category, to a group both joined with a code; the same consent shape as RuneLite's Party.
+  friend's dot on the world map is that friend's own installation sharing their own position, after
+  their own press of Connect or Join, to a group both are in; the same consent shape as RuneLite's Party.
   Nothing is crowdsourced and no position is published outside the group. The same answers the
   rule against exposing player information over HTTP: only the logged-in character's own state is
-  sent, each field only once the player has chosen it, and only to the group the player joined.
+  sent, only after the player pressed Connect or Join, and only to the group the player joined.
+- **The clan list.** A leader can open a group to their clan from a rank they pick, and a clan member joins
+  with one press that sends their own name, world and clan name. The map then asks a member of that group,
+  who pressed a clan button themself, about that one name, and the plugin answers yes, or why not, from
+  `ClanSettings` and `ClanChannel`. The names come from players who pressed to join. No list, rank
+  or other name is sent, nothing is read for the map before a press, and nothing is collected about anybody
+  who did not press.
+- **The friends list.** A player can join a friend's group by pressing the friend's name, which sends that
+  name, their own and their world, and the friend presses **Let in** or **No**. The list is read only to show
+  who is online, and to check on both sides that whoever asks or answers is a friend, on the world they
+  say. It is never sent, and a question from a name that is not a friend on that world is dropped without being shown. That
+  checks a name and does not prove it, so the friend still decides, and **Let in** says to check with somebody they
+  did not expect.
 - **Star data.** The Stars tab shows a list osrs-map.com relays from Star Miners, fetched once a
   minute through the map's own coalesced cache. The plugin never contacts Star Miners, who have
   their own plugin and do not endorse this one.
 
-**The warning and the one press at Connect.** Nothing about the character leaves the client before Connect.
+**The warning and the one press at Connect.** Nothing about the character leaves the client before a press of Connect,
+Join or a friend's name.
 The third-party warning is the manifest's `warning=` above, which RuneLite shows on Install; RuneLite's
 rule asks for it "either on the plugin, or on the configuration option", so no setting repeats it as
 an "Are you sure?". The first Connect to osrs-map.com is the opt-in and asks nothing more; a
-changed **Map address** is asked about once, naming the server, before any request goes there.
-The page says that the press shares before it: the line over **Connect** reads
-*Routes, Slayer, farm runs, stars and more. Share your location and progress with your group*, and its tooltip
-lists each part, that Settings can hide them in the Wilderness, the two weeks a group keeps news for, and
+changed map address is asked about once, naming the server, before any request goes there.
+That warning says what the map is sent, before anything is. The line over **Connect** reads
+*Your group sees where you are*, and its tooltip lists each part, that Settings can hide them in the Wilderness, the two weeks a group keeps news for, and
 the receive stream (one held connection to the named map, carrying the group code, member id and member
-key). [Network and storage](network.md#what-your-group-sees) lists every field. The press also turns on
-*Group in RuneLite* (destinations and group markers), and nothing else: not meetup notifications.
+key). [Network and storage](network.md#what-your-group-sees) lists every field. The press changes no
+setting: not meetup notifications either.
 
 **One sharing setting.** *Hide me in the Wilderness* leaves the position, the world and a death there out
 of the snapshot in the Wilderness and on PvP and Deadman worlds, and for the fifteen seconds after a login
@@ -95,39 +109,53 @@ or a hop in which the game's flag cannot be trusted. It starts off: a group is p
 There is no choice per field, since the group and its routes are made of them; **Leave group**, or turning
 the plugin off, stops all of it.
 
-**An update shares nothing more without a press.** Versions before 1.13.0 kept 27 per-field settings, four
-switches over them and a typed name. `Sharing.settle` reads them at start: a player who had every one on
-under the character's own name stays connected, and for anybody else the older approval no longer counts,
-so nothing is sent or received until they press Connect, which says what it shares. `SharingTest` holds
-that for each of the 27 turned off or never written, each switch and the name. The keys are in
-`old-sharing.txt`, and `Pairing.DISCLOSURE_VERSION` is the version of what Connect says.
+**An update shares nothing more without a press.** Versions before 1.13.0 kept a setting for each thing
+shared. An approval one of them stored does not count, whatever was chosen in it, so nothing is sent or
+received until the player presses Connect, which says what it shares. `SharingTest` holds that, and
+`Pairing.DISCLOSURE_VERSION` is the version of what Connect says.
 
 Server approval and credentials are scoped to the chosen address; changing it pauses requests
-until Connect. No pairing code or no approved server means no network requests.
+until Connect. With no group, only a press of Connect, Join or a friend's name makes a request; with no approved server, nothing does.
 
 ### Network requests
 
-All paths use **Map address** (`https://osrs-map.com` by default); clipboard contents cannot change it.
+All paths use the map address, `https://osrs-map.com`; neither a page of settings nor clipboard contents can change it.
 Only `RelayClient`, `DirectiveStream`, `StarsClient`, `RoutePress`, `SearchClient`,
 `MeetupClient`, `FarmRunClient` and `ConnectClient` construct HTTP requests:
 
 - **POST /api/companion/connect** — one **Connect** press with no group, or one **Start a new group**
   press under a group the map says closed, removed this member or is gone, or one **Join** press with a
-  pasted invite (or **Connect** with one in the field). Header: `X-Companion-Installation`. JSON is
-  empty, or the group code and the invite's token from the pasted link. No character data, member id
+  pasted invite or a typed code (or **Connect** with one in the field). Header: `X-Companion-Installation`. JSON is
+  the name the group starts with, which is the character's, *Bob's group*, and nothing on the login screen; or the group code and the
+  invite's token from the pasted link; or the short code that was typed. No other character data, member id
   or secret. The answer is a
   connection code, kept exactly as a pasted one; a refusal is printed. One at a time, no retry.
 - **POST /api/companion/link** — one **Open the map** press while connected. Headers:
   `X-Companion-Code`, `X-Companion-Member`, `X-Companion-Member-Secret`. The answer is a one-time
   link, opened with RuneLite's `LinkBrowser` only if it is the approved map's own page with the
   token in the URL fragment; otherwise the plain map opens. Never retried.
-- **PATCH /api/companion/group** — one **Rename group…** press, offered only when the map's reply said
+- **PATCH /api/companion/group** — one **Rename group** press, in Settings, offered only when the map's reply said
   this member may (`groupOwner`). The same three headers; JSON is the new name. No retry.
 - **DELETE /api/companion/member** — one **Remove from group…** press, from a friend's right-click,
   confirmed first and offered only where Rename is. The same three headers; JSON is the friend's
   member id from the roster. No retry.
+- **POST /api/companion/clan/join** — one press of **Join** beside the clan's name. Header:
+  `X-Companion-Installation`. JSON is the clan's name, the character's name and world, and the codes of
+  groups the plugin turned down because the clan does not show who opened them as one of its leaders. At most
+  five in a row for one press; the map holds each up to eight seconds.
+- **PUT /api/companion/clan** and **DELETE /api/companion/clan** — one **Open**, **Save** or **Close to the
+  clan** press, offered to the clan's owner, deputy owners and administrators where Rename is. The same
+  three headers; PUT's JSON is the clan's name, the lowest rank, its name and the character's name.
+- **POST /api/companion/clan/answer** — the answer to questions the stream carried, at most one request a
+  game tick, and only from a player who pressed one of the two buttons above for that group. The same three
+  headers; JSON is each question's id and one word.
+- **POST /api/companion/friend** — one press of a friend's name in the list **Ask ▾** opens. Header: `X-Companion-Installation`. JSON is the friend's name, the character's
+  name and world. The map holds it up to eight seconds, and it is repeated until the friend answers, for five
+  minutes at most; **Cancel**, a change of group and a logout stop it.
+- **POST /api/companion/friend/answer** — one press of **Let in** or **No** on a question the stream carried. The
+  same three headers; JSON is the question's id, the answer and the player's world. No retry.
 - **POST /api/companion/leave** — one **Leave group** press, confirmed first: one request for each
-  member secret it forgets that an approved map issued, to that map, under that secret's three
+  of the player's characters in that group, to the approved map that holds it, under that member secret's three
   headers. JSON is empty; no character data. Sent after the local leave, never waited for and never
   retried. The map drops this installation's characters from that group and keeps its feed entries.
 
@@ -148,21 +176,20 @@ Only `RelayClient`, `DirectiveStream`, `StarsClient`, `RoutePress`, `SearchClien
   slots (`portTasks`): each slot's state, the task id and the game's own counters, read from
   varbits and the client's `PortTask` table by value, and the crates the hold of the boat last
   stood on carries, from its spawned hold and hull objects, kept through a world hop as the hunter
-  rumour and Mahogany Homes job are, and forgotten at logout or another character. Cargo is never read. With Dailies
-  collected enabled it carries `dailies`: for eight dailies, by the map's id, whether each was
-  collected today, from the claim varbits RuneLite's Daily Task Indicators reads. With Sea charts
-  charted enabled it carries `seaCharts`, the charted tasks' ids, from the twelve charting varps.
-  With Slayer task enabled and no task held it carries `mortimerOffer`, the tasks Mortimer's choice
+  rumour and Mahogany Homes job are, and forgotten at logout or another character. Cargo is never read. It carries `dailies`: for eight dailies, by the map's id, whether each was
+  collected today, from the claim varbits RuneLite's Daily Task Indicators reads. It carries
+  `seaCharts`, the charted tasks' ids, from the twelve charting varps.
+  With no Slayer task held it carries `mortimerOffer`, the tasks Mortimer's choice
   interface offers, read from its varbits and the client's `SlayerTask` table by value. Headers: `X-Companion-Code`, optional
   `X-Companion-Member-Secret`, `X-Companion-Installation`, and `X-Companion-Suffix`
   until the browser-link suffix is claimed.
-- **POST /api/companion/invite** — one **Copy invite** press. Group code and optional member-secret
+- **POST /api/companion/invite** — one **Invite friends** press; another within the ten minutes its short code works sends nothing and copies the same invite. Group code and optional member-secret
   headers; random member id in JSON. A failure copies nothing and says so; only a group that still
   admits by its code (a 404, or no member secret held) gets a plain-text invite message instead.
-- **GET /api/companion/stream** — SSE while destinations or group markers are enabled and logged in.
+- **GET /api/companion/stream** — SSE while connected and logged in.
   Group code and member id are the `code` and `for` query parameters; the member secret is a
-  header. `members=1` is added only for group markers, or for a friend the player pressed **Show on
-  map** or **Route** beside. Receives destinations, meetups, the group's roster and the requested
+  header. `members=1` asks for the group's positions, which are drawn on the world map, and `clan=1` is added only for a group the player joined or opened with a clan
+  button. Receives destinations, meetups, the group's roster and the requested
   members; never initiates gameplay. A stream that drops or is refused is opened again after ten
   seconds, doubling to five minutes while it keeps failing, or to one minute while the map answers
   5xx, and never before the `Retry-After` a refusal names.
@@ -174,7 +201,7 @@ Only `RelayClient`, `DirectiveStream`, `StarsClient`, `RoutePress`, `SearchClien
   request. Comparison and the carried preference are local. One in flight, and none before the wait the map last asked for (Retry-After, at least
   five seconds). Headers: `X-Companion-Code`, `X-Companion-Member`, `X-Companion-Member-Secret`.
   JSON is the destination's tile and the player's own tile, sent on the press in the
-  Wilderness too; the README says that planning a route sends it. On a clue's way, until its STASH unit is passed, the target is
+  Wilderness too; the buttons' tooltips say the way is planned from where the player stands. On a clue's way, until its STASH unit is passed, the target is
   the clue as its Route sent it. The answer replaces the sidebar's steps. Nothing is walked.
   `RoutePress` sends the same request for a pick from **Search**, with the row's id as the target,
   and for **Route** beside the carried clue, the last death, Quest Helper's step, a star and a
@@ -189,7 +216,7 @@ Only `RelayClient`, `DirectiveStream`, `StarsClient`, `RoutePress`, `SearchClien
   press on a star pins it in the client and, once it has stayed pinned for 0.7 seconds, sends this
   request once with the star's tile as the target and no further press: one request for the star
   stopped on and none for stars pressed past, never repeated on its own, under the same
-  one-at-a-time rule and waits; the README says that planning a route sends the tile the player stands on.
+  one-at-a-time rule and waits; its tooltip says the way is planned from where the player stands.
 - **PUT /api/companion/event/answer** — one press of a meetup's answer (**Going**, **Maybe**,
   **Can't**, **On my way**). JSON is the meetup's id and the answer. Headers:
   `X-Companion-Code`, `X-Companion-Member`, `X-Companion-Member-Secret`.
@@ -213,23 +240,23 @@ Only `RelayClient`, `DirectiveStream`, `StarsClient`, `RoutePress`, `SearchClien
   scopes those counters to the server's memory lifetime, so a server restart cannot strand
   a client behind its former counter. No new request or outgoing character data.
   Reply/stream frames carry the itinerary and revision; no extra polling. The snapshot advertises
-  `runReceiverVersion: 1` only with destinations enabled. A checklist's local
+  `runReceiverVersion: 1`. A checklist's local
   carried-item check sends nothing. Reroute explicitly shares only the progress ordinals.
   A port-task run's stops are ticked from the task slots read locally; that ticking sends nothing.
 
 Requests carry the versioned User-Agent and `Cache-Control: no-store`, so no reply is written to RuneLite's HTTP cache. The address must be https (plain http only on loopback),
 redirects are not followed, and reply bodies are capped at 1 MB. Snapshot and stream failures back
 off; the snapshot, stream, Stars, Reroute, route-press, farm-run, search and meetup clients also honour Retry-After. Nothing requests the upstream star feed directly.
-The line over Connect, its tooltip and those in Settings name every transmitted category, and
+The tooltips of the line over Connect and in Settings name every transmitted category, and
 [Network and storage](network.md) covers credentials and storage.
 
 ### Credentials, client APIs and packaging
 
 Member ids, installation keys and member secrets are random, never account-derived. Secrets are
 scoped by server, group and character, stored in the plugin's RuneLite config, and never displayed
-or logged. Leave group tells each issuing map once that its member left, then deletes them and resets installation identity. The member id and the
+or logged. Leave group tells the map once that the group's member left, then deletes that group's, and with no other group left resets the installation identity. The member id and the
 installation key are per installation, not per server or group, and [Network and storage](network.md) says so. Clipboard
-reads (Paste) and writes (Copy invite, Copy connection code) happen only on a button press; an
+reads (Join, with nothing in the box) and writes (Invite friends, Copy connection code) happen only on a button press; an
 invite link is copied only if it is on the approved map. Meetup notifications use RuneLite's
 `Notifier`, with the title stripped of control characters, cut to 60 characters, and at most one a
 minute. *Meetup reminder* is a RuneLite `Notification` setting, so its cog in RuneLite's panel
@@ -249,7 +276,7 @@ once a minute. `DestinationArrow` sets the hint arrow on a loaded
 destination, or on the end of the current step of its route, without replacing another arrow.
 A route's steps are numbered `MapPin`s on the world map; like every pin here, a click pans the
 map. A voyage's sail is the one route drawn as a line, by `VoyageMapOverlay`: the map plans the
-sail from where the boat is moored, and Shortest Path is given only the walks. Group pins clear on connection loss, logout, group change, *Group in RuneLite* turned off and shutdown;
+sail from where the boat is moored, and Shortest Path is given only the walks. Group pins clear on connection loss, logout, group change and shutdown;
 queued old frames are invalidated.
 
 `ShortestPath` posts RuneLite `PluginMessage`s to the Shortest Path plugin in namespace
@@ -276,13 +303,29 @@ stream. `java.lang.reflect.Type` appears only as Gson's `TypeToken`. The map's o
 contract tests and browser story live, is not public. Tests, the integration harness and
 screenshot tools are outside `src/main`. Bundled third-party notices accompany their resources.
 
-## Companion 1.13.1 changes since the approved submission
+## Companion 1.14.0 changes since the approved submission
 
-The Hub carries 1.13.0 (`c348f97`).
+The Hub carries 1.13.0 (`c348f97`). 1.13.1 was sent and withdrawn before its review, so what it
+changed, the first point here, goes out with this one.
 
 - **Home.** Clue scroll, Port tasks and Drop luck show before there is anything in them, each with a
   line on how to begin. No request or shared field is added. The clue card's fold is kept on this
   computer, as the other cards' folds are.
+- **One list for groups.** **Join or switch ▾** opens the other groups and the ways into a new one in the
+  sidebar, where a menu, a Paste button and a second field were. **Copy invite** is now **Invite friends**. It also shows a short code the map
+  made for the same invite, which the player may type to a friend; the plugin puts nothing in the chat box. **Done** hides it. **Rename group**
+  is in Settings, beside **Leave group**. Connect
+  sends the character's name as the new group's, *Bob's group*.
+- **Joining a friend.** **Ask ▾** lists the friends who are online, and a press of one makes the two requests described above. Who is asking
+  shows over the sidebar with **Let in** and **No**, and as one line in the chat box.
+- **Clans.** **Open to my clan…** and **Join** beside the clan's name, with the four requests and the one-word
+  answers described above. A group holds fifty players where it held twenty-five (1.13.0 and
+  older show the first twenty-five), and past ten friends the Group tab lists those on other worlds a line each.
+- **Fewer settings.** **Leave group** leaves that group and keeps the others, where it left them all. *Group in RuneLite*
+  is gone: a connected player always has their group in the game. *Map address* is no longer listed.
+- **Less sent.** The snapshot no longer carries `xpGained5m` or the `npc_drop` event, which the map had stopped using. An
+  approval from before 1.13.0 is no longer carried over: those players press **Connect** once, and nothing is sent until then.
+- **Pictures.** Port tasks, Slayer tasks and drop luck show the game's own item pictures. Nothing is sent for them.
 
 ## Before submission
 

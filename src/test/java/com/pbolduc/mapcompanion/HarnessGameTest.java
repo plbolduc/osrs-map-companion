@@ -73,15 +73,15 @@ public class HarnessGameTest
 			"getGameState", "getLocalPlayer", "getWorld", "getWorldType", "getVarbitValue", "getVarpValue",
 			"getRealSkillLevel", "getTickCount", "getPlane", "getItemDefinition", "getComponentTable",
 			"getDBRowsByValue", "getDBTableField", "runScript", "getIntStack",
-			"getName", "getWorldLocation", "getLocalLocation"));
+			"getName", "getWorldLocation", "getLocalLocation", "getClanSettings", "getClanChannel"));
 
 	@Test
-	public void answersExactlyTheseEighteenMethods()
+	public void answersExactlyTheseTwentyMethods()
 	{
 		assertEquals(EXPECTED, HarnessGame.ANSWERED);
 		// DB values are explicit Slayer input, and quest states explicit quest input: neither is
 		// inferred or simulated game state.
-		assertEquals(18, HarnessGame.ANSWERED.size());
+		assertEquals(20, HarnessGame.ANSWERED.size());
 	}
 
 	/** A quest is what the story set, read through the real {@code Quest.getState}, or unknown. */

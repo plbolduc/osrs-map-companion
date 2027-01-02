@@ -50,7 +50,7 @@ final class UpdateNotice
 	 */
 	static final String LINE = Words.of("update.line");
 
-	/** Said instead to a player whose group waits for Connect; see {@link Sharing#settle}. */
+	/** Said instead to a player whose group waits for Connect; see {@link Sharing}. */
 	static final String CONNECT = Words.of("update.connect");
 
 	/** Where the rest of it is written, as words: a game message cannot carry a link. */

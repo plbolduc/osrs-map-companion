@@ -2,16 +2,16 @@
 
 Where to go for what you are doing, and the routes to get there, teleports included. Your Slayer task, a
 clue, a farm run, a Sailing port task, a shooting star, a drop or a friend becomes numbered steps in your
-sidebar, planned around what your account can use. The routes come from my website,
-[osrs-map.com](https://osrs-map.com).
+sidebar, planned around what your account can use. It also shows [what to unlock](#what-to-unlock-for-a-faster-way)
+to get there faster. The routes come from my website, [osrs-map.com](https://osrs-map.com).
 
-Play with friends too: see where they are and what they are up to, get a route to them, and plan meetups. And
-see who is dry and who is spooned, you included.
+Play with friends or [your whole clan](#your-clan) too: see where they are and what they are up to, get a route to
+them, and plan meetups. And see who is dry and who is spooned, you included.
 
 [Getting started](#getting-started) · [Routes](#routes-in-runelite) · [Slayer](#slayer-in-runelite) ·
 [Farm runs](#farm-runs-in-runelite) · [Sailing](#sailing) · [Shooting stars](#shooting-stars) ·
-[Friends and meetups](#friends-and-meetups) · [The website](#on-osrs-mapcom) · [Drop luck](#drop-luck) ·
-[What's new](https://osrs-map.com/whats-new)
+[Friends and meetups](#friends-and-meetups) · [Your clan](#your-clan) · [The website](#on-osrs-mapcom) ·
+[Drop luck](#drop-luck) · [What's new](https://osrs-map.com/whats-new)
 
 ## Routes in RuneLite
 
@@ -23,7 +23,7 @@ Pick a place or a task, and the sidebar lists the way there step by step: which 
 to take and where to walk. The teleport is outlined in your inventory or spellbook, and the game's world map
 shows the same numbers.
 
-Pick the route you like. Each one says about how long it takes. Press a locked route to see what it needs.
+Pick the route you like. Each one says about how long it takes.
 **Prefer carried** puts the ones you have the items for first. If your house has a fairy ring or a spirit tree,
 tick it in **Settings → Player-owned house**.
 
@@ -40,6 +40,15 @@ need it. If you have it, it draws each walk in the game.
 
 **Works with Quest Helper.** With Quest Helper's *Use 'Shortest Path' plugin* setting on, the sidebar's
 **Home** tab shows your quest step, and **Route** plans the way there.
+
+### What to unlock for a faster way
+
+<p>
+  <img src="docs/mockups/sidebar-route-unlock.png" width="205" alt="All eight routes to the Hardwood Grove, best first. The quickest is locked: it needs Tai Bwo Wannai Trio and is about 20 seconds quicker than yours. The other locked ones name Fairytale I, every diary elite and 83 Farming.">
+</p>
+
+The full list of routes has the ones you haven't unlocked yet too, with the best one first. Each locked route says what it
+needs: a quest, a skill level or a diary. If the quickest is locked, it also says how much time it would save you.
 
 ## Search for a place or item
 
@@ -99,6 +108,48 @@ quests and diaries. While they kill a boss, it also says how dry or spooned they
 osrs-map.com show it drop by drop. **Route** takes you to a friend, and they show on the game's world map too.
 **Meet here…** sets a meetup, and everyone can answer Going, Maybe, Can't or On my way.
 
+### Join a friend
+
+<p>
+  <img src="docs/mockups/sidebar-friend-ask.png" width="205" alt="Not connected: your own group, your clan, a box for an invite or a code, and a friend's group. Ask is open on three friends who are online: Bob on your world in green, Cara and Ironclad Ivy on others in yellow.">
+  <img src="docs/mockups/sidebar-friend-let-in.png" width="205" alt="Cara wants to join, with Let in and No, at the top of the sidebar.">
+</p>
+
+Press **Ask**, then the friend's name. They press **Let in** on their side, and you are in their group from then on.
+You both need the plugin, and each other on your friends lists. If you weren't expecting somebody, check with them first.
+
+## Your clan
+
+Get your clan on one map. One person opens the group, everybody else joins with one press, and there are no
+invites to send around.
+
+### 1. A leader opens it
+
+<p>
+  <img src="docs/mockups/sidebar-clan-open.png" width="205" alt="Open this group to Lumby Larks: who can join, set to Captain and up, with Open and Cancel.">
+</p>
+
+The clan's owner or an administrator presses **Connect**, then **Open to my clan…** on the **Group** tab, and picks
+the lowest rank that can join.
+
+### 2. Everybody else presses Join
+
+<p>
+  <img src="docs/mockups/sidebar-clan-join.png" width="205" alt="Your own group with Connect, Lumby Larks, your clan, with Join, and a box for an invite or a code.">
+</p>
+
+Your clan is in the sidebar, by name. Press **Join** while you are in your clan's chat and somebody from the group is
+playing. Once is enough: you stay in as long as you are in the clan and its chat.
+
+### 3. See who is on
+
+<p>
+  <img src="docs/mockups/sidebar-clan-group.png" width="205" alt="A clan's group with 49 others on: three on your world with where they are and Route, then the other worlds, a line each.">
+</p>
+
+Up to 50 of you can play at once, and the ones on your world come first. Anybody who leaves the clan, or drops below
+the rank, is taken out automatically.
+
 ## On osrs-map.com
 
 <p>
@@ -107,7 +158,7 @@ osrs-map.com show it drop by drop. **Route** takes you to a friend, and they sho
 
 **Open the map** opens your group on the website, for a bigger map on another screen: you and your friends as you
 play, your meetups, task, clue, farm patches and birdhouses. For your phone, send yourself the link from
-**Copy invite**.
+**Invite friends**.
 
 <p>
   <img src="docs/mockups/website-route.jpg" width="400" alt="A route to Ynysdail drawn on the map: the Sailors' amulet, the ship to Prifddinas, then the boat to the island.">
@@ -149,15 +200,16 @@ Pin a drop to choose which one it counts. To hide it, untick **Drop luck on-scre
 
 1. Install the plugin, open its sidebar, log in to the game and press **Connect**. There is nothing to sign up
    for, and it works fine on your own.
-2. For friends, press **Copy invite** and send it. They press **Paste** instead of **Connect**, or
-   **Switch ▾ → Join another group…** if they are already connected.
+2. Playing with a friend? They press **Ask**, then your name, and you press **Let in**. Or press **Invite friends**
+   and send them the invite it copies, or tell them the short code.
+3. In a clan? See [Your clan](#your-clan).
+
+To change groups later, press **Join or switch ▾**.
 
 Your group sees your name, location, levels, quests, tasks, kills and drops. **Settings** can hide you in the
 Wilderness and on PvP worlds.
 
-The plugin sends data to my server, osrs-map.com, which sees your IP address. Nothing is sent before you connect.
-I can see what your group sees. Planning a route sends the tile you stand on. The
-[privacy policy](https://osrs-map.com/privacy) says what is kept.
+The plugin sends data to my server, osrs-map.com. The [privacy policy](https://osrs-map.com/privacy) says what is kept.
 
 ## Help and feedback
 

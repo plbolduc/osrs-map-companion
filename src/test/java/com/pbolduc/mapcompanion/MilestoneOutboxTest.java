@@ -44,11 +44,16 @@ import org.junit.Test;
  */
 public class MilestoneOutboxTest
 {
+	private static void drop(MilestoneOutbox outbox, String npc, String item, int itemId, int quantity, long atMs)
+	{
+		outbox.reward(new RewardObservation("item", item, itemId, quantity, "npc", npc, null, atMs), atMs);
+	}
+
 	@Test
 	public void anEventKeepsItsIdUntilTheMapNamesIt()
 	{
 		MilestoneOutbox outbox = new MilestoneOutbox();
-		outbox.npcDrop("Zulrah", "Tanzanite fang", 12922, 1, 1_000L);
+		drop(outbox, "Zulrah", "Tanzanite fang", 12922, 1, 1_000L);
 
 		String first = outbox.take(1_500L).get(0).id;
 		/** The reply was lost. The same event goes again, and it is the same event. */
@@ -103,7 +108,7 @@ public class MilestoneOutboxTest
 	public void anAgeIsMeasuredFromWhenItHappened()
 	{
 		MilestoneOutbox outbox = new MilestoneOutbox();
-		outbox.npcDrop("Zulrah", "Tanzanite fang", 12922, 1, 1_000L);
+		drop(outbox, "Zulrah", "Tanzanite fang", 12922, 1, 1_000L);
 		assertEquals(4_000L, outbox.take(5_000L).get(0).msAgo);
 	}
 
@@ -111,7 +116,7 @@ public class MilestoneOutboxTest
 	public void acknowledgingSomethingElseLeavesThisAlone()
 	{
 		MilestoneOutbox outbox = new MilestoneOutbox();
-		outbox.npcDrop("Vorkath", "Dragonbone necklace", 22111, 1, 1_000L);
+		drop(outbox, "Vorkath", "Dragonbone necklace", 22111, 1, 1_000L);
 		outbox.acknowledge(Arrays.asList("not-an-id-we-minted"));
 		assertEquals(1, outbox.pendingCount());
 	}
@@ -137,7 +142,7 @@ public class MilestoneOutboxTest
 		MilestoneOutbox outbox = new MilestoneOutbox();
 		for (int i = 0; i < MilestoneOutbox.MAX_PENDING + 5; i++)
 		{
-			outbox.npcDrop("Skeleton", "Bones", 526, 1, 1_000L + i);
+			drop(outbox, "Skeleton", "Bones", 526, 1, 1_000L + i);
 		}
 		assertEquals(MilestoneOutbox.MAX_PENDING, outbox.pendingCount());
 		/**
@@ -151,7 +156,7 @@ public class MilestoneOutboxTest
 	public void stopsRetryingOnceTheMapHasForgottenTheId()
 	{
 		MilestoneOutbox outbox = new MilestoneOutbox();
-		outbox.npcDrop("Zulrah", "Magic fang", 12932, 1, 1_000L);
+		drop(outbox, "Zulrah", "Magic fang", 12932, 1, 1_000L);
 		assertEquals(1, outbox.take(1_000L + MilestoneOutbox.RETRY_MS).size());
 		/**
 		 * Past the window the map's own dedup memory has dropped the id, so a retry would arrive
@@ -164,7 +169,7 @@ public class MilestoneOutboxTest
 	public void switchingCharacterTakesTheQueueAndTheSessionWithIt()
 	{
 		MilestoneOutbox outbox = new MilestoneOutbox();
-		outbox.npcDrop("Zulrah", "Serpentine visage", 12927, 1, 1_000L);
+		drop(outbox, "Zulrah", "Serpentine visage", 12927, 1, 1_000L);
 		String session = outbox.take(1_100L).get(0).session;
 
 		outbox.reset();
@@ -184,8 +189,8 @@ public class MilestoneOutboxTest
 		/** Level 1 is where everybody starts; it is not something anybody just gained. */
 		outbox.levelUp("Mining", 1, 1_000L);
 		outbox.levelUp("Mining", 100, 1_000L);
-		outbox.npcDrop("Zulrah", "Tanzanite fang", 0, 1, 1_000L);
-		outbox.npcDrop("", "Tanzanite fang", 12922, 1, 1_000L);
+		drop(outbox, "Zulrah", "Tanzanite fang", 0, 1, 1_000L);
+		drop(outbox, "Zulrah", "", 12922, 1, 1_000L);
 		assertEquals(0, outbox.pendingCount());
 	}
 
@@ -201,9 +206,9 @@ public class MilestoneOutboxTest
 		assertEquals(null, level.quantity);
 
 		outbox.reset();
-		outbox.npcDrop("Zulrah", "Tanzanite fang", 12922, 2, 1_000L);
+		drop(outbox, "Zulrah", "Tanzanite fang", 12922, 2, 1_000L);
 		CompanionSnapshot.Milestone drop = outbox.take(1_000L).get(0);
-		assertEquals(MilestoneOutbox.KIND_NPC_DROP, drop.kind);
+		assertEquals(MilestoneOutbox.KIND_REWARD, drop.kind);
 		assertEquals(null, drop.level);
 		assertEquals(Integer.valueOf(2), drop.quantity);
 	}

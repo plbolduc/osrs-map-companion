@@ -10,7 +10,7 @@ The human performed every login and game action.
 
 - Character-sharing groups, name and death sharing start off.
 - Remote destinations, group markers and meetup notifications start off; no stream opens.
-- The map's Copy connection code and the plugin's Paste transfer the full code.
+- The map's Copy connection code and the plugin's Join, with the box empty, transfer the full code.
 - Connecting with character sharing off joins using only the alias and connection metadata.
 - Enabling only Position and world shows the correct world/tile on the map; other progress stays absent.
 - No snapshot posts were made during an observed logged-out interval of more than two minutes.
@@ -69,8 +69,8 @@ often. A clean run is now 443 tests with no failures or skips.
       B, once. Switch A, B, A, B, logging in each time: the roster stays at those two, each keeps
       its dot and name, *Open the map* works on both, and neither is ever answered
       *That group is full* or *needs an invite*. A profile that was connected before this update
-      keeps the member it had; the other gains one. **Leave group** on A gives A a new member on its
-      next Connect and leaves B's alone.
+      keeps the member it had; the other gains one. **Leave group** on A, in its only group, gives A a new
+      member on its next Connect and leaves B's alone.
 
 - [ ] **A profile switch asks for Connect (`Sharing.settle`, driven in `SharingTest`, not yet seen
       live).** Needs two RuneLite profiles last used by 1.12.0: one that shared everything and one with a
@@ -150,7 +150,7 @@ often. A clean run is now 443 tests with no failures or skips.
       friend's **Send to everyone** arrives with **Follow**, says *from your group*, and draws
       nothing until it is pressed.
 - [ ] Use two characters in one group: see only the other member on the game world map, including
-      an edge pin when panned away. Turn *Group in RuneLite* off, and log out; pins must disappear.
+      an edge pin when panned away. Log out; pins must disappear.
 - [ ] Recover after an unavailable map; switch groups with a snapshot outstanding and confirm the
       old reply cannot affect the new connection.
 - [ ] With the map unreachable from the start, log in: once a post has failed the status card says
@@ -160,7 +160,7 @@ often. A clean run is now 443 tests with no failures or skips.
       search box goes, and Reroute, every Route, the meetup answers, Meet here, Start run and Copy
       invite grey, a Route's tooltip saying *Log in to plan a route.*; the friend's row says the same,
       and half a minute later still does not say they share no position. Follow, Dismiss, End run,
-      World map, Switch ▾ and Open the map still work, and Stars says *Log in to see stars.* Log in
+      Join or switch ▾ and Open the map still work, and Stars says *Log in to see stars.* Log in
       again: all of it comes back.
 - [ ] Replace a clue scroll and compare charged versus uncharged jewellery capabilities.
 - [ ] Carry a construction cape, then wear a trimmed one: the snapshot the map receives lists
@@ -418,12 +418,11 @@ The website plan's second session, once the routes in the game are built: a memb
       show a cart. At Kourend Woodland, reroute beside the cart and check that the row
       also shows a cart. Check the ring of shadows before and after *Get steps* for the boat. No row should claim to know the contents of the bank.
 - [ ] **The ways fold on the way.** On Home and on Stars, take the first step of a route with several
-      ways: the rows and *Prefer carried* go, and *All N routes ▾* is left over the steps, in blue
-      even where it read *Faster routes*. Press it: every way and the tick box are there, and stay while
+      ways: the rows and *Prefer carried* go, and *All N routes ▾* is left over the steps. Press it: every way and the tick box are there, and stay while
       the steps move on. Pick another way there, then take its first step: it folds again. Reroute on
       the way: the short list is back until the next first step. Note a route whose first step is a
       walk of four tiles or fewer: its list folds at once.
-- [ ] **Keep the route.** While following a walk, open the route count or gold *Faster routes* link,
+- [ ] **Keep the route.** While following a walk, open *All N routes ▾*,
       inspect a lock and press *Show fewer*. Confirm the selected way, numbered step, edge pin, next target and Shortest
       Path stay put. With every way locked, verify there is no Follow action or step marker.
       Pick *Get steps* once. The new directions should be for that way. Try during a wait,
@@ -478,7 +477,7 @@ The website plan's second session, once the routes in the game are built: a memb
       the words go under the head. Off a corner, the point lies between. Zoom the map in and out
       with the step off one side: the head stays on that side. Drag the step back into view: the
       words go as its tile comes under the head, and the pin stands on the tile again within a
-      head's width or two of the edge, as it did before. With *Group in RuneLite* on, a
+      head's width or two of the edge, as it did before. A
       friend's head points too and says nothing beside it. Hovering the words shows the pin's
       tooltip, and clicking them pans the map to the place as clicking the head does.
 - [ ] **The arrow follows the step.** With the current step's end in the loaded scene, the game's
@@ -597,10 +596,8 @@ The website plan's second session, once the routes in the game are built: a memb
       under Group with their disc, presence dot, their world, *near* and news. The world leads the
       line, *W302 · near Lumbridge Castle · Near you*, which settles that the map's roster carries
       a world for a friend who is online. It is green while you are on that world and grey after
-      either of you hops, within a second or two. World map draws only them, and reads Hide on map until it is
-      pressed again. Turn *Group in RuneLite* on: each friend's row has Route alone; off, World
-      map is back. Route
-      asks for their position, then fills the destination's card once and does not follow them.
+      either of you hops, within a second or two. Each friend's row has Route alone, and everybody is on the game's world map. Route
+      fills the destination's card once and does not follow them.
       Pressed again it reads Reroute. Route to a friend in a raid: nothing is planned, and their row
       says they are inside an instance and that Route works once they are out.
 - [ ] **A friend's drop luck.** Against a map that sends it, with the other character
@@ -611,19 +608,21 @@ The website plan's second session, once the routes in the game are built: a memb
       on the website; On my way is one of the four. Meet here on W302 makes a
       meetup at your tile whose copied link opens on the map; inside an instance it refuses and says
       to step outside first.
-- [ ] **Meet here on the world map.** With *Group in RuneLite* on, right-click the game's world map:
+- [ ] **Meet here on the world map.** Connected, right-click the game's world map:
       *Meet here…* is under *Route here*. Choose it: the sidebar comes forward on Group with the form
       open and *A meetup at the spot you picked* over it. Make it: the meetup is at that spot, not
       where you stand, and works from inside an instance. Cancel, then press the sidebar's own
-      *Meet here…*: the form says *A meetup where you stand*. With *Group in RuneLite* off, the
+      *Meet here…*: the form says *A meetup where you stand*. In no group, the
       right-click offers *Route here* alone.
-- [ ] **The first page.** On a fresh RuneLite profile the card under *Not connected* says what Connect
-      is for in three grey lines and cuts no word; hovering **Connect** says
-      nothing. The line goes with the first group and is back after Leave group.
-- [ ] **What a first Connect shares.** On a fresh RuneLite profile the line over Connect says that it
-      shares with the group, and its tooltip lists the three parts; it fits 225px with no cut word. In Settings, *What
+- [ ] **The first page.** On a fresh RuneLite profile one card has *Not connected*,
+      *Your group sees where you are.* on one line, *Your own group* with a small orange **Connect**, the clan, the box and
+      *A friend's group*, and cuts no word; hovering **Connect** says
+      nothing. All of it goes with the first group and is back after Leave group. On the login screen the clan
+      and the friends say to log in first, and have no button.
+- [ ] **What a first Connect shares.** On a fresh RuneLite profile the line under *Not connected* says that
+      the group sees where you are, and its tooltip lists the three parts. In Settings, *What
       you share* says *Nothing yet. Connect starts sharing with your group*. Connect to osrs-map.com: it
-      asks nothing, the receive stream opens, *Group in RuneLite* is ticked, and *Meetup reminder* stays off.
+      asks nothing, the receive stream opens, and *Meetup reminder* stays off.
       The status card says nothing more about sharing until *Hide me in the Wilderness* is ticked, and then
       *Hidden in the Wilderness*. On another fresh profile change the map address to a local map: one
       question names that server, and Cancel sends and turns on nothing.
@@ -632,55 +631,85 @@ The website plan's second session, once the routes in the game are built: a memb
       friend's page says the location is not shared, and kills still arrive. Cross back: it returns. Die
       there: no death appears, then or after leaving. Hop to a PvP world, and log out and in inside
       the Wilderness: no dot at any moment. Unticked, the dot shows in all three.
-- [ ] **RuneLite's own page.** The plugin's settings there are 13: *In your game*, open, with twelve of
-      them, and *Advanced*, closed, with the map address. There is no *What you share* and no empty
-      heading. Press **Reset** there and look in the sidebar: the plugin is no longer connected and
+- [ ] **RuneLite's own page.** The plugin's settings there are 12, under one heading, *In your game*, open. There is no
+      *What you share*, no map address and no empty heading. Press **Reset** there and look in the sidebar: the plugin is no longer connected and
       *Hide me in the Wilderness* is empty.
-- [ ] **Sharing after an update.** On a RuneLite profile that shared everything on 1.12.0, start this
-      version: it connects without a press. On one with a single choice off, one that had pressed *Not now*
-      and one with a name typed: the group's name is there, the status card says *Press Connect* over what
+- [ ] **Sharing after an update.** On a RuneLite profile connected on 1.12.0, one that shared everything and
+      one with a single choice off, start this version: on both the group's name is there, the status card says *Press Connect* over what
       the group sees, the chat box says once that the group can't see you until you press it, and the map's
       log shows no request at all. Press the orange **Connect**: the same group is back, as the same member.
-- [ ] **Paste joins before a group.** On a RuneLite with no group, copy a friend's whole invite
-      message and press Paste: the status card says *Connecting…* at once, with no Join pressed. In a group, the same Paste fills the field and says *Press Join*.
-- [ ] **Connect, Join and Open the map without the website.** With no group, Connect makes *Our
-      group*; the sidebar's Group tab says *Nobody else is on right now* at once, with Copy invite over the tabs.
-      Copy invite, paste the whole message into a second RuneLite's *Have an invite?* field and press
-      Join: both see each other, and the maker's Copy invite is back beside Switch ▾. Paste it into a
+- [ ] **Join reads what was copied.** On a RuneLite with no group, copy a friend's whole invite
+      message and press Join with the box empty: the status card says *Connecting…* at once. Under Join or
+      switch ▾ in a group, the same. Ctrl+V in the box and Enter join too. With a word copied, and with
+      nothing, Join says to paste or type an invite, and the box stays empty.
+- [ ] **A code typed in the game.** Press Invite friends, with Join or switch closed and then open: the code under it shows both times, an open list folds, and the code is easy to read beside the game.
+      Done hides it, and Join or switch does; Invite friends shows the same code again.
+      Type it in a private message, in clan chat and in public chat to a second account: each shows it
+      whole, and the game's chat filter stars out none of it. The second account types it, in lower case and with no
+      space, and presses Join: it is in the same group. Type it again after the sidebar's ten minutes: it is refused
+      in pink under the box, with what was typed still there. Try whether the game's own chat takes Ctrl+V.
+- [ ] **Connect, Join and Open the map without the website.** With no group, Connect makes *Bob's
+      group*, after the character; the sidebar's Group tab says *Nobody else is on right now* at once, with Invite friends over the tabs.
+      Invite friends, paste the whole message into the box of a second RuneLite's first card and press
+      Join: both see each other. Paste it into a
       third and press the orange Connect rather than Join: it joins the same group, and no second
-      *Our group* is made. The maker's Switch ▾ shows *Rename group…* and the friend's does not, and
-      so does the maker's status card, under *Our group*; rename the group, and both status cards
-      show the new name and the maker's link is gone. Open the map from each: the browser opens in
+      group is made. The maker's Settings has *Rename group* beside *Leave group*, and the friend's has Leave group alone;
+      rename the group: it says so under the button, and both status cards show the new name. Open the map from each: the browser opens in
       the group as that player, the maker's as owner, with no `#link` left in the address. Log out
       and press Open the map on the login screen: the same. Press Connect on the login screen of a
-      fresh profile and log in a few days later: the group is still there.
-- [ ] **Copy invite.** In a group Connect made, Copy invite reads *Copied* for two seconds and the
-      line under Copy invite · Switch ▾ says the invite expires in 7 days, with the Group tab scrolled
-      to its foot and the tabs where they were; the line goes ten seconds later. With the map stopped
+      fresh profile: the group is *Our group*. Log in: within a few seconds it is called after
+      the character. On another fresh profile, restart RuneLite before logging in: the group is still there as *Our
+      group*, with *Rename group…* under its name.
+- [ ] **Invite friends.** In a group Connect made, Invite friends reads *Copied* for two seconds and the
+      card under it says *Invite copied. Send it to a friend.* over the code, with the Group tab scrolled
+      to its foot. With the map stopped
       it says nothing was copied, and that stays, and pasting gives what the clipboard held before.
-- [ ] **Answered where pressed.** Switch ▾ → Join another group… opens the field under Copy invite ·
-      Switch ▾, and an expired invite is refused under its Paste and Join; Hide the code field folds
-      it. In RuneLite's own settings for the plugin, a Map address that is not https, or not this
-      machine, leaves the status card saying the address is invalid and no request goes anywhere.
+- [ ] **Answered where pressed.** Join or switch ▾ opens the list under itself, and an expired invite is
+      refused under its box; the same button folds it. With two other groups remembered, each is a line with
+      Switch, and one press of it moves there and folds the list. With RuneLite closed, set `mapcompanion.relayUrl` in the profile's file to an address that is not https, or not this
+      machine: it leaves the status card saying the address is invalid and no request goes anywhere.
 - [ ] **Remove from group.** In a group Connect made, the maker right-clicks a friend's card, on the
       name, on where they are and on Route: each offers *Remove from group…*, and the friend's own
       right-click offers nothing. The dialog names the friend and the group, and Cancel is the
-      default. Remove: the line under Copy invite · Switch ▾ says *Removed Cara.*, Cara's card goes
+      default. Remove: the line under Invite friends · Join or switch ▾ says *Removed Cara.*, Cara's card goes
       from the maker's Group tab, and Cara's status card says *Removed from this group*. Cara's old
-      invite is refused; a new one lets her back. Right-click the maker's own second character, if
+      invite is refused, after *Leave group* too; a new one lets her back, and so does *Let in*, without *Leave group* first. Right-click the maker's own second character, if
       it is listed: the map's refusal says to use the website.
-- [ ] **The group's dialogs.** Rename group… opens with the cursor in its field, stops at the 24th
+- [ ] **The group's dialogs.** Rename group opens with the cursor in its field, stops at the 24th
       character and renames on Enter. Leave group's window is titled with the group's name, its
-      buttons are Leave group and Cancel, and Enter cancels; leave a group made by Connect while a
-      second Connect group and a legacy code are remembered, and Your groups ▾ lists only the legacy
-      code. Pointed at a local map, Connect's question wraps with no word alone on a line.
+      buttons are Leave group and Cancel, and Enter cancels; leave a group while
+      two others are remembered, and *Your groups* lists both by name, each one press of Switch away with no
+      new invite. Pointed at a local map, Connect's question wraps with no word alone on a line.
 - [ ] **A refused group.** Remove a member on the website. Their status card says *Removed from this
-      group* in pink beside a red dot, *Have an invite?* and the field show under the orange button
-      with the way out under Paste and Join, and all of it stays through the next five minutes and
+      group* in pink beside a red dot, the clan, the box with the way out under it and the friends show in
+      the same card, over **Start a new group**, and all of it stays through the next five minutes and
       the retry after them rather than flashing the group's name. Join with an invite to another
       group: the card is that group's at once. Paste a bare code of a group Connect made into a
       fresh RuneLite: *Needs an invite*, and an invite to the same group pasted and joined puts it
       back without waiting for the retry.
+- [ ] **Joining a friend.** Two accounts on each other's friends list, private chat on for both, the first with a
+      group. On the second, press *Ask ▾*: the first's name is in the list within three
+      seconds of them logging in, with their world in green on the same world and in yellow on another, as in the game's
+      own list. With more than six friends online the list scrolls with the wheel, and the sidebar stays where it is.
+      Press the name: the line says *Asking …* and the button *Cancel*. On the first, the card
+      *… wants to join* is at the top of the sidebar on every tab within a second or two, and the chat box says it once. Let in: the second is in
+      the group, by its name, and both see each other. Leave group on the second and ask again, then No: the
+      second's line stays, and the first is not asked again. Ask, and hop worlds on either side before the answer: the
+      card stays and Let in works once both have arrived. Cancel, and log out while asking: the card goes within five seconds.
+- [ ] **Not a friend.** Take the second off the first's friends list and ask: nothing shows on the first. Turn
+      private chat off on the first: its name leaves the second's list. With nobody else online the line says *No friends
+      online. You both need private chat on.* and has no button.
+- [ ] **A clan's group.** With two accounts in one clan, both in its chat on the same world, the first its owner or an
+      administrator with a group Connect made. Its Group tab has *Open to my clan…*, and the drop-down lists the
+      clan's ranks as the game's clan settings name them, lowest first. Open from the second account's rank. On the second, in
+      a fresh RuneLite, the clan's name is in the first card, over the box; its *Join* says *Asking …* and is in within eight seconds, and the first
+      sees *Joined from …* on its card. Lower the second's rank in the game: about five minutes later its
+      status card says *Your clan can't see you*, and *Join* then names the rank it needs and the one it has. Give the rank
+      back and press: in again. Leave the clan chat on the second for five minutes: out; join it and press: in.
+      Hop worlds with the second every minute for five: it stays in.
+- [ ] **Not the clan's.** An account in no clan reads *Join a clan in the game, then join its group here.* and has no *Join* there; one in a clan and
+      not in its chat presses *Join* and reads *Join your clan's chat in the game first*. An account that runs a group and is no
+      administrator of its clan has no *Open to my clan…*. A guest in the clan's chat who is not a member is refused.
 - [ ] **The reminder.** Leave RuneLite's own *Send notifications when focused* off, as it ships. Tick
       *Meetup reminder* in the sidebar. With RuneLite
       focused and the game being played, a meetup five minutes off raises one notification, with the
@@ -820,9 +849,9 @@ under the entries they changed.
       on the world map follows at once. With more than forty monsters in the kill log, the
       map receives forty, the pinned one and then the most recently killed first.
 - [ ] **A map address that redirects.** Connected to a local map, put a proxy in front of it
-      that answers every request with a 302 and set *Map address* to the proxy. Answer a meetup,
-      press Meet here and type in the search: each says *This map address redirects. Check Map
-      address in RuneLite's settings for this plugin.*, and the map's log shows no second request
+      that answers every request with a 302 and set `mapcompanion.relayUrl` to the proxy. Answer a meetup,
+      press Meet here and type in the search: each says *This map address doesn't work. Press Reset in
+      RuneLite's settings for this plugin, then Connect.*, and the map's log shows no second request
       from any of them for five minutes. Route, a run's Start and Stars say the same. Put the
       address right: Route, a meetup's answer and the search can be asked again at once. Then
       stop the map: Route, a run, a meetup, the search and Stars each say they could not reach it
@@ -857,7 +886,7 @@ client or against the production map.
       nothing and *Near you* is gone. Log in: the dot, *Online* and *Near you* come back as the
       roster says. A roster that stops being refreshed while logged in (an outage, or after being
       removed) still draws as it last was; that half of the review's item was not built.
-- [ ] **Greyed presses at the login screen.** Connected and logged out, hover Copy invite, a
+- [ ] **Greyed presses at the login screen.** Connected and logged out, hover Invite friends, a
       meetup's answers, Meet here, the farm card's and Port tasks' Start run and a held run's
       Reroute: each shows its log-in line. RuneLite's FlatLaf shows a tooltip on a disabled
       button in the harness's renders; confirm it does in the client. Logged in, the answers
@@ -899,8 +928,8 @@ client or against the production map.
       tasks card still shows the hold. Log out and in: all three are gone until seen again.
 - [ ] **Start a new group.** Close a group from the map's Companion panel while connected to it
       from RuneLite: the status card says *This group was closed* and the orange button reads
-      *Start a new group*. Press it: one connect request, a new group in use, and Switch ▾ still
-      lists every other group with its way back. Removed by an owner, the same; with an invite
+      *Start a new group*. Press it: one connect request, a new group in use, and Join or switch ▾
+      still lists every other group with its way back. Removed by an owner, the same; with an invite
       in the field, the press joins it instead.
 - [ ] **A place through a deploy.** Send a place to the game from the map and follow it, then
       restart the local map: the card, the pin and the steps stay, and Reroute plans to it again.
@@ -929,7 +958,8 @@ client or against the production map.
       not built.
 - [ ] **Leave group tells the group.** With two characters of one RuneLite in a friend's group and
       a second remembered group, press Leave group and confirm: the sidebar has left at once, the
-      map's log shows one leave request per character per group, and the friend's Group tab drops
+      map's log shows one leave request per character, for that group alone, the second group is under *Your
+      groups* and takes one press of Switch, and the friend's Group tab drops
       both characters on its next frame rather than keeping them grey. Rejoin with a new invite:
       listed once. Stop the local map first and leave again: the sidebar leaves just as fast, and
       nothing is retried when the map comes back. The group's feed keeps what it already had.
@@ -939,8 +969,8 @@ client or against the production map.
       the card keeps the finished task's *Complete* and takes the new one's name and count only
       when the next snapshot is built. Note whether the game sets the count and the task id on
       the same tick when a task is assigned; a count that rose under the old id would wait too.
-- [ ] **A map address typed without https://.** In RuneLite's settings for the plugin, set *Map
-      address* to `localhost:3000` with a local map running: Connect reaches it as it does
+- [ ] **A map address written without https://.** With RuneLite closed, set `mapcompanion.relayUrl` in the
+      profile's file to `localhost:3000` with a local map running: Connect reaches it as it does
       `http://localhost:3000`, and asks its one question about another map. Set it to
       `osrs-map.com`: Connect asks nothing, as for the address it ships with. A plain `http://`
       address that is not this machine is still refused as invalid.

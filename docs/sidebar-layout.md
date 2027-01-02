@@ -1579,8 +1579,8 @@ The short list of ways and *Prefer carried* stood over the steps from the first 
 step being walked was under three rows about a choice already made. Until the first step is done the
 card is as it was. From the second step on only the list's link is left under the destination's name,
 *All 6 routes ▾* in its own blue, and a press on it opens every way with *Prefer carried* beside it,
-until it is folded again. The gold *Faster routes* is for somebody still choosing, so on the way the
-link is the plain one. A way picked from the opened list starts at its own first step, with the list
+until it is folded again. For somebody still choosing, opening it also opens a quicker locked way on
+what it needs; on the way it stays shut, and names its first need as every lock in that list does. A way picked from the opened list starts at its own first step, with the list
 still open; Reroute shows the short list again, being a new choice. A first step that is a walk of a
 few tiles is done at once, so the list folds at once there. The strip of chips a map without the
 ranking sends is as it was.
@@ -1803,3 +1803,63 @@ had no picture of what the task is at all.
   others the game has no picture of are their names, with no gap held.
 
 Seen as pictures of the real panel, not yet in a client.
+
+## One list for every way into a group, 1 January 2027
+
+A player shown *Switch ▾* asked what the code beside each group was for, what *Switch* did that *Join* did
+not, and what to do with a code a friend had typed in the game rather than sent as a link. The sidebar had a
+button for each way in, *Paste*, *Join*, *Join my clan's group* in two places and *Join another group…* in a
+menu, and nothing that said how they differed.
+
+- **Two parts, two words.** *Your other groups* are ones this RuneLite is in already: **Switch** goes there and
+  asks nobody. The lines under them are for one it is not in: **Join** beside the clan's name, **Join** beside the box for an
+  invite, and **Ask ▾** beside a friend's.
+- **In the sidebar, not a menu.** **Join or switch ▾** opens it under itself and folds it. A menu cannot hold a
+  box to type in, and closed on the press that was to be read about.
+- **One button, Join, whatever is in the box.** With nothing in it, a press reads the clipboard once and joins the
+  invite there. *Paste* was a word for what the button did rather than for what the player wanted. A group's code alone is
+  only put in the box, as before, because its letters can spell a word.
+- **Names without codes.** The code admits nobody new to a group somebody runs, so beside a name it was only a
+  question. It shows when two remembered groups have one name, where it is the only difference.
+- **A code for the game's chat.** A link cannot be typed or pressed there. **Invite friends** copies the link,
+  with one button, and the card under it has eight characters for the same invite, in the largest type in the
+  sidebar, with how long they work. They always have a digit, so no word is ever taken for one.
+- **Bob's group.** Two friends who each pressed Connect had two groups called *Our group*. A new one is called after
+  the character who made it. *Our group* is left to a group made on the login screen until somebody logs in, and to
+  groups that had the name already.
+- **One card before a group.** The first screen was the status card, a wide orange button, a heading, *Or join
+  friends*, and a second card with a box that took three things. Asked what Connect did that Join did not, a player
+  could not say. Every way in is now a line of the one card, each with what it is and its press at the same edge:
+  *Your own group*, *Alone, or invite friends*, **Connect**; the clan; the box; *A friend's group*. Connect is the
+  orange one, and small because its line says what it is for. In a group the wide orange button is **Open the map**, as before.
+- **One short line under *Not connected*.** It had three: what Connect was for, and what a group sees. There
+  are four ways to start, so a sentence that began with *Connect* spoke of one of them, and whoever installed the plugin has
+  just read what it does. *Your group sees where you are.* stays, since RuneLite's warning at the install speaks of the
+  map's server and not of the other players. The rest is in its tooltip.
+- **A friend is picked, not typed.** A friend's name went in the same box, and nothing on the screen said it
+  could. Only a friend who looks online can be asked, and the game's list has every one of them, so a list needs no
+  box: **Ask ▾** opens it, in order of name, and a press of a name asks. Past six names it keeps its height and
+  scrolls. It cannot say who has the plugin: that would take sending everybody's friends list to the map, which their
+  friends never agreed to.
+- **A world, in the game's own colours.** Each name has its world beside it, green on the player's own and yellow on
+  another, as the game's friends list draws them. The word *online* over the list said less, and a coloured dot
+  alone had to be explained. Any world will do, which the hover says.
+- **The friends come last.** Their list opens under their line, and with the box under it every opening pushed
+  the box down.
+- **A way that is not there yet keeps its line.** With no friend online the line says so, and that both need private
+  chat on; in no clan, *Join a clan in the game, then join its group here.* Hidden, as both were, nobody in that place
+  could know there was such a way.
+- **Somebody presses Let in.** A friends list holds people met once, and a group shows where everybody is, so
+  being a friend only lets somebody ask. The question is over everything else in the sidebar, in every tab, since it
+  is the one thing there that another person is waiting for, and it goes by itself when they stop.
+- **Invite friends, and Done.** It was *Copy invite*, over *Or type this code in the game:*. Seen in the game, a player
+  asked who was to type it and where, and wanted to put the card away while the code still worked. The button says what it
+  is for, the card what happened and what to do with the code, *Or tell them this code:*, and **Done** hides the card and ends nothing.
+- **One open at a time.** With the list open too, a code to give away stood over a box to type one in. Opening either folds
+  the other. All three under one button was drawn and not taken: inviting is pressed most and would be two presses, and it
+  brings people here where the others take the player away.
+- **Rename group is in Settings.** It was the last line of the list, in orange under *A friend's group*, and read as
+  renaming the friend's. It is beside **Leave group**, under *Your group*, and says how it went there.
+- **Left out.** A friend's chat channel as a way in, which was built and taken out: it needed a second setting
+  for who may join, and it let people in whom nobody had looked at. And a right-click on a friend in the game's list, which would have put the map's invites in the game's
+  menus, and a second button to copy the code: it is there to be typed.

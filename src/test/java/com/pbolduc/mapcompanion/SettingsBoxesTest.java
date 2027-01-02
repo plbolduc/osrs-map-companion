@@ -47,7 +47,7 @@ import static org.junit.Assert.*;
 public class SettingsBoxesTest
 {
 	/**
-	 * One box over what is shared, where the player is in the Wilderness, and this client's eight rows. It
+	 * One box over what is shared, where the player is in the Wilderness, and this client's seven rows. It
 	 * was 34 boxes while each field had one, then two over the position.
 	 */
 	@Test
@@ -72,7 +72,7 @@ public class SettingsBoxesTest
 				assertNull("opening settings cannot write " + item.keyName(), store.get(item.keyName()));
 			}
 			assertEquals(actual, under);
-			assertEquals(9, actual.size());
+			assertEquals(8, actual.size());
 			assertAllAtDefaults(controls);
 		});
 	}
@@ -98,8 +98,8 @@ public class SettingsBoxesTest
 	}
 
 	/** Each of this client's settings, named one by one so that a row that leaves one out is seen. */
-	private static final List<SettingsFields.Field> CLIENT = Arrays.asList(SettingsFields.DESTINATIONS,
-		SettingsFields.GROUP_ON_WORLD_MAP, SettingsFields.BOATS_ON_WORLD_MAP, SettingsFields.HINT_ARROW, SettingsFields.STEP_ON_SCREEN,
+	private static final List<SettingsFields.Field> CLIENT = Arrays.asList(
+		SettingsFields.BOATS_ON_WORLD_MAP, SettingsFields.HINT_ARROW, SettingsFields.STEP_ON_SCREEN,
 		SettingsFields.STEP_TELEPORT, SettingsFields.SHORTEST_PATH, SettingsFields.ROUTE_HERE, SettingsFields.NOTIFY_MEETUPS,
 		SettingsFields.DROP_LUCK_CHAT, SettingsFields.DROP_LUCK_BOX, SettingsFields.BANK_MARKS);
 
@@ -115,8 +115,8 @@ public class SettingsBoxesTest
 
 	/**
 	 * One name for each of this client's settings: RuneLite's page calls each what the sidebar does,
-	 * under the section the sidebar's heading is named after. The two halves of Group in RuneLite are
-	 * hidden there, since one box here covers both.
+	 * under the section the sidebar's heading is named after. Neither page has one for the group itself,
+	 * which shows while the player is connected.
 	 */
 	@Test
 	public void eachClientSettingHasOneNameAndItsBoxesAreAlwaysShown() throws Exception
@@ -131,9 +131,8 @@ public class SettingsBoxesTest
 			}
 			assertNotNull(field.key, item);
 			assertEquals(field.key, field.label, item.name());
-			boolean half = field == SettingsFields.DESTINATIONS || field == SettingsFields.GROUP_ON_WORLD_MAP;
-			assertEquals(field.key, half, item.hidden());
-			assertEquals(field.key, half ? "" : MapCompanionConfig.clientSection, item.section());
+			assertFalse(field.key, item.hidden());
+			assertEquals(field.key, MapCompanionConfig.clientSection, item.section());
 		}
 		assertEquals(SettingsBoxes.CLIENT_TITLE, MapCompanionConfig.class.getField("clientSection")
 			.getAnnotation(net.runelite.client.config.ConfigSection.class).name());
@@ -141,7 +140,8 @@ public class SettingsBoxesTest
 		{
 			HarnessStore store = new HarnessStore();
 			SettingsBoxes controls = new SettingsBoxes(new HarnessConfig(store, MapCompanionConfig.DEFAULT_MAP_URL), store, new Pairing(store, new Gson()), () -> true);
-			assertTrue("always open", find(controls, "showDestination").getParent().isVisible());
+			assertTrue("always open", find(controls, "notifyMeetups").getParent().isVisible());
+			assertFalse(SidebarWords.words(controls).toString(), SidebarWords.words(controls).toString().contains("Group in RuneLite"));
 			assertNull("no fold to open", buttonWithText(controls, "▸ " + SettingsBoxes.CLIENT_TITLE));
 			assertTrue(SidebarWords.words(controls).contains(SettingsBoxes.CLIENT_TITLE));
 		});
@@ -180,13 +180,11 @@ public class SettingsBoxesTest
 
 	/**
 	 * This client's settings were eleven boxes in a row, in no order, under a fold named "In RuneLite"
-	 * that did not say how it differed from the sharing above it. They are eight rows in three groups
+	 * that did not say how it differed from the sharing above it. They are seven rows
 	 * under "In your game", a heading that already says they change only the game. A row over several
 	 * settings is on while all of them are and writes them all on a press; partly on, it draws a
 	 * dash, so nothing changes for anyone until they press. A press then turns the
-	 * row on, since it only draws here, but for Group in RuneLite: this asserted the same of it, and
-	 * either half of it holds a connection open, so a press closes it. Shortest Path's row is drawn
-	 * only with that plugin installed.
+	 * row on, since it only draws here. Shortest Path's row is drawn only with that plugin installed.
 	 */
 	@Test
 	public void aRowOfThisClientsSettingsWritesAllOfThemAndSaysWhenOnlyPartIsOn() throws Exception
@@ -197,24 +195,8 @@ public class SettingsBoxesTest
 			HarnessConfig config = new HarnessConfig(store, MapCompanionConfig.DEFAULT_MAP_URL);
 			boolean[] installed = {false};
 			SettingsBoxes controls = new SettingsBoxes(config, store, new Pairing(store, new Gson()), () -> installed[0]);
-			JCheckBox group = find(controls, "showDestination");
-			assertNull("no box of its own for a setting under a row", find(controls, "showGroupOnWorldMap"));
-			assertFalse(group.isSelected());
-
-			store.set("showDestination", "true");
-			controls.refresh();
-			assertFalse("partly on is not on", group.isSelected());
-			assertEquals("and says so with the dash", "indeterminate", group.getClientProperty("JButton.selectedState"));
-
-			group.doClick();
-			assertFalse("a press closes the connection", config.showDestination() || config.showGroupOnWorldMap());
-			assertFalse(group.isSelected());
-			assertNull(group.getClientProperty("JButton.selectedState"));
-			group.doClick();
-			assertTrue("and opens it from an empty box", config.showDestination() && config.showGroupOnWorldMap());
-			assertTrue(group.isSelected());
-
 			JCheckBox step = find(controls, "showStepOnScreen");
+			assertNull("no box of its own for a setting under a row", find(controls, "outlineStepTeleport"));
 			assertTrue(step.isSelected());
 			step.doClick();
 			assertFalse(config.showStepOnScreen());
@@ -222,7 +204,8 @@ public class SettingsBoxesTest
 			assertFalse("and a run's in the bank", config.markFarmRunInBank());
 			config.set("markFarmRunInBank", true);
 			controls.refresh();
-			assertEquals("indeterminate", step.getClientProperty("JButton.selectedState"));
+			assertFalse("partly on is not on", step.isSelected());
+			assertEquals("and says so with the dash", "indeterminate", step.getClientProperty("JButton.selectedState"));
 			step.doClick();
 			assertTrue("a row that only draws here turns on from its dash", config.showStepOnScreen() && config.outlineStepTeleport());
 

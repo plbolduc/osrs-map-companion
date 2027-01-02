@@ -27,20 +27,21 @@ package com.pbolduc.mapcompanion;
 
 import com.google.gson.Gson;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import javax.annotation.Nullable;
-import javax.swing.JMenuItem;
-import javax.swing.plaf.basic.BasicHTML;
+import javax.swing.JLabel;
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 /**
- * A group's name, from the map's reply to the sidebar's menu of groups.
+ * A group's name, from the map's reply to the sidebar's list of groups.
  *
  * <p>The map sends it on every reply to a member, beside {@code memberSecret}; the tick files it
- * under the group that reply answered; the Switch menu prints it beside the code. Each step can go
+ * under the group that reply answered; the list prints it. Each step can go
  * wrong without a symptom: silence from a legacy group or an older map read as "forget it", a reply
  * that lands after a group change naming the wrong group, and a name — text somebody else typed on
  * the map — rendered as markup inside this client. The storage rules, including why a name repeated
@@ -69,7 +70,7 @@ public class GroupNameTest
 		/**
 		 * A legacy group has no name to send and an older map sends none. Either is "keep what you
 		 * have", as it is for the secret — read as "forget it", one reply from an older map would
-		 * turn every name in the menu back into a code.
+		 * turn every name in the list back into a code.
 		 */
 		MapCompanionPlugin plugin = pluginJoinedTo("KQX482");
 		plugin.loop.noteGroupName(plugin.loop.pairing.serverUrl(), "KQX482", "Sunday raids");
@@ -98,30 +99,36 @@ public class GroupNameTest
 		assertEquals("Sunday raids", plugin.loop.pairing.name("KQX482"));
 	}
 
+	/**
+	 * The code was beside every name, and read as something to send a friend, which it is not: it lets
+	 * nobody new into a group somebody runs. So it is there only to tell two groups of one name apart.
+	 */
 	@Test
-	public void theMenuSaysTheNameBesideTheCodeOrTheCodeAlone()
+	public void theListSaysTheNameAloneUnlessTwoGroupsShareIt()
 	{
-		assertEquals("Sunday raids · KQX 482", ConnectCard.groupLabel("KQX482", "Sunday raids"));
-		assertEquals("KQX 482", ConnectCard.groupLabel("KQX482", null));
-		/** An adopted legacy group is named after its own code until its owner names it: once is enough. */
-		assertEquals("KQX 482", ConnectCard.groupLabel("KQX482", "KQX 482"));
+		assertEquals("Sunday raids", ConnectCard.groupLabel("KQX482", "Sunday raids", List.of("Sunday raids", "Bob's group")));
+		assertEquals("Our group · KQX 482", ConnectCard.groupLabel("KQX482", "Our group", List.of("Our group", "Bob's group", "Our group")));
+		/** A group the map has not named goes by its code, once. */
+		assertEquals("KQX 482", ConnectCard.groupLabel("KQX482", ConnectCard.statusGroup("KQX482", null), List.of("KQX 482")));
 	}
 
 	@Test
 	public void aNameIsShownAsWordsAndNeverAsMarkup()
 	{
 		/**
-		 * Nineteen characters, so the map would accept it as a name. A Swing menu item renders any
-		 * text starting with {@code <html>} as markup, which from a name somebody else typed means
-		 * anything laid out inside this client, images fetched from anywhere included.
+		 * Nineteen characters, so the map would accept it as a name. A Swing label renders any text
+		 * starting with {@code <html>} as markup, which from a name somebody else typed means anything
+		 * laid out inside this client, images fetched from anywhere included. The list's line wraps, so
+		 * it is markup of the plugin's own, and the name inside it is escaped.
 		 */
 		String name = "<html><b>Sunday</b>";
-		JMenuItem item = ConnectCard.groupMenuItem(ConnectCard.groupLabel("KQX482", name));
-
-		assertEquals(name + " · KQX 482", item.getText());
-		assertNull("no markup view was built for it", item.getClientProperty(BasicHTML.propertyKey));
-		/** And the switch is what did that: the same words on a plain item are built as markup. */
-		assertNotNull(new JMenuItem(item.getText()).getClientProperty(BasicHTML.propertyKey));
+		TestConnect sidebar = new TestConnect();
+		sidebar.in("KQX482", name);
+		sidebar.in("ABC234", "Bob's group");
+		sidebar.draw();
+		String line = TestConnect.find(sidebar.others(), JLabel.class).getText();
+		assertTrue(line, line.contains("&lt;html&gt;&lt;b&gt;Sunday&lt;/b&gt;"));
+		assertFalse(line, line.contains("<b>"));
 	}
 
 	/** The plugin with the collaborators these paths touch, as {@code MemberSecretTest} builds it. */

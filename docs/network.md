@@ -1,7 +1,7 @@
 <!-- Copyright (c) 2026, pbolduc. All rights reserved. SPDX-License-Identifier: BSD-2-Clause -->
 # Network and storage
 
-The line over **Connect** says that it shares with your group, and its tooltip each part. This page is the detail: every
+The line over **Connect** says that your group sees you, and its tooltip each part. This page is the detail: every
 field that is sent, which requests carry it, what identifies a member, and what is kept. The
 [submission guide](plugin-hub-submission.md#network-requests) lists every endpoint.
 
@@ -14,7 +14,7 @@ one thing that can be kept back is the place, in the Wilderness and on PvP world
 | --- | --- | --- |
 | Name | The name of the character you play. | |
 | Place | Your tile, world, the kind of world and of instance. | |
-| Activity | The skill last trained, recent experience and the time since you moved. | |
+| Activity | The skill last trained, how long ago, and the time since you moved. | |
 | Death | The tile and age of your last death, for an hour. | |
 | Account | Account type, levels, and the state of each quest and miniquest. Diary tiers done and rewards claimed. | Single quest steps and diary tasks. |
 | Travel | Permanent travel unlocks, the town your house is in, the fairy ring and spirit tree you ticked, STASH units built, where each boat is moored and its teleport focus, and yes or no for the travel items you carry. | Your inventory, stored equipment and boat names. |
@@ -34,9 +34,11 @@ The plugin reads the house town from the game and never scans rooms.
 
 ## Requests
 
-Requests go to **Map address**, under Advanced in RuneLite's own settings for the plugin, default `https://osrs-map.com`; it must be https
-unless the map runs on this machine, and redirects are not followed. With no pairing code or no
-approval of the selected server, the plugin makes no requests. The warning RuneLite requires is the
+Requests go to the map address, `https://osrs-map.com`. No page shows a setting for it. Somebody working on the map
+sets `mapcompanion.relayUrl` in their RuneLite profile's file, and RuneLite's **Reset** for the plugin puts the
+real one back. It must be https unless the map runs on this machine, and redirects are not followed. With no group, only a press makes a
+request: **Connect**, **Join**, a friend's name, or **Join** beside your clan's name. None goes to a server you have not approved, and the
+press that asks is what approves osrs-map.com. The warning RuneLite requires is the
 Hub manifest's, shown when the plugin is installed; no setting repeats it. The first **Connect** to
 osrs-map.com approves it with that press. A changed map address asks once, naming the server, before
 anything is sent there, and changing the address pauses requests until you connect there. An address
@@ -45,17 +47,42 @@ plugin's versioned User-Agent and `Cache-Control: no-store`, so no reply, and no
 search's words or a group code in it, is kept in RuneLite's HTTP cache on disk.
 
 **Connect and Join.** With no group, **Connect** makes one `POST /api/companion/connect` per press,
-carrying this RuneLite's random installation key and nothing else. The map makes a group called
-*Our group* whose maker is this installation, and answers with a connection code, which the plugin
+carrying this RuneLite's random installation key and the name the group starts with, which is your
+character's: *Bob's group*. On the login screen there is no character and no name is sent: the group is
+*Our group*, and is renamed once, as **Rename group** does, when you log in, unless RuneLite was restarted in between. The map makes a group
+whose maker is this installation, and answers with a connection code, which the plugin
 keeps exactly as a pasted one. **Join** with a pasted invite makes the same request with the group
-code and the invite's token, and so does **Connect** while the field holds an invite: it joins what
+code and the invite's token, or with a friend's short code alone, and so does **Connect** while the field holds an invite: it joins what
 was pasted rather than making a group beside it. Under a group the map says was closed, removed this
 member or is gone, the button reads **Start a new group**: a press forgets that group's code, name and
-secret, keeps every other group, and makes the same request as Connect with no group. Neither request carries character data, a member
-id or a secret, and neither is retried: a refusal to make a group is printed on the status card until
+secret, keeps every other group, and makes the same request as Connect with no group. Neither request carries anything else about your
+character, a member id or a secret, and neither is retried: a refusal to make a group is printed on the status card until
 the next press, and a refusal to join under the field.
 
-**Rename group.** The groups menu offers **Rename group…** only when the map's last reply said this
+**Joining a friend.** **Ask ▾** lists your friends who are online, and sends nothing. A press of a name
+asks that friend: `POST /api/companion/friend` with the installation key and, as JSON, the
+friend's name, your character's name and the world you are on. The map holds each request up to eight seconds and the plugin repeats it until the friend answers, for
+five minutes, or until **Cancel**, another group or a logout. Every unanswered request reads the same, whether
+the friend said no, is in no group or has never used the map. The answer is a connection code, kept as a pasted
+one, with the name and world of who let you in; your RuneLite joins only if your own friends list has them there.
+
+**Who is asking you.** While the receive stream is open, a frame may carry the name and world of players who pressed
+your name. Your RuneLite shows one only if your friends list has that friend on that world, and says so once in
+your chat box. **Let in** and **No** each make one `POST /api/companion/friend/answer` with the group code,
+member id and member secret and, as JSON, the question's id, the answer and the world you are on. A no lasts a
+day, in the map's memory. The friends list itself never leaves your computer: it is read to list
+who is online and to check who is who, and the one name sent from it is the one you press. The map cannot tell
+whose character a name is, and the list only shows that such a friend is on that world, so check with a friend you did not expect.
+
+A press of a friend's name, **Let in** or the clan's **Join** sends the world you are on, in the Wilderness too, whatever
+**Hide me in the Wilderness** says: the other side looks for you there.
+
+**Invite friends.** A press makes one `POST /api/companion/invite` and copies the link the map answers with.
+The answer also has a short code for the same invite, drawn in the sidebar for you to type to a friend in the
+game. Nothing types it for you. The map keeps the code for ten minutes, and anybody who reads it in that time can
+join with it. Pressed again in that time, it copies the same invite and asks the map nothing.
+
+**Rename group.** Settings offers **Rename group** only when the map's last reply said this
 member may (`groupOwner`): its RuneLite made the group, or it is bound to an owner's browser. A press
 makes one `PATCH /api/companion/group` with the group code, member id and member secret and the new
 name, and keeps the name the map answers with.
@@ -63,13 +90,37 @@ name, and keeps the name the map answers with.
 **Remove from group.** A friend's card in the Group tab offers **Remove from group…** on a
 right-click, to the same member Rename is offered to. After a confirmation, a press makes one
 `DELETE /api/companion/member` with the group code, member id and member secret and, as JSON, the
-member id of the friend the roster row names. It never names a browser. The map answers 204, or
+member id of the friend the roster row names. It never names a browser. The map ends every invite made for the group so far and answers 204, or
 refuses somebody who runs the group with a sentence the sidebar prints. Nothing is retried, and the
 friend leaves the roster when the stream next says who is in the group.
 
+**Joining your clan's group.** A press of **Join** beside your clan's name makes one `POST /api/companion/clan/join` with the installation key and,
+as JSON, your clan's name, your character's name and the world you are on. The map looks for a group
+opened to that clan and asks the RuneLite of somebody in it whether the clan has you, which takes up to
+eight seconds. The answer is a connection code, kept as a pasted one, and who in the clan opened the
+group and who let you in; your RuneLite joins only if the game shows the first leading your clan and the
+second in its chat, and otherwise asks again for another group, four times at most, naming the codes it
+turned down. Anybody can open a group under your clan's name, so when the first one's players do not let
+you in, the map asks the next, five groups at most. A refusal is printed.
+
+**Open to my clan…** is offered to the clan's owner, deputy owners and administrators, in a group they
+run. **Open** and **Save** make one `PUT /api/companion/clan` with the group code, member id and member
+secret and, as JSON, the clan's name, the lowest rank let in with its number, and your character's name.
+**Close to the clan** makes one `DELETE /api/companion/clan` with the same headers. Everybody in the group sees
+that it is open, to which clan and from which rank, and who joined that way.
+
+**Who is in your clan.** The map cannot see a clan, so it asks. Only after you press one of those two
+buttons for a group, the receive stream for it carries `clan=1`, and a frame may ask about one player by
+name: somebody joining, or somebody who joined that way and is playing. Your RuneLite looks in the game's
+own clan list and clan chat and answers with one `POST /api/companion/clan/answer`, under the same three headers: the
+question's id and `yes`, `rank` (too low), `world` (not in the clan chat, or not on the world they said),
+`absent` or `unknown`. The list itself, and any name the map did not ask about, never leaves your
+computer. A player the clan keeps saying no about for some four minutes is taken out of the group, and one press
+of the button asks again. Which groups you pressed a button for is kept as `clanGroups` and goes with the group.
+
 **Leave group.** After its confirmation, Leave group makes one `POST /api/companion/leave` for each
-member secret it forgets, as the credentials below describe, so the groups that issued them stop
-listing a member who no longer exists anywhere.
+of your characters in that group, as the credentials below describe, so it stops listing them. Your other
+groups are neither told nor left.
 
 **Open the map.** While connected, **Open the map** makes one `POST /api/companion/link` with
 the group code, member id and member secret, and opens the link the map answers with: the map's own
@@ -78,7 +129,7 @@ token is good for ten minutes and once. The map adds that browser to the group a
 as the group's owner when this RuneLite made the group. A link on another site or in another shape
 is not opened, and with no answer the plain map opens instead, which needs no request; before
 the first login after Connect there is no secret to ask with, and the sidebar says to log in once. On the login
-screen, where no character names a member, it, **Rename group…** and **Remove from group…** use a character of this RuneLite
+screen, where no character names a member, it, **Rename group** and **Remove from group…** use a character of this RuneLite
 that the group has already issued a secret to.
 
 Beside the character, a snapshot carries a random member id, the time it was sent and the pairing
@@ -154,12 +205,11 @@ shows a boat; the map treats that absence as unknown, not as owning no boat. For
 a hop the boats last read before it are sent. Boat names, health, type and cargo are never sent. The same values are read locally, connected or not, to follow a
 voyage's steps; that sends nothing.
 
-**A first Connect.** Nothing is sent and **Group in RuneLite** is off until it. The line over
-**Connect** says that it shares the player's location and progress with their group; its tooltip
-names each part, that Settings can hide them in the Wilderness, the two weeks news is kept
+**A first Connect.** Nothing is sent and nothing is received before it, or before the first press of **Join** or a friend's name. RuneLite's
+own warning at the install says that the map is sent the player's name, world, position and progress. The line over
+**Connect** says that their group sees where they are; its tooltip names each part, that Settings can hide them in the Wilderness, the two weeks news is kept
 and the connection held open. The press approves sending all of the above to that map, and
-turns on Group in RuneLite. Only the Connect that approves its map does it, which happens once per map.
-Reminders about meetups stay off.
+receiving what the group sends. It changes no setting: reminders about meetups stay off.
 
 **Hide me in the Wilderness** starts off and is kept as `hideInWilderness`. While it is on, a snapshot
 built in the Wilderness, or on a PvP or Deadman world, carries no tile, world, world kind or instance
@@ -168,19 +218,16 @@ those fifteen seconds the place waits too. A death there is not sent, then or on
 Everything else still goes, activity, kills and drops among it. This is the one sharing setting.
 
 **After an update** nobody shares more than they did without pressing **Connect**. Versions before 1.13.0
-had a choice for each of 27 things (`old-sharing.txt` lists their keys), four switches over them on
-RuneLite's own page, and a name you could type. A player who had every one of them on, under the
-character's own name, stays connected. For anybody else, one thing off being enough, the approval that
-version kept no longer counts: the group stays, the sidebar and one line in the chat box say to press
+had a choice for each thing shared. The approval such a version kept no longer counts, whatever was
+chosen in it: the group stays, the sidebar and one line in the chat box say to press
 Connect, and until then nothing is sent and nothing is received. A version that adds a kind of
 information raises `Pairing.DISCLOSURE_VERSION`, which asks everybody again.
 
-**Group in RuneLite** opens the receive stream and asks it for group positions. It is two settings,
-the places your group sends and the friends drawn on the world map, and a profile where an older
-version turned on one of them alone opens the stream too, with positions only for the second.
+**The receive stream** is open while you are connected and logged in, and asks for your group's positions
+(`members=1`), which are drawn on the game's world map, with the places and meetups your group sends.
 A stream that drops or is refused is opened again after ten seconds, doubling to five
 minutes while it keeps failing, to one minute while the map answers that it is down, and never
-before a wait the map names. **Copy invite**
+before a wait the map names. **Invite friends**
 makes one request for an expiring invite. While **Stars** is open, logged in and connected,
 the star list is fetched about once a minute without character or group credentials. Its filters,
 favourite sites, Mining level and skill total filter stars locally and are kept in this RuneLite's
@@ -231,8 +278,8 @@ baseline, and nothing done before it is announced. Quest starts, single diary ta
 Recipe for Disaster subquests are never announced. The map keeps a quest only under a name its
 own quest list carries.
 
-**Farm runs.** With **Group in RuneLite** on, snapshots include the plumbing
-field `runReceiverVersion: 1`. It contains no character data and is omitted with that setting off.
+**Farm runs.** Snapshots include the plumbing
+field `runReceiverVersion: 1`. It contains no character data.
 The website offers Send run only for a fresh, compatible receiver belonging to its own reader.
 An itinerary arrives as `run` and a monotonic `runRevision` in the existing reply/stream; its
 removal carries the revision without a run. There is no additional poll or automatic planning.
@@ -289,7 +336,7 @@ two characters. One is in flight at a time: a query typed meanwhile waits for it
 answer is dropped if the box has moved on. Clearing the box cancels the call, and turning the
 plugin off cancels it with any search still waiting to be sent. A `Retry-After` is
 honoured by asking nothing until it has passed, a failure without one waits ten seconds, and a
-map address that redirects waits five minutes, or until *Map address* is changed. The
+map address that redirects waits five minutes, or until the address is changed. The
 query is in the request's address, which the map leaves out of its logs; the plugin logs nothing it
 types. A pick is one `POST /api/companion/route` with the row's id and the tile you stand on, under
 Reroute's rules, and its answer becomes the destination, as a destination the map sent would.
@@ -335,16 +382,13 @@ it was: none of this asks for it, or asks for it sooner.
 
 **The Group section** is read from what the map already sends: `roster`, one row per other member
 with their name, colour, presence, world, *near*, *Near you* and newest news, arrives on every snapshot
-reply and stream frame and is shown whatever the destination setting; `events`, the week's meetups
-with their answers, is shown only with **Group in RuneLite**, and the soonest of them is
+reply and stream frame; so does `events`, the week's meetups with their answers, and the soonest of them is
 the meetup pinned on the world map. A map that sends neither leaves the sidebar as it was. A
 roster row carries no tile; a meetup carries its own, which its pin and its **Route** use. A row also
 carries *luck*, words such as *Nex · very dry right now* or *Nex · spooned* and never a count,
 while a friend is killing a monster with a drop of known rate.
-**World map** beside a friend, or **Route** to a friend whose position this client has not been
-sent, opens the receive stream with `members=1`, the same question **Group in RuneLite**
-asks, and draws only that friend; it sends nothing of yours. A Route to a friend goes once to the
-tile in their dot, under Reroute's rules, and never into an instance.
+A **Route** to a friend goes once to the tile in their dot, under Reroute's rules, and never into an
+instance. Where no dot of theirs has come yet it waits for the stream's next one.
 
 The meetup answers are `PUT /api/companion/event/answer` with the meetup's id and one of `going`,
 `maybe`, `no` and `on_my_way`; **Meet here** is `PUT /api/companion/event` with a title, the start
@@ -380,25 +424,25 @@ Each character has a random id; account hashes and identifiers derived from your
 never transmitted. The full code's suffix travels as `X-Companion-Suffix` until the
 browser link is claimed, then is deleted. `X-Companion-Installation` is a random installation
 key, sent on snapshots so another character can join the same browser's group without another
-paste, and on **Connect** and **Join**, where it names the RuneLite that made or joined a group; with
+paste, and on **Connect**, **Join** and a press of a friend's name, where it names the RuneLite that made or joined a group; with
 a group code it admits your characters to your groups, so connect only to a map you trust. The
 member id and installation key are the same for every map and group this RuneLite connects to until
-**Leave group**, and the receive stream carries the group code and member id in its URL. Each
+**Leave group** is pressed in the last of them, and the receive stream carries the group code and member id in its URL. Each
 RuneLite profile keeps an installation key of its own, and with it its own member id for a
 character: a character played from two RuneLite profiles is two members of a group, each with the
 secret the group issued it, and switching profile mints nothing.
 `X-Companion-Member-Secret` is a random credential for one server, group and character, used on
 snapshots, invites, the receive stream and **Open the map**. It is never displayed
-or logged. **Leave group** deletes every one of these member secrets and replaces the installation
-identity; your local kill log remains. It tells each group first: for every secret a map you
-approved issued, one `POST /api/companion/leave` to that map with that secret's group code, member
+or logged. **Leave group** deletes the member secrets of the group it is pressed in, one per character, and
+with no other group left replaces the installation
+identity; your local kill log remains. It tells the group first: for every one of those secrets,
+if you approved the map, one `POST /api/companion/leave` to that map with its group code, member
 id and secret and an empty JSON body, and nothing about the character. The map drops this
 installation's characters from that group, with the meetup answers they gave from the game, and
 keeps the group's feed entries. The requests go after the local leave and are never waited for or
 retried, so a map that is slow, down or older than that door changes nothing here; it only keeps
-listing the member who left. A remembered group that issued one admits the new identity only by
-invite, so it leaves **Switch ▾** with the group left; a group that never issued one still admits
-by its code, and stays.
+listing the member who left. Your other groups keep their secrets and stay under
+**Join or switch ▾**, one press away.
 
 Local game messages provide bounded reward and assignment facts only.
 
@@ -412,7 +456,7 @@ computer, read once from that plugin's group, `mapdropluck`; `dropLuckLooked` ma
 hours, and a finished one is not taken up again when RuneLite next starts. Keeping it sends nothing.
 **Forget kill log** clears the current character's counts and pin. The servers you approved are kept there,
 each with the version of what Connect said, and so is `hideInWilderness`. The choices older versions kept
-are only read, to tell whether everything was shared.
+are not read any more.
 
 On the default map server, live positions and progress stay in temporary memory; there is no stored
 movement history. Group membership, last shared names, invites, meetups and group pins persist.

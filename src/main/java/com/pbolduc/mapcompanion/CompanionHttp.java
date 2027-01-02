@@ -62,6 +62,32 @@ abstract class CompanionHttp
 	/** The wait after a reply that redirects: as long as any wait the map may name, since no retry changes it. */
 	static final long REDIRECT_GAP_MS = 300_000L;
 
+	/**
+	 * The credential that says which member of the group this installation is.
+	 *
+	 * <p>Issued by the map once and presented on every door that group guards — this endpoint, the
+	 * invite request, and {@link DirectiveStream}'s connection. It exists because a member id is
+	 * not a secret: every member's id is published to every other member on every read, so an
+	 * invite request authenticated by an id alone lets somebody who was removed mint a fresh invite
+	 * under a name the group still trusts.
+	 *
+	 * <p>A header rather than the body or the query, for all three doors at once. The body is
+	 * trimmed to fit a cap and must not be able to lose this; the query lands in access logs, and a
+	 * standing credential in somebody's logs is the thing this is trying to stop being true of the
+	 * member id. It is never logged here either — nothing in this class prints a header.
+	 */
+	static final String MEMBER_SECRET_HEADER = "X-Companion-Member-Secret";
+
+	/**
+	 * Which RuneLite this post comes from — {@link MemberIdentity#installationKey}.
+	 *
+	 * <p>On the snapshot, because the post is the only request that can make a member: it is
+	 * what lets a second account of a linked RuneLite into an owned group without another pasted
+	 * code, and onto the browser the first one linked. A header for the reason the two above are, and
+	 * never logged, because it stands in for a pasted code. {@link ConnectClient}'s ways in send it too.
+	 */
+	static final String INSTALLATION_HEADER = "X-Companion-Installation";
+
 	private static final MediaType JSON = MediaType.get("application/json; charset=utf-8");
 
 	final OkHttpClient http;
@@ -134,36 +160,16 @@ abstract class CompanionHttp
 	 */
 	static Request.Builder request(String url)
 	{
-		return request().url(url);
-	}
-
-	static Request.Builder request(HttpUrl url)
-	{
-		return request().url(url);
-	}
-
-	private static Request.Builder request()
-	{
-		return new Request.Builder().header("User-Agent", CompanionVersion.USER_AGENT).header("Cache-Control", "no-store");
+		return new Request.Builder().url(url).header("User-Agent", CompanionVersion.USER_AGENT).header("Cache-Control", "no-store");
 	}
 
 	/** The same, signed as a member of the group: its code, the member id and its secret. */
 	static Request.Builder member(String url, String code, String member, String secret)
 	{
-		return signed(request(url), code, member, secret);
-	}
-
-	static Request.Builder member(HttpUrl url, String code, String member, String secret)
-	{
-		return signed(request(url), code, member, secret);
-	}
-
-	private static Request.Builder signed(Request.Builder request, String code, String member, String secret)
-	{
-		return request
+		return request(url)
 			.header("X-Companion-Code", code)
 			.header("X-Companion-Member", member)
-			.header("X-Companion-Member-Secret", secret);
+			.header(MEMBER_SECRET_HEADER, secret);
 	}
 
 	/** A JSON body, as every client sends one. */

@@ -113,7 +113,7 @@ public class LatePicturesTest
 		{
 			GroupPanel group = group();
 			/*
-			 * The Group tab as the sidebar stacks it: the friends and meetups, alone. Copy invite and
+			 * The Group tab as the sidebar stacks it: the friends and meetups, alone. Invite friends and
 			 * Switch were stacked under them, and this asserted that a late picture did not push that
 			 * row off the page. The row is over the tabs now, where nothing in the tab can move it, so
 			 * what is asserted is the tab itself.
@@ -258,7 +258,6 @@ public class LatePicturesTest
 	private GroupPanel group()
 	{
 		HarnessStore store = new HarnessStore();
-		HarnessConfig config = new HarnessConfig(store, MapCompanionConfig.DEFAULT_MAP_URL);
 		Pairing pairing = new Pairing(store, new Gson());
 		MemberIdentity identity = new MemberIdentity(store);
 		DestinationState destinations = new DestinationState(new Gson());
@@ -277,14 +276,14 @@ public class LatePicturesTest
 			destinations, new TestDestinationMarker());
 		MeetupClient meetups = new MeetupClient(new OkHttpClient(), new Gson(), game, now, pairing, identity, destinations, state,
 			link -> { });
-		GroupPanel group = new GroupPanel(destinations, state, press, meetups, config, later);
+		GroupPanel group = new GroupPanel(destinations, state, press, meetups, later);
 		try
 		{
 			String stream = new String(Files.readAllBytes(Paths.get("src", "test", "resources", "contract", "stream.json")),
 				StandardCharsets.UTF_8);
 			RelayResponse.StreamDirective directive = new Gson().fromJson(stream, RelayResponse.StreamDirective.class);
 			directive.events.get(0).startsAtMs = System.currentTimeMillis() + 3_600_000L;
-			destinations.acceptSocial(directive, true);
+			destinations.acceptSocial(directive);
 		}
 		catch (java.io.IOException e)
 		{

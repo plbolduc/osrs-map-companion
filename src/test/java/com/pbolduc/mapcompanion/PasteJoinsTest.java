@@ -25,51 +25,146 @@
  */
 package com.pbolduc.mapcompanion;
 
-import static org.junit.Assert.assertEquals;
+import org.junit.Before;
 import org.junit.Test;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 /**
- * What Paste does with a friend's message: before a group it joins at once, in a group it waits for
- * Join.
+ * The one button beside the box: it says Join whatever is in it, and with nothing in it reads the
+ * clipboard.
  *
- * <p>An invited friend pressed Paste, read "Found an invite to KQX 482. Press Join.", then pressed
- * Join or the orange Connect, which joined the same invite — three presses that all meant join, the
- * line naming a code rather than a group. Paste waited so that a stray press could not move anybody
- * out of the group they were in, and before a group there is none.
+ * <p>There were two, Paste and Join, and in a group Paste only filled the box, so that a stray press
+ * could not move anybody out of the group they were in. There the box is now behind Join or switch ▾
+ * and the button says Join, so a press of it means join, in a group as before one. What still waits
+ * for a second press is a group's code alone, whose six characters can spell a word.
  */
 public class PasteJoinsTest
 {
-	/** The whole message Copy invite puts on a clipboard, as a friend pastes it. */
+	/** The whole message Invite friends puts on a clipboard, as a friend pastes it. */
 	private static final String INVITE = ConnectCard.inviteMessage(
 		"https://osrs-map.com/map?join=KQX482&task=companion&i=K7PQ2M3XABCDEFGH");
+	private static final String JOINED = "{\"code\":\"KQX482\",\"name\":\"Sunday raids\",\"runeliteCode\":\"KQX482-K7PQ2M3X\"}";
 
-	@Test
-	public void beforeAGroupAPastedInviteJoinsAtOnce()
+	private TestConnect sidebar;
+
+	@Before
+	public void fresh()
 	{
-		assertEquals(ConnectCard.PasteAnswer.JOIN, ConnectCard.pasteAnswer("", INVITE));
-		/** The reader's own RuneLite code from the map's panel is as plainly meant. */
-		assertEquals(ConnectCard.PasteAnswer.JOIN, ConnectCard.pasteAnswer("", "ABC234-K7PQ2M3X"));
+		sidebar = new TestConnect();
 	}
 
 	@Test
-	public void inAGroupAPastedInviteWaitsForJoin()
+	public void anEmptyBoxJoinsTheInviteThatWasCopied() throws Exception
 	{
-		assertEquals(ConnectCard.PasteAnswer.FILL, ConnectCard.pasteAnswer("ABC234", INVITE));
-		assertEquals(ConnectCard.PasteAnswer.FILL, ConnectCard.pasteAnswer("ABC234", "KQX482-K7PQ2M3X"));
+		sidebar.clipboard = INVITE;
+		sidebar.answer(200, JOINED);
+		sidebar.draw();
+		assertEquals("nothing looks at the clipboard before the press", 0, sidebar.looked);
+		sidebar.press("join.button");
+		sidebar.waitFor(() -> "KQX482".equals(sidebar.pairing.code()));
+		assertEquals("{\"code\":\"KQX482\",\"invite\":\"K7PQ2M3XABCDEFGH\"}", sidebar.asked().toString());
+		assertEquals("once, for the one press", 1, sidebar.looked);
+		assertEquals("and the box is empty for the next", "", sidebar.box().getText());
 	}
 
-	/** Six legal characters can spell a word, so a bare code waits for Join whether or not there is a group. */
 	@Test
-	public void aCodeAloneWaitsForJoin()
+	public void inAGroupTheSamePressMovesToTheNewOneAndFoldsTheList() throws Exception
 	{
-		assertEquals(ConnectCard.PasteAnswer.FILL, ConnectCard.pasteAnswer("", "KQX482"));
+		sidebar.in("ABC234", "Bob's group");
+		sidebar.clipboard = INVITE;
+		sidebar.answer(200, JOINED);
+		sidebar.card.joinOpen = true;
+		sidebar.press("join.button");
+		sidebar.waitFor(() -> "KQX482".equals(sidebar.pairing.code()));
+		assertFalse(sidebar.card.joinOpen);
+		assertTrue("the one left is a press away", sidebar.pairing.knownCodes().contains("ABC234"));
+	}
+
+	/** A friend reads it in the game's chat and types it, in any case, with or without the gap. */
+	@Test
+	public void aCodeTypedFromTheGamesChatJoins() throws Exception
+	{
+		sidebar.draw();
+		sidebar.box().setText("k7pq 2m3x");
+		sidebar.answer(200, JOINED);
+		sidebar.press("join.button");
+		sidebar.waitFor(() -> "KQX482".equals(sidebar.pairing.code()));
+		assertEquals("{\"chatCode\":\"K7PQ2M3X\"}", sidebar.asked().toString());
+		assertEquals("Sunday raids", sidebar.pairing.name("KQX482"));
+		assertEquals("what was typed is what is joined, whatever is on the clipboard", 0, sidebar.looked);
+	}
+
+	/** The map's sentence, under the box it is about, with what was typed still in it to put right. */
+	@Test
+	public void aCodeThatRanOutIsSaidUnderTheBox() throws Exception
+	{
+		String over = "That code is wrong or has run out. It works for 10 minutes, so ask for a new one.";
+		sidebar.draw();
+		sidebar.box().setText("K7PQ 2M3X");
+		sidebar.answer(403, "{\"reason\":\"chat_code\",\"error\":\"" + over + "\"}");
+		sidebar.press("join.button");
+		sidebar.waitFor(() -> sidebar.words().contains(over));
+		assertEquals("K7PQ 2M3X", sidebar.box().getText());
+		assertEquals("", sidebar.pairing.code());
+	}
+
+	/** Six legal characters can spell a word, so a group's code alone waits for a second press. */
+	@Test
+	public void aCopiedGroupCodeIsPutInTheBoxAndWaits() throws Exception
+	{
+		sidebar.clipboard = " THANKS ";
+		sidebar.press("join.button");
+		assertEquals("THANKS", sidebar.box().getText());
+		assertTrue(sidebar.words().toString(), sidebar.words().contains("This is the code you copied. Press Join to use it."));
+		assertEquals("", sidebar.pairing.code());
+		sidebar.press("join.button");
+		assertEquals("THANKS", sidebar.pairing.code());
+		assertTrue("a group's code is kept as it is, and the map is asked nothing", sidebar.sent.isEmpty());
 	}
 
 	@Test
-	public void whatIsNoInviteIsSaidAndNothingIsJoined()
+	public void whatIsNoInviteIsSaidAndNeverPutInTheBox() throws Exception
 	{
-		assertEquals(ConnectCard.PasteAnswer.NOTHING, ConnectCard.pasteAnswer("", null));
-		assertEquals(ConnectCard.PasteAnswer.NOTHING, ConnectCard.pasteAnswer("", "   "));
-		assertEquals(ConnectCard.PasteAnswer.NO_INVITE, ConnectCard.pasteAnswer("", "see you at the GE at 8"));
+		for (String copied : new String[] {null, "   ", "see you at the GE at 8", "STRENGTH"})
+		{
+			sidebar.clipboard = copied;
+			sidebar.press("join.button");
+			assertEquals(copied, "", sidebar.box().getText());
+			assertTrue(sidebar.words().toString(), sidebar.words().contains("Paste an invite, or type a code first."));
+		}
+		sidebar.box().setText("hello");
+		sidebar.press("join.button");
+		assertTrue(sidebar.words().toString(), sidebar.words().contains("That isn't an invite or a code. Ask a friend in the group for one."));
+		assertTrue(sidebar.sent.isEmpty());
+	}
+
+	/** Enter is Join for what was typed. Only the button, which says so on hover, reads the clipboard. */
+	@Test
+	public void enterInAnEmptyBoxReadsNothing() throws Exception
+	{
+		sidebar.clipboard = INVITE;
+		sidebar.draw();
+		sidebar.box().postActionEvent();
+		assertEquals(0, sidebar.looked);
+		assertTrue(sidebar.sent.isEmpty());
+
+		sidebar.box().setText("K7PQ2M3X");
+		sidebar.answer(200, JOINED);
+		sidebar.box().postActionEvent();
+		sidebar.waitFor(() -> "KQX482".equals(sidebar.pairing.code()));
+	}
+
+	/** Invite friends leaves the player's own invite on the clipboard, where the next press of Join finds it. */
+	@Test
+	public void thePlayersOwnInviteIsNotSpent() throws Exception
+	{
+		sidebar.in("KQX482", "Sunday raids");
+		sidebar.clipboard = INVITE;
+		sidebar.card.joinOpen = true;
+		sidebar.press("join.button");
+		assertTrue(sidebar.words().toString(), sidebar.words().contains("That invite is for the group you're in now."));
+		assertTrue(sidebar.sent.isEmpty());
 	}
 }

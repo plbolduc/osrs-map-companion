@@ -56,7 +56,7 @@ public class GroupChangeTest
 	public void aDropQueuedInOneGroupIsNotAnnouncedToTheNext()
 	{
 		MapCompanionPlugin plugin = pluginJoinedTo("ABC234-K7PQ2M3X");
-		plugin.loop.milestones.npcDrop("Zulrah", "Tanzanite fang", 12_922, 1, 1_000L);
+		plugin.loop.milestones.reward(new RewardObservation("item", "Tanzanite fang", 12_922, 1, "npc", "Zulrah", null, 1_000L), 1_000L);
 		assertEquals(1, plugin.loop.milestones.pendingCount());
 
 		/* The player leaves, or pastes an invite to somewhere else. */
@@ -77,7 +77,7 @@ public class GroupChangeTest
 		 * continuation of a timeline it never saw the beginning of.
 		 */
 		MapCompanionPlugin plugin = pluginJoinedTo("ABC234");
-		plugin.loop.milestones.npcDrop("Zulrah", "Tanzanite fang", 12_922, 1, 1_000L);
+		plugin.loop.milestones.reward(new RewardObservation("item", "Tanzanite fang", 12_922, 1, "npc", "Zulrah", null, 1_000L), 1_000L);
 		String before = plugin.loop.milestones.take(1_500L).get(0).session;
 
 		plugin.onGroupChanged();
@@ -127,7 +127,7 @@ public class GroupChangeTest
 												+ "\"events\":[{\"id\":\"old-meetup\",\"title\":\"Old group\"}]}",
 												RelayResponse.Directive.class);
 		plugin.loop.destinationState.accept(directive);
-		plugin.loop.destinationState.acceptSocial(directive, true);
+		plugin.loop.destinationState.acceptSocial(directive);
 		assertNotNull(plugin.loop.destinationState.getEvents());
 		/*
 		 * The reminder now watches every meetup of the week rather than one, so what it has said is a

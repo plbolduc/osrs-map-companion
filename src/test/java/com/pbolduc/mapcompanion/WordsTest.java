@@ -119,7 +119,7 @@ public class WordsTest
 	@Test
 	public void namesInAPhraseStayLiteral()
 	{
-		assertEquals("Remove Tor%sa from Group%s?\nTheir dot leaves everyone's map.\nOnly a new invite lets them back.",
+		assertEquals("Remove Tor%sa from Group%s?\nTheir dot leaves everyone's map, and the invites sent so far stop working.\nOnly someone in the group can let them back.",
 			Words.format("connect.removeFollows", "Tor%sa", "Group%s"));
 		assertEquals("Ask someone in Test for an invite and paste it here.",
 			Words.format("connect.askInvite", "Test"));

@@ -1,0 +1,16 @@
+{
+  "ask": { "to": "Iron Bob", "name": "Mara", "world": 302 },
+  "waiting": { "waiting": true },
+  "joined": {
+    "code": "ABC234",
+    "name": "Iron Bob's group",
+    "runeliteCode": "ABC234-K7PQ2M3X",
+    "expiresAt": 1800000600000,
+    "friend": { "name": "Iron Bob", "world": 302 }
+  },
+  "directive": {
+    "friendAsks": [{ "id": "Q1W2E3R4T5Y6", "name": "Mara", "world": 302 }]
+  },
+  "answer": { "id": "Q1W2E3R4T5Y6", "letIn": true, "world": 302 },
+  "gone": { "error": "They stopped asking.", "reason": "friend_gone" }
+}

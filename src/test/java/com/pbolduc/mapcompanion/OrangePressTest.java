@@ -25,7 +25,6 @@
  */
 package com.pbolduc.mapcompanion;
 
-import com.pbolduc.mapcompanion.ConnectCard.OrangePress;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -38,6 +37,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import javax.swing.JButton;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
@@ -54,39 +54,54 @@ import org.junit.Test;
  */
 public class OrangePressTest
 {
-	/** The whole message Copy invite puts on a clipboard, as a friend pastes it. */
+	/** The whole message Invite friends puts on a clipboard, as a friend pastes it. */
 	private static final String INVITE = ConnectCard.inviteMessage(
 		"https://osrs-map.com/map?join=KQX482&task=companion&i=K7PQ2M3XABCDEFGH");
 
 	@Test
 	public void connectJoinsAPastedInviteRatherThanMakingAGroup()
 	{
-		assertEquals(OrangePress.JOIN, ConnectCard.orangePress("", false, INVITE));
-		assertEquals(OrangePress.JOIN, ConnectCard.orangePress("", false, "https://osrs-map.com/map?join=KQX482&i=K7PQ2M3XABCDEFGH"));
+		assertNotNull(ConnectCard.joinsInstead(INVITE));
+		assertNotNull(ConnectCard.joinsInstead("https://osrs-map.com/map?join=KQX482&i=K7PQ2M3XABCDEFGH"));
 		/** The reader's own RuneLite code from the map's panel is as plainly meant. */
-		assertEquals(OrangePress.JOIN, ConnectCard.orangePress("", false, "ABC234-K7PQ2M3X"));
+		assertNotNull(ConnectCard.joinsInstead("ABC234-K7PQ2M3X"));
 	}
 
 	@Test
 	public void connectStillMakesAGroupFromAnEmptyFieldOrAWord()
 	{
-		assertEquals(OrangePress.START, ConnectCard.orangePress("", false, ""));
-		assertEquals(OrangePress.START, ConnectCard.orangePress("", false, null));
-		assertEquals(OrangePress.START, ConnectCard.orangePress("", false, "see you at the GE at 8"));
+		assertNull(ConnectCard.joinsInstead(""));
+		assertNull(ConnectCard.joinsInstead(null));
+		assertNull(ConnectCard.joinsInstead("see you at the GE at 8"));
 		/** Six legal characters each: Join is the press that says a code is meant. */
-		assertEquals(OrangePress.START, ConnectCard.orangePress("", false, "THANKS"));
-		assertEquals(OrangePress.START, ConnectCard.orangePress("", false, "KQX482"));
+		assertNull(ConnectCard.joinsInstead("THANKS"));
+		assertNull(ConnectCard.joinsInstead("KQX482"));
 		/** The old plain message names a code and no invite, so it is a code alone too. */
-		assertEquals(OrangePress.START, ConnectCard.orangePress("", false,
-			"Join my OSRS map: https://osrs-map.com/map?join=KQX482&task=companion"));
+		assertNull(ConnectCard.joinsInstead("Join my OSRS map: https://osrs-map.com/map?join=KQX482&task=companion"));
 	}
 
 	@Test
-	public void inAGroupTheButtonOpensTheMapWhateverTheFieldHolds()
+	public void inAGroupTheButtonOpensTheMapWhateverTheFieldHolds() throws Exception
 	{
-		assertEquals(OrangePress.OPEN_MAP, ConnectCard.orangePress("KQX482", true, INVITE));
-		/** A code the selected map has not approved connects again, through the field when it holds one. */
-		assertEquals(OrangePress.JOIN, ConnectCard.orangePress("KQX482", false, ""));
+		TestConnect sidebar = new TestConnect();
+		List<String> opened = new ArrayList<>();
+		sidebar.card.browse = opened::add;
+		assertTrue(sidebar.pairing.connect(JoinCode.parse("KQX482"), () -> true));
+		sidebar.draw();
+		sidebar.box().setText(INVITE);
+		sidebar.press("companion.orange");
+		assertEquals(List.of(MapCompanionConfig.DEFAULT_MAP_URL + "/map?task=companion"), opened);
+		assertTrue("the invite is not spent", sidebar.sent.isEmpty());
+
+		/** A group the selected map has not approved connects again, with nothing in the field. */
+		sidebar.box().setText("");
+		sidebar.store.unset(Pairing.KEY_SERVER_CONSENT);
+		sidebar.draw();
+		assertEquals("Connect", ((JButton) sidebar.named("companion.orange")).getText());
+		sidebar.press("companion.orange");
+		assertTrue(sidebar.pairing.hasServerConsent());
+		assertEquals("KQX482", sidebar.pairing.code());
+		assertEquals("and opens nothing", 1, opened.size());
 	}
 
 	/** What is joined is what Join would join: the invite's code and its token. */

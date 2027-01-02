@@ -535,7 +535,7 @@ public class SidebarPolishShot
 				directive.events.add(later);
 			}
 			directive.destination = null;
-			destinations.acceptSocial(directive, true);
+			destinations.acceptSocial(directive);
 		}
 
 		/**

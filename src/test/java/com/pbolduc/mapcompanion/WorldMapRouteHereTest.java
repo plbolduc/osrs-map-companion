@@ -86,8 +86,7 @@ public class WorldMapRouteHereTest
 	private final DestinationRoute route = new DestinationRoute();
 	/** The marker's syncs that have finished, so an answer's pins are read only once drawn. */
 	private final AtomicInteger synced = new AtomicInteger();
-	private final DestinationMarker marker = new DestinationMarker(manager, destinations,
-		new HarnessConfig(store, "http://localhost"), now, route, null)
+	private final DestinationMarker marker = new DestinationMarker(manager, destinations, now, route, null)
 	{
 		@Override
 		void sync()

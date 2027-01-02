@@ -322,8 +322,6 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 	@Override
 	protected void startUp()
 	{
-		/* First, so nothing is sent for a player an older version kept something back for. */
-		Sharing.settle(loop.pairing, settings);
 		lifetime++;
 		panel = injector.getInstance(MapCompanionPanel.class);
 		var icon = ImageUtil.loadImageResource(getClass(), "/icon.png");
@@ -534,7 +532,7 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 	private void announceArrival()
 	{
 		var arrived = loop.destinationState.takeArrival();
-		if (arrived != null && config.showDestination())
+		if (arrived != null)
 		{
 			boolean yours = DestinationRoute.sentHere(arrived, arrived.targetMemberId != null ? loop.identity.id() : null);
 			say(chatMessageManager, "Destination: ", NowCards.arrivalLine(arrived, client.getWorld(), config.followHotkey(), yours));
@@ -764,7 +762,7 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 		}
 		if (KEY_RELAY_URL.equals(key))
 		{
-			/* What "Check Map address" asked for: a redirect's wait was the old address's. */
+			/* A redirect's wait was the old address's. */
 			loop.destinationRoute.addressChanged();
 			meetupClient.addressChanged();
 			SwingUtilities.invokeLater(searchClient::addressChanged);
@@ -780,14 +778,10 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 		loop.dirty = true;
 	}
 
-	/**
-	 * Another RuneLite profile is in use, with what an older version stored in it: settle it as a start does.
-	 * RuneLite raises this without restarting a plugin that is on in both profiles.
-	 */
+	/** Another RuneLite profile is in use. RuneLite raises this without restarting a plugin that is on in both. */
 	@Subscribe
 	public void onProfileChanged(ProfileChanged event)
 	{
-		Sharing.settle(loop.pairing, settings);
 		loop.dirty = true;
 	}
 
@@ -1012,6 +1006,7 @@ public class MapCompanionPlugin extends Plugin implements CompanionLoop.Surface
 		syncBoatPins(now);
 		destinationArrow.sync();
 		announceArrival();
+		loop.clanWatch.knocks().forEach(name -> say("Group: ", MapCompanionPanel.phrase("friend.news", name)));
 		shortestPath.tick(client.getTickCount(), loop.destinationRoute.view(), config.drawWithShortestPath(),
 			standing(client), loop.farmRunRoute::takenOver);
 	}

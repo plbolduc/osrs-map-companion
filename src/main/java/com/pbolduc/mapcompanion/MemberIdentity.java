@@ -152,7 +152,7 @@ public class MemberIdentity
 	}
 
 	/**
-	 * Forgetting the identity is part of leaving a group cleanly: a new installation key, so every
+	 * Forgetting the identity is part of leaving the last group cleanly: a new installation key, so every
 	 * character's next id is new and the map has nothing to link the old ones to. Only this
 	 * installation's: another RuneLite profile's ids are under its own key's tag, and are not
 	 * this one's to forget.

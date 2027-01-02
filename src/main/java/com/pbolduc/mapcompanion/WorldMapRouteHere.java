@@ -112,8 +112,8 @@ class WorldMapRouteHere
 				return;
 			}
 		}
-		/* Meetups are drawn only with the group's destinations on, and made only once the map said yes. */
-		if (meet != null && config.showDestination() && pairing.hasServerConsent())
+		/* Made only once the map said yes. */
+		if (meet != null && pairing.hasServerConsent())
 		{
 			entry(MEET, meet);
 		}

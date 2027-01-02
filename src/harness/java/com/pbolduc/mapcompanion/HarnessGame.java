@@ -28,6 +28,7 @@ package com.pbolduc.mapcompanion;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.EnumSet;
@@ -35,10 +36,13 @@ import java.util.function.Function;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import javax.annotation.Nullable;
 import net.runelite.api.Client;
+import net.runelite.api.Friend;
+import net.runelite.api.FriendContainer;
 import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.GameState;
 import net.runelite.api.HashTable;
@@ -87,7 +91,7 @@ final class HarnessGame
 			"getGameState", "getLocalPlayer", "getWorld", "getWorldType", "getVarbitValue", "getVarpValue",
 			"getRealSkillLevel", "getTickCount", "getPlane", "getItemDefinition", "getComponentTable",
 			"getDBRowsByValue", "getDBTableField", "runScript", "getIntStack",
-			"getName", "getWorldLocation", "getLocalLocation")));
+			"getName", "getWorldLocation", "getLocalLocation", "getClanSettings", "getClanChannel")));
 
 	private final Map<Integer, Integer> varbits = new HashMap<>();
 	private final Map<Integer, Integer> varps = new HashMap<>();
@@ -145,6 +149,11 @@ final class HarnessGame
 	private final Map<Integer, String> itemNames = new LinkedHashMap<>();
 
 	private volatile GameState gameState = GameState.LOGIN_SCREEN;
+	/** The clan the story put the character in, and whether it has joined that clan's chat. */
+	private volatile HarnessClan clan = null;
+	private volatile boolean chatting = false;
+	/** The friends list the story gave the character, each with the world they are on, or 0 for offline. */
+	private volatile Map<String, Integer> friends = new LinkedHashMap<>();
 	private volatile String characterName = null;
 	private volatile int world = 0;
 	private volatile WorldPoint where = new WorldPoint(3222, 3218, 0);
@@ -172,6 +181,17 @@ final class HarnessGame
 		this.world = world;
 		this.where = new WorldPoint(x, y, plane);
 		this.gameState = GameState.LOGGED_IN;
+	}
+
+	void clan(HarnessClan clan, boolean chatting)
+	{
+		this.clan = clan;
+		this.chatting = chatting;
+	}
+
+	void friends(Map<String, Integer> friends)
+	{
+		this.friends = new LinkedHashMap<>(friends);
 	}
 
 	void logout()
@@ -262,11 +282,29 @@ final class HarnessGame
 		return proxy(NPCComposition.class, answers);
 	}
 
+	private FriendContainer friendContainer()
+	{
+		List<Friend> listed = new ArrayList<>();
+		friends.forEach((name, on) ->
+		{
+			Map<String, Function<Object[], Object>> answers = new HashMap<>();
+			answers.put("getName", args -> name);
+			answers.put("getWorld", args -> on);
+			listed.add(proxy(Friend.class, answers));
+		});
+		Map<String, Function<Object[], Object>> answers = new HashMap<>();
+		answers.put("getMembers", args -> listed.toArray(new Friend[0]));
+		return proxy(FriendContainer.class, answers);
+	}
+
 	private Map<String, Function<Object[], Object>> clientAnswers()
 	{
 		Map<String, Function<Object[], Object>> answers = new HashMap<>();
 		answers.put("getGameState", args -> gameState);
 		answers.put("getLocalPlayer", args -> gameState == GameState.LOGGED_IN ? player : null);
+		answers.put("getClanSettings", args -> clan == null ? null : clan.settings());
+		answers.put("getClanChannel", args -> clan == null || !chatting ? null : clan.channel());
+		answers.put("getFriendContainer", args -> gameState == GameState.LOGGED_IN ? friendContainer() : null);
 		answers.put("getWorld", args -> world);
 		answers.put("getWorldType", args -> worldTypes == null ? null : EnumSet.copyOf(worldTypes));
 		answers.put("getVarbitValue", args -> read(varbits, args));
@@ -385,7 +423,7 @@ final class HarnessGame
 	 * because a proxy that let them fall through to the zero value would be an object that is not
 	 * equal to itself, which breaks collections in ways that look like a bug in the plugin.
 	 */
-	private static <T> T proxy(Class<T> type, Map<String, Function<Object[], Object>> answers)
+	static <T> T proxy(Class<T> type, Map<String, Function<Object[], Object>> answers)
 	{
 		InvocationHandler handler = (proxy, method, args) ->
 		{

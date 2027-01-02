@@ -77,7 +77,6 @@ public class DestinationMarker
 {
 	final WorldMapPointManager points;
 	final DestinationState state;
-	final MapCompanionConfig config;
 	final ClientThread clientThread;
 	final DestinationRoute route;
 	final FarmRunRoute farming;
@@ -156,7 +155,7 @@ public class DestinationMarker
 
 	private void syncDestination()
 	{
-		var destination = state.shown(config);
+		var destination = state.getDestination();
 		if (destination == null || (farming != null && farming.owns(destination)))
 		{
 			removeDestination();
@@ -190,12 +189,12 @@ public class DestinationMarker
 	}
 
 	/**
-	 * The week's soonest meetup, while meetups are being received at all. A meetup with no place —
+	 * The week's soonest meetup. A meetup with no place —
 	 * a time with nowhere attached — has nothing to pin.
 	 */
 	private void syncMeetup()
 	{
-		var events = config.showDestination() ? state.getEvents() : null;
+		var events = state.getEvents();
 		Meetup event = events == null || events.isEmpty() ? null : events.get(0);
 		if (event == null || (event.x == 0 && event.y == 0))
 		{
@@ -230,7 +229,7 @@ public class DestinationMarker
 		{
 			return new ArrayList<>();
 		}
-		var destination = state.shown(config);
+		var destination = state.getDestination();
 		var view = destination == null ? null : route.view();
 		return view == null || !view.key.equals(DestinationRoute.keyOf(destination))
 			? new ArrayList<>()

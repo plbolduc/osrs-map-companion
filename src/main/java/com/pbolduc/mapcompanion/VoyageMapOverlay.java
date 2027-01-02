@@ -55,17 +55,15 @@ public class VoyageMapOverlay extends Overlay
 		10f, new float[]{7f, 5f}, 0f);
 
 	private final Client client;
-	private final MapCompanionConfig config;
 	private final DestinationState state;
 	private final DestinationRoute route;
 	private final WorldMapOverlay worldMap;
 
 	@Inject
-	private VoyageMapOverlay(Client client, MapCompanionConfig config, DestinationState state, DestinationRoute route,
+	private VoyageMapOverlay(Client client, DestinationState state, DestinationRoute route,
 		WorldMapOverlay worldMap)
 	{
 		this.client = client;
-		this.config = config;
 		this.state = state;
 		this.route = route;
 		this.worldMap = worldMap;
@@ -78,7 +76,7 @@ public class VoyageMapOverlay extends Overlay
 	@Override
 	public Dimension render(Graphics2D graphics)
 	{
-		var destination = state.shown(config);
+		var destination = state.getDestination();
 		var view = destination == null ? null : route.view();
 		var line = line(view, DestinationRoute.keyOf(destination));
 		if (line == null)

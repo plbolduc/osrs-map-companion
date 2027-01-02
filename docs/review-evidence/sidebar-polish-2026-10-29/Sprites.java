@@ -38,6 +38,7 @@ final class Sprites
 		ITEMS.put(32824, "osprey-feather");
 		ITEMS.put(2552, "ring-of-dueling-8");
 		ITEMS.put(3853, "games-necklace-8");
+		ITEMS.put(24955, "barbarian-teleport-tablet");
 		ITEMS.put(2722, "clue-scroll-hard");
 		ITEMS.put(4151, "abyssal-whip");
 		ITEMS.put(net.runelite.api.gameval.ItemID.LUNAR_TABLET_CATHERBY_TELEPORT, "catherby-teleport-tablet");
@@ -59,6 +60,7 @@ final class Sprites
 		CHIPS.put(net.runelite.api.gameval.ItemID.SAILING_CHARTING_CURRENT_DUCK, "current-duck");
 		CHIPS.put(net.runelite.api.gameval.ItemID.HUNDRED_PIRATE_DIVING_HELMET, "fishbowl-helmet");
 		CHIPS.put(net.runelite.api.gameval.ItemID.SAILING_CHARTING_WEATHER_STATION_EMPTY, "portable-weather-station");
+		SPELLS.put(1053, "minigame-teleport");
 		SPELLS.put(net.runelite.api.gameval.SpriteID.Magicon2.LUMBRIDGE_HOME_TELEPORT, "home-teleport");
 		SPELLS.put(net.runelite.api.gameval.SpriteID.MagicNecroOn.DRAYNOR_MANOR_TELEPORT, "draynor-manor-teleport");
 		CHIPS.put(32399, "sailors-amulet");

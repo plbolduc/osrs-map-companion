@@ -6,7 +6,8 @@ establish a drop rate, a lifetime kill count, or a pet reset.
 
 ## What is sent
 
-The existing v1 envelope and `level`/legacy `npc_drop` kinds remain. A settled observation can add
+The v1 envelope and its `level` kind remain. The map still reads `npc_drop` from versions before 1.14.0,
+which nothing here sends. A settled observation can add
 `kind: "reward"`, `rewardType: "item" | "pet" | "collection_log"`, an item name, an optional
 item id, observed quantity, optional `{kind: "npc" | "activity", name}` source, and an optional
 `collectionNew: true` badge. A normal item receipt needs its item id and positive quantity.

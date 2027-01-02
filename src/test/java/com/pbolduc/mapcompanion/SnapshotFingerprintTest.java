@@ -51,7 +51,6 @@ public class SnapshotFingerprintTest
 		a.idleMs = 5L;
 		a.activeSkill = new CompanionSnapshot.ActiveSkill();
 		a.activeSkill.skill = "Mining";
-		a.activeSkill.xpGained5m = 100;
 		a.activeSkill.msSinceLastDrop = 250;
 		a.farming = new CompanionSnapshot.Farming();
 		a.farming.patches = new ArrayList<>();
@@ -69,7 +68,6 @@ public class SnapshotFingerprintTest
 		b.idleMs = 80L;
 		b.activeSkill = new CompanionSnapshot.ActiveSkill();
 		b.activeSkill.skill = "Mining";
-		b.activeSkill.xpGained5m = 100;
 		b.activeSkill.msSinceLastDrop = 8_000L;
 		b.farming = new CompanionSnapshot.Farming();
 		b.farming.patches = new ArrayList<>();

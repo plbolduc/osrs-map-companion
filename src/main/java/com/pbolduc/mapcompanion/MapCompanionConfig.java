@@ -41,12 +41,8 @@ import net.runelite.client.config.*;
  * "Are you sure?" on every change, so the sidebar's checkboxes and RuneLite's config panel write
  * these settings the same way, with nothing in between.
  *
- * <p><b>Why RuneLite's page does not draw {@link #hideInWilderness} or Group in RuneLite's two halves.</b>
- * Each is a box in the sidebar's Settings, beside the words that say what it changes. Hidden here, not
- * undeclared, so Reset puts them back.
- *
- * <p>Receiving destinations opens the relay stream: the sidebar's <i>Group in RuneLite</i>, which
- * Connect turns on.
+ * <p><b>Why RuneLite's page does not draw {@link #hideInWilderness}.</b> It is a box in the sidebar's
+ * Settings, beside the words that say what it changes. Hidden here, not undeclared, so Reset puts it back.
  */
 @ConfigGroup(MapCompanionConfig.GROUP)
 public interface MapCompanionConfig extends Config
@@ -77,10 +73,6 @@ public interface MapCompanionConfig extends Config
 	String KEY_RELAY_URL = "relayUrl";
 	String KEY_PAIRING_SUFFIX = "pairingSuffix";
 	String KEY_SHORTEST_PATH = "drawWithShortestPath";
-
-	@ConfigSection(name = "Advanced", description = "The map server to connect to",
-		position = 5, closedByDefault = true)
-	String advancedSection = "advanced";
 
 	@ConfigSection(
 		name = "In your game",
@@ -120,12 +112,12 @@ public interface MapCompanionConfig extends Config
 		return "";
 	}
 
+	/** The map this talks to. Hidden, as nobody but its developer runs another; Reset puts it back. */
 	@ConfigItem(
 		keyName = KEY_RELAY_URL,
 		name = "Map address",
-		description = "Snapshot destination. Change only for a self-hosted map.",
-		position = 3,
-		section = advancedSection
+		description = "",
+		hidden = true
 	)
 	default String relayUrl()
 	{
@@ -140,28 +132,6 @@ public interface MapCompanionConfig extends Config
 		hidden = true
 	)
 	default boolean hideInWilderness()
-	{
-		return false;
-	}
-
-	@ConfigItem(
-		keyName = "showDestination",
-		name = "Destinations and meetups",
-		description = "",
-		hidden = true
-	)
-	default boolean showDestination()
-	{
-		return false;
-	}
-
-	@ConfigItem(
-		keyName = "showGroupOnWorldMap",
-		name = "Group on the world map",
-		description = "",
-		hidden = true
-	)
-	default boolean showGroupOnWorldMap()
 	{
 		return false;
 	}
