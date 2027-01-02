@@ -15,14 +15,11 @@ route.needsTile=Reroute can't see where you are inside an instance. Press it aga
 route.noWay=The map found no way there from here.
 route.notFound=The map has no way to plan to this place.
 route.failed=The map could not plan a route just now.
-map.redirects=This map address redirects. Check Map address in RuneLite's settings for this plugin.
+map.redirects=This map address doesn't work. Press Reset in RuneLite's settings for this plugin, then Connect.
 route.oneAtATime=The map is still planning the last route.
 route.unreadable=The map returned unreadable data.
 
-# RelayClient: why the map refused a snapshot, and a map address it cannot use.
-relay.redirects=This map address redirects. Enter the address it points to as Map address, in RuneLite's settings for this plugin.
-relay.redirectsTo=. Enter that as Map address, in RuneLite's settings for this plugin.
-relay.badAddress=The map address in the settings isn't a valid URL.
+# RelayClient: why the map refused a snapshot.
 relay.needsInvite=This group needs an invite. Paste one from somebody in it.
 relay.removed=You were removed from this group.
 relay.gone=That group is gone from the map.
@@ -48,35 +45,38 @@ farm.notPrepared=The map could not prepare that run.
 farm.unreadable=The map returned no readable run.
 farm.restarted=The map restarted; start or send the run again.
 
-# ConnectCard: Connect, Join, the group's menu, Rename and Copy invite. What Copy invite puts on a
+# ConnectCard: Connect, Join, the group's menu, Rename and Invite friends. What Invite friends puts on a
 # clipboard stays in the Java, where the map's contract test reads it.
 connect.settingsTip=Settings: what you share and what shows in your game
+connect.renamePrompt=The name everybody in the group sees (up to %d characters):
 connect.renameTip=Change the name everybody in the group sees
-connect.pasteTip=Read the clipboard. Only ever when you press this.
-connect.joinFieldTip=Paste the invite a friend sent you, or the code from osrs-map.com's Companion panel
-connect.joinTip=Join the group this invite or code is for
+connect.joinFieldTip=Paste a friend's invite, or type the code they sent you in the game. The code from osrs-map.com's Companion panel works too.
+connect.joinTip=Join the group in the box. If the box is empty, this reads the invite you copied, only when you press it. The group then sees your location and progress.
+connect.inviteCopied=Invite copied. Send it to a friend.
+connect.chatCode=Or tell them this code:
+connect.groupOf=%s's group
 connect.otherMap=Send your data to %s instead of osrs-map.com?\n\nIt is a map server RuneLite has not checked. It receives your IP address, and what you share goes to it and to your group there.
-connect.nothingToPaste=There is nothing to paste. Copy the invite first, then press Paste.
-connect.noInvite=No invite or code found. Ask a friend in the group for an invite.
-connect.pasteOrStart=Paste the invite a friend sent you, or press Connect to start your own group.
-connect.pasteOrCode=Paste an invite, or the code from osrs-map.com's Companion panel.
-connect.switchTip=Post to this group instead. One group at a time, like a party.
-connect.anotherTip=Paste another group's connection code or invite
+connect.nothingToJoin=Paste an invite, or type a code first.
+connect.noInvite=That isn't an invite or a code. Ask a friend in the group for one.
+connect.foundCode=This is the code you copied. Press Join to use it.
+connect.sameGroup=That invite is for the group you're in now.
+connect.switchTip=Share with this group instead. One group at a time, like a party.
 connect.renameLogIn=Log in once while connected, then rename the group.
 connect.removeLogIn=Log in once while connected, then remove them.
 connect.openLogIn=Log in once while connected, then %s opens your group.
-connect.removeFollows=Remove %s from %s?\nTheir dot leaves everyone's map.\nOnly a new invite lets them back.
+connect.removeFollows=Remove %s from %s?\nTheir dot leaves everyone's map, and the invites sent so far stop working.\nOnly someone in the group can let them back.
 connect.makeRoom=Ask someone in %s to make room, or paste another group's invite here.
 connect.startOver=Paste another group's invite here, or press Start a new group.
 connect.openTip=Open %s in your browser, already in your group as you
-connect.inviteLogIn=Log in to a character to copy an invite.
+connect.inviteLogIn=Log in to a character to invite friends.
 connect.update=Restart RuneLite to get the update from the Plugin Hub.
 connect.inviteFailed=Couldn't make an invite, so nothing was copied. Try again in a minute.
-connect.inviteByCode= — then install the "OSRS Map Companion" RuneLite plugin and enter code
+connect.invite=Join my group on the OSRS map: get OSRS Map Companion from RuneLite's Plugin Hub and paste this in it, or open %s
+connect.inviteByCode=Join my OSRS map: %1$s/map?join=%2$s&task=companion — then install the "OSRS Map Companion" RuneLite plugin and enter code %2$s
 connect.clipboardFailed=Couldn't put the invite on the clipboard.
 connect.askInvite=Ask someone in %s for an invite and paste it here.
-connect.playAlone=Routes, Slayer, farm runs, stars and more.
-connect.toShare=Share your location and progress with your group.
+connect.sees=Your group sees where you are.
+connect.toShare=Your group sees your location and progress.
 connect.shares=Your group sees your name, location, levels, quests, tasks, kills and drops.
 connect.hide=Settings can hide you in the Wilderness and on PvP worlds.
 connect.hidden=Hidden in the Wilderness
@@ -85,9 +85,8 @@ connect.stream=While you're logged in, it keeps a connection to %s open. It brin
 # SettingsPage: Settings, Leave group and Forget kill log. Where a line runs on
 # into a server, a code or a count, the Java puts that after it.
 settings.whatsNewTip=osrs-map.com's What's new page, where every update is written down
-settings.leaving=Your group stops seeing you, and you stop seeing them. Coming back needs a new invite, and you'll join as a new member.
-settings.leaveOther= Your other group will need a new invite too, so it leaves your list.
-settings.leaveOthers= Your %s other groups will need a new invite too, so they leave your list.
+settings.leaving=Your group stops seeing you, and you stop seeing them. To come back, you join again. Your kill log stays.
+settings.leavingOne=Your group stops seeing you, and you stop seeing them. To come back, you join again. Your other groups and your kill log stay.
 settings.garden=Connect to sync these with your map.
 settings.forgetLoot=Forget every kill and drop counted for this character?\n\nDrop luck starts again from zero, and your pinned drop goes with it.\nThis cannot be undone.
 
@@ -127,15 +126,13 @@ now.arrivalKey= or with
 now.arrivalYours=, from the map. Following it
 
 # GroupPanel: the Group tab, its friends and its meetups.
-group.meetupsOff=Meetups show here with Group in RuneLite on (Settings → In your game).
 group.meetHereTip=Make a meetup where you stand, on this world, and copy its link for your clan chat or Discord
 group.titleTip=The meetup's title, up to sixty characters. Everybody in the group sees it.
 group.makeTip=Make the meetup at the tile and world you are on, and copy its link
 group.makeSpotTip=Make the meetup at the spot you picked, on the world you are on, and copy its link
-group.alone=Nobody else is on right now. Copy invite adds a friend.
+group.alone=Nobody else is on right now. Press Invite friends to add one.
 group.logIn=Log in to see your group.
 group.routeFriendTip= stands now. Nothing follows them; press again to ask again.
-group.drawOneTip=Draw %s's dot on the game's world map, without the rest of the group
 group.inside= is inside an instance. Route works once they're out.
 group.openMeetupTip=Open this meetup: who is coming, Route and your answer
 group.notSharing= is not sharing a position just now.
@@ -196,9 +193,7 @@ run.skipTip=Move this task to the end of the run and plan the rest from where yo
 # RouteStepsView, ShortestPath, SearchPanel and SearchClient: a route's steps, Shortest Path and Search.
 choices.fewer=Show fewer
 choices.compare=All %d routes
-choices.faster=Faster routes
 choices.more=More ways
-choices.explain=A faster route is locked. Show the full ranking.
 choices.carry=Prefer carried
 choices.carryTip=Favor trips you have the items for, including teleports to a ride. The full list keeps the travel ranking.
 choices.needs=Needs
@@ -225,7 +220,7 @@ steps.planning=Planning from where you stand…
 # UpdateNotice: the one chat line an update says, on the first login after it. Every release writes
 # it again for what that release changed, and moves CompanionVersion.LINE_VERSION with it.
 update.connect=Your group can't see you until you press Connect in the sidebar.
-update.line=Clue scrolls, port tasks and drop luck now show in the sidebar from the start.
+update.line=Joining is easier: pick a friend who is online and they let you in. Clans can share one map too: a leader opens the group, everybody else presses Join.
 
 # Kill history is private, so a storage warning never names the character or any loot.
 luck.switched=Character changed. Nothing was forgotten.
@@ -241,3 +236,27 @@ refused.gone=Group gone from the map
 refused.full=Group is full
 refused.badCode=Group code not accepted
 refused.outOfDate=Plugin out of date
+refused.clanOut=Your clan can't see you
+refused.clanPress=Not in as this character
+clan.andUp=%s and up
+clan.chat=Join your clan's chat in the game first. Somebody in it has to see you there.
+clan.joinTip=Sends your clan's name, and this character's name and world, to find the group. Then it shares what Connect shares, and your RuneLite answers when the map asks if a player is in your clan. The clan's list is never sent.
+clan.logIn=Log in first to see your clan.
+clan.none=This character is not in a clan.
+clan.toJoin=Join a clan in the game, then join its group here.
+clan.openHead=Open this group to %s
+clan.openMeans=They join with one press, and everyone here sees where the others are.
+clan.openTip=Your RuneLite then answers when the map asks if a player is in your clan. The clan's list is never sent.
+clan.step=Be in your clan's chat in the game, then press Join.
+clan.unproven=That group isn't one your clan's leaders opened.
+clan.yourRank=Your rank is %s.
+friend.wants=%s wants to join
+friend.letInTip=They join your group, and everyone in it sees where the others are. If you weren't expecting them, check with them first.
+friend.noTip=They aren't told, and can't ask you again for a day. An invite still lets them in.
+friend.news=%s wants to join. Press Let in at the top of the OSRS Map Companion sidebar.
+friend.waiting=They need this plugin, and you on their friends list.
+friend.askTip=Ask %s to let you in, from any world. Sends their name, yours and your world. Their group then sees your location and progress.
+friend.none=No friends online. You both need private chat on.
+friend.noAnswer=No answer from %s. They need this plugin, a group, and you on their friends list.
+friend.logIn=Log in first to see who is online.
+friend.unproven=That answer didn't come from %s. Ask them for an invite.

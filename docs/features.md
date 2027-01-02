@@ -5,30 +5,74 @@ This is the rest: every control and rule a player might ask about, one feature a
 
 ## Connecting and your group
 
-**Connect** makes a group for you, called *Our group*. You can use it on your own, and rename it with
-**Rename group…** under its name, or **Switch ▾ → Rename group…** under **Open the map**. The gear opens
-**Settings**.
+**Connect** makes a group for you, named after your character: *Bob's group*. You can use it on your own. The gear opens **Settings**, where
+**Your group** has **Rename group**, for whoever runs the group, and **Leave group**.
+
+**Invite friends** puts a message with a link on your clipboard, for Discord or anywhere that takes one, and it
+works for seven days. Under it is a short code, like *K7PQ 2M3X*, for a friend you are talking to in the game:
+type it in the chat, and they type it in their sidebar. The code works for ten minutes, for anybody who reads it.
+**Done** hides it, and so does opening **Join or switch ▾**. It still works, and **Invite friends** shows it again.
+
+**Join or switch ▾** has everything else. **Your other groups** are the ones you are in already, each with
+**Switch**. Under them are the ways into a new one: your clan's, with **Join**; a box for an invite or a code; and
+a friend's, with **Ask ▾**. Paste or type in the box and press **Join**; with the box empty, **Join** reads the
+invite you copied. Before you have a group, the same lines are in the first card, under **Your own group** and its
+**Connect**. Two groups with the same name show their ID beside it.
+
+### Joining a friend
+
+Press **Ask ▾** beside *A friend's group*. It lists your friends who are online, each with their world: green for
+yours and yellow for another, as in the game's own list. Past six names it scrolls. Press one to ask them; you can be
+on different worlds. At the top of their sidebar it says *Mara wants to join*, with **Let in**
+and **No**, and their chat box says it once. When they press **Let in** you are in, and you stay in: nobody is asked
+again. The button says **Cancel** while it waits, for five minutes at most.
+
+Your friend needs the plugin, a group, and you on their friends list; the list can't tell who has the plugin. Anybody
+who is not on their list, on the world they say, is not shown to them. That is a check, not a proof of who is asking, so if you weren't
+expecting somebody, ask them before you press **Let in**. You both need to see each other online in the game, so private chat has to be on. Any member
+of a group can let their own friends in, as any member can send an invite. You are not told about a **No**,
+and after one you can't ask that friend again for a day. An invite still works.
 
 Connect shares with your group your character's name, location, levels, quests, tasks, kills and drops. In Settings,
 tick **Hide me in the Wilderness** to stay off the map there and on PvP worlds. **Leave group** stops all of
-it, and so does turning the plugin off. If you connected with an older version and shared less than that, or
-under another name, your group is kept but nothing is sent until you press **Connect** once more.
+it, and so does turning the plugin off. If you connected with a version older than 1.13.0, your group is kept
+but nothing is sent until you press **Connect** once more.
 
 A group made on the website joins the way an invite does: paste its invite, or the connection code from
 its Companion panel. If a group closes or removes you, the orange button reads **Start a new group**:
 one press makes you a new one, or joins the invite you have pasted. **Leave group**, at the foot of
-Settings, tells the group you left, so your friends stop seeing you.
+Settings, tells the group you left, so your friends stop seeing you. Your other groups stay under
+**Join or switch ▾**.
 
 **Open the map** opens osrs-map.com already in your group, as you, for a bigger map on another screen.
+
+### A group for your clan
+
+The clan's owner, a deputy owner or an administrator presses **Open to my clan…** on the **Group** tab of a group
+they made, and picks the lowest rank that can join. Everybody in the group then sees *Open to* and the clan's
+name, and **Change…** picks another rank or closes it to the clan again. Nobody is taken out by closing it.
+
+Clan members of that rank press **Join** beside the clan's name, under **Connect**, or under **Join or switch ▾**
+when they already have a group. They need to be in the clan's chat in the game, because the plugin of somebody already in
+the group looks for them there. That has to be somebody who opened the group to the clan or came in from it, so when
+none of them is playing, the line under it says that nobody is on to let you in.
+
+The check goes on while you play: a player who leaves the clan, its chat, or drops below the rank is taken out after
+about four minutes, and one press of **Join** asks again. Somebody removed with **Remove from group…** cannot come
+back that way, only with a new invite or when a friend in the group lets them in.
+
+A group holds fifty players at once. Past ten friends, those on your world keep their full card and the others
+take one line each; press a line for the rest.
 
 ## Routes in RuneLite
 
 Send a place from the website or pick a search result, and the sidebar lists the way there; a
 place sent from the website says so in the chat box, and says how long ago it was sent, so a star's
 time left is not read as new.
-The short list shows up to four ways, including the fastest locked shortcut if it would
-save travel. **Faster routes** opens the full ranking when a locked way beats the fastest
-unlocked trip. Otherwise the link shows the route count. A ring or tree in your
+The short list shows up to four ways: the ones you can use first, then the fastest locked
+shortcut if it would save travel, with the time it saves. **All 6 routes** opens the full
+ranking, best to worst with the locked ways in their place. Each one names the first thing it
+needs, and the fastest one opens at once on everything it needs and the time it saves. A ring or tree in your
 house can appear under its network landing. Press a lock to see what would open it.
 **Show fewer** preserves your choice. With every way locked, the list shows requirements
 and there are no steps to follow. Once you have done the first step the list folds to its link,
@@ -211,13 +255,12 @@ achievement diary. A friend's row starts with the world they are on, in green wh
 so you can see who needs a hop to reach. While a friend is killing a
 monster with a known drop rate, their row says how it is going, such as *Nex · very dry right now* or
 *Nex · spooned*, for luck better than nine players in ten.
-Friends appear on the website and, with **Group in RuneLite** on, on RuneLite's world map in
+Friends appear on the website and on RuneLite's world map in
 the same colours. **Route** plans the way to a friend's current position.
-**World map** beside a friend draws them on the game's own map while **Group in RuneLite** is off.
 **Open website** beside a death opens it on osrs-map.com in your browser.
 
 If you made the group or own it, right-click a friend and choose **Remove from group…** to take them out;
-only a new invite lets them back. Co-owners are removed on the website.
+only a new invite, or a friend in the group who lets them in, brings them back. Co-owners are removed on the website.
 
 Create a meetup with **Meet here…**, where you stand or from a right-click anywhere on the game's
 world map, see who is coming, and answer **Going**, **Maybe**, **Can't**

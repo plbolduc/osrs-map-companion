@@ -82,7 +82,6 @@ public class DirectiveStream extends CompanionHttp
 	 * make it look as though one class was reaching into the other's protocol. The map's name for
 	 * it is the same on all three: {@code X-Companion-Member-Secret}.
 	 */
-	private static final String MEMBER_SECRET_HEADER = "X-Companion-Member-Secret";
 
 	/** Backoff after a dropped connection. Deliberately unhurried: the poll still works. */
 	private static final long RECONNECT_DELAY_MS = 10_000L;
@@ -173,16 +172,15 @@ public class DirectiveStream extends CompanionHttp
 	 * credential that would have been accepted. The key is compared and never logged, here or
 	 * anywhere else in this class.
 	 *
-	 * <p>{@code withMembers} asks for the other members' dots as well. It is part of the key too,
-	 * so turning <i>Group on the world map</i> on or off reopens the connection with the question
-	 * changed rather than waiting for the next drop to ask it.
+	 * <p>{@code clan} is part of the key too: it says this player pressed one of the clan's buttons for
+	 * the group and will answer what the map asks about it, and the press reopens the connection to say so.
 	 */
 	public synchronized void start(
 		String baseUrl,
 		String code,
 		String memberId,
 		@Nullable String memberSecret,
-		boolean withMembers,
+		boolean clan,
 		Consumer<? super StreamDirective> onDirective)
 	{
 		if (Words.empty(code))
@@ -194,7 +192,7 @@ public class DirectiveStream extends CompanionHttp
 
 		var secret = JoinCode.isWellFormedSecret(memberSecret) ? memberSecret : null;
 		var key = baseUrl + "|" + code + "|" + memberId + "|" + (secret == null ? "" : secret)
-			+ (withMembers ? "|members" : "");
+			+ (clan ? "|clan" : "");
 		if (running.get() && key.equals(activeKey))
 		{
 			return;
@@ -203,7 +201,7 @@ public class DirectiveStream extends CompanionHttp
 		stop();
 		activeKey = key;
 
-		var url = streamUrl(baseUrl, code, memberId, withMembers);
+		var url = streamUrl(baseUrl, code, memberId, clan);
 		if (url == null)
 		{
 			return;
@@ -246,7 +244,7 @@ public class DirectiveStream extends CompanionHttp
 		{
 			return;
 		}
-		var builder = request(url)
+		var builder = request(url.toString())
 		.header("Accept", "text/event-stream");
 		if (secret != null)
 		{
@@ -462,7 +460,7 @@ public class DirectiveStream extends CompanionHttp
 	}
 
 	@Nullable
-	static HttpUrl streamUrl(String baseUrl, String code, String memberId, boolean withMembers)
+	static HttpUrl streamUrl(String baseUrl, String code, String memberId, boolean clan)
 	{
 		var parsed = HttpUrl.parse(Words.trim(baseUrl));
 		if (parsed == null)
@@ -480,14 +478,12 @@ public class DirectiveStream extends CompanionHttp
 			    * cannot.
 			    */
 			   .addQueryParameter("code", code)
-			   .addQueryParameter("for", memberId);
-		if (withMembers)
+			   .addQueryParameter("for", memberId)
+			   /** With the other members' dots, for the world map and a Route to a friend. */
+			   .addQueryParameter("members", "1");
+		if (clan)
 		{
-			/**
-			 * Asked only while the world-map setting is on. Without it the map sends this connection
-			 * the two directive fields it always has, and nobody's position.
-			 */
-			url.addQueryParameter("members", "1");
+			url.addQueryParameter("clan", "1");
 		}
 		return url.build();
 	}

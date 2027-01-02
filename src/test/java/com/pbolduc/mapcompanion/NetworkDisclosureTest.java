@@ -55,13 +55,13 @@ import org.junit.Test;
  */
 public class NetworkDisclosureTest
 {
-	/** The page a player reads before installing names the server, the address it sees and what a route sends. */
+	/** The page a player reads before installing names the server and links what it keeps. RuneLite's own warning says the rest. */
 	@Test
 	public void theReadmeNamesTheServer()
 	{
 		String readme = flattened(read("README.md"));
-		assertTrue(readme.contains("The plugin sends data to my server, osrs-map.com, which sees your IP address."));
-		assertTrue(readme.contains("Planning a route sends the tile you stand on."));
+		assertTrue(readme.contains("The plugin sends data to my server, osrs-map.com."));
+		assertTrue(readme.contains("[privacy policy](https://osrs-map.com/privacy)"));
 	}
 
 	/**
@@ -113,7 +113,7 @@ public class NetworkDisclosureTest
 	public void everyFieldOnTheWireIsAccountedFor()
 	{
 		Map<String, String> expected = new TreeMap<>();
-		expected.put("ActiveSkill", "msSinceLastDrop, skill, xpGained5m");
+		expected.put("ActiveSkill", "msSinceLastDrop, skill");
 		expected.put("Assignment", "detail, name, observedMsAgo, state");
 		expected.put("Birdhouse", "id, observedMsAgo, state");
 		expected.put("Boat", "dock, focus, port, slot");
@@ -127,7 +127,7 @@ public class NetworkDisclosureTest
 		expected.put("Farming", "patches, progressVersion");
 		expected.put("Loot", "current, currentOnTask, npcs, pinned");
 		expected.put("Member", "characterName, id, nick");
-		expected.put("Milestone", "collectionNew, id, item, itemId, kind, level, msAgo, npc, quantity, "
+		expected.put("Milestone", "collectionNew, id, item, itemId, kind, level, msAgo, quantity, "
 					 + "quest, region, rewardType, sequence, session, skill, source, tier");
 		expected.put("MortimerTask", "mortifier, taskId, taskName, value");
 		expected.put("Npc", "drops, dropsComplete, kills, lastKillMsAgo, npc, ratedKey");

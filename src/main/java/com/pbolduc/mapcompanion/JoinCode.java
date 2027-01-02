@@ -51,11 +51,15 @@ import lombok.*;
  * message land the same code as one paste of the link, and what stops {@code ABC234-K7PQ2M3X}
  * being read as a bare {@code ABC234} with the suffix silently dropped.
  *
- * <p><b>And why two of them are anchored to the whole paste.</b> The last two patterns read the
+ * <p><b>And why some of them are anchored to the whole paste.</b> The last pattern reads the
  * grouped form the map's panel prints, {@code ABC 234} and {@code ABC 234-K7PQ2M3X}, which is what
  * somebody has when they are typing a code off one screen rather than copying it. Two runs of three
- * are a shape ordinary English is full of, so those two only ever match a paste that is nothing
- * else.
+ * are a shape ordinary English is full of, so it only ever matches a paste that is nothing else.
+ *
+ * <p><b>And the code a friend reads in the game's chat</b>, {@code K7PQ 2M3X}, is typed by hand more
+ * often than it is pasted. It names an invite rather than a group, so it is the one find with no
+ * {@link #code}. Alone or after the word <i>code</i>, and never without a digit: the map puts one in
+ * every code it makes, so that no word of eight letters is one.
  *
  * <p><b>Why a bare six-character token is accepted last, and reluctantly.</b> The alphabet has no
  * {@code O}, {@code I}, {@code L}, {@code U}, {@code 0} or {@code 1}, which rules out most English
@@ -76,6 +80,9 @@ public final class JoinCode
 	static final String ALPHABET = "23456789ABCDEFGHJKMNPQRSTVWXYZ";
 
 	static final int CODE_LENGTH = 6, SUFFIX_LENGTH = 8;
+
+	/** The length of a code for the game's chat: the map's {@code CHAT_CODE_LENGTH}. */
+	static final int CHAT_LENGTH = 8;
 
 	/**
 	 * The length of a member secret, which is the one thing in this file nobody ever pastes.
@@ -134,7 +141,13 @@ public final class JoinCode
 	 */
 	private static final Pattern GROUPED = Pattern.compile("^" + group(3) + "[ -]" + group(3) + "(?:-" + SUFFIX + ")?$");
 
-	/** Six characters, ungrouped, as stored and sent on every request. */
+	private static final String CHAT = group(CHAT_LENGTH / 2) + "[ -]?" + group(CHAT_LENGTH / 2);
+
+	/** {@code K7PQ 2M3X} as a friend was told it: all there is, or what the message calls a code. */
+	private static final Pattern CHAT_ALONE = Pattern.compile("^" + CHAT + "$"),
+		CHAT_LABELLED = Pattern.compile("CODE\\s*[:=]?\\s*" + CHAT + END);
+
+	/** Six characters, ungrouped, as stored and sent on every request. Null beside a {@link #chatCode} alone. */
 	public final String code;
 
 	/**
@@ -155,6 +168,10 @@ public final class JoinCode
 	 */
 	@Nullable
 	public final String invite;
+
+	/** Eight characters a friend sent in the game, or null. The map says which group they are for. */
+	@Nullable
+	public final String chatCode;
 
 	/**
 	 * Read a code out of arbitrary pasted text, or return null.
@@ -177,26 +194,34 @@ public final class JoinCode
 		var full = RUNELITE_CODE.matcher(text);
 		if (full.find())
 		{
-			return new JoinCode(full.group(1), full.group(2), null);
+			return new JoinCode(full.group(1), full.group(2), null, null);
 		}
 		var link = LINK.matcher(text);
 		if (link.find())
 		{
 			var invite = INVITE.matcher(text);
-			return new JoinCode(link.group(1), null, invite.find() ? invite.group(1) : null);
+			return new JoinCode(link.group(1), null, invite.find() ? invite.group(1) : null, null);
+		}
+		for (var pattern : new Pattern[] {CHAT_ALONE, CHAT_LABELLED})
+		{
+			var chat = pattern.matcher(text.trim());
+			if (chat.find() && isWellFormedChatCode(chat.group(1) + chat.group(2)))
+			{
+				return new JoinCode(null, null, null, chat.group(1) + chat.group(2));
+			}
 		}
 		for (var pattern : new Pattern[] {LABELLED, BARE})
 		{
 			var matcher = pattern.matcher(text);
 			if (matcher.find())
 			{
-				return new JoinCode(matcher.group(1), null, null);
+				return new JoinCode(matcher.group(1), null, null, null);
 			}
 		}
 		/** Most specific first here too: the suffixed form ends where the bare one does not. */
 		// The third capture is null when the player entered only the two halves of the code.
 		var grouped = GROUPED.matcher(text.trim());
-		return grouped.find() ? new JoinCode(grouped.group(1) + grouped.group(2), grouped.group(3), null) : null;
+		return grouped.find() ? new JoinCode(grouped.group(1) + grouped.group(2), grouped.group(3), null, null) : null;
 	}
 
 	/** True for exactly six characters of the map's alphabet. */
@@ -215,6 +240,12 @@ public final class JoinCode
 	public static boolean isWellFormedSuffix(@Nullable String value)
 	{
 		return isWellFormed(value, SUFFIX_LENGTH);
+	}
+
+	/** True for exactly eight characters of it with a digit among them, as the map makes every code for the chat. */
+	static boolean isWellFormedChatCode(@Nullable String value)
+	{
+		return isWellFormed(value, CHAT_LENGTH) && value.chars().anyMatch(Character::isDigit);
 	}
 
 	/**
@@ -246,9 +277,10 @@ public final class JoinCode
 		return true;
 	}
 
-	/** {@code ABC234} as {@code ABC 234}, the way the map's panel prints it. For labels only. */
+	/** {@code ABC234} as {@code ABC 234}, the way the map's panel prints it, and a chat code in two fours. For labels only. */
 	public static String forDisplay(String code)
 	{
-		return code.length() == CODE_LENGTH ? code.substring(0, 3) + " " + code.substring(3) : code;
+		int half = code.length() / 2;
+		return code.length() == CODE_LENGTH || code.length() == CHAT_LENGTH ? code.substring(0, half) + " " + code.substring(half) : code;
 	}
 }

@@ -248,18 +248,11 @@ final class StarsClient extends CompanionHttp.InGame
 		return preferences;
 	}
 
-	private Request.Builder request(String server, String path)
-	{
-		var url = HttpUrl.parse(server + path);
-		if (url == null) throw new IllegalArgumentException("Invalid map address");
-		return request(url);
-	}
-
 	private void fetchFeed(String server)
 	{
 		long epoch = generation;
 		nextFeed = nowMs() + 60_000;
-		feedCall = http.newCall(request(server, "/api/companion/stars").get().build());
+		feedCall = http.newCall(request(server + "/api/companion/stars").build());
 		ask(feedCall, 30_000, "The map is unreachable.", RoutePress.UNREADABLE, reply ->
 		{
 			long delay = MapWait.retryDelay(reply.header("Retry-After"));

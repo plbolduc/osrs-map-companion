@@ -231,6 +231,12 @@ class CompanionLoop
 	GroupState groupState;
 
 	@Inject
+	ClanWatch clanWatch;
+
+	@Inject
+	ConnectClient connectClient;
+
+	@Inject
 	RoutePress routePress;
 
 	@Inject
@@ -354,6 +360,10 @@ class CompanionLoop
 		var off = end == OFF;
 		/* Somebody else may be playing next, so nothing held for this character may be delivered to them. */
 		var another = off || end == SWITCH;
+		if (end != HOP)
+		{
+			clanWatch.forget();
+		}
 		if (another)
 		{
 			/* Old member replies and frames must not deliver a previous character's run. */
@@ -400,6 +410,11 @@ class CompanionLoop
 			 */
 			destinationState.clear();
 			destinationRoute.clear();
+			/* The clan was asked about the last character, and may know this one. */
+			if (relay.getRefused() != null && relay.getRefused().clans())
+			{
+				relay.clearRefusal();
+			}
 		}
 		/* What is drawn of the session goes here: the boats' pins, and with another character the route's marks. */
 		surface.ended(end);
@@ -621,7 +636,7 @@ class CompanionLoop
 		 * Before the pairing checks: a destination pinned from the Stars tab needs no group, and a
 		 * route already received is followed whether or not the next post can be made.
 		 */
-		var shown = destinationState.shown(config);
+		var shown = destinationState.getDestination();
 		/* This client's member, asked only of a destination that names one: see DestinationRoute.sync. */
 		destinationRoute.sync(shown, shown != null && shown.targetMemberId != null ? identity.id() : null);
 		readCarried();
@@ -703,48 +718,33 @@ class CompanionLoop
 		/**
 		 * Keep the stream open alongside the posting. It is idempotent for an unchanged pairing,
 		 * so calling it from the tick costs a string comparison and means a dropped connection is
-		 * re-established without any other machinery.
+		 * re-established without any other machinery. Nothing turns it off: a friend who asks to join,
+		 * a meetup and a place somebody sends all come on it, and with it off they never came.
 		 */
-		boolean showGroup = config.showGroupOnWorldMap();
-		/*
-		 * A friend the player chose to show, or is routing to, needs their dot, and dots come only on
-		 * a stream that asks for them; that is the whole of what this adds to the stream.
-		 */
-		boolean friends = groupState.wantsPositions(now);
-		var positions = showGroup || friends;
-		if (config.showDestination() || positions)
+		directiveStream.start(
+			server,
+			code,
+			memberId,
+			pairing.secret(server, code, memberId),
+			/* Asked the clan's questions only once one of the clan's buttons was pressed here. */
+			pairing.vouches(server, code),
+			directive ->
 		{
-			directiveStream.start(
-				server,
-				code,
-				memberId,
-				pairing.secret(server, code, memberId),
-				positions,
-				directive ->
-			{
-				/** Each half only while its own setting is on; the stream may be open for the other. */
-				acceptDirective(memberId, directive);
-				var at = System.currentTimeMillis();
-				var members = directive.members;
-				groupState.dots(members, at);
-				if (config.showGroupOnWorldMap())
-				{
-					surface.group(members);
-				}
-				else if (members != null)
-				{
-					/* Only the friends asked for, while the group layer is off. */
-					surface.group(groupState.shownDots(members));
-				}
-				routeToArrivedFriend(members, at);
-			});
-		}
-		else
+			clanWatch.ask(directive.clanChecks, System.currentTimeMillis());
+			clanWatch.setFriendAsks(directive.friendAsks);
+			acceptDirective(memberId, directive);
+			var at = System.currentTimeMillis();
+			var members = directive.members;
+			groupState.dots(members, at);
+			surface.group(members);
+			routeToArrivedFriend(members, at);
+		});
+		var said = clanWatch.answers(now);
+		if (!said.isEmpty())
 		{
-			/** Turned off mid-session: close the connection rather than leaving it listening. */
-			stopStream();
+			connectClient.answer(pairing.signed(memberId), said);
 		}
-		if (!positions || !directiveStream.isConnected())
+		if (!directiveStream.isConnected())
 		{
 			/**
 			 * Nobody is drawn from a connection that is not delivering. The next frame of a stream
@@ -752,7 +752,7 @@ class CompanionLoop
 			 */
 			surface.noGroup();
 		}
-		groupState.stream(positions && directiveStream.isConnected(), directiveStream.lastReadAtMs());
+		groupState.stream(directiveStream.isConnected(), directiveStream.lastReadAtMs());
 
 		maybeNotifyMeetup(now);
 
@@ -861,6 +861,8 @@ class CompanionLoop
 	void stopStream()
 	{
 		directiveStream.stop();
+		clanWatch.ask(null, 0L);
+		clanWatch.setFriendAsks(null);
 		groupState.stream(false, 0L);
 		surface.noGroup();
 	}
@@ -1154,23 +1156,20 @@ class CompanionLoop
 	}
 
 	/**
-	 * A directive from the map, by the stream or in a post's reply, taken in by each part whose
-	 * setting is on: the group's social half, a Slayer partner's task, and the destination with the
+	 * A directive from the map, by the stream or in a post's reply, taken in by each part it is for:
+	 * the group's social half, a Slayer partner's task, and the destination with the
 	 * farm run that rides along with it. {@code member} is who the directive was written for.
 	 */
 	private void acceptDirective(@Nullable String member, @Nullable RelayResponse.Directive directive)
 	{
-		destinationState.acceptSocial(directive, config.showDestination());
+		destinationState.acceptSocial(directive);
 		slayerState.accept(member, directive, System.currentTimeMillis());
-		if (config.showDestination())
+		destinationState.accept(directive);
+		if (directive != null)
 		{
-			destinationState.accept(directive);
-			if (directive != null)
-			{
-				farmRunState.acceptFor(member, directive.relayEpoch, directive.run, directive.runRevision, System.currentTimeMillis());
-			}
-			surface.destination();
+			farmRunState.acceptFor(member, directive.relayEpoch, directive.run, directive.runRevision, System.currentTimeMillis());
 		}
+		surface.destination();
 	}
 
 	/**
@@ -1239,6 +1238,7 @@ class CompanionLoop
 		}
 		/* For the Group tab, which shows a meetup's world green while this client is on it. */
 		groupState.onWorld(client.getWorld());
+		clanWatch.observe(now);
 		/**
 		 * Idempotent, and called from here rather than from the login event so that enabling the
 		 * plugin while already logged in starts the settling clock too — that path raises no game

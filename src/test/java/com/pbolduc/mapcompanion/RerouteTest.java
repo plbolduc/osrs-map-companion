@@ -104,7 +104,7 @@ public class RerouteTest
 	/** A pin that draws nothing: Reroute moves the route's steps, never the destination's pin. */
 	private static DestinationMarker marker()
 	{
-		return new DestinationMarker(null, null, null, null, null, null)
+		return new DestinationMarker(null, null, null, null, null)
 		{
 			@Override
 			void sync()

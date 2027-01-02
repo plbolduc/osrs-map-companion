@@ -298,7 +298,7 @@ final class FarmRunClient extends CompanionHttp.InGame
 		{
 			url.addQueryParameter("run", id);
 		}
-		var request = member(url.build(), code, member, secret);
+		var request = member(url.toString(), code, member, secret);
 		return (end ? request.delete() : request.post(json(question))).build();
 	}
 

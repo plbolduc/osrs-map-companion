@@ -114,17 +114,9 @@ public class SidebarWordsTest
 		assertEquals("KQX 482", ConnectCard.statusGroup("KQX482", "KQX 482"));
 	}
 
-	/** Joining another group is a row of the groups menu, and closes the field it opened. */
+	/** Renaming is at the foot of the list of groups, for whoever the map says runs the group. */
 	@Test
-	public void theGroupsMenuJoinsAnotherGroupAndClosesItsField()
-	{
-		assertEquals("Join another group…", ConnectCard.joinMenuWords(false));
-		assertEquals("Hide the code field", ConnectCard.joinMenuWords(true));
-	}
-
-	/** Renaming is the groups menu's last row, for whoever the map says runs the group. */
-	@Test
-	public void theGroupsMenuRenamesTheGroup()
+	public void theListRenamesTheGroup()
 	{
 		assertEquals("Rename group…", ConnectCard.RENAME);
 	}
@@ -151,7 +143,7 @@ public class SidebarWordsTest
 	@Test
 	public void removeAsksWhoAndFromWhichGroupAndSaysWhatFollows()
 	{
-		assertEquals("Remove Cara from Sunday raids?\nTheir dot leaves everyone's map.\nOnly a new invite lets them back.",
+		assertEquals("Remove Cara from Sunday raids?\nTheir dot leaves everyone's map, and the invites sent so far stop working.\nOnly someone in the group can let them back.",
 			ConnectCard.removeQuestion("Cara", "Sunday raids"));
 		assertTrue(ConnectCard.removeQuestion("Cara", "").startsWith("Remove Cara from the group?"));
 		assertEquals("Cara", MapPin.safe("<html><b>Cara</b>"));
@@ -171,9 +163,10 @@ public class SidebarWordsTest
 		assertEquals("Logged out", ConnectCard.statusWords(true, true, false, null, Health.WAITING, "Logged out", "Sunday raids"));
 		/**
 		 * The field asked for "your connection code", which only the map's panel could give. The orange
-		 * button makes a group now and the field is the other way in, so a friend's invite comes first.
+		 * button makes a group now and a friend is picked from a list, so what the field says is the two
+		 * things somebody can be sent.
 		 */
-		assertEquals("Paste an invite or code", ConnectCard.JOIN_PLACEHOLDER);
+		assertEquals("Invite or code", ConnectCard.JOIN_PLACEHOLDER);
 	}
 
 	/**
@@ -261,19 +254,14 @@ public class SidebarWordsTest
 	}
 
 	/**
-	 * Leave says what it costs in the player's words before it is pressed: the way back, the other
-	 * groups that keep members and leave the list with this one, and the kill log it keeps.
+	 * Leave says what it costs in the player's words before it is pressed: the way back, and what stays.
 	 */
 	@Test
 	public void leaveSaysWhatItCostsBeforeItIsPressed()
 	{
-		assertEquals("Your group stops seeing you, and you stop seeing them. Coming back needs a new invite, "
-			+ "and you'll join as a new member. Your kill log stays.", SettingsPage.leaveMessage(0));
-		assertTrue(SettingsPage.leaveMessage(1).contains(
-			" Your other group will need a new invite too, so it leaves your list. Your kill log stays."));
-		assertTrue(SettingsPage.leaveMessage(3).contains(
-			" Your 3 other groups will need a new invite too, so they leave your list. Your kill log stays."));
-		assertFalse("one paragraph, which the dialog wraps", SettingsPage.leaveMessage(3).contains("\n"));
+		String cost = "Your group stops seeing you, and you stop seeing them. To come back, you join again. ";
+		assertEquals(cost + "Your kill log stays.", Words.of("settings.leaving"));
+		assertEquals("said only to somebody with others", cost + "Your other groups and your kill log stay.", Words.of("settings.leavingOne"));
 	}
 
 	/** The invite says both ways in, and keeps the link last so a chat client links all of it. */

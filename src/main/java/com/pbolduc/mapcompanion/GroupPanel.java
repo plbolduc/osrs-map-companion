@@ -60,6 +60,9 @@ import static net.runelite.client.ui.ColorScheme.*;
  * friend's dot on the game's world map while its group layer is off. A friend who shares no position
  * shows a name and presence and nothing else.
  *
+ * <p><b>Past {@link #BIG} friends</b>, as a clan's group has, those on the player's own world keep their
+ * cards and everybody else takes one line, their name and world, that opens to the same card.
+ *
  * <p><b>A meetup</b> says its title, with <b>Route</b> beside it, when in the player's own clock
  * with a countdown, where in words with its world, and who answered: each answer's word, then those
  * people's discs. Route plans the way and tells nobody; the <i>On my way</i> answer is the press that
@@ -80,7 +83,8 @@ import static net.runelite.client.ui.ColorScheme.*;
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 final class GroupPanel extends JPanel
 {
-	private static final Color FALLBACK = new Color(161, 161, 170);
+	/** As many cards, and as many lines under a heading, as somebody reads down before looking for a name. */
+	static final int BIG = 10;
 	/*
 	 * The website's presence colours, from its MemberDisc: Tailwind's emerald-500, amber-500 and
 	 * zinc-400, as the map's stylesheet writes them for sRGB (#00bb7f, #f99c00, #9f9fa9). None is one of
@@ -99,7 +103,6 @@ final class GroupPanel extends JPanel
 	 */
 	static final String HERE = "#34d399";
 	/** A friend's button for the game's own world map; "Show on world map" does not fit beside Route. */
-	static final String WORLD_MAP = "World map";
 	/** A news line's picture: the game's 16px skill icons, and an item's sprite shrunk to match. */
 	private static final int NEWS_PICTURE = 16;
 	/** The picture's place while the client's cache answers, as a route step keeps it. */
@@ -125,12 +128,13 @@ final class GroupPanel extends JPanel
 	@NonFinal
 	@Nullable
 	Remover remover;
+	/** The friends opened from their line, and the headings opened past their first ten, by name. */
+	Set<String> openFriends = new TreeSet<>();
 
 	DestinationState destinations;
 	GroupState group;
 	RoutePress press;
 	MeetupClient meetups;
-	MapCompanionConfig config;
 	GameSprites sprites;
 
 	JPanel friends = column();
@@ -140,13 +144,6 @@ final class GroupPanel extends JPanel
 	 * Meetups heading. Logged in with no roster yet it stays hidden, since the roster is on its way.
 	 */
 	JLabel logIn = feedback(), meetupsHead = sectionHead("Meetups");
-	/**
-	 * Under the Meetups heading while Destinations and meetups is off. The map's meetups are taken only
-	 * with it on ({@link DestinationState#acceptSocial}), so the section is empty, and a meetup made
-	 * with Meet here never shows; this says why, and where the setting is, in the sidebar's own names.
-	 */
-	static final String MEETUPS_OFF = phrase("group.meetupsOff");
-	JLabel meetupsOff = tag("group.meetupsOff", feedback());
 	JPanel meetupCards = column();
 	JButton meetHere = tag("group.meetHere", linkButton("Meet here…"));
 	JLabel meetSaid = tag("group.meetSaid", feedback());
@@ -196,13 +193,12 @@ final class GroupPanel extends JPanel
 	List<LongConsumer> ticking = new ArrayList<>();
 
 	GroupPanel(DestinationState destinations, GroupState group, RoutePress press, MeetupClient meetups,
-		MapCompanionConfig config, GameSprites sprites)
+		GameSprites sprites)
 	{
 		this.destinations = destinations;
 		this.group = group;
 		this.press = press;
 		this.meetups = meetups;
-		this.config = config;
 		this.sprites = sprites;
 		column(this, PANEL);
 		setName("companionGroup");
@@ -227,8 +223,6 @@ final class GroupPanel extends JPanel
 		add(meetSaid);
 		pad(meetSaid, 4, 0, 3, 0);
 		visible(false, form);
-		add(meetupsOff);
-		setWrapped(meetupsOff, MEETUPS_OFF, TEXT_WIDTH);
 		add(meetupCards);
 	}
 
@@ -422,7 +416,6 @@ final class GroupPanel extends JPanel
 		meetHere.setEnabled(asks);
 		/* Greyed for want of a character, each press says so on hover, as a Route does. */
 		hint(meetHere, loggedIn ? phrase("group.meetHereTip") : MeetupClient.LOG_IN);
-		visible(events == null && !config.showDestination(), meetupsOff);
 		if (events != null)
 		{
 			/* A meetup gone from the list goes from the open ones too, so the set never outgrows the list. */
@@ -440,7 +433,16 @@ final class GroupPanel extends JPanel
 		friends.removeAll();
 		if (roster != null)
 		{
-			roster.forEach(row -> friends.add(friend(row, destinationKey, now)));
+			var whole = whole(roster);
+			if (roster.size() > BIG)
+			{
+				section("On your world", beside(roster, true), whole, destinationKey, now);
+				section(here > 0 && loggedIn ? "Other worlds" : "Friends", beside(roster, false), whole, destinationKey, now);
+			}
+			else
+			{
+				roster.forEach(row -> friends.add(friend(row, destinationKey, now)));
+			}
 			if (roster.isEmpty())
 			{
 				friends.add(alone());
@@ -487,21 +489,29 @@ final class GroupPanel extends JPanel
 		@Nullable String destinationKey, long now)
 	{
 		var sb = new ViewKey();
-		sb.add(ready, loggedIn, press.ready(), meetups.ready(), config.showGroupOnWorldMap(), destinationKey);
+		sb.add(ready, loggedIn, press.ready(), meetups.ready(), destinationKey);
 		/* No roster draws nothing and an empty one draws the card of a group of one, so they sign apart. */
 		sb.add(roster == null ? "none" : Integer.toString(roster.size()));
 		if (roster != null)
 		{
+			var whole = whole(roster);
 			for (var row : roster)
 			{
-				sb.add(row.id, row.name, row.colour, row.presence, row.world, row.near, row.nearYou, row.routable, row.luck,
-					row.news == null ? "" : row.news.title + row.news.atMs, group.shown(row.id),
+				/* A line says who and which world, so a crowd walking about rebuilds nothing under the pointer. */
+				sb.add(row.id, row.name, row.colour, row.presence, row.world);
+				if (!whole.contains(row.id))
+				{
+					continue;
+				}
+				sb.add(row.near, row.nearYou, row.routable, row.luck,
+					row.news == null ? "" : row.news.title + row.news.atMs,
 					group.finding(row.id, now), group.lost(row.id));
 				sb.add(group.inside(row.id));
 				appendSaid(sb, press.said(GroupState.source(row.id)));
 			}
 		}
 		sb.add(openMeetups, here);
+		sb.add(openFriends);
 		if (events != null)
 		{
 			for (var meetup : events)
@@ -526,7 +536,7 @@ final class GroupPanel extends JPanel
 	 * A group of one: what the tab is for, said where the friends will be.
 	 *
 	 * <p>Most groups start this way now, because Connect makes one for a player alone. An empty tab
-	 * reads as "nothing works"; this reads as "nobody yet". The button that changes that, Copy invite,
+	 * reads as "nothing works"; this reads as "nobody yet". The button that changes that, Invite friends,
 	 * is over the tabs, in view from here, so the card is the sentence alone. It comes with the map's
 	 * empty roster, and goes the moment a friend's row arrives.
 	 */
@@ -537,6 +547,89 @@ final class GroupPanel extends JPanel
 		var card = tag("group.alone", card(6, 6));
 		card.add(wrapped(ALONE, SUBTLE, CARD_WIDTH));
 		return slot(card);
+	}
+
+	void clan(ClanCard clan)
+	{
+		add(left(clan.leader), 0);
+	}
+
+	/** The friends on the player's world now, or the rest, in the map's order. */
+	private List<RosterRow> beside(List<RosterRow> roster, boolean here)
+	{
+		return roster.stream().filter(row -> here == (loggedIn && onWorld(row.world) && !"offline".equals(row.presence)))
+			.collect(Collectors.toList());
+	}
+
+	/** The friends drawn as cards: everybody in a group that is not big, else the first on this world and those opened. */
+	private Set<String> whole(List<RosterRow> roster)
+	{
+		var cards = roster.size() > BIG ? beside(roster, true).stream().limit(BIG) : roster.stream();
+		var whole = cards.map(row -> row.id).collect(Collectors.toSet());
+		whole.addAll(openFriends);
+		return whole;
+	}
+
+	/** Some of a big group under its heading: cards for those who have one, a line each for ten more, and a link to the rest. */
+	private void section(String title, List<RosterRow> rows, Set<String> whole, @Nullable String destinationKey, long now)
+	{
+		if (rows.isEmpty())
+		{
+			return;
+		}
+		var head = sectionHead(title + " · " + rows.size());
+		pad(head, 4, 0, 3, 0);
+		friends.add(left(head));
+		int shown = openFriends.contains(title) ? rows.size() : BIG;
+		for (var row : rows.subList(0, Math.min(shown, rows.size())))
+		{
+			if (!whole.contains(row.id) || openFriends.contains(row.id))
+			{
+				friends.add(line(row));
+			}
+			if (whole.contains(row.id))
+			{
+				friends.add(friend(row, destinationKey, now));
+			}
+		}
+		if (rows.size() > BIG)
+		{
+			var more = tag("group.more", linkButton(shown > BIG ? "Show fewer ▾" : "Show " + (rows.size() - BIG) + " more ▸"));
+			more.setForeground(BRAND_ORANGE);
+			onClick(more, () -> toggle(title));
+			friends.add(left(more));
+		}
+	}
+
+	private void toggle(String opened)
+	{
+		if (!openFriends.remove(opened))
+		{
+			openFriends.add(opened);
+		}
+		redraw();
+	}
+
+	/** One friend on one line, who and which world, that opens to their card and folds it again. */
+	private JComponent line(RosterRow row)
+	{
+		var name = label(Color.WHITE);
+		/* As it was typed: a label reads a name that starts with a tag as markup. */
+		name.putClientProperty("html.disable", Boolean.TRUE);
+		name.setText(row.name);
+		name.setIcon(new Disc(colour(row.colour), MapPin.initials(row.name), presenceColour(loggedIn ? row.presence : null)));
+		name.setIconTextGap(6);
+		var line = tag("group.line." + row.id, bare(new JButton(), 2, 8, 2));
+		line.setLayout(new BorderLayout(4, 0));
+		line.add(name);
+		line.add(label((row.world == null ? "" : "W" + row.world) + (openFriends.contains(row.id) ? "  ▾ " : "  ▸ ")), BorderLayout.EAST);
+		line.getAccessibleContext().setAccessibleName(row.name);
+		/* A button measures its own words, and these are its children's. */
+		line.setPreferredSize(line.getLayout().preferredLayoutSize(line));
+		onClick(line, () -> toggle(row.id));
+		var card = column(SURFACE);
+		card.add(fill(line));
+		return MapCompanionPanel.slot(card, 1);
 	}
 
 	/** Who answers a friend card's right-click; set once the status card exists. */
@@ -618,15 +711,8 @@ final class GroupPanel extends JPanel
 			onClick(route, () -> routeToFriend(row.id));
 		}
 		var positioned = row.routable || row.near != null;
-		/* None while the whole group is drawn there: a grey "On world map" stood on every row and did nothing. */
-		JButton map = positioned && !config.showGroupOnWorldMap() ? worldMapButton(row) : null;
-		/*
-		 * Route and World map stacked at the right, beside the name and where they are. World map had a
-		 * full-width row of its own under the card, a row per friend for a button pressed now and then;
-		 * the cost is a narrower line for where, which may wrap where it fitted before.
-		 */
-		var buttons = Stream.of(route, map).filter(Objects::nonNull).toArray(JButton[]::new);
-		int room = CARD_WIDTH - Arrays.stream(buttons).mapToInt(button -> widthOf(button) + 4).max().orElse(0);
+		/* Beside the name and where they are, at the right. */
+		int room = CARD_WIDTH - (route == null ? 0 : widthOf(route) + 4);
 		var name = label(Color.WHITE);
 		/*
 		 * With nobody logged in the roster is the last frame the map sent, kept so the tab is not
@@ -648,7 +734,7 @@ final class GroupPanel extends JPanel
 			line.setText(markup(where, onWorld(row.world) ? "W" + row.world : null, HERE, room));
 			top.add(left(line));
 		}
-		card.add(left(buttons.length == 0 ? top : beside(top, buttons)));
+		card.add(left(route == null ? top : beside(top, route)));
 		if (loggedIn && row.luck != null)
 		{
 			card.add(tag("group.luck." + row.id, wrapped(row.luck, SUBTLE, CARD_WIDTH)));
@@ -710,24 +796,6 @@ final class GroupPanel extends JPanel
 			}
 		}
 		return slot(card);
-	}
-
-	/**
-	 * World map for one friend: draws their dot on the game's world map, or takes it off again. Named for
-	 * the map it draws on. "Show on map" meant the game's world map here and the website on the death
-	 * card; the website's buttons say Open website, and this one says which map.
-	 */
-	private JButton worldMapButton(RosterRow row)
-	{
-		var map = tag("group.show." + row.id, smallButton(group.shown(row.id) ? "Hide on map" : WORLD_MAP));
-		map.setEnabled(ready);
-		hint(map, phrase("group.drawOneTip", row.name));
-		onClick(map, () ->
-		{
-			group.toggleShown(row.id);
-			redraw();
-		});
-		return map;
 	}
 
 	/**
@@ -1060,7 +1128,7 @@ final class GroupPanel extends JPanel
 
 	static Color colour(@Nullable String hex)
 	{
-		return MapPin.colour(hex, FALLBACK);
+		return MapPin.colour(hex, GroupMarkers.FALLBACK);
 	}
 
 	/** A line under a press, for a press on its way. */

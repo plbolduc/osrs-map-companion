@@ -48,10 +48,8 @@ import static com.pbolduc.mapcompanion.RelayResponse.MemberDot;
  *       never this character, never a raid room the template tile would misplace. Nothing here
  *       reads another player from the game — RuneLite refuses plugins that crowdsource other
  *       players' locations, and this one does not see anybody it was not sent.</li>
- *   <li><b>Off until asked.</b> {@code showGroupOnWorldMap} starts off. With it off the stream
- *       does not ask for members, and the map sends none.</li>
- *   <li><b>Nothing outlives the connection.</b> A dropped stream, a logout, a group change or the
- *       setting turned off clears every point; a stale dot claiming somebody is still there is
+ *   <li><b>Nothing outlives the connection.</b> A dropped stream, a logout or a group change
+ *       clears every point; a stale dot claiming somebody is still there is
  *       the one thing worse than no dot.</li>
  *   <li><b>It draws.</b> A point pans the world map when clicked. It does not walk, click, hop or
  *       follow anybody.</li>
@@ -65,10 +63,10 @@ import static com.pbolduc.mapcompanion.RelayResponse.MemberDot;
 @Singleton
 public class GroupMarkers
 {
-	private static final Color FALLBACK = new Color(161, 161, 170);
+	static final Color FALLBACK = new Color(161, 161, 170);
 
 	/** The map's own limit on a group (MAX_MEMBERS_PER_GROUP in its relay). */
-	static final int MAX_MEMBERS = 25;
+	static final int MAX_MEMBERS = 50;
 
 	private final WorldMapPointManager points;
 	private final ClientThread clientThread;

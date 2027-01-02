@@ -71,7 +71,6 @@ import lombok.*;
  *
  * <p>This class does not decide which game signals describe one reward. {@link RewardObserver}
  * joins those first, and this queue assigns delivery identity only after that bounded wait.
- * Legacy NPC entries remain readable for the existing harness and older protocol fixtures.
  */
 @Singleton
 public class MilestoneOutbox
@@ -91,7 +90,7 @@ public class MilestoneOutbox
 	 */
 	static final long RETRY_MS = 5 * 60_000L;
 
-	static final String KIND_NPC_DROP = "npc_drop", KIND_LEVEL = "level", KIND_REWARD = "reward",
+	static final String KIND_LEVEL = "level", KIND_REWARD = "reward",
 		KIND_QUEST = "quest", KIND_DIARY = "diary";
 
 	@RequiredArgsConstructor
@@ -100,7 +99,7 @@ public class MilestoneOutbox
 		final String id = UUID.randomUUID().toString(), kind;
 		final int sequence;
 		final long atMs;
-		String npc, item;
+		String item;
 		Integer itemId, quantity;
 		String rewardType, sourceKind, sourceName;
 		Boolean collectionNew;
@@ -125,20 +124,6 @@ public class MilestoneOutbox
 	private String session = UUID.randomUUID().toString();
 
 	private int sequence;
-
-	/** A notable drop somebody just got. Ignored if the item is not one the map holds a rate for. */
-	public synchronized void npcDrop(String npc, String item, int itemId, int quantity, long nowMs)
-	{
-		if (npc == null || item == null || npc.isEmpty() || item.isEmpty() || itemId <= 0 || quantity <= 0)
-		{
-			return;
-		}
-		var event = add(KIND_NPC_DROP, nowMs, nowMs);
-		event.npc = npc;
-		event.item = item;
-		event.itemId = itemId;
-		event.quantity = quantity;
-	}
 
 	/** A settled observation. Unknown metadata is never filled from a nearby unrelated event. */
 	public synchronized void reward(RewardObservation observation, long nowMs)
@@ -237,7 +222,6 @@ public class MilestoneOutbox
 			wire.kind = event.kind;
 			/** Relative, like every other time on this wire, so three clocks cannot disagree. */
 			wire.msAgo = Math.max(0L, nowMs - event.atMs);
-			wire.npc = event.npc;
 			wire.item = event.item;
 			wire.itemId = event.itemId;
 			wire.quantity = event.quantity;

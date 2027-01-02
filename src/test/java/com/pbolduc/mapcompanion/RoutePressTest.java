@@ -96,7 +96,7 @@ public class RoutePressTest
 			{
 				r.run();
 			}
-		}, pairing, identity, route, destinations, new DestinationMarker(null, null, null, null, null, null)
+		}, pairing, identity, route, destinations, new DestinationMarker(null, null, null, null, null)
 		{
 			@Override
 			void sync()
@@ -538,7 +538,7 @@ public class RoutePressTest
 			{
 				r.run();
 			}
-		}, pairing, identity, gate, destinations, new DestinationMarker(null, null, null, null, null, null)
+		}, pairing, identity, gate, destinations, new DestinationMarker(null, null, null, null, null)
 		{
 			@Override
 			void sync()

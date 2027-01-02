@@ -127,8 +127,7 @@ public class FarmRunRouteTest
 				action.run();
 			}
 		};
-		DestinationMarker marker = new DestinationMarker(manager, destinations,
-			new HarnessConfig(new HarnessStore(), MapCompanionConfig.DEFAULT_MAP_URL), now, route, follower);
+		DestinationMarker marker = new DestinationMarker(manager, destinations, now, route, follower);
 		RelayResponse.FarmRun run = run();
 		run.stops.get(1).done = run.stops.get(2).done = run.stops.get(3).visited = true;
 		state.accept(run, 1, 1_000);

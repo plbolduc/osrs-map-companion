@@ -42,7 +42,7 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 /**
- * What Copy invite puts on the clipboard, and when it puts nothing there.
+ * What Invite friends puts on the clipboard, and when it puts nothing there.
  *
  * <p>The old plain-code message admits only a group that still takes a bare code. Every group
  * Connect makes is owned and refuses a bare code from anybody new, so copying it for every failure

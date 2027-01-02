@@ -93,6 +93,10 @@ class SocialWire
 				{
 					return FarmRunWire.normalize(context.deserialize(tree, type));
 				}
+				if (type == ClanOpen.class)
+				{
+					return clan(context.deserialize(tree, type));
+				}
 				return type == SlayerOptions.class ? SlayerWire.normalize(context.deserialize(tree, type)) : null;
 			}
 			catch (RuntimeException unreadable)
@@ -118,6 +122,32 @@ class SocialWire
 		{
 			return list(tree, context, Meetup.class, MAX_MEETUPS, SocialWire::meetup);
 		}
+	}
+
+	public final class LenientChecks extends Field<List<ClanCheck>>
+	{
+		@Override
+		public List<ClanCheck> deserialize(JsonElement tree, Type type, JsonDeserializationContext context)
+		{
+			return list(tree, context, ClanCheck.class, MAX_ROSTER, SocialWire::check);
+		}
+	}
+
+	@Nullable
+	private ClanOpen clan(ClanOpen open)
+	{
+		var clean = new ClanOpen();
+		clean.name = text(open.name, MAX_NAME);
+		clean.rankName = text(open.rankName, MAX_NAME);
+		clean.minRank = open.minRank;
+		return clean.name == null || clean.rankName == null ? null : clean;
+	}
+
+	/** Never printed, so only what cannot be asked is dropped. A friend's question names no clan. */
+	@Nullable
+	private ClanCheck check(@Nullable ClanCheck check)
+	{
+		return check == null || id(check.id) == null || Words.blank(check.name) ? null : check;
 	}
 
 	@Nullable

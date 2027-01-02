@@ -61,6 +61,44 @@ public class JoinCodeTest
 		assertEquals("ABC234", parsed.code);
 	}
 
+	/** Read in the game's chat and typed by hand, so however a hand types it. */
+	@Test
+	public void takesTheCodeAFriendSentInTheGame()
+	{
+		for (String typed : new String[] {"K7PQ 2M3X", "k7pq2m3x", " K7PQ-2M3X\n", "join my map group, code K7PQ 2M3X", "code: k7pq2m3x!"})
+		{
+			JoinCode parsed = JoinCode.parse(typed);
+			assertNotNull(typed, parsed);
+			assertEquals(typed, "K7PQ2M3X", parsed.chatCode);
+			assertNull("it names an invite, and the map says for which group", parsed.code);
+			assertNull(parsed.invite);
+		}
+		assertEquals("K7PQ 2M3X", JoinCode.forDisplay("K7PQ2M3X"));
+	}
+
+	/** Eight letters of this alphabet spell words, and the map puts a digit in every code it makes. */
+	@Test
+	public void aWordOfEightLettersIsNotACodeFromTheGame()
+	{
+		assertNull(JoinCode.parse("STRENGTH"));
+		assertNull(JoinCode.parse("that week"));
+		assertNull(JoinCode.parse("the code that week"));
+	}
+
+	/** Every other form still wins: a suffix is eight characters too, and so are parts of a link. */
+	@Test
+	public void noOtherFormIsReadAsACodeFromTheGame()
+	{
+		for (String other : new String[] {"ABC234", "ABC 234", "ABC234-K7PQ2M3X", "abc 234-k7pq2m3x", "code ABC234",
+			ConnectCard.inviteMessage("https://osrs-map.com/map?join=ABC234&i=K7PQ2M3XABCDEFGH&task=companion")})
+		{
+			JoinCode parsed = JoinCode.parse(other);
+			assertNotNull(other, parsed);
+			assertEquals(other, "ABC234", parsed.code);
+			assertNull(other, parsed.chatCode);
+		}
+	}
+
 	@Test
 	public void takesTheTwoHalvesTheMapPrints()
 	{
@@ -191,7 +229,7 @@ public class JoinCodeTest
 		assertEquals("ABC234", first.code);
 	}
 
-	/** And out of the whole message Copy invite writes, which names it beside the words around it. */
+	/** And out of the whole message Invite friends writes, which names it beside the words around it. */
 	@Test
 	public void takesTheInviteOutOfTheMessageCopyInviteWrites()
 	{

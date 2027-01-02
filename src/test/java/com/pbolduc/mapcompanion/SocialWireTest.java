@@ -61,7 +61,7 @@ public class SocialWireTest
 
 		DestinationState state = new DestinationState(gson);
 		state.accept(reply.directive);
-		state.acceptSocial(reply.directive, true);
+		state.acceptSocial(reply.directive);
 		assertNull(state.getRoster());
 		assertNull(state.getEvents());
 		assertNotNull(state.getDestination());
@@ -115,32 +115,44 @@ public class SocialWireTest
 	}
 
 	@Test
-	public void theRosterStaysWhenADirectiveCarriesNoneAndTheMeetupsFollowTheirSetting()
+	public void theRosterAndTheMeetupsStayWhenADirectiveCarriesNeither()
 	{
 		DestinationState state = new DestinationState(gson);
 		RelayResponse full = read("{\"roster\":[{\"id\":\"cara\",\"name\":\"Cara\",\"routable\":true}],"
 			+ "\"events\":[{\"id\":\"hunt\",\"title\":\"Star hunt\",\"x\":3222,\"y\":3218,\"startsAtMs\":1800003600000}]}");
-		state.acceptSocial(full.directive, true);
+		state.acceptSocial(full.directive);
 		assertEquals(1, state.getRoster().size());
 		assertEquals(1, state.getEvents().size());
 
-		state.acceptSocial(read("{}").directive, true);
+		state.acceptSocial(read("{}").directive);
 		assertEquals("a directive without them does not empty the list", 1, state.getRoster().size());
 		assertEquals(1, state.getEvents().size());
 
-		state.acceptSocial(full.directive, false);
-		assertEquals("the roster is read whatever the destination setting", 1, state.getRoster().size());
-		assertNull("meetups only while destinations and meetups are shown", state.getEvents());
-
 		state.clear();
 		assertNull(state.getRoster());
+		assertNull(state.getEvents());
+	}
+
+	/** One part this version cannot read costs that part, as everywhere on the wire. */
+	@Test
+	public void aClanItCannotReadIsNoClanAndNoQuestion()
+	{
+		RelayResponse reply = read("{\"clan\":{\"name\":\"Iron Bees\",\"rankName\":\"Captain\",\"minRank\":10}}");
+		assertEquals("Iron Bees", reply.directive.clan.name);
+		assertNull(read("{\"clan\":\"Iron Bees\"}").directive.clan);
+		assertNull("no rank to say", read("{\"clan\":{\"name\":\"Iron Bees\"}}").directive.clan);
+
+		RelayResponse.StreamDirective frame = new Gson().fromJson("{\"clanChecks\":[{\"id\":\"a\",\"clan\":\"Iron Bees\",\"name\":\"Mara\",\"minRank\":10},"
+			+ "{\"id\":\"b\",\"clan\":\"Iron Bees\"},7]}", RelayResponse.StreamDirective.class);
+		assertEquals(1, frame.clanChecks.size());
+		assertEquals("Mara", frame.clanChecks.get(0).name);
 	}
 
 	@Test
-	public void aGroupIsAtMostTwentyFiveRows()
+	public void aGroupIsAtMostFiftyRows()
 	{
 		StringBuilder rows = new StringBuilder("{\"roster\":[");
-		for (int i = 0; i < 40; i++)
+		for (int i = 0; i < 60; i++)
 		{
 			rows.append(i == 0 ? "" : ",").append("{\"id\":\"m").append(i).append("\",\"name\":\"M\",\"routable\":false}");
 		}

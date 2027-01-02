@@ -127,6 +127,47 @@ public class RelayResponse
 		 */
 		@JsonAdapter(SocialWire.LenientMeetups.class)
 		public List<Meetup> events;
+		/** The clan this group is open to, and from which rank; null while it is closed, which is every group until its leader opens it. */
+		@JsonAdapter(SocialWire.Lenient.class)
+		public ClanOpen clan;
+	}
+
+	public static class ClanOpen
+	{
+		public String name, rankName;
+		public int minRank;
+	}
+
+	/**
+	 * A question only a clan can answer: is this player in it, at that rank or above, and in its chat on
+	 * that world. {@code waitMs} is how long a wrong world may be a hop still being told; see {@link ClanWatch}.
+	 */
+	public static class ClanCheck
+	{
+		public String id, clan, name;
+		public int minRank;
+		public Integer world;
+		public long waitMs;
+	}
+
+	/** The answer: {@code yes}, {@code rank}, {@code world}, {@code absent} or {@code unknown}. */
+	@AllArgsConstructor
+	public static class ClanSaid
+	{
+		public String id, says;
+	}
+
+	/** Whose group the clan's button found, and who in it said the player may come in: what {@link ClanWatch#proves} checks. */
+	public static class ClanOffer
+	{
+		public String name, openedBy;
+		public ClanVoucher voucher;
+	}
+
+	public static class ClanVoucher
+	{
+		public String name;
+		public Integer world;
 	}
 
 	public static class SlayerOptions
@@ -242,6 +283,12 @@ public class RelayResponse
 		 * sharing a position right now.
 		 */
 		public List<MemberDot> members;
+		/** Sent only to a player who pressed one of the clan's buttons, and only while something is asked. */
+		@JsonAdapter(SocialWire.LenientChecks.class)
+		public List<ClanCheck> clanChecks;
+		/** Who typed this player's name and waits to be let in: a question with an id, a name and a world alone. */
+		@JsonAdapter(SocialWire.LenientChecks.class)
+		public List<ClanCheck> friendAsks;
 	}
 
 	/**

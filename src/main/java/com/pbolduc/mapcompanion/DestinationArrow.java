@@ -104,7 +104,7 @@ public class DestinationArrow
 		{
 			return null;
 		}
-		var destination = state.shown(config);
+		var destination = state.getDestination();
 		if (destination == null)
 		{
 			return null;

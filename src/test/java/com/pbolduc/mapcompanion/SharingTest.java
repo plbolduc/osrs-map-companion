@@ -29,7 +29,6 @@ import com.google.gson.Gson;
 import java.lang.reflect.Method;
 import java.util.*;
 import net.runelite.client.config.*;
-import net.runelite.client.events.ProfileChanged;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
@@ -38,27 +37,60 @@ import static org.junit.Assert.*;
  *
  * <p>Versions before 1.13.0 had a choice for each thing shared. Now
  * connecting to a group of one's own friends is the choice, and the old ones are gone. An update
- * still shares nothing more than a player had: one who shared all of it stays connected, and anyone
- * else presses Connect once.
+ * still shares nothing a player had not agreed to: after one from such a version they press Connect once.
  */
 public class SharingTest
 {
 	private static final JoinCode CODE = JoinCode.parse("ABC234-K7PQ2M3X");
 	private static final String SECRET = "K7PQ2M3XABCDEFGHJKMNPQRSTVWXYZ23";
 
-	/** Connect turns on the box that receives what the group shares, and no other setting. */
+	/** Connect changes no setting: what the group sends shows because the player is connected. */
 	@Test
-	public void aFirstConnectTurnsOnGroupInRuneLiteAndNothingElse()
+	public void connectTurnsNoSettingOn()
 	{
 		Fixture fixture = new Fixture();
 		assertFalse(fixture.pairing.hasServerConsent());
-		assertFalse(fixture.config.showDestination() || fixture.config.showGroupOnWorldMap());
-
 		assertTrue(fixture.connect(true));
 		assertTrue(fixture.pairing.hasServerConsent());
-		assertEquals(new HashSet<>(Arrays.asList("showDestination", "showGroupOnWorldMap")), fixture.turnedOn);
+		assertEquals(Collections.emptySet(), fixture.turnedOn);
 		assertFalse("a sound or a pop-up is the player's to ask for", fixture.config.notifyMeetups().isEnabled());
 		assertFalse("and so is hiding", fixture.config.hideInWilderness());
+	}
+
+	/** A map approved already is not asked about again. */
+	@Test
+	public void aSecondConnectAsksNothing()
+	{
+		Fixture fixture = new Fixture();
+		assertTrue(fixture.connect(true));
+		assertTrue(fixture.pairing.connect(JoinCode.parse("DEF567"), () ->
+		{
+			fail("an approved map asks nothing");
+			return true;
+		}));
+	}
+
+	/**
+	 * A Connect pressed before 1.13.0 was for the choices that version had, whatever they were, even all
+	 * of them. So nothing is sent until the player presses it once more, and then it holds.
+	 */
+	@Test
+	public void aConnectFromBeforeThatVersionIsPressedOnceMore()
+	{
+		for (String shared : new String[]{"true", "false", null})
+		{
+			Fixture fixture = new Fixture().older();
+			fixture.put("sharePosition", shared);
+			assertFalse(fixture.pairing.hasServerConsent());
+			assertNull("so nothing can be signed for the map", fixture.pairing.signed("member-1"));
+			assertEquals("their group waits", "ABC234", fixture.pairing.code());
+			assertEquals("Press Connect", ConnectCard.statusWords(true, false, false, null, Health.WAITING, "", null));
+
+			/* The orange button, with nothing in the field, connects to the same group: OrangePressTest presses it. */
+			assertTrue(fixture.pairing.connect(JoinCode.parse("ABC234"), () -> true));
+			assertTrue(fixture.pairing.hasServerConsent());
+			assertTrue("the next start leaves it", new Pairing(fixture.store, new Gson()).hasServerConsent());
+		}
 	}
 
 	/** Another map is asked about by name first, and a No connects nothing. */
@@ -80,85 +112,6 @@ public class SharingTest
 		assertTrue(fixture.config.hideInWilderness());
 	}
 
-	/** A map approved already is not asked about again, and a box the player turned off since stays off. */
-	@Test
-	public void aSecondConnectChangesNoSetting()
-	{
-		Fixture fixture = new Fixture();
-		assertTrue(fixture.connect(true));
-		fixture.config.set("showDestination", false);
-		fixture.turnedOn.clear();
-		assertTrue(Sharing.connect(fixture.pairing, JoinCode.parse("DEF567"), () ->
-		{
-			fail("an approved map asks nothing");
-			return true;
-		}, fixture.store));
-		assertTrue(fixture.turnedOn.isEmpty());
-	}
-
-	/** Every field on under the character's name, as a first Connect of 1.12.0 left it: nothing to do. */
-	@Test
-	public void aPlayerWhoSharedEverythingStaysConnected()
-	{
-		for (String name : new String[]{null, "", " Me "})
-		{
-			Fixture fixture = new Fixture().older();
-			fixture.put("nickname", name);
-			assertFalse("not before it is settled", fixture.pairing.hasServerConsent());
-			fixture.turnedOn.clear();
-			Sharing.settle(fixture.pairing, fixture.store);
-			assertTrue("name '" + name + "'", fixture.pairing.hasServerConsent());
-			assertTrue("and no setting is turned on", fixture.turnedOn.isEmpty());
-			Sharing.settle(fixture.pairing, fixture.store);
-			assertTrue("nor is it undone by the next start", fixture.pairing.hasServerConsent());
-		}
-		Fixture before = new Fixture().older();
-		Sharing.OLD_SWITCHES.forEach(before.store::unset);
-		Sharing.settle(before.pairing, before.store);
-		assertTrue("a profile from before the switches", before.pairing.hasServerConsent());
-	}
-
-	/** Any one thing kept back, or never offered to them, and nothing more is sent until they press Connect. */
-	@Test
-	public void aPlayerWhoKeptAnythingBackPressesConnectOnce()
-	{
-		List<String> keys = new ArrayList<>(Sharing.OLD_CHOICES);
-		keys.addAll(Sharing.OLD_SWITCHES);
-		keys.add("nickname");
-		for (String key : keys)
-		{
-			for (String value : key.equals("nickname") ? new String[]{"Scout"} : Sharing.OLD_CHOICES.contains(key) ? new String[]{"false", null} : new String[]{"false"})
-			{
-				Fixture fixture = new Fixture().older();
-				fixture.put(key, value);
-				Sharing.settle(fixture.pairing, fixture.store);
-				String said = key + "=" + value;
-				assertFalse(said, fixture.pairing.hasServerConsent());
-				assertEquals("the group waits: " + said, "ABC234", fixture.pairing.code());
-				assertEquals("Press Connect", ConnectCard.statusWords(true, false, false, null, Health.WAITING, "", null));
-
-				/* The orange button, with nothing in the field, connects to the same group. */
-				assertEquals(ConnectCard.OrangePress.JOIN, ConnectCard.orangePress("ABC234", false, ""));
-				assertTrue(Sharing.connect(fixture.pairing, JoinCode.parse("ABC234"), () -> true, fixture.store));
-				assertTrue(said, fixture.pairing.hasServerConsent());
-				Sharing.settle(fixture.pairing, fixture.store);
-				assertTrue("the next start leaves it: " + said, fixture.pairing.hasServerConsent());
-			}
-		}
-	}
-
-	/** The old choices, all of them: a key left out of the list would let an update share it unasked. */
-	@Test
-	public void theOldChoicesAreTheTwentySevenOlderVersionsStored()
-	{
-		assertEquals(27, new HashSet<>(Sharing.OLD_CHOICES).size());
-		for (String key : Arrays.asList("sharePosition", "shareName", "shareDeath", "shareLoot", "shareMilestones", "sharePets",
-			"shareCollectionLog", "shareDailies", "shareSeaCharts", "shareSlayer", "shareClue"))
-		{
-			assertTrue(key, Sharing.OLD_CHOICES.contains(key));
-		}
-	}
-
 	/** A player whose group waits can still leave it, and the map that issued their key is still told. */
 	@Test
 	public void leavingAGroupThatWaitsStillTellsItsMap()
@@ -168,19 +121,6 @@ public class SharingTest
 		assertFalse(fixture.pairing.hasServerConsent());
 		assertEquals(1, fixture.pairing.leave().size());
 		assertEquals("", fixture.pairing.code());
-	}
-
-	/** RuneLite changes profile without restarting a plugin that is on in both. */
-	@Test
-	public void changingRuneLiteProfileSettlesTheNewOne() throws Exception
-	{
-		Fixture fixture = new Fixture().older();
-		MapCompanionPlugin plugin = TestLoop.in(new MapCompanionPlugin());
-		TestLoop.set(plugin, "config", fixture.config);
-		TestLoop.set(plugin, "settings", fixture.store);
-		plugin.loop.pairing = fixture.pairing;
-		plugin.onProfileChanged(new ProfileChanged());
-		assertTrue(fixture.pairing.hasServerConsent());
 	}
 
 	/** The first login after the update says so in chat to a player whose group waits, and the news to the others. */
@@ -205,9 +145,8 @@ public class SharingTest
 	}
 
 	/**
-	 * RuneLite's page offers nothing the sidebar already does: not the Wilderness box, neither half of
-	 * Group in RuneLite. A section with no setting left would still be drawn, empty, so each has one, and
-	 * the page opens on the one with twelve: with both closed it was two headings and no setting.
+	 * RuneLite's page offers nothing the sidebar already does, the Wilderness box, and nothing nobody but
+	 * the map's developer changes, its address. Everything left is under one heading, which is open.
 	 */
 	@Test
 	public void runeLitesPageShowsNoSharingChoiceAndNoDouble() throws Exception
@@ -219,7 +158,7 @@ public class SharingTest
 			if (item != null)
 			{
 				assertEquals("the warning is the install's alone: " + item.keyName(), "", item.warning());
-				assertFalse("no choice per field: " + item.keyName(), Sharing.OLD_CHOICES.contains(item.keyName()));
+				assertFalse("no choice per field: " + item.keyName(), item.keyName().startsWith("share"));
 				(item.hidden() ? hidden : visible).add(item.keyName());
 				if (!item.hidden())
 				{
@@ -227,18 +166,18 @@ public class SharingTest
 				}
 			}
 		}
-		assertEquals(new TreeSet<>(Arrays.asList("relayUrl", "showBoatsOnWorldMap", "destinationHintArrow", "drawWithShortestPath",
+		assertEquals(new TreeSet<>(Arrays.asList("showBoatsOnWorldMap", "destinationHintArrow", "drawWithShortestPath",
 			"routeHereOnWorldMap", "showStepOnScreen", "outlineStepTeleport", "rerouteHotkey", "followHotkey", "markFarmRunInBank",
 			"notifyMeetups", "dropLuckChat", "dropLuckBox")), visible);
 		assertTrue("declared, so RuneLite's Reset puts them back",
-			hidden.containsAll(Arrays.asList("hideInWilderness", "showDestination", "showGroupOnWorldMap")));
+			hidden.containsAll(Arrays.asList("hideInWilderness", "relayUrl")));
+		assertEquals(Collections.singleton(MapCompanionConfig.clientSection), sections);
 		for (java.lang.reflect.Field field : MapCompanionConfig.class.getDeclaredFields())
 		{
 			if (field.isAnnotationPresent(ConfigSection.class))
 			{
 				assertTrue(field.getName() + " has a setting to show", sections.contains(field.get(null)));
-				assertEquals(field.getName(), !field.get(null).equals(MapCompanionConfig.clientSection),
-					field.getAnnotation(ConfigSection.class).closedByDefault());
+				assertFalse(field.getName(), field.getAnnotation(ConfigSection.class).closedByDefault());
 			}
 		}
 	}
@@ -259,13 +198,11 @@ public class SharingTest
 			});
 		}
 
-		/** A profile as 1.12.0 kept it, connected and sharing everything, with the approval that version stored. */
+		/** A profile as 1.12.0 kept it, connected, with the approval that version stored. */
 		Fixture older()
 		{
 			assertTrue(connect(true));
 			store.set(Pairing.KEY_SERVER_CONSENT, store.get(Pairing.KEY_SERVER_CONSENT).replace("\"2\"", "\"1\""));
-			Sharing.OLD_CHOICES.forEach(key -> store.set(key, "true"));
-			Sharing.OLD_SWITCHES.forEach(key -> store.set(key, "true"));
 			return this;
 		}
 
@@ -283,7 +220,7 @@ public class SharingTest
 
 		boolean connect(boolean answer)
 		{
-			return Sharing.connect(pairing, CODE, () -> answer, store);
+			return pairing.connect(CODE, () -> answer);
 		}
 	}
 }

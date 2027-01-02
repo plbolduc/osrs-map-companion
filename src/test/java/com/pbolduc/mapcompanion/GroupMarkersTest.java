@@ -218,13 +218,19 @@ public class GroupMarkersTest
 		assertEquals("?", MapPin.initials("  "));
 	}
 
-	/** The question is asked only while the setting is on, and the map sends nobody otherwise. */
+	/** No setting decides it: a connected player's stream brings where their friends are. */
 	@Test
-	public void theStreamAsksForMembersOnlyWhenTold()
+	public void theStreamAsksForMembers()
 	{
-		HttpUrl plain = DirectiveStream.streamUrl("https://osrs-map.com", "ABC234", "m1", false);
-		HttpUrl asked = DirectiveStream.streamUrl("https://osrs-map.com", "ABC234", "m1", true);
-		assertNull(plain.queryParameter("members"));
+		HttpUrl asked = DirectiveStream.streamUrl("https://osrs-map.com", "ABC234", "m1", false);
 		assertEquals("1", asked.queryParameter("members"));
+	}
+
+	/** Asked about the clan only where one of its buttons was pressed: the map asks nobody else. */
+	@Test
+	public void theStreamTakesTheClansQuestionsOnlyAfterAPress()
+	{
+		assertNull(DirectiveStream.streamUrl("https://osrs-map.com", "ABC234", "m1", false).queryParameter("clan"));
+		assertEquals("1", DirectiveStream.streamUrl("https://osrs-map.com", "ABC234", "m1", true).queryParameter("clan"));
 	}
 }

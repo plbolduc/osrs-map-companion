@@ -803,7 +803,6 @@ public class SnapshotTrimmerTest
 
 		snapshot.activeSkill = new CompanionSnapshot.ActiveSkill();
 		snapshot.activeSkill.skill = "Runecraft";
-		snapshot.activeSkill.xpGained5m = 40_000;
 		snapshot.activeSkill.msSinceLastDrop = 4_000L;
 
 		snapshot.detailsTruncated = null;

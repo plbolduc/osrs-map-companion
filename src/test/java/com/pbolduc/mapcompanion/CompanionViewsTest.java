@@ -164,7 +164,7 @@ public class CompanionViewsTest
 
 			pages.open(true);
 			assertTrue(config.hideInWilderness());
-			assertTrue("In your game is always open", named(sharing, "showDestination").getParent().isVisible());
+			assertTrue("In your game is always open", named(sharing, "notifyMeetups").getParent().isVisible());
 			assertTrue(((JCheckBox) named(sharing, "hideInWilderness")).isSelected());
 			assertNull(store.get(Pairing.KEY_SERVER_CONSENT));
 		});

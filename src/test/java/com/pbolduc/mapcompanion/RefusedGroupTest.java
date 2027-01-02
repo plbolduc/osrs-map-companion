@@ -80,7 +80,7 @@ public class RefusedGroupTest
 		return new Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(201).message("")
 			.body(ResponseBody.create(JSON, "{\"code\":\"MNP567\",\"name\":\"Our group\"}")).build();
 	}).build();
-	private final ConnectCard card = new ConnectCard(new JPanel(), config, store, new MapCompanionPlugin(), identity, pairing,
+	private final ConnectCard card = new ConnectCard(new JPanel(), config, new MapCompanionPlugin(), identity, pairing,
 		relay, new DirectiveStream(new OkHttpClient(), new Gson(), (action, delay) -> null),
 		new ConnectClient(map, new Gson()),
 		() -> { }, open -> { }, () -> MapCompanionConfig.DEFAULT_MAP_URL);
@@ -99,7 +99,6 @@ public class RefusedGroupTest
 		assertTrue(words.toString(), words.contains("Removed from this group"));
 		assertEquals(PINK, label("Removed from this group").getForeground());
 		assertTrue("the group's name is the second line", words.contains("ABC 234"));
-		assertTrue(words.toString(), words.contains("Have an invite?"));
 		/* The way out is the orange button now, which starts a new group; Leave group cost every other group. */
 		assertTrue(words.toString(), words.contains(
 			"Paste another group's invite here, or press Start a new group."));
@@ -112,7 +111,6 @@ public class RefusedGroupTest
 		assertTrue(words.toString(), words.contains("ABC 234"));
 		assertFalse(words.toString(), words.contains("Removed from this group"));
 		assertFalse("a group that took the player back folds the field away", shown(named(card, "join.field")));
-		assertFalse(words.toString(), words.contains("Have an invite?"));
 	}
 
 	@Test
@@ -163,7 +161,6 @@ public class RefusedGroupTest
 		assertSame("in the status card, under the group's name", named(card, "companion.cardMessage"), label(step));
 		assertEquals("advice, not a second refusal", ColorScheme.LIGHT_GRAY_COLOR, label(step).getForeground());
 		assertFalse("and no field opens for it", shown(named(card, "join.field")));
-		assertFalse(words.toString(), words.contains("Have an invite?"));
 		assertTrue("the dot's tooltip says the same", relay.getFatalError().endsWith(step));
 
 		relay.handle(reply(200, "{\"pollIntervalMs\":2000}"), null);
@@ -207,12 +204,18 @@ public class RefusedGroupTest
 
 	/** The card's words for each refusal, and what the field under it is for. */
 	@Test
-	public void eachRefusalHasItsWordsAndItsNextStep()
+	public void eachRefusalHasItsWordsAndItsNextStep() throws Exception
 	{
-		assertEquals("Group is full", ConnectCard.refusedWords(RelayClient.Refused.FULL));
-		assertEquals("This group was closed", ConnectCard.refusedWords(RelayClient.Refused.CLOSED));
-		assertEquals("Group gone from the map", ConnectCard.refusedWords(RelayClient.Refused.GONE));
-		assertEquals("Group code not accepted", ConnectCard.refusedWords(RelayClient.Refused.BAD_CODE));
+		assertEquals("Group is full", RelayClient.Refused.FULL.label);
+		assertEquals("This group was closed", RelayClient.Refused.CLOSED.label);
+		assertEquals("Group gone from the map", RelayClient.Refused.GONE.label);
+		assertEquals("Group code not accepted", RelayClient.Refused.BAD_CODE.label);
+		relay.handle(reply(410, "{\"reason\":\"clan_out\"}"), null);
+		assertEquals(RelayClient.Refused.CLAN_OUT, relay.getRefused());
+		assertEquals("Your clan can't see you", relay.getRefused().label);
+		relay.clearRefusal();
+		relay.handle(reply(403, "{\"reason\":\"clan_press\"}"), null);
+		assertEquals("another character of a RuneLite the clan let in", RelayClient.Refused.CLAN_PRESS, relay.getRefused());
 		assertEquals("Paste the invite again.", ConnectCard.refusedNextStep(RelayClient.Refused.BAD_CODE, "KQX 482"));
 		assertEquals("Ask someone in KQX 482 to make room, or paste another group's invite here.",
 			ConnectCard.refusedNextStep(RelayClient.Refused.FULL, "KQX 482"));
@@ -244,7 +247,7 @@ public class RefusedGroupTest
 				}
 			};
 			RoutePress press = new RoutePress(new OkHttpClient(), new Gson(), MeetupClientTest.game(false), now, pairing,
-				identity, new DestinationRoute(), destinations, new DestinationMarker(null, null, null, null, null, null)
+				identity, new DestinationRoute(), destinations, new DestinationMarker(null, null, null, null, null)
 				{
 					@Override
 					void sync()
@@ -253,7 +256,7 @@ public class RefusedGroupTest
 				});
 			MeetupClient meetups = new MeetupClient(new OkHttpClient(), new Gson(), MeetupClientTest.game(false), now,
 				pairing, identity, destinations, group, link -> { });
-			groupPanel = new GroupPanel(destinations, group, press, meetups, config, new GameSprites(null, null, null));
+			groupPanel = new GroupPanel(destinations, group, press, meetups, new GameSprites(null, null, null));
 		}
 		groupPanel.refresh(true);
 		card.refreshStatus(health, pairing.code(), true, true);

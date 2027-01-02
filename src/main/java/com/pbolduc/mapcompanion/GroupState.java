@@ -32,19 +32,17 @@ import lombok.*;
 import static com.pbolduc.mapcompanion.RelayResponse.MemberDot;
 
 /**
- * What this sidebar holds about the group beyond what the map last said: whose dot the player
- * asked to see, a Route to a friend waiting for that friend's position, and answers just given.
+ * What this sidebar holds about the group beyond what the map last said: a Route to a friend
+ * waiting for that friend's position, and answers just given.
  * Beside them, the world the player is on, which says whether they are already on a meetup's.
  *
- * <p><b>World map</b> draws one friend's dot while the world-map group layer is off. Their tile is
- * in {@link RelayResponse.MemberDot}, which the held stream carries only when asked for
- * ({@code members=1}), so a friend shown, or a friend being routed to, is what makes the stream ask —
- * see {@link #wantsPositions}. Nothing follows a friend: a Route goes once to where they stood when
+ * <p>A friend's tile is in {@link RelayResponse.MemberDot}, which the held stream carries. Nothing
+ * follows a friend: a Route goes once to where they stood when
  * their dot arrived, and pressing it again asks again.
  *
  * <p><b>Nothing here outlives the group.</b> Every reading first compares {@link DestinationState}'s
- * clear count with the one it last saw, and forgets everything when they differ, so a friend shown in
- * one group is not asked for in the next. Dots are trusted while the stream keeps delivering:
+ * clear count with the one it last saw, and forgets everything when they differ, so a friend routed to
+ * in one group is not waited for in the next. Dots are trusted while the stream keeps delivering:
  * unchanged frames are deduped by the server, so its keep-alive comments renew their freshness.
  * A dropped stream discards them, and silence past {@link #DOT_FRESH_MS} refuses them.
  *
@@ -63,7 +61,6 @@ public class GroupState
 
 	private final DestinationState destinations;
 	private long seen = -1;
-	private final Set<String> shown = new HashSet<>();
 	private List<MemberDot> dots = List.of();
 	private long dotsAtMs;
 	@Nullable
@@ -114,7 +111,6 @@ public class GroupState
 		if (generation != seen)
 		{
 			seen = generation;
-			shown.clear();
 			dots = List.of();
 			dotsAtMs = 0L;
 			pending = null;
@@ -122,29 +118,6 @@ public class GroupState
 			inside = null;
 			answered.clear();
 		}
-	}
-
-	/** The friend's dot is drawn on the world map, or not. The player's own press. */
-	synchronized void toggleShown(String id)
-	{
-		current();
-		if (!shown.remove(id))
-		{
-			shown.add(id);
-		}
-	}
-
-	synchronized boolean shown(String id)
-	{
-		current();
-		return shown.contains(id);
-	}
-
-	/** Whether the stream should ask for positions for this sidebar's own sake. */
-	synchronized boolean wantsPositions(long now)
-	{
-		current();
-		return !shown.isEmpty() || (pending != null && now - pendingAtMs < PENDING_MS);
 	}
 
 	/** The positions a stream frame carried. Null is "not asked" and changes nothing. */
@@ -172,27 +145,9 @@ public class GroupState
 		dotsAtMs = Math.max(dotsAtMs, readAtMs);
 	}
 
-	/** Only the friends the player asked to see, for drawing while the group layer is off. */
-	synchronized List<MemberDot> shownDots(@Nullable List<MemberDot> members)
-	{
-		current();
-		var kept = new ArrayList<MemberDot>();
-		if (members != null)
-		{
-			for (var dot : members)
-			{
-				if (dot != null && dot.id != null && shown.contains(dot.id))
-				{
-					kept.add(dot);
-				}
-			}
-		}
-		return kept;
-	}
-
 	/**
-	 * Route to a friend: their fresh dot when there is one, or null after asking for it — the stream
-	 * then asks for positions, and {@link #arrived} hands back the dot once it comes.
+	 * Route to a friend: their fresh dot when there is one, or null to wait for the stream's next
+	 * frame, when {@link #arrived} hands back the dot.
 	 */
 	@Nullable
 	synchronized MemberDot routeTo(String id, long now)

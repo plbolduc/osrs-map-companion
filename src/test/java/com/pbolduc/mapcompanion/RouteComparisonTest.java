@@ -297,20 +297,37 @@ public class RouteComparisonTest
 		assertTrue(route.view().arrived());
 	}
 
+	/** The short list ends with the quicker lock. The full one starts with it, and says what it needs without a second press. */
 	@Test
-	public void onlyAQuickerUnlockEarnsTheGoldLink() throws Exception
+	public void openingTheListSaysWhatTheQuickerLockNeeds() throws Exception
 	{
 		DestinationRoute route = example(0, "Nature Altar mine", 2845, 3037);
 		RouteStepsView view = new RouteStepsView(route::choose, null, (v, way) -> fail("local only"), prefer -> {});
 		route.choose(2);
 		view.show(route.view(), null);
 		AbstractButton link = button(view, "routes.compare");
-		assertEquals("Faster routes ▾", link.getText());
-		assertNotNull(link.getIcon());
+		assertTrue(link.getText(), link.getText().matches("All \\d routes ▾"));
+		var lock = route.view().comparison.shortcut;
+		assertSame(route.view().comparison.all.get(0), lock);
 		assertTrue(text(view).contains("saves 30s"));
+		assertFalse(text(view), text(view).contains(lock.needs.get(0)));
 		link.doClick(0);
 		assertEquals("Show fewer ▴", button(view, "routes.compare").getText());
-		assertEquals(2, route.view().chosen);
+		assertTrue(text(view), text(view).contains(lock.needs.get(0)));
+		assertTrue(text(view), text(view).contains("quicker than yours"));
+		assertEquals("only looked at", 2, route.view().chosen);
+		button(view, "routes.rank.1").doClick(0);
+		assertFalse(text(view), text(view).contains("quicker than yours"));
+		for (var way : route.view().comparison.all)
+		{
+			if (way.blocked)
+			{
+				String more = way.needs.size() > 1 ? " +" + (way.needs.size() - 1) : "";
+				String need = way.needs.get(0).split(" - ")[0] + more;
+				assertTrue("closed, each lock names what it needs: " + need, text(view).contains(need));
+				assertTrue(button(view, "routes.rank." + way.rank).getAccessibleContext().getAccessibleName().endsWith("Locked, " + need));
+			}
+		}
 	}
 
 	/** Stand where the current step ends, as the player does who has taken it. */
@@ -370,19 +387,20 @@ public class RouteComparisonTest
 		assertNotNull(find(view, "routes.compare"));
 	}
 
-	/** A lock that would be faster is news to somebody choosing. On the way the link is the plain one. */
+	/** A lock that would be faster is news to somebody choosing. On the way the opened list only names what it needs. */
 	@Test
-	public void theGoldLinkIsPlainOnTheWay() throws Exception
+	public void theQuickerLockStaysShutOnTheWay() throws Exception
 	{
 		DestinationRoute route = example(0, "Nature Altar mine", 2845, 3037);
 		RouteStepsView view = new RouteStepsView(route::choose, null, (v, way) -> fail("local only"), prefer -> {});
 		view.show(route.view(), null);
-		assertEquals("Faster routes ▾", button(view, "routes.compare").getText());
 		takeStep(route, view);
 		AbstractButton link = button(view, "routes.compare");
 		assertTrue(link.getText(), link.getText().startsWith("All ") && link.getText().endsWith(" routes ▾"));
-		assertNull(link.getIcon());
 		assertFalse(text(view), text(view).contains("saves"));
+		link.doClick(0);
+		assertFalse(text(view), text(view).contains("saves"));
+		assertFalse(text(view), text(view).contains("quicker than yours"));
 	}
 
 	@Test

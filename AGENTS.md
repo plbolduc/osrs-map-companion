@@ -43,7 +43,8 @@ must keep** and [Commits and pull requests](CONTRIBUTING.md#commits-and-pull-req
   it tells the story better than a whole sidebar. Keep setup concise and technical detail in docs.
 - Keep release history on the website's **What's new** page, linked from the README. Describe
   permanent features in their feature sections rather than repeating them in a version changelog.
-- Keep the server/IP notice under **Getting started**, in a few lines. The plugin names every
+- Keep the server notice under **Getting started**, in one line with the privacy policy's link.
+  RuneLite's warning at install names the IP address and what is sent. The plugin names every
   field itself, over Connect and in Settings, so the README does not list them.
 - Check the relevant plugin and website code and branches before claiming a feature is missing
   or complete. Label website features clearly; a game reader is not itself a sidebar page.

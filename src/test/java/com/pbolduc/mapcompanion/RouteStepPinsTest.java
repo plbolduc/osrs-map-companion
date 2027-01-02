@@ -70,7 +70,7 @@ public class RouteStepPinsTest
 	private final DestinationState state = new DestinationState(new Gson());
 	private final DestinationRoute route = new DestinationRoute();
 	private final HarnessConfig config = new HarnessConfig(new HarnessStore(), "http://localhost");
-	private final DestinationMarker markers = new DestinationMarker(manager, state, config, now, route, null);
+	private final DestinationMarker markers = new DestinationMarker(manager, state, now, route, null);
 
 	/** The Al Kharid route; its last step ends on the destination's own tile. */
 	private void routed()
@@ -217,7 +217,7 @@ public class RouteStepPinsTest
 		RelayResponse.FarmRun run = new Gson().fromJson(new String(getClass().getResourceAsStream("/contract/farm-run.json")
 			.readAllBytes(), StandardCharsets.UTF_8), RelayResponse.FarmRun.class);
 		FarmRunRoute follower = new FarmRunRoute(farm, state, route, now);
-		DestinationMarker farmMarkers = new DestinationMarker(manager, state, config, now, route, follower);
+		DestinationMarker farmMarkers = new DestinationMarker(manager, state, now, route, follower);
 		farm.accept(run, 1, 1_000);
 		follower.sync();
 		farmMarkers.sync();

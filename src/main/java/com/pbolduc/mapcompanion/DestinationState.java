@@ -64,6 +64,10 @@ public class DestinationState
 	private volatile java.util.List<RelayResponse.RosterRow> roster;
 	@Getter
 	private volatile java.util.List<RelayResponse.Meetup> events;
+	/** The clan the group is open to, or null. Every directive says which, so one without it is closed. */
+	@Getter
+	@Setter(AccessLevel.PACKAGE)
+	private volatile RelayResponse.ClanOpen clan;
 
 	/** Gson of the destination the player hid. Null when nothing is dismissed. */
 	private volatile String dismissedFingerprint;
@@ -181,30 +185,24 @@ public class DestinationState
 	}
 
 	/**
-	 * The friends and the meetups a directive carries, kept apart from {@link #accept} because they
-	 * are read on a different condition: the roster whenever the map sends one, since it is the group
-	 * the panel already shows and no setting receives it, and the meetups only while destinations and
-	 * meetups are shown.
+	 * The clan, the friends and the meetups a directive carries.
 	 *
 	 * <p>A directive without them leaves them as they were rather than clearing them. The held stream
 	 * and the snapshot reply both carry a directive, and a map that has the roster on one and not the
 	 * other must not make the list flicker; a group change clears them through {@link #clear}.
 	 */
-	public synchronized void acceptSocial(@Nullable RelayResponse.Directive directive, boolean meetups)
+	public synchronized void acceptSocial(@Nullable RelayResponse.Directive directive)
 	{
 		if (directive == null)
 		{
 			return;
 		}
+		clan = directive.clan;
 		if (directive.roster != null)
 		{
 			roster = java.util.Collections.unmodifiableList(directive.roster);
 		}
-		if (!meetups)
-		{
-			events = null;
-		}
-		else if (directive.events != null)
+		if (directive.events != null)
 		{
 			events = java.util.Collections.unmodifiableList(directive.events);
 		}
@@ -233,6 +231,7 @@ public class DestinationState
 		destination = null;
 		roster = null;
 		events = null;
+		clan = null;
 		dismissedFingerprint = null;
 		localDestination = null;
 		lastRemoteFingerprint = null;
@@ -255,12 +254,5 @@ public class DestinationState
 		place.world = dest.world;
 		place.note = dest.note;
 		return gson.toJson(place);
-	}
-
-	/** Local pins stay visible even when the player declines shared destinations. */
-	@Nullable
-	Destination shown(MapCompanionConfig config)
-	{
-		return config.showDestination() || hasLocalDestination() ? destination : null;
 	}
 }

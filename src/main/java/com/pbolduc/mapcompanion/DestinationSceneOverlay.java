@@ -53,14 +53,12 @@ public class DestinationSceneOverlay extends Overlay
 
 	/** Package-private for {@link Minimap}, which draws from the same client. */
 	final Client client;
-	private final MapCompanionConfig config;
 	private final DestinationState state;
 
 	@Inject
-	private DestinationSceneOverlay(Client client, MapCompanionConfig config, DestinationState state)
+	private DestinationSceneOverlay(Client client, DestinationState state)
 	{
 		this.client = client;
-		this.config = config;
 		this.state = state;
 		setPosition(OverlayPosition.DYNAMIC);
 		setLayer(OverlayLayer.ABOVE_SCENE);
@@ -70,7 +68,7 @@ public class DestinationSceneOverlay extends Overlay
 	@Override
 	public Dimension render(Graphics2D graphics)
 	{
-		var destination = state.shown(config);
+		var destination = state.getDestination();
 		if (destination == null)
 		{
 			return null;
@@ -113,9 +111,9 @@ public class DestinationSceneOverlay extends Overlay
 	static final class Minimap extends DestinationSceneOverlay
 	{
 		@Inject
-		private Minimap(Client client, MapCompanionConfig config, DestinationState state)
+		private Minimap(Client client, DestinationState state)
 		{
-			super(client, config, state);
+			super(client, state);
 			setLayer(OverlayLayer.ABOVE_WIDGETS);
 		}
 

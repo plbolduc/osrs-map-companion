@@ -71,11 +71,11 @@ import static com.pbolduc.mapcompanion.MapCompanionConfig.*;
  * <p><b>Why a secret survives a switch when a suffix does not.</b> They look alike and their
  * lifecycles are opposites. A suffix is a one-time binding the map consumes and answers
  * {@code claimed} to; a secret is a standing credential the map issues once and, having seen the
- * plugin present it, never sends again. Throwing one away on the way out of a group would leave
+ * plugin present it, never sends again. Throwing one away on a switch would leave
  * the one-press way back into that group able to post and never able to receive — a stream refused
  * for good, with nothing on either side able to repair it. So the secrets of the groups this
- * installation remembers are kept, bounded by that same list, and {@link #leave} deletes every one
- * of them because leaving also throws away the member id every one of them was minted for.
+ * installation remembers are kept, bounded by that same list, and {@link #leave} deletes the ones
+ * of the group left.
  *
  * <p><b>Why there is a {@link ConfigStore} rather than a {@link ConfigManager} used directly.</b> The
  * lifecycle above — sent until claimed, cleared on a code change, forgotten on leaving — is the
@@ -138,6 +138,12 @@ public class Pairing
 	 * {@link #tidyName} decides whether what arrived is a name at all before it is kept.
 	 */
 	static final String KEY_GROUP_NAMES = "serverGroupNames";
+
+	/**
+	 * The groups this player came into, or opened, with one of the clan's buttons, keyed as the names are.
+	 * Such a press is what lets the map ask this client about the clan: see {@link ClanWatch}.
+	 */
+	static final String KEY_CLAN_GROUPS = "clanGroups";
 
 	/** The map refuses a longer one ({@code MAX_GROUP_NAME_LENGTH}), so anything longer did not come from it. */
 	static final int MAX_GROUP_NAME = 24;
@@ -241,17 +247,6 @@ public class Pairing
 	public boolean approvedMap(@Nullable String server)
 	{
 		return server != null && DISCLOSURE_VERSION.equals(readMap(KEY_SERVER_CONSENT).get(server));
-	}
-
-	/** Carry over the approvals an older version stored, for {@link Sharing#settle}, which says for whom. */
-	synchronized void keepApprovals()
-	{
-		var approved = readMap(KEY_SERVER_CONSENT);
-		if (approved.containsValue("1"))
-		{
-			approved.replaceAll((server, version) -> DISCLOSURE_VERSION);
-			store.set(KEY_SERVER_CONSENT, gson.toJson(approved, SECRETS_TYPE));
-		}
 	}
 
 	/** The approval precedes any group change; declining writes nothing. */
@@ -488,24 +483,6 @@ public class Pairing
 	}
 
 	/**
-	 * Forget every secret this installation holds.
-	 *
-	 * <p>Called from {@link #leave}, which is the one action that also throws away the member id —
-	 * and a secret proves that a particular member id belongs to this installation, so once the id
-	 * is gone every one of them proves nothing about anybody. Keeping them would leave credentials
-	 * on disk for a member that no longer exists.
-	 */
-	public synchronized void forgetSecrets()
-	{
-		store.unset("memberSecrets");
-		store.unset(KEY_ACTIVE_CONNECTION);
-		if (store.get(KEY_MEMBER_SECRETS) != null)
-		{
-			store.unset(KEY_MEMBER_SECRETS);
-		}
-	}
-
-	/**
 	 * The name the map last sent for a group, or null when it has sent none.
 	 *
 	 * <p>Null is ordinary: a legacy group has no name to send, an older map sends none, and a group
@@ -698,85 +675,47 @@ public class Pairing
 	}
 
 	/**
-	 * Leave: clear the code, drop the suffix and every secret, and forget the group was ever joined.
+	 * Leave the group in use: its code, suffix, name and secrets go, and it is forgotten as a group to
+	 * switch to, since a one-press way back into a group somebody left is the opposite of what the button
+	 * says. Every other remembered group stays as it was ({@link #drop}).
 	 *
-	 * <p>The list is a convenience for coming back, so a group somebody deliberately left has no
-	 * business staying in it — a one-press way back into a group you left is the opposite of what
-	 * the button says. Forgetting the installation's id is {@link MemberIdentity}'s half and stays
-	 * with the panel, which is where the confirmation is.
-	 *
-	 * <p><b>Every</b> secret goes, not only this group's, and that is the id's doing rather than
-	 * this group's: the panel forgets the member id in the same breath, and a secret says which
-	 * member of a group this installation is. Leaving them behind would keep credentials for a
-	 * member that no longer exists anywhere, which is the sort of thing a button called <i>Leave
-	 * the group</i> is promising not to do.
-	 *
-	 * <p>So the remembered groups those secrets were for go from the list too. Only a group that keeps
-	 * members issues one, and such a group admits the new id the panel makes only by invite: a pick
-	 * from the menu would land on "This group needs an invite", for the same reason the group left
-	 * would. A group that never issued one still admits by its code, so it stays.
-	 *
-	 * <p>Returns every secret it forgot that a map the player ever approved issued, so the caller can tell
-	 * each of those groups once that this member left ({@link ConnectClient#leave}). Read before
+	 * <p>Returns this group's secrets that a map the player ever approved issued, one for each character,
+	 * so the caller can tell the map once that this member left ({@link ConnectClient#leave}). Read before
 	 * anything is forgotten, and handed out rather than sent from here, because this is the local
-	 * leave and it happens whether or not any map answers.
+	 * leave and it happens whether or not the map answers.
 	 */
 	public synchronized List<Signed> leave()
 	{
 		var held = new ArrayList<Signed>();
 		var approved = readMap(KEY_SERVER_CONSENT);
+		var left = tidyCode(code());
 		for (var secret : secrets().entrySet())
 		{
 			/* Filed as server|code#member, see secretKey; a key of any other shape is nobody's to tell. */
 			var key = secret.getKey().split("[|#]");
-			if (key.length == 3 && approved.containsKey(key[0]) && isWellFormedSecret(secret.getValue()))
+			if (key.length == 3 && key[1].equals(left) && approved.containsKey(key[0]) && isWellFormedSecret(secret.getValue()))
 			{
 				held.add(new Signed(key[0], key[1], key[2], secret.getValue()));
 			}
 		}
-		var keptMembers = codesHoldingSecrets();
 		drop();
-		forgetSecrets();
-		keptMembers.forEach(this::forget);
+		store.unset("memberSecrets");
 		return held;
 	}
 
 	/**
-	 * Start over from the group in use, which closed, let this member go or is gone from the map:
-	 * its code, suffix, name and secret go, and nothing else. Unlike {@link #leave} the member id
-	 * stays, so every other remembered group keeps its secret and its way back.
+	 * Start over from the group in use, which was left, closed, let this member go or is gone from the
+	 * map: its code, suffix, name and secrets go, and nothing else, so every other remembered group
+	 * keeps its secret and its way back.
 	 */
 	public synchronized void drop()
 	{
 		var code = code();
 		store.set(KEY_PAIRING_CODE, "");
+		store.unset(KEY_ACTIVE_CONNECTION);
 		clearSuffix();
 		forget(code);
 		store.set(KEY_MEMBER_SECRETS, gson.toJson(bounded(secrets()), SECRETS_TYPE));
-	}
-
-	/**
-	 * The remembered groups that issued this installation a member secret, most recent first: the
-	 * groups {@link #leave} costs, which the panel names before it asks.
-	 */
-	public List<String> codesHoldingSecrets()
-	{
-		var held = new ArrayList<String>();
-		var secrets = secrets();
-		for (var code : knownCodes())
-		{
-			for (var secret : secrets.entrySet())
-			{
-				var key = secret.getKey();
-				int member = key == null ? -1 : key.indexOf('#');
-				if (member > 0 && key.substring(0, member).endsWith("|" + code) && isWellFormedSecret(secret.getValue()))
-				{
-					held.add(code);
-					break;
-				}
-			}
-		}
-		return held;
 	}
 
 	/** The remembered codes, most recent first. Anything unreadable is simply not there. */
@@ -813,6 +752,19 @@ public class Pairing
 		return codes;
 	}
 
+	boolean vouches(String server, String code)
+	{
+		return readMap(KEY_CLAN_GROUPS).containsKey(scopedKey(server, code));
+	}
+
+	/** One of the clan's buttons was pressed for this group, and the map took it. */
+	synchronized void vouch(String server, String code)
+	{
+		var groups = readMap(KEY_CLAN_GROUPS);
+		groups.put(scopedKey(server, code), "1");
+		store.set(KEY_CLAN_GROUPS, gson.toJson(bounded(groups), SECRETS_TYPE));
+	}
+
 	/** Put a code at the head of the list, keeping it unique and bounded. */
 	public void remember(String code)
 	{
@@ -846,13 +798,16 @@ public class Pairing
 		}
 		store.set(KEY_KNOWN_CODES, gson.toJson(codes));
 		/*
-		 * And its name, now rather than at the next write: a group forgotten from the list is one
-		 * nothing will ever name again, so waiting for {@link #bounded} would keep it indefinitely.
+		 * And its name and its clan's press, now rather than at the next write: a group forgotten from the list
+		 * is one nothing will ever name again, so waiting for {@link #bounded} would keep them indefinitely.
 		 */
-		var names = names();
-		if (names.keySet().removeIf(key -> key != null && key.endsWith("|" + tidy)))
+		for (var setting : new String[] {KEY_GROUP_NAMES, KEY_CLAN_GROUPS})
 		{
-			store.set(KEY_GROUP_NAMES, gson.toJson(names, SECRETS_TYPE));
+			var kept = readMap(setting);
+			if (kept.keySet().removeIf(key -> key != null && key.endsWith("|" + tidy)))
+			{
+				store.set(setting, gson.toJson(kept, SECRETS_TYPE));
+			}
 		}
 	}
 }

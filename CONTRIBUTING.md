@@ -63,7 +63,7 @@ and `ConfigChanged` run on the EDT while a game tick may still be running, so an
 is reset through `clientThread.invoke`. A field written on one thread and read on another needs a
 lock, `volatile` or a hand-off.
 
-**The network.** Nothing about the character is sent before Connect. Redirects are
+**The network.** Nothing about the character is sent before a press of Connect, Join or a friend's name. Redirects are
 refused, a map address must be https unless it is on this machine, and every reply is read with a
 size limit. Anything the map sends, a name, a title or a link, was typed by someone in the group: escape it, strip tags, cap its length, and check that a link is on
 the approved map. Never raise a request rate; failures back off.

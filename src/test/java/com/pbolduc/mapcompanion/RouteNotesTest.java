@@ -129,13 +129,13 @@ public class RouteNotesTest
 		long startsAt = System.currentTimeMillis() + 80 * 60_000L;
 		RelayResponse.Directive directive = new RelayResponse.Directive();
 		directive.events = Collections.singletonList(meetup(startsAt));
-		destinations.acceptSocial(directive, true);
+		destinations.acceptSocial(directive);
 		SwingUtilities.invokeAndWait(() ->
 		{
 			GroupState group = new GroupState(destinations);
 			MeetupClient meetups = new MeetupClient(new OkHttpClient(), new Gson(), MeetupClientTest.game(false), now(), pairing,
 				identity, destinations, group, link -> { });
-			GroupPanel panel = new GroupPanel(destinations, group, press, meetups, config, new GameSprites(null, null, null));
+			GroupPanel panel = new GroupPanel(destinations, group, press, meetups, new GameSprites(null, null, null));
 			panel.refresh(true);
 			((AbstractButton) named(panel, "group.meetupRoute.star-hunt")).doClick();
 		});
@@ -160,7 +160,7 @@ public class RouteNotesTest
 		RelayResponse.Directive directive = new RelayResponse.Directive();
 		directive.events = Collections.singletonList(meetup(System.currentTimeMillis() + 45 * 60_000L));
 		destinations.accept(directive);
-		destinations.acceptSocial(directive, true);
+		destinations.acceptSocial(directive);
 		List<JButton> routes = new ArrayList<>();
 		SwingUtilities.invokeAndWait(() ->
 		{
@@ -226,7 +226,7 @@ public class RouteNotesTest
 
 	private static DestinationMarker marker()
 	{
-		return new DestinationMarker(null, null, null, null, null, null)
+		return new DestinationMarker(null, null, null, null, null)
 		{
 			@Override
 			void sync()

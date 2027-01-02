@@ -293,10 +293,8 @@ public class MemberSecretTest
 	}
 
 	@Test
-	public void leavingTheGroupForgetsEveryOneOfThem()
+	public void leavingAGroupForgetsItsOwnAndKeepsTheOthers()
 	{
-		/** The member id goes at the same moment, and a secret says which member of a group this
-		 * installation is — so an id that no longer exists leaves nothing for any of them to prove. */
 		MapCompanionPlugin plugin = pluginJoinedTo("ABC234");
 		plugin.loop.noteIssuedSecret(plugin.loop.pairing.serverUrl(), "ABC234", MEMBER, SECRET);
 		plugin.loop.storeIssuedSecret();
@@ -308,7 +306,9 @@ public class MemberSecretTest
 
 		assertNull(plugin.loop.pairing.secret(MEMBER));
 		plugin.loop.pairing.join(JoinCode.parse("ABC234"), plugin.loop.pairing.serverUrl());
-		assertNull("Leave is not a switch: it forgets what every group issued", plugin.loop.pairing.secret(MEMBER));
+		assertEquals("the group switched back to still knows this player", SECRET, plugin.loop.pairing.secret(MEMBER));
+		plugin.loop.pairing.join(JoinCode.parse("DEF567"), plugin.loop.pairing.serverUrl());
+		assertNull("Leave is not a switch: it forgets what that group issued", plugin.loop.pairing.secret(MEMBER));
 	}
 
 	@Test
@@ -362,7 +362,7 @@ public class MemberSecretTest
 		/* The button is "Leave group" now, two words so it sits beside "Forget kill log" on one
 		 * row; the note names it as it is printed, or a reader looks for a button that is not there. */
 		assertTrue("and say that Leave group deletes it",
-				   readme.contains("**Leave group** deletes every one"));
+				   readme.contains("**Leave group** deletes the member secrets of the group it is pressed in"));
 	}
 
 	/** The plugin with the two collaborators these rules touch, as {@code GroupChangeTest} builds it. */

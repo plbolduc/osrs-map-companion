@@ -453,7 +453,6 @@ public class CompanionSnapshot
 	public static class ActiveSkill
 	{
 		public String skill;
-		public int xpGained5m;
 		public long msSinceLastDrop;
 	}
 
@@ -472,15 +471,13 @@ public class CompanionSnapshot
 		/** Which run of the plugin this belongs to. New on a restart and on a character change. */
 		public String session;
 		public int sequence;
-		/** npc_drop (legacy) | level | reward | quest | diary */
+		/** level | reward | quest | diary */
 		public String kind;
 		public long msAgo;
 
-		/** npc_drop. */
-		public String npc, item;
-		public Integer itemId, quantity;
-
 		/** reward. Unknown item ids, quantities and sources stay absent. */
+		public String item;
+		public Integer itemId, quantity;
 		public String rewardType;
 		public RewardSource source;
 		public Boolean collectionNew;

@@ -896,7 +896,7 @@ public class StarsPressTest
 				}
 				return reply.build();
 			}).build();
-			DestinationMarker marker = new DestinationMarker(null, null, null, null, null, null)
+			DestinationMarker marker = new DestinationMarker(null, null, null, null, null)
 			{
 				@Override
 				void sync()

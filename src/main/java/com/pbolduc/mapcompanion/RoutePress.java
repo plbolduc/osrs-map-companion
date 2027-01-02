@@ -386,8 +386,8 @@ final class RoutePress extends CompanionHttp.InGame
 	@Nullable
 	Said said(String source)
 	{
-		Said now = said;
-		return now != null && now.source.equals(source) && now.generation == destinations.generation() ? now : null;
+		Said now = last();
+		return now != null && now.source.equals(source) ? now : null;
 	}
 
 	/** What the last press said, whichever button made it; null as {@link #said} would be after a clear. */

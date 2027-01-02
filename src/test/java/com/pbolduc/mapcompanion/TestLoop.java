@@ -46,6 +46,15 @@ final class TestLoop
 		{
 			plugin.loop = new CompanionLoop();
 			plugin.loop.surface = plugin;
+			/* Refused nothing, and in no clan, until a test says otherwise. */
+			plugin.loop.relay = new RelayClient(new okhttp3.OkHttpClient(), new com.google.gson.Gson());
+			plugin.loop.clanWatch = new ClanWatch(null)
+			{
+				@Override
+				void observe(long now)
+				{
+				}
+			};
 			put(MapCompanionPlugin.class, plugin, "rewards", new RewardReaders(null));
 			/* What the plugin hands the client thread runs here and now, as it does when the event is raised on that thread. */
 			put(MapCompanionPlugin.class, plugin, "clientThread", new ClientThread()

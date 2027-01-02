@@ -76,12 +76,10 @@ class SettingsFields
 	final Field HIDE_IN_WILDERNESS = field("hideInWilderness", MapCompanionConfig::hideInWilderness);
 
 	/*
-	 * What this client draws or does. The first two open the receive stream, and Route here asks the map
-	 * on a press, as every Route does; the rest stay here.
+	 * What this client draws or does. Route here asks the map on a press, as every Route does; the
+	 * rest stay here.
 	 */
-	final Field DESTINATIONS = field("showDestination", MapCompanionConfig::showDestination),
-		GROUP_ON_WORLD_MAP = field("showGroupOnWorldMap", MapCompanionConfig::showGroupOnWorldMap),
-		BOATS_ON_WORLD_MAP = field("showBoatsOnWorldMap", MapCompanionConfig::showBoatsOnWorldMap),
+	final Field BOATS_ON_WORLD_MAP = field("showBoatsOnWorldMap", MapCompanionConfig::showBoatsOnWorldMap),
 		HINT_ARROW = field("destinationHintArrow", MapCompanionConfig::destinationHintArrow);
 	final Field STEP_ON_SCREEN = field("showStepOnScreen", MapCompanionConfig::showStepOnScreen),
 		STEP_TELEPORT = field("outlineStepTeleport", MapCompanionConfig::outlineStepTeleport),
@@ -94,12 +92,15 @@ class SettingsFields
 
 	/**
 	 * This client's settings as the sidebar's rows: one box over each, or over a few that answer one
-	 * question. Eleven boxes in a row were eleven decisions; these are eight. A box is on while every
+	 * question. A box is on while every
 	 * setting under it is, and a press writes them all, so nothing changes for anyone until they press.
-	 * RuneLite's page keeps each setting apart, but for the first row's, for a player who wants half a box.
+	 * RuneLite's page keeps each setting apart, for a player who wants half a box.
+	 *
+	 * <p>None is about the group itself: its places, meetups and friends show while the player is connected.
+	 * With a box for that, somebody who had turned it off never heard a friend ask to join.
 	 */
 	final List<List<Field>> CLIENT_ROWS = List.of(
-		List.of(DESTINATIONS, GROUP_ON_WORLD_MAP), List.of(NOTIFY_MEETUPS), List.of(STEP_ON_SCREEN, STEP_TELEPORT, BANK_MARKS),
+		List.of(NOTIFY_MEETUPS), List.of(STEP_ON_SCREEN, STEP_TELEPORT, BANK_MARKS),
 		List.of(HINT_ARROW), List.of(SHORTEST_PATH), List.of(BOATS_ON_WORLD_MAP, ROUTE_HERE), List.of(DROP_LUCK_CHAT), List.of(DROP_LUCK_BOX));
 
 	/** A row's heading and its box's words, by its first setting; null for a setting under its own name with no heading. */

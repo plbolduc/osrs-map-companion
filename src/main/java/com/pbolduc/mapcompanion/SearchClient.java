@@ -374,7 +374,7 @@ final class SearchClient extends CompanionHttp
 				character.getAsBoolean() ? RoutePress.NOT_CONNECTED : LOG_IN, false, true));
 			return;
 		}
-		var request = member(base.newBuilder().addQueryParameter("q", query).build(), held.code, held.member, held.secret).get()
+		var request = member(base.newBuilder().addQueryParameter("q", query).toString(), held.code, held.member, held.secret).get()
 			.build();
 		long asked = generation;
 		scope = scopeOf(held);

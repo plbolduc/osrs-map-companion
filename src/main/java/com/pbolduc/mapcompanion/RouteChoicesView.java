@@ -53,7 +53,7 @@ final class RouteChoicesView
 		return new EmptyBorder(top, 4, 7, 4);
 	}
 
-	// The game font has no padlock. Draw it at label size, with space for the disclosure arrow.
+	// The game font has no padlock. Draw it at label size.
 	private static final Icon LOCK = new Icon()
 	{
 		@Override
@@ -120,27 +120,20 @@ final class RouteChoicesView
 		panel.removeAll();
 		if (list.all.size() > 1)
 		{
-			var faster = !expanded && !underway && list.saving > 0;
 			long count = list.all.stream().filter(w -> !w.viaHouse && w.rank != null).count();
-			String title = expanded ? phrase("choices.fewer") : faster ? phrase("choices.faster")
+			String title = expanded ? phrase("choices.fewer")
 				: count > 1 ? String.format(phrase("choices.compare"), count) : phrase("choices.more");
 			var fold = small(new JButton(title + (expanded ? " ▴" : " ▾")));
-			if (faster)
-			{
-				fold.setIcon(LOCK);
-				fold.setIconTextGap(2);
-				hint(fold, phrase("choices.explain"));
-				fold.getAccessibleContext().setAccessibleName(phrase("choices.explain"));
-			}
 			fold.setName("routes.compare");
 			pad(fold, 3, 1, 3, 1);
 			fold.setContentAreaFilled(false);
-			fold.setForeground(faster ? MapPin.AMBER : LINK);
+			fold.setForeground(LINK);
 			fold.setCursor(HAND);
 			onClick(fold, () ->
 			{
 				expanded = !expanded;
-				peek = null;
+				// Somebody still choosing opens the list for the faster way, so it says what it needs at once.
+				peek = expanded && !underway && TravelTime.tells(list.saving) ? list.shortcut.id : null;
 				show(view);
 			});
 			JCheckBox carried = null;
@@ -197,15 +190,24 @@ final class RouteChoicesView
 
 		var extra = column(ground);
 		pad(extra, 0, widthOf(leading) + 2, 0, 0);
-		String note = way.blocked ? opened ? phrase("choices.needs") : phrase("choices.locked") : remote ? phrase("choices.get") : "";
+		// The full list names the first thing each lock needs, "Fairytale I +1". A press gives the rest, in full.
+		var named = way.blocked && expanded && !opened && way.needs != null && !way.needs.isEmpty();
+		String note = named ? way.needs.get(0).split(" - ")[0] + (way.needs.size() > 1 ? " +" + (way.needs.size() - 1) : "")
+			: way.blocked ? opened ? phrase("choices.needs") : phrase("choices.locked") : remote ? phrase("choices.get") : "";
 		Integer taken = view.canFollow() ? view.way().tiles : null;
-		if (way.blocked && !opened && !expanded && TravelTime.tells(view.comparison.saving) && !way.viaHouse && way.tiles != null)
+		if (way == view.comparison.shortcut && !opened && !expanded && TravelTime.tells(view.comparison.saving))
 		{
 			note += " · " + phrase("choices.saves") + " " + TravelTime.figure(view.comparison.saving);
 		}
 		if (!note.isEmpty())
 		{
-			extra.add(left(word(note, remote || opened ? LINK : MapPin.AMBER)));
+			var line = word(note, remote || opened ? LINK : MapPin.AMBER);
+			if (named)
+			{
+				line.setIcon(LOCK);
+				line.setIconTextGap(2);
+			}
+			extra.add(left(line));
 		}
 		if (opened)
 		{
@@ -245,7 +247,7 @@ final class RouteChoicesView
 		hint(button, "<html>" + escape(tip));
 		// A short name can give the approach and menu key. Keep the full stop for speech too.
 		String spoken = way.face == null || way.label.equals(way.face) ? way.label : way.face + ", " + way.label;
-		button.getAccessibleContext().setAccessibleName((spoken + " " + price.getText() + " " + note).trim());
+		button.getAccessibleContext().setAccessibleName((spoken + " " + price.getText() + " " + (named ? phrase("choices.locked") + ", " : "") + note).trim());
 		onClick(button, () ->
 		{
 			if (way.blocked)

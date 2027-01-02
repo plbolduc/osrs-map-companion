@@ -28,43 +28,31 @@ package com.pbolduc.mapcompanion;
 import com.google.inject.Singleton;
 import java.util.*;
 import javax.annotation.*;
-import lombok.*;
 import net.runelite.api.Skill;
 
 /**
- * What the player is training, and how fast.
+ * What the player is training.
  *
  * <p>This lives in the plugin rather than on the map for a reason worth stating: the client sees
  * every experience drop at tick resolution and can attribute it exactly, while the map sees
  * two-second samples and would be inferring. Given a choice between measuring and guessing, the
  * side that can measure should.
  *
- * <p>What it reports is deliberately thin — the most recent skill, the experience in the last five
- * minutes, and how long since the last drop. There is no confidence score, because the recency is
+ * <p>What it reports is deliberately thin — the most recent skill, and how long since its last
+ * drop. There is no confidence score, because the recency is
  * the confidence: the map shows an active skill for two minutes, calls it "recently" for ten, and
  * then stops claiming anything at all.
  */
 @Singleton
 public class XpTracker
 {
-	private static final long WINDOW_MS = 5 * 60_000L;
-
-	@AllArgsConstructor
-	private static class Drop
-	{
-		final Skill skill;
-		final int amount;
-		final long atMs;
-	}
-
-	private final Deque<Drop> window = new ArrayDeque<>();
 	private final Map<Skill, Integer> lastSeenXp = new HashMap<>();
 	/**
 	 * The level each skill was at when this session last looked.
 	 *
 	 * <p>Separate from {@link #lastSeenXp} because it answers a different question and must survive
 	 * a skill whose experience did not change. Its first entry per skill is a baseline, never a
-	 * level-up, for exactly the reason the experience window swallows its first sighting.
+	 * level-up, for exactly the reason {@link #onXpChanged} swallows its first sighting.
 	 */
 	private final Map<Skill, Integer> lastSeenLevel = new HashMap<>();
 
@@ -116,12 +104,9 @@ public class XpTracker
 			return;
 		}
 
-		int gained = totalXp - previous;
-		window.addLast(new Drop(skill, gained, nowMs));
 		lastSkill = skill;
 		lastDropAtMs = nowMs;
 		lastActivityAtMs = nowMs;
-		prune(nowMs);
 	}
 
 	/**
@@ -152,10 +137,9 @@ public class XpTracker
 		lastActivityAtMs = nowMs;
 	}
 
-	/** A logout or hop invalidates the window; the next session starts its own. */
+	/** A logout or hop: the next session starts its own. */
 	public void reset()
 	{
-		window.clear();
 		lastSeenXp.clear();
 		lastSeenLevel.clear();
 		lastSkill = null;
@@ -163,33 +147,11 @@ public class XpTracker
 		lastActivityAtMs = 0L;
 	}
 
-	private void prune(long nowMs)
-	{
-		while (!window.isEmpty() && nowMs - window.peekFirst().atMs > WINDOW_MS)
-		{
-			window.removeFirst();
-		}
-	}
-
 	@Nullable
 	public CompanionSnapshot.ActiveSkill snapshot(long nowMs)
 	{
-		prune(nowMs);
-		if (lastSkill == null || lastDropAtMs == 0L)
-		{
-			return null;
-		}
-
-		int gained = 0;
-		for (var d : window)
-		{
-			if (d.skill == lastSkill)
-			{
-				gained += d.amount;
-			}
-		}
-
-		return new CompanionSnapshot.ActiveSkill(displayName(lastSkill), gained, nowMs - lastDropAtMs);
+		return lastSkill == null || lastDropAtMs == 0L ? null
+			: new CompanionSnapshot.ActiveSkill(displayName(lastSkill), nowMs - lastDropAtMs);
 	}
 
 	@Nullable

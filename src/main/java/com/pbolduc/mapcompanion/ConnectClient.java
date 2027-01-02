@@ -28,9 +28,12 @@ package com.pbolduc.mapcompanion;
 import com.google.gson.*;
 import com.google.inject.*;
 import java.io.*;
+import java.util.*;
+import java.util.concurrent.TimeUnit;
 import java.util.function.*;
 import javax.annotation.*;
 import lombok.*;
+import lombok.experimental.NonFinal;
 import okhttp3.*;
 
 /**
@@ -44,10 +47,12 @@ import okhttp3.*;
  * {@code claimed}, and the map issues the member secret.
  *
  * <ul>
- *   <li><b>Connect</b> — {@code POST /api/companion/connect} with nothing in it. The map makes a
- *       group whose maker is this RuneLite, and names it as it names a group nobody has named.
+ *   <li><b>Connect</b> — {@code POST /api/companion/connect} with the name the group starts with,
+ *       <i>Bob's group</i> after the character pressing. The map makes a group whose maker is this
+ *       RuneLite. On the login screen there is no character and nothing is sent: the map names it
+ *       "Our group", and it is renamed once one has logged in.
  *   <li><b>Join</b> — the same address with the group's code and the invite's token out of a pasted
- *       link. The map spends one use of the invite.
+ *       link, or the short code a friend sent in the game alone. The map spends one use of the invite.
  *   <li><b>Open the map</b> — {@code POST /api/companion/link} under the member's own headers. The
  *       map answers with a one-time link that opens the map as this member, and as the group's owner
  *       when this RuneLite made the group. The token is in the link's fragment, which no browser
@@ -55,18 +60,23 @@ import okhttp3.*;
  *       group has issued a secret to.
  *   <li><b>Rename group</b> — {@code PATCH /api/companion/group} with the new name, under the same
  *       headers, for a member the map has said may ({@code groupOwner}): the group's maker, or a
- *       member bound to an owner's browser. A group made by Connect is "Our group" until then.
+ *       member bound to an owner's browser.
  *   <li><b>Remove from group</b> — {@code DELETE /api/companion/member} with the member id of the
  *       friend to remove, under the same headers, for the same member Rename is offered to. The map
  *       refuses anybody who runs the group, who is removed on the website.
+ *   <li><b>Join my clan's group</b> — {@code POST /api/companion/clan/join} with the clan's name and this
+ *       character's name and world, and <b>Open to my clan</b> — {@code PUT} and {@code DELETE
+ *       /api/companion/clan}, for the same member Rename is offered to, with the clan's name, the lowest
+ *       rank let in and this character's name. {@link #answer} sends one word to a question about one
+ *       player, from a RuneLite whose player pressed either button: see {@link ClanWatch}.
  *   <li><b>Leave group</b> — {@code POST /api/companion/leave} under each forgotten secret's own
  *       headers, once each, so the group stops listing a member that no longer exists anywhere.
  * </ul>
  *
  * <p><b>What it sends.</b> The installation key the snapshot already carries, so the map knows which
- * RuneLite made or joined a group, and on Join the code and token the player pasted. Open the map
+ * RuneLite made or joined a group, on Connect the character's name in the group's, and on Join what the player pasted or typed. Open the map
  * sends the code, member id and secret every member request sends, and Rename group sends them with
- * the new name, Remove from group with the friend's member id, and Leave group only the headers. No character data: a group is made before anything is shared, and the sharing
+ * the new name, Remove from group with the friend's member id, and Leave group only the headers. Nothing else about the character: a group is made before anything is shared, and the sharing
  * choices are offered after.
  *
  * <p><b>When.</b> Only on a press, and one at a time, but for Leave group's, which wait for nothing. On the map the plugin was installed for, the
@@ -84,7 +94,10 @@ final class ConnectClient extends CompanionHttp
 	static final String GROUP = "/api/companion/group";
 	static final String MEMBER = "/api/companion/member";
 	static final String LEAVE = "/api/companion/leave";
-	private static final String INSTALLATION_HEADER = "X-Companion-Installation";
+	static final String CLAN = "/api/companion/clan";
+	static final String CLAN_JOIN = "/api/companion/clan/join";
+	static final String CLAN_ANSWER = "/api/companion/clan/answer";
+	static final String FRIEND = "/api/companion/friend";
 
 	static final String UNREACHABLE = Words.of("connect.unreachable"), BUSY = Words.of("connect.busy"),
 		FAILED = Words.of("connect.failed"), ONE_AT_A_TIME = "Still waiting for the map.";
@@ -92,7 +105,7 @@ final class ConnectClient extends CompanionHttp
 	static final int MAX_SENTENCE = 200;
 
 	/** What a press came back with: a code to keep as if pasted, or a sentence for the player. */
-	@AllArgsConstructor(access = AccessLevel.PRIVATE)
+	@RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 	static final class Outcome
 	{
 		@Nullable
@@ -100,6 +113,9 @@ final class ConnectClient extends CompanionHttp
 		/** The group's name, as the map spelled it, or null for a group it has not named. */
 		@Nullable
 		final String name, message;
+		/** The map's own words behind either, which the clan's presses and a friend's read more of. */
+		@NonFinal
+		Answer said = new Answer();
 
 		static Outcome joined(JoinCode joined, @Nullable String name)
 		{
@@ -117,92 +133,137 @@ final class ConnectClient extends CompanionHttp
 			return new Outcome(null, name, null);
 		}
 
-		/** A removal the map took: nothing to keep and nothing to say but that it happened. */
+		/** A removal the map took, or a friend who has not answered yet: nothing to keep and nothing to say. */
 		static Outcome removed()
 		{
 			return new Outcome(null, null, null);
 		}
 	}
 
-	/** What {@code /api/companion/connect} reads: nothing, or a code and the token beside it. */
-	static final class Ask
+	/** What the clan's two presses send: the map reads from each only what that one needs. */
+	@RequiredArgsConstructor
+	static final class ClanAsk
 	{
-		String code, invite;
+		final String clan, name;
+		Integer world, minRank;
+		String rankName;
+		Boolean beside;
+		List<String> skip;
 	}
 
-	/** What a rename sends. From RuneLite the map takes a group's name and nothing else. */
-	static final class Rename
-	{
-		String name;
-	}
-
-	/** What a removal sends: the friend, by the member id their roster row carries, never a browser. */
-	static final class Removal
-	{
-		String memberId;
-	}
-
-	/** And what it answers. {@code runeliteCode} is absent when the map needs no ticket. */
+	/** What the map answers. {@code runeliteCode} is absent when it needs no ticket. */
 	static final class Answer
 	{
 		String code, name, runeliteCode;
+		/** The clan's group it found, or the friend who let this player in with the world they said they were on. */
+		RelayResponse.ClanOffer clan;
+		RelayResponse.ClanVoucher friend;
+		/** The friend has not answered yet. */
+		boolean waiting;
+		/** {@code /api/companion/link}'s answer, then a refusal's one word, its sentence and who was there first. */
+		String url, reason, error, openedBy;
 	}
 
-	/** {@code /api/companion/link}'s answer. */
-	static final class Link
-	{
-		String url;
-	}
-
-	/** A refusal's one word and its sentence. */
-	static final class Refusal
-	{
-		String reason, error;
-	}
-
+	/** For the two the map holds up to eight seconds, while somebody in the group is asked. */
+	private final OkHttpClient patient;
 	private boolean busy;
 
 	@Inject
 	ConnectClient(OkHttpClient http, Gson gson)
 	{
 		super(http, gson);
+		patient = this.http.newBuilder().readTimeout(20, TimeUnit.SECONDS).build();
 	}
 
-	/** Connect: make a group, which the map names. */
-	void start(String server, String installationKey, Consumer<Outcome> done)
+	/** Connect: make a group, which the map names when {@code name} is null. */
+	void start(String server, String installationKey, @Nullable String name, Consumer<Outcome> done)
 	{
-		send(server, installationKey, new Ask(), null, done);
+		send(http, server + CONNECT, installationKey, name == null ? Map.of() : Map.of("name", name), null, done);
 	}
 
-	/** Join: spend {@code invite} for the group {@code code}. */
-	void join(String server, String installationKey, String code, String invite, Consumer<Outcome> done)
+	/** Join: spend the invite {@code by} holds, its code and the token beside it, or the one its code from the chat stands for. */
+	void join(String server, String installationKey, JoinCode by, Consumer<Outcome> done)
 	{
-		Ask ask = new Ask();
-		ask.code = code;
-		ask.invite = invite;
-		send(server, installationKey, ask, code, done);
+		send(http, server + CONNECT, installationKey, by, by.code, done);
 	}
 
-	private void send(String server, String installationKey, Ask ask, @Nullable String expectedCode, Consumer<Outcome> done)
+	/** Join my clan's group: the map finds it, and somebody in it is asked whether the clan has this player. */
+	void joinClan(String server, String installationKey, ClanAsk ask, Consumer<Outcome> done)
 	{
-		var url = HttpUrl.parse(server + CONNECT);
+		send(patient, server + CLAN_JOIN, installationKey, ask, null, done);
+	}
+
+	/** Open the group to the clan, or change the rank it is open from; a null {@code ask} closes it again. */
+	void openClan(@Nullable Pairing.Signed as, @Nullable ClanAsk ask, Consumer<Outcome> done)
+	{
+		press(as, CLAN, ask == null ? "DELETE" : "PUT", ask == null ? Map.of() : ask, this::readRemove, done);
+	}
+
+	/** One press as the member, or FAILED with no secret to sign it with: one is certain to be refused. */
+	private void press(@Nullable Pairing.Signed as, String path, String method, Object body, Function<Response, Outcome> read,
+		Consumer<Outcome> done)
+	{
+		if (as == null)
+		{
+			done.accept(Outcome.refused(FAILED));
+			return;
+		}
+		sendOne(http, as.at(path).method(method, json(body)).build(), done, read);
+	}
+
+	/**
+	 * Ask a friend to be let in. The map holds it a few seconds and says {@code waiting} when they have not
+	 * answered by then. Beside the presses that go one at a time, since a friend may take minutes.
+	 */
+	Call askFriend(String server, String installationKey, Object ask, BiConsumer<Call, Outcome> done)
+	{
+		var call = patient.newCall(request(server + FRIEND).header(INSTALLATION_HEADER, installationKey).post(json(ask)).build());
+		enqueue(call, (gone, error) -> done.accept(gone, Outcome.refused(UNREACHABLE)),
+			(answered, response) -> done.accept(answered, read(response, null)));
+		return call;
+	}
+
+	/** Let in a friend who asked, or not. */
+	void answerFriend(@Nullable Pairing.Signed as, Object said, Consumer<Outcome> done)
+	{
+		press(as, FRIEND + "/answer", "POST", said, this::readRemove, done);
+	}
+
+	/** What this client can say about the players the map asked about. Not waited for: an answer that is lost is asked again. */
+	void answer(@Nullable Pairing.Signed as, List<RelayResponse.ClanSaid> said)
+	{
+		if (as != null)
+		{
+			tell(as, CLAN_ANSWER, Map.of("answers", said));
+		}
+	}
+
+	private void tell(Pairing.Signed as, String path, Object body)
+	{
+		enqueue(http.newCall(as.at(path).post(json(body)).build()), (call, error) -> {}, (call, response) -> response.close());
+	}
+
+	private void send(OkHttpClient by, String address, String installationKey, Object ask, @Nullable String expectedCode,
+		Consumer<Outcome> done)
+	{
+		var url = HttpUrl.parse(address);
 		if (url == null || !JoinCode.isWellFormedSecret(installationKey))
 		{
 			done.accept(Outcome.refused(FAILED));
 			return;
 		}
-		var request = request(url)
+		var request = request(address)
 			.header(INSTALLATION_HEADER, installationKey)
 			.post(json(ask))
 			.build();
-		sendOne(request, done, response -> read(response, expectedCode));
+		sendOne(by, request, done, response -> read(response, expectedCode));
 	}
 
 	/**
 	 * Sends one of Connect, Join, Rename and Remove, or refuses at once while another is in flight:
 	 * the sidebar disables its buttons while it waits, and this holds when a press beats the repaint.
 	 */
-	private void sendOne(Request request, Consumer<Outcome> done, Function<Response, Outcome> read)
+	private void sendOne(OkHttpClient by, Request request, Consumer<Outcome> done, Function<Response, Outcome> read)
 	{
 		synchronized (this)
 		{
@@ -213,7 +274,7 @@ final class ConnectClient extends CompanionHttp
 			}
 			busy = true;
 		}
-		enqueue(http.newCall(request),
+		enqueue(by.newCall(request),
 			(call, error) -> finish(done, Outcome.refused(UNREACHABLE)),
 			(call, response) -> finish(done, read.apply(response)));
 	}
@@ -240,6 +301,10 @@ final class ConnectClient extends CompanionHttp
 		return reply(response, text ->
 		{
 			var answer = gson.fromJson(text, Answer.class);
+			if (answer != null && answer.waiting)
+			{
+				return Outcome.removed();
+			}
 			if (answer == null || !JoinCode.isWellFormedCode(answer.code)
 				|| (expectedCode != null && !expectedCode.equals(answer.code)))
 			{
@@ -251,7 +316,9 @@ final class ConnectClient extends CompanionHttp
 			{
 				return Outcome.refused(FAILED);
 			}
-			return Outcome.joined(joined, Pairing.tidyName(answer.name));
+			var outcome = Outcome.joined(joined, Pairing.tidyName(answer.name));
+			outcome.said = answer;
+			return outcome;
 		});
 	}
 
@@ -260,19 +327,9 @@ final class ConnectClient extends CompanionHttp
 	 * member may, so a refusal is rare and is printed as the map wrote it; a name the map did not take
 	 * is never kept.
 	 */
-	void rename(String server, String code, @Nullable String memberId, @Nullable String secret, String name,
-		Consumer<Outcome> done)
+	void rename(@Nullable Pairing.Signed as, String name, Consumer<Outcome> done)
 	{
-		var url = memberUrl(server + GROUP, code, memberId, secret);
-		if (url == null)
-		{
-			done.accept(Outcome.refused(FAILED));
-			return;
-		}
-		var body = new Rename();
-		body.name = name;
-		sendOne(member(url, code, memberId, secret).patch(json(body)).build(), done,
-			this::readRename);
+		press(as, GROUP, "PATCH", Map.of("name", name), this::readRename, done);
 	}
 
 	/** One answer to a rename: the name the map now has, or why not. Package-private for its test. */
@@ -291,19 +348,9 @@ final class ConnectClient extends CompanionHttp
 	 * refusal is rare; the one the map gives on purpose, for somebody who runs the group too, is
 	 * printed as it wrote it, and says to use the website.
 	 */
-	void remove(String server, String code, @Nullable String memberId, @Nullable String secret, String friend,
-		Consumer<Outcome> done)
+	void remove(@Nullable Pairing.Signed as, String friend, Consumer<Outcome> done)
 	{
-		var url = memberUrl(server + MEMBER, code, memberId, secret);
-		if (url == null || friend.isEmpty())
-		{
-			done.accept(Outcome.refused(FAILED));
-			return;
-		}
-		var body = new Removal();
-		body.memberId = friend;
-		sendOne(member(url, code, memberId, secret).delete(json(body)).build(), done,
-			this::readRemove);
+		press(friend.isEmpty() ? null : as, MEMBER, "DELETE", Map.of("memberId", friend), this::readRemove, done);
 	}
 
 	/** One answer to a removal: done, or why not. The map answers 204 with no body. Package-private for its test. */
@@ -314,8 +361,8 @@ final class ConnectClient extends CompanionHttp
 
 	/**
 	 * Leave group's word to the map, once for every secret {@link Pairing#leave} forgot, under that
-	 * secret's own headers: the map then drops this installation's characters from that group, and a
-	 * returning player is listed once rather than beside their own grey ghost.
+	 * secret's own headers: the map then drops this installation's characters from the group, rather
+	 * than list them there grey for weeks.
 	 *
 	 * <p>Best-effort and never waited for. The local leave has already happened when this is called,
 	 * so an answer has nothing left to change: it is closed unread, a failure is dropped, nothing is
@@ -326,8 +373,7 @@ final class ConnectClient extends CompanionHttp
 	{
 		for (var as : held)
 		{
-			enqueue(http.newCall(CompanionHttp.member(as.server + LEAVE, as.code, as.member, as.secret)
-				.post(json(new JsonObject())).build()), (call, error) -> {}, (call, response) -> response.close());
+			tell(as, LEAVE, Map.of());
 		}
 	}
 
@@ -349,14 +395,6 @@ final class ConnectClient extends CompanionHttp
 		}
 	}
 
-	/** The address of a member's own request, or null when it lacks a code, a member or a usable secret. */
-	@Nullable
-	private static HttpUrl memberUrl(String address, String code, @Nullable String memberId, @Nullable String secret)
-	{
-		var url = HttpUrl.parse(address);
-		return url == null || code.isEmpty() || memberId == null || !JoinCode.isWellFormedSecret(secret) ? null : url;
-	}
-
 	/**
 	 * What Connect, Join, Rename and Remove say to an answer the map refused: busy, the map's own sentence, or
 	 * FAILED when it wrote none. Null for an answer it did not refuse, which the caller reads.
@@ -372,9 +410,14 @@ final class ConnectClient extends CompanionHttp
 		{
 			return null;
 		}
-		var refusal = gson.fromJson(text, Refusal.class);
+		var refusal = gson.fromJson(text, Answer.class);
 		var sentence = refusal == null ? null : sentence(refusal.error);
-		return Outcome.refused(sentence != null ? sentence : FAILED);
+		var outcome = Outcome.refused(sentence != null ? sentence : FAILED);
+		if (refusal != null)
+		{
+			outcome.said = refusal;
+		}
+		return outcome;
 	}
 
 	/**
@@ -384,19 +427,17 @@ final class ConnectClient extends CompanionHttp
 	 * the caller opens the plain map then, which is all the button did before. No secret means the map
 	 * has not issued one yet, and asking without it is a request certain to be refused.
 	 */
-	void link(String server, String code, @Nullable String memberId, @Nullable String secret, Consumer<String> done)
+	void link(@Nullable Pairing.Signed as, Consumer<String> done)
 	{
-		var url = memberUrl(server + LINK, code, memberId, secret);
-		if (url == null)
+		if (as == null)
 		{
 			done.accept(null);
 			return;
 		}
-		var request = member(url, code, memberId, secret).post(json(new JsonObject()))
-			.build();
+		var request = as.at(LINK).post(json(Map.of())).build();
 		enqueue(http.newCall(request),
 			(call, error) -> done.accept(null),
-			(call, response) -> done.accept(readLink(response, url)));
+			(call, response) -> done.accept(readLink(response, request.url())));
 	}
 
 	/** The link out of an answer, if it is one this plugin will open. Package-private for its test. */
@@ -409,7 +450,7 @@ final class ConnectClient extends CompanionHttp
 			{
 				return null;
 			}
-			Link link = gson.fromJson(readBounded(close.body()), Link.class);
+			var link = gson.fromJson(readBounded(close.body()), Answer.class);
 			return link != null && isMapLink(asked, link.url) ? link.url : null;
 		}
 		catch (IOException | RuntimeException unreadable)

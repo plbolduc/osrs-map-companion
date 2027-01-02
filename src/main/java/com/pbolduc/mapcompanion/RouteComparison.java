@@ -41,6 +41,9 @@ final class RouteComparison
 	final int initial;
 	@Nullable
 	private final RouteSummary fastest;
+	/** The quickest way of all, when it is locked and beats every usable one. */
+	@Nullable
+	final RouteSummary shortcut;
 	/** Compare against the quickest usable trip before inventory or a manual pick moves it. */
 	final int saving;
 	private final Set<String> missing = new HashSet<>();
@@ -82,7 +85,7 @@ final class RouteComparison
 		// Only usable routes can make the preference worth showing.
 		canPrefer = usable.stream().anyMatch(this::missing) && usable.stream().anyMatch(w -> !missing(w));
 		fastest = usable.isEmpty() ? null : usable.get(0);
-		RouteSummary shortcut = null;
+		RouteSummary quicker = null;
 		int gain = 0;
 		if (fastest != null)
 		{
@@ -90,10 +93,11 @@ final class RouteComparison
 			Integer cost = fastest.tiles;
 			if (top.blocked && top.tiles != null && cost != null && top.tiles < cost)
 			{
-				shortcut = top;
+				quicker = top;
 				gain = cost - top.tiles;
 			}
 		}
+		shortcut = quicker;
 		saving = gain;
 		if (prefer && canPrefer)
 		{

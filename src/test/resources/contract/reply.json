@@ -215,6 +215,11 @@
         }
       }
     ],
+    "clan": {
+      "name": "Iron Bees",
+      "minRank": 100,
+      "rankName": "Administrator"
+    },
     "events": [
       {
         "id": "star-hunt",

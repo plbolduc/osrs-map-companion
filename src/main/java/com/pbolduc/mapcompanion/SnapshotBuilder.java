@@ -120,10 +120,7 @@ public class SnapshotBuilder
 		var snapshot = new CompanionSnapshot();
 		snapshot.member = new Member(identity.id(), NO_NICKNAME);
 		snapshot.sentAtMs = nowMs;
-		if (config.showDestination())
-		{
-			snapshot.runReceiverVersion = 1;
-		}
+		snapshot.runReceiverVersion = 1;
 
 		/*
 		 * The one field that names the account rather than describing it, read from the live player

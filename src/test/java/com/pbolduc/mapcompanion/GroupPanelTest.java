@@ -72,7 +72,6 @@ public class GroupPanelTest
 	private static final String SECRET = "K7PQ2M3XABCDEFGHJKMNPQRSTVWXYZ23";
 
 	private final HarnessStore store = new HarnessStore();
-	private final HarnessConfig config = new HarnessConfig(store, MapCompanionConfig.DEFAULT_MAP_URL);
 	private final Pairing pairing = new Pairing(store, new Gson());
 	private final MemberIdentity identity = new MemberIdentity(store);
 	private final DestinationState destinations = new DestinationState(new Gson());
@@ -113,7 +112,7 @@ public class GroupPanelTest
 		assertTrue(pairing.connect(JoinCode.parse("ABC234"), () -> true));
 		pairing.rememberSecret(pairing.serverUrl(), pairing.code(), identity.id(), SECRET);
 		RoutePress press = new RoutePress(http(RoutePressTest.ANSWER), new Gson(), MeetupClientTest.game(false), now(),
-			pairing, identity, route, destinations, new DestinationMarker(null, null, null, null, null, null)
+			pairing, identity, route, destinations, new DestinationMarker(null, null, null, null, null)
 			{
 				@Override
 				void sync()
@@ -122,7 +121,7 @@ public class GroupPanelTest
 			});
 		meetups = new MeetupClient(meetupHttp, new Gson(),
 			MeetupClientTest.game(false), now(), pairing, identity, destinations, group, link -> { });
-		return new GroupPanel(destinations, group, press, meetups, config, pictures);
+		return new GroupPanel(destinations, group, press, meetups, pictures);
 	}
 
 	/** The panel's meetup writes, for a test that waits on one. */
@@ -179,9 +178,9 @@ public class GroupPanelTest
 	 * makes one for a player alone; a blank tab read as "nothing works". The card comes with the map's
 	 * empty roster, not when the next minute redraws the rows, and goes the moment a friend arrives.
 	 *
-	 * <p>The card held Copy invite while the group's buttons were the tab's foot, a section further
+	 * <p>The card held Invite friends while the group's buttons were the tab's foot, a section further
 	 * down. They sit over the tabs now, in view from the card, so this asserts the card is the
-	 * sentence alone: a second Copy invite two rows under the first would be the same button twice.
+	 * sentence alone: a second Invite friends two rows under the first would be the same button twice.
 	 */
 	@Test
 	public void aGroupOfOneSaysSoAtOnce() throws Exception
@@ -195,11 +194,11 @@ public class GroupPanelTest
 		});
 		assertFalse(SidebarWords.words(panel.get()).contains(GroupPanel.ALONE));
 		/* "Just you so far" until 26 December 2026: the map sends who is on, and a friend who is off is not nobody. */
-		assertEquals("Nobody else is on right now. Copy invite adds a friend.", GroupPanel.ALONE);
+		assertEquals("Nobody else is on right now. Press Invite friends to add one.", GroupPanel.ALONE);
 
 		RelayResponse.StreamDirective alone = new Gson().fromJson("{\"roster\":[],\"events\":[]}",
 			RelayResponse.StreamDirective.class);
-		destinations.acceptSocial(alone, true);
+		destinations.acceptSocial(alone);
 		SwingUtilities.invokeAndWait(() -> panel.get().refresh(true));
 		assertTrue("the card comes with the empty roster, within the same minute: " + SidebarWords.words(panel.get()),
 			SidebarWords.words(panel.get()).contains(GroupPanel.ALONE));
@@ -208,6 +207,53 @@ public class GroupPanelTest
 		social();
 		SwingUtilities.invokeAndWait(() -> panel.get().refresh(true));
 		assertFalse(SidebarWords.words(panel.get()).contains(GroupPanel.ALONE));
+	}
+
+	/**
+	 * A clan's group is fifty people, and fifty cards is a list nobody reads: those on the player's world
+	 * keep theirs, and the rest take a line each, ten of them until asked, that opens to the same card.
+	 */
+	@Test
+	public void aBigGroupShowsWhoIsOnThisWorldAndTheRestOnALineEach() throws Exception
+	{
+		AtomicReference<GroupPanel> panel = new AtomicReference<>();
+		SwingUtilities.invokeAndWait(() -> panel.set(panel()));
+		group.onWorld(302);
+		crowd("Varrock");
+		SwingUtilities.invokeAndWait(() -> panel.get().refresh(true));
+		List<String> words = SidebarWords.words(panel.get());
+		assertTrue(words.toString(), words.contains("On your world · 3") && words.contains("Other worlds · 15"));
+		assertNotNull("on this world: the whole card", namedComponent(panel.get(), "group.friend.m2"));
+		assertNull("and no line over it", namedComponent(panel.get(), "group.line.m2"));
+		assertNull("on another: the line alone", namedComponent(panel.get(), "group.friend.m3"));
+		assertNotNull(named(panel.get(), "group.line.m12"));
+		assertNull("ten lines until asked for the rest", named(panel.get(), "group.line.m13"));
+
+		SwingUtilities.invokeAndWait(() -> named(panel.get(), "group.more").doClick());
+		assertNotNull(named(panel.get(), "group.line.m17"));
+		SwingUtilities.invokeAndWait(() -> named(panel.get(), "group.line.m13").doClick());
+		assertNotNull("a press on a line opens the card under it", namedComponent(panel.get(), "group.friend.m13"));
+		SwingUtilities.invokeAndWait(() -> named(panel.get(), "group.line.m13").doClick());
+		assertNull(namedComponent(panel.get(), "group.friend.m13"));
+
+		/* Somebody walking on another world changes nothing a line says, so nothing is rebuilt under the pointer. */
+		Component line = named(panel.get(), "group.line.m5");
+		crowd("Falador");
+		SwingUtilities.invokeAndWait(() -> panel.get().refresh(true));
+		assertSame(line, named(panel.get(), "group.line.m5"));
+	}
+
+	/** Eighteen friends, the first three on W302 and standing still, the rest on W416 at a place. */
+	private void crowd(String place)
+	{
+		StringBuilder rows = new StringBuilder();
+		for (int i = 0; i < 18; i++)
+		{
+			rows.append(i == 0 ? "" : ",").append("{\"id\":\"m").append(i).append("\",\"name\":\"Bee ").append(i)
+				.append("\",\"colour\":\"#22c55e\",\"presence\":\"online\",\"routable\":false,\"world\":").append(i < 3 ? 302 : 416)
+				.append(",\"near\":\"").append(i < 3 ? "Lumbridge" : place).append("\"}");
+		}
+		destinations.acceptSocial(new Gson().fromJson("{\"roster\":[" + rows + "],\"events\":[]}", RelayResponse.StreamDirective.class));
 	}
 
 	/** Whether {@code component} is a button or holds one. */
@@ -249,7 +295,7 @@ public class GroupPanelTest
 		raid.world = 416;
 		raid.startsAtMs = now + 26 * 3_600_000L;
 		directive.events.add(raid);
-		destinations.acceptSocial(directive, true);
+		destinations.acceptSocial(directive);
 	}
 
 	/** The contract's group of three, its one meetup starting at {@code startsAtMs}. */
@@ -259,7 +305,7 @@ public class GroupPanelTest
 			StandardCharsets.UTF_8);
 		RelayResponse.StreamDirective directive = new Gson().fromJson(stream, RelayResponse.StreamDirective.class);
 		directive.events.get(0).startsAtMs = startsAtMs;
-		destinations.acceptSocial(directive, true);
+		destinations.acceptSocial(directive);
 	}
 
 	private static AbstractButton named(Container parent, String name)
@@ -300,7 +346,7 @@ public class GroupPanelTest
 		social();
 		SwingUtilities.invokeAndWait(() -> panel.get().refresh(true));
 		assertNotNull("Cara's row has Route", named(panel.get(), "group.route.cara"));
-		assertNull("Rob shares no position, so his row has no buttons", named(panel.get(), "group.show.rob"));
+		assertNull("Rob shares no position, so his row has no buttons", named(panel.get(), "group.route.rob"));
 		assertTrue("nothing goes until a press", sent.isEmpty());
 		assertNull(destinations.getDestination());
 
@@ -312,11 +358,11 @@ public class GroupPanelTest
 
 	/**
 	 * A friend's Route is on their name's line, as a meetup's is beside its title, so Finding…,
-	 * Planning… and Reroute read beside the name they are about. World map sits under Route in the
-	 * same first row: it had a full-width row of its own under the card, a row per friend.
+	 * Planning… and Reroute read beside the name they are about. It is the only button a friend's row has:
+	 * everybody is on the game's world map already.
 	 */
 	@Test
-	public void aFriendsButtonsSitBesideTheirName() throws Exception
+	public void aFriendsRouteSitsBesideTheirName() throws Exception
 	{
 		AtomicReference<GroupPanel> panel = new AtomicReference<>();
 		SwingUtilities.invokeAndWait(() -> panel.set(panel()));
@@ -327,10 +373,7 @@ public class GroupPanelTest
 			Container card = (Container) namedComponent(panel.get(), "group.friend.cara");
 			assertTrue("Route is on the name's line, the card's first row",
 				SwingUtilities.isDescendingFrom(named(panel.get(), "group.route.cara"), card.getComponent(0)));
-			assertTrue("World map is in the same first row, under Route",
-				SwingUtilities.isDescendingFrom(named(panel.get(), "group.show.cara"), card.getComponent(0)));
-			assertSame("one stack with Route, under it",
-				named(panel.get(), "group.route.cara").getParent(), named(panel.get(), "group.show.cara").getParent());
+			assertNull(named(panel.get(), "group.show.cara"));
 		});
 	}
 
@@ -386,14 +429,12 @@ public class GroupPanelTest
 		SwingUtilities.invokeAndWait(() -> panel.set(panel()));
 		social();
 		long now = System.currentTimeMillis();
-		assertFalse(group.wantsPositions(now));
 		SwingUtilities.invokeAndWait(() ->
 		{
 			panel.get().refresh(true);
 			named(panel.get(), "group.route.cara").doClick();
 		});
-		assertTrue("no dot yet: the stream is asked for positions", group.wantsPositions(now));
-		assertTrue(group.finding("cara", now));
+		assertTrue("no dot yet: it waits for the stream's next frame", group.finding("cara", now));
 		assertTrue(sent.isEmpty());
 
 		RelayResponse.MemberDot dot = group.arrived(Collections.singletonList(dot("cara", false)), now);
@@ -404,7 +445,7 @@ public class GroupPanelTest
 		assertEquals("near Lumbridge Castle", target.note);
 		assertEquals(3210, target.tile.getX());
 		assertEquals(Integer.valueOf(302), target.world);
-		assertFalse("asking for positions stops once the dot came", group.wantsPositions(now));
+		assertFalse("and nothing waits once it came", group.finding("cara", now));
 	}
 
 	/**
@@ -469,7 +510,6 @@ public class GroupPanelTest
 		group.stream(true, 62_000L);
 		org.junit.Assert.assertSame(cara, group.routeTo("cara", 62_001L));
 		assertFalse(group.finding("cara", 62_001L));
-		assertFalse(group.wantsPositions(62_001L));
 		assertNull("a connection that stopped delivering cannot renew a dot forever",
 			group.routeTo("cara", 62_000L + GroupState.DOT_FRESH_MS));
 	}
@@ -482,60 +522,6 @@ public class GroupPanelTest
 		assertNull(group.routeTo("cara", 1_001L));
 		group.stream(true, 1_002L);
 		assertNull("a new connection's keep-alive is not a new position frame", group.routeTo("cara", 1_003L));
-	}
-
-	@Test
-	public void showOnMapAsksForPositionsAndDrawsOnlyThatFriend() throws Exception
-	{
-		AtomicReference<GroupPanel> panel = new AtomicReference<>();
-		SwingUtilities.invokeAndWait(() -> panel.set(panel()));
-		social();
-		SwingUtilities.invokeAndWait(() ->
-		{
-			panel.get().refresh(true);
-			/* Named for the game's world map it draws on; the website's buttons say Open website. */
-			assertEquals("World map", named(panel.get(), "group.show.cara").getText());
-			named(panel.get(), "group.show.cara").doClick();
-		});
-		assertTrue(group.shown("cara"));
-		assertTrue(group.wantsPositions(System.currentTimeMillis()));
-		List<RelayResponse.MemberDot> drawn = group.shownDots(Arrays.asList(dot("cara", false), dot("dax", true)));
-		assertEquals(1, drawn.size());
-		assertEquals("cara", drawn.get(0).id);
-		assertTrue("showing sends nothing of the player's", sent.isEmpty());
-
-		destinations.clear();
-		assertFalse("a friend shown in one group is not asked for in the next", group.shown("cara"));
-	}
-
-	/**
-	 * With the whole group drawn on the world map a friend's button there read "On world map", grey, on
-	 * every row: a button that did nothing. The row has Route alone then,
-	 * and World map is back as soon as that layer is off, still saying who was shown.
-	 */
-	@Test
-	public void aFriendHasNoMapButtonWhileTheWholeGroupIsDrawn() throws Exception
-	{
-		AtomicReference<GroupPanel> panel = new AtomicReference<>();
-		config.set("showGroupOnWorldMap", true);
-		SwingUtilities.invokeAndWait(() -> panel.set(panel()));
-		social();
-		SwingUtilities.invokeAndWait(() ->
-		{
-			panel.get().refresh(true);
-			assertNotNull(named(panel.get(), "group.route.cara"));
-			assertNull(named(panel.get(), "group.show.cara"));
-		});
-		config.set("showGroupOnWorldMap", false);
-		SwingUtilities.invokeAndWait(() ->
-		{
-			panel.get().refresh(true);
-			assertEquals("World map", named(panel.get(), "group.show.cara").getText());
-			named(panel.get(), "group.show.cara").doClick();
-			panel.get().refresh(true);
-			assertEquals("Hide on map", named(panel.get(), "group.show.cara").getText());
-			assertTrue(named(panel.get(), "group.show.cara").isEnabled());
-		});
 	}
 
 	/** On my way is one of the four answers; there is no second button that says it. */
@@ -911,7 +897,7 @@ public class GroupPanelTest
 	/**
 	 * At the login screen the Group tab's presses that ask the map as a member wait for a character:
 	 * a friend's Route, a meetup's answers and Meet here, where each answered "Connect to your map…".
-	 * World map, which draws here, stays. A friend's Route pressed then says to log in, where it waited
+	 * A friend's Route pressed then says to log in, where it waited
 	 * half a minute for a position the logout had stopped and then blamed the friend for it.
 	 */
 	@Test
@@ -933,7 +919,6 @@ public class GroupPanelTest
 			assertEquals(MeetupClient.LOG_IN, named(panel.get(), "group.answer.star-hunt.going").getToolTipText());
 			assertEquals(MeetupClient.LOG_IN, named(panel.get(), "group.meetHere").getToolTipText());
 			assertEquals(MeetupClient.LOG_IN, named(panel.get(), "group.meetMake").getToolTipText());
-			assertTrue("World map draws here", named(panel.get(), "group.show.cara").isEnabled());
 
 			panel.get().routeToFriend("cara");
 			assertFalse("no position is waited for", group.finding("cara", now));
@@ -1216,36 +1201,6 @@ public class GroupPanelTest
 		return Arrays.asList(panel.getComponents()).indexOf(at);
 	}
 
-	/**
-	 * Destinations and meetups is off until the player turns it on, and while it is off the map's meetups
-	 * are not taken, so the section under the heading is empty and a meetup made here never shows.
-	 * One line says why and where the setting is, and goes once the setting is on.
-	 */
-	@Test
-	public void meetupsSayWhyTheyAreMissingWhileDestinationsAreOff() throws Exception
-	{
-		AtomicReference<GroupPanel> panel = new AtomicReference<>();
-		SwingUtilities.invokeAndWait(() -> panel.set(panel()));
-		String stream = new String(Files.readAllBytes(Paths.get("src", "test", "resources", "contract", "stream.json")),
-			StandardCharsets.UTF_8);
-		RelayResponse.StreamDirective directive = new Gson().fromJson(stream, RelayResponse.StreamDirective.class);
-		directive.events.get(0).startsAtMs = System.currentTimeMillis() + 3_600_000L;
-		/* As the plugin takes a directive: the meetups only with the setting on. */
-		assertFalse(config.showDestination());
-		destinations.acceptSocial(directive, config.showDestination());
-		SwingUtilities.invokeAndWait(() -> panel.get().refresh(true));
-		Component off = namedComponent(panel.get(), "group.meetupsOff");
-		assertTrue("the line is up while the meetups are kept out", off.isVisible());
-		assertEquals(Collections.singletonList(GroupPanel.MEETUPS_OFF), SidebarWords.words(off));
-		assertNull(namedComponent(panel.get(), "group.meetup.star-hunt"));
-
-		config.set("showDestination", true);
-		destinations.acceptSocial(directive, config.showDestination());
-		SwingUtilities.invokeAndWait(() -> panel.get().refresh(true));
-		assertFalse(off.isVisible());
-		assertNotNull(namedComponent(panel.get(), "group.meetup.star-hunt"));
-	}
-
 	private static Component namedComponent(Container parent, String name)
 	{
 		for (Component child : parent.getComponents())
@@ -1457,7 +1412,7 @@ public class GroupPanelTest
 			Paths.get("src", "test", "resources", "contract", "stream.json")), StandardCharsets.UTF_8), RelayResponse.StreamDirective.class);
 		hopped.events.get(0).startsAtMs = starts;
 		hopped.roster.get(0).world = 416;
-		destinations.acceptSocial(hopped, true);
+		destinations.acceptSocial(hopped);
 		SwingUtilities.invokeAndWait(() ->
 		{
 			panel.get().refresh(true);

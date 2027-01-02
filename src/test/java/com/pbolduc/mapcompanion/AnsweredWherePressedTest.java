@@ -45,15 +45,14 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 /**
- * Each of the group's presses is answered under itself, and the field the menu opens opens where the
- * menu was.
+ * Each of the group's presses is answered under itself, and the list a button opens opens under it.
  *
- * <p>One line above the tabs answered all of them: Copy invite and the menu at the foot of Group were
+ * <p>One line above the tabs answered all of them: Invite friends and the menu at the foot of Group were
  * answered against the tab strip, out of sight once the tab had scrolled, and Join another group…
- * opened its field there too, with nothing over it. The menu's answers are now a line under Copy
- * invite and Switch ▾, the status card's Rename group… answers in the card, and the field the menu
- * opens sits under the same row. Before a group, and while the map refuses one, it stays under the
- * orange button, where nothing else offers a way in.
+ * opened its field there too, with nothing over it. An invite is now answered under Invite friends
+ * and Join or switch ▾, a rename under the press of it, in Settings or in the status card, and the list
+ * sits under the same row. Before a group, and while the map refuses one, it is in the status card, where
+ * nothing else offers a way in.
  */
 public class AnsweredWherePressedTest
 {
@@ -61,87 +60,80 @@ public class AnsweredWherePressedTest
 	private final HarnessConfig config = new HarnessConfig(store, MapCompanionConfig.DEFAULT_MAP_URL);
 	private final Pairing pairing = new Pairing(store, new Gson());
 	private final MemberIdentity identity = new MemberIdentity(store);
-	private final ConnectCard card = new ConnectCard(new JPanel(), config, store, new MapCompanionPlugin(), identity, pairing,
+	private final ConnectCard card = new ConnectCard(new JPanel(), config, new MapCompanionPlugin(), identity, pairing,
 		new RelayClient(new OkHttpClient(), new Gson()), new DirectiveStream(new OkHttpClient(), new Gson(), (action, delay) -> null),
 		new ConnectClient(new OkHttpClient(), new Gson()),
 		() -> { }, open -> { }, () -> MapCompanionConfig.DEFAULT_MAP_URL);
 	private GroupPanel groupPanel;
 
 	@Test
-	public void joinAnotherGroupOpensTheFieldUnderTheGroupsButtons()
+	public void joinOrSwitchOpensTheListUnderTheGroupsButtons()
 	{
 		assertTrue(pairing.connect(JoinCode.parse("ABC234"), () -> true));
 		draw();
 		assertFalse("folded in a group", shown(named("join.field")));
 
-		/* Switch ▾ → Join another group… */
-		card.joinOpen = true;
+		((AbstractButton) named("group.switch")).doClick();
 		draw();
 		Component field = named("join.field");
-		assertTrue("under Copy invite and Switch ▾", card.groupActions.isAncestorOf(field));
+		assertTrue("under Invite friends and Join or switch ▾", card.groupActions.isAncestorOf(field));
 		assertTrue(shown(field));
 
-		/* Hide the code field */
-		card.joinOpen = false;
+		((AbstractButton) named("group.switch")).doClick();
 		draw();
 		assertFalse(shown(named("join.field")));
-		assertFalse("back under the orange button, for the next time something there needs it", card.groupActions.isAncestorOf(field));
+
+		pairing.leave();
+		draw();
+		assertFalse("in the status card again once there is no group", card.groupActions.isAncestorOf(field));
+		assertTrue(shown(field));
 	}
 
 	@Test
-	public void beforeAGroupTheFieldIsUnderTheOrangeButton()
+	public void beforeAGroupTheFieldIsInTheStatusCard()
 	{
 		draw();
 		Component field = named("join.field");
 		assertTrue(shown(field));
 		assertFalse(card.groupActions.isAncestorOf(field));
+		assertTrue("one card with every way in", named("companion.sharing").getParent().isAncestorOf(field));
+		assertFalse("and no large button over it", shown(named("companion.orange")));
 	}
 
 	/**
-	 * The first page was "Not connected", Connect and an invite field: what the plugin does, and that it
-	 * can be used alone, was only in Connect's tooltip. The status card says it until a group is joined,
-	 * and the button no longer says it over again. Connect is what shares, so the line says that too
-	 * before the press, in two short sentences. Its tooltip has each part and the server's name.
+	 * Under "Not connected" there is one short line, true of every way in. RuneLite says at the install that the
+	 * map is sent the player's position and progress; the line says that a group sees them, and its tooltip each
+	 * part, with the server's name. A group kept from an older version that shared less waits with more words.
 	 */
-	@Test
-	public void beforeAGroupTheCardSaysWhatConnectIsFor()
-	{
-		String line = "Routes, Slayer, farm runs, stars and more. Share your location and progress with your group.";
-		draw();
-		assertTrue(shown(label(line)));
-		assertEquals("small print, as the sharing line it stands in for", ColorScheme.LIGHT_GRAY_COLOR, label(line).getForeground());
-		assertNull(((JButton) named("companion.orange")).getToolTipText());
-
-		store.put(MapCompanionConfig.KEY_RELAY_URL, "https://map.example.org");
-		draw();
-		assertTrue("another map is named as itself", plain(label(line).getToolTipText()).contains("it keeps a connection to map.example.org open"));
-		store.put(MapCompanionConfig.KEY_RELAY_URL, MapCompanionConfig.DEFAULT_MAP_URL);
-
-		assertTrue(pairing.connect(JoinCode.parse("ABC234"), () -> true));
-		draw();
-		assertFalse("and it goes once there is a group", shown(label(line)));
-	}
-
-	/** The line over Connect is short, so the rest is in its tooltip; and a group kept from an older version is told the same. */
 	@Test
 	public void theLineOverConnectHasTheRestInItsTooltip()
 	{
 		draw();
-		String tip = plain(((JLabel) named("companion.sharing")).getToolTipText());
+		JLabel line = (JLabel) named("companion.sharing");
+		assertTrue(shown(line));
+		assertEquals("Your group sees where you are.", plain(line.getText()));
+		assertEquals("small print", ColorScheme.LIGHT_GRAY_COLOR, line.getForeground());
+		assertNull(((JButton) named("companion.connect")).getToolTipText());
+		String tip = plain(line.getToolTipText());
 		for (String said : new String[]{"your dot, training, death spot", "name, levels, quests, tasks, timers", "kills, drops and levels",
 			MapCompanionConfig.FEED_KEPT, "it keeps a connection to osrs-map.com open", "your member id and its key"})
 		{
 			assertTrue(said, tip.contains(said));
 		}
 
+		store.put(MapCompanionConfig.KEY_RELAY_URL, "https://map.example.org");
+		draw();
+		assertTrue("another map is named as itself", plain(line.getToolTipText()).contains("it keeps a connection to map.example.org open"));
+		store.put(MapCompanionConfig.KEY_RELAY_URL, MapCompanionConfig.DEFAULT_MAP_URL);
+
 		assertTrue(pairing.connect(JoinCode.parse("ABC234"), () -> true));
 		store.unset(Pairing.KEY_SERVER_CONSENT);
 		draw();
-		assertEquals("Share your location and progress with your group.", plain(((JLabel) named("companion.sharing")).getText()));
+		assertEquals("Your group sees your location and progress.", plain(line.getText()));
 		assertEquals("Press Connect", ConnectCard.statusWords(true, false, false, null, Health.WAITING, "", null));
 	}
 
-	/** The menu's Rename group… answers under the row it was pressed in; the card's link in the card. */
+	/** The button in Settings answers under itself; the card's link in the card. */
 	@Test
 	public void aRenameIsAnsweredWhereItWasPressed()
 	{
@@ -149,13 +141,13 @@ public class AnsweredWherePressedTest
 		assertTrue(pairing.connect(JoinCode.parse("ABC234"), () -> true));
 		draw();
 
-		card.renameGroup(false);
+		card.renameGroup(card.renamed);
 		draw();
-		JLabel menu = label("Log in once while connected, then rename the group.");
-		assertTrue("under the group's buttons", card.groupActions.isAncestorOf(menu));
-		assertTrue(shown(menu));
+		assertEquals("Log in once while connected, then rename the group.", plain(card.renamed.getText()));
+		assertTrue(card.renamed.isVisible());
+		assertFalse("and nowhere else", shown(named("companion.cardMessage")) || shown(named("group.message")));
 
-		card.renameGroup(true);
+		((AbstractButton) named("companion.rename")).doClick();
 		draw();
 		JLabel link = labelOutside(card.groupActions, "Log in once while connected, then rename the group.");
 		assertTrue("in the status card, beside the link", shown(link));
@@ -196,13 +188,14 @@ public class AnsweredWherePressedTest
 	public void aGroupsAnswerGoesWithTheGroup()
 	{
 		assertTrue(pairing.connect(JoinCode.parse("ABC234"), () -> true));
-		card.renameGroup(false);
+		card.refuseUnderGroup(ConnectCard.INVITE_FAILED);
+		card.renameGroup(card.renamed);
 		draw();
-		assertTrue(shown(named("group.message")));
+		assertTrue(shown(named("group.message")) && card.renamed.isVisible());
 
 		assertTrue(pairing.connect(JoinCode.parse("DEF567"), () -> true));
 		draw();
-		assertFalse(shown(named("group.message")));
+		assertFalse(shown(named("group.message")) || card.renamed.isVisible());
 	}
 
 	/**
@@ -235,35 +228,36 @@ public class AnsweredWherePressedTest
 	}
 
 	/**
-	 * Every line under a group's press was one grey, so "Paste the invite a friend sent you…" read as
-	 * "Found an invite to KQX 482. Press Join." does. A press that did not happen is in the refusal
+	 * Every line under a group's press was one grey, so "Paste a friend's invite…" read as "This is the
+	 * code you copied. Press Join to use it." does. A press that did not happen is in the refusal
 	 * pink; a step on the way and a press that worked keep the line's grey.
 	 */
 	@Test
 	public void aRefusalIsPinkAndAStepOrAConfirmationIsGrey()
 	{
+		/* Never the clipboard of whoever runs the tests. */
+		card.clipboard = () -> null;
 		draw();
 		((AbstractButton) named("join.button")).doClick();
 		draw();
-		assertEquals(MapCompanionPanel.REFUSED,
-			label("Paste the invite a friend sent you, or press Connect to start your own group.").getForeground());
-		card.say("Found an invite to KQX 482. Press Join.");
+		assertEquals(MapCompanionPanel.REFUSED, label("Paste an invite, or type a code first.").getForeground());
+		card.say("This is the code you copied. Press Join to use it.");
 		draw();
-		assertEquals(ColorScheme.LIGHT_GRAY_COLOR, label("Found an invite to KQX 482. Press Join.").getForeground());
+		assertEquals(ColorScheme.LIGHT_GRAY_COLOR, label("This is the code you copied. Press Join to use it.").getForeground());
 
 		assertTrue(pairing.connect(JoinCode.parse("ABC234"), () -> true));
-		card.renameGroup(false);
+		card.renameGroup(card.renamed);
 		draw();
-		assertEquals(MapCompanionPanel.REFUSED, label("Log in once while connected, then rename the group.").getForeground());
+		assertEquals(MapCompanionPanel.REFUSED, card.renamed.getForeground());
 		card.confirmUnderGroup("Invite copied.");
 		draw();
 		assertEquals(ColorScheme.LIGHT_GRAY_COLOR, label("Invite copied.").getForeground());
 	}
 
 	/**
-	 * An invite is asked for as a member, and a member is a character: at the login screen Copy invite
-	 * waits for one, where it answered a press with "Log in to a character to copy an invite.". Switch ▾
-	 * acts as the player, and stays.
+	 * An invite is asked for as a member, and a member is a character: at the login screen Invite friends
+	 * waits for one, where it answered a press with "Log in to a character to copy an invite.". Join or
+	 * switch ▾ acts as the player, and stays.
 	 */
 	@Test
 	public void atTheLoginScreenCopyInviteWaitsAndSwitchStays()
@@ -275,8 +269,8 @@ public class AnsweredWherePressedTest
 		card.refreshButtons(true, true, false, pairing.knownCodes(), System.currentTimeMillis());
 		assertFalse(card.copyInviteButton.isEnabled());
 		assertEquals("greyed, it says why on hover: the words were only inside the press it no longer takes",
-			"Log in to a character to copy an invite.", card.copyInviteButton.getToolTipText());
-		assertTrue(labelled(card.groupActions, "Switch ▾").isEnabled());
+			"Log in to a character to invite friends.", card.copyInviteButton.getToolTipText());
+		assertTrue(labelled(card.groupActions, "Join or switch ▾").isEnabled());
 		card.refreshButtons(true, true, true, pairing.knownCodes(), System.currentTimeMillis());
 		assertNull(card.copyInviteButton.getToolTipText());
 	}
@@ -347,7 +341,7 @@ public class AnsweredWherePressedTest
 				}
 			};
 			RoutePress press = new RoutePress(new OkHttpClient(), new Gson(), MeetupClientTest.game(false), now, pairing,
-				identity, new DestinationRoute(), destinations, new DestinationMarker(null, null, null, null, null, null)
+				identity, new DestinationRoute(), destinations, new DestinationMarker(null, null, null, null, null)
 				{
 					@Override
 					void sync()
@@ -356,7 +350,7 @@ public class AnsweredWherePressedTest
 				});
 			MeetupClient meetups = new MeetupClient(new OkHttpClient(), new Gson(), MeetupClientTest.game(false), now,
 				pairing, identity, destinations, group, link -> { });
-			groupPanel = new GroupPanel(destinations, group, press, meetups, config, new GameSprites(null, null, null));
+			groupPanel = new GroupPanel(destinations, group, press, meetups, new GameSprites(null, null, null));
 		}
 		groupPanel.refresh(ready, atMs);
 		card.refreshStatus(Health.LIVE, pairing.code(), paired, ready);

@@ -222,6 +222,28 @@
       }
     }
   ],
+  "clan": {
+    "name": "Iron Bees",
+    "minRank": 100,
+    "rankName": "Administrator"
+  },
+  "clanChecks": [
+    {
+      "id": "Q1W2E3R4T5Y6",
+      "clan": "Iron Bees",
+      "minRank": 100,
+      "name": "Mara",
+      "world": 302,
+      "waitMs": 20000
+    }
+  ],
+  "friendAsks": [
+    {
+      "id": "Q1W2E3R4T5Y6",
+      "name": "Mara",
+      "world": 302
+    }
+  ],
   "events": [
     {
       "id": "star-hunt",

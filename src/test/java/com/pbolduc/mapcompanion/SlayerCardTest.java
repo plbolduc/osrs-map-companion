@@ -118,7 +118,7 @@ public class SlayerCardTest
 			{
 				drawn.remove(point);
 			}
-		}, destinations, config, new ClientThread()
+		}, destinations, new ClientThread()
 		{
 			@Override
 			public void invoke(Runnable action)

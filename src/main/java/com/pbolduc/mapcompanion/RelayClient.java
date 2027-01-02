@@ -28,7 +28,7 @@ package com.pbolduc.mapcompanion;
 import com.google.gson.*;
 import com.google.inject.*;
 import java.io.*;
-import java.util.Locale;
+import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.*;
@@ -49,7 +49,7 @@ import okhttp3.*;
  *       pairing code is set, carrying the code as a header; the member secret this group issued,
  *       as {@code X-Companion-Member-Secret}, once there is one; and, until the map says it has
  *       been claimed, the suffix of the reader's RuneLite code as a third.
- *   <li>{@code POST /api/companion/invite} — once, when somebody presses <i>Copy invite</i>, to
+ *   <li>{@code POST /api/companion/invite} — once, when somebody presses <i>Invite friends</i>, to
  *       ask for a link that expires. It carries the pairing code, the same member secret, and this
  *       installation's member id. A failure means the button copies nothing and says so, unless the
  *       group still admits by its code ({@link #admitsByCode}), which gets the old plain-text
@@ -91,32 +91,6 @@ public class RelayClient extends CompanionHttp
 	 * able to lose the field that says who is posting it.
 	 */
 	private static final String SUFFIX_HEADER = "X-Companion-Suffix";
-
-	/**
-	 * The credential that says which member of the group this installation is.
-	 *
-	 * <p>Issued by the map once and presented on every door that group guards — this endpoint, the
-	 * invite request, and {@link DirectiveStream}'s connection. It exists because a member id is
-	 * not a secret: every member's id is published to every other member on every read, so an
-	 * invite request authenticated by an id alone lets somebody who was removed mint a fresh invite
-	 * under a name the group still trusts.
-	 *
-	 * <p>A header rather than the body or the query, for all three doors at once. The body is
-	 * trimmed to fit a cap and must not be able to lose this; the query lands in access logs, and a
-	 * standing credential in somebody's logs is the thing this is trying to stop being true of the
-	 * member id. It is never logged here either — nothing in this class prints a header.
-	 */
-	private static final String MEMBER_SECRET_HEADER = "X-Companion-Member-Secret";
-
-	/**
-	 * Which RuneLite this post comes from — {@link MemberIdentity#installationKey}.
-	 *
-	 * <p>On the snapshot alone, because the post is the only request that can make a member: it is
-	 * what lets a second account of a linked RuneLite into an owned group without another pasted
-	 * code, and onto the browser the first one linked. A header for the reason the two above are, and
-	 * never logged, because it stands in for a pasted code.
-	 */
-	private static final String INSTALLATION_HEADER = "X-Companion-Installation";
 
 	/**
 	 * How long the invite request may take before the button gives up.
@@ -205,9 +179,19 @@ public class RelayClient extends CompanionHttp
 		/** 400: the code is not the shape of one. */
 		BAD_CODE(Words.of("refused.badCode")),
 		/** 422: the map cannot read what this version sends. */
-		OUT_OF_DATE(Words.of("refused.outOfDate"));
+		OUT_OF_DATE(Words.of("refused.outOfDate")),
+		/** 410 clan_out: came in through the clan, and the clan no longer shows them high enough, or in its chat. */
+		CLAN_OUT(Words.of("refused.clanOut")),
+		/** 403 clan_press: another character of a RuneLite that came in through the clan, which admits one name at a time. */
+		CLAN_PRESS(Words.of("refused.clanPress"));
 
 		final String label;
+
+		/** The clan's button is the way back in, and no invite is asked for: see {@link ClanCard}. */
+		boolean clans()
+		{
+			return this == CLAN_OUT || this == CLAN_PRESS;
+		}
 
 		/** Removed, closed or gone: the code has no way back, so the orange button starts a new group. */
 		boolean over()
@@ -412,13 +396,13 @@ public class RelayClient extends CompanionHttp
 		var url = pathUnder(baseUrl, "api/companion/snapshot");
 		if (url == null)
 		{
-			fatalError = Words.of("relay.badAddress");
+			fatalError = RoutePress.REDIRECTS;
 			fatalSinceMs = now;
 			inFlight.set(false);
 			return false;
 		}
 
-		var builder = request(url)
+		var builder = request(url.toString())
 		.header(CODE_HEADER, code)
 		.post(json(snapshot));
 		if (JoinCode.isWellFormedSuffix(suffix))
@@ -481,20 +465,6 @@ public class RelayClient extends CompanionHttp
 				}
 			});
 		return true;
-	}
-
-	/** What to tell a player whose map address answers with a redirect. */
-	static String redirectMessage(HttpUrl requested, @Nullable String location)
-	{
-		HttpUrl target = location == null ? null : requested.resolve(location);
-		if (target == null)
-		{
-			return Words.of("relay.redirects");
-		}
-		/* The origin only: the path is this plugin's own, and a full URL from a server is not ours to print. */
-		var origin = target.scheme() + "://" + target.host()
-			+ (target.port() == HttpUrl.defaultPort(target.scheme()) ? "" : ":" + target.port());
-		return "This map address redirects to " + origin + Words.of("relay.redirectsTo");
 	}
 
 	private void recordTransient(String message, long now)
@@ -590,7 +560,7 @@ public class RelayClient extends CompanionHttp
 			 * address that used to work says what to do rather than "answered 301" every thirty
 			 * seconds.
 			 */
-			fatalError = redirectMessage(response.request().url(), response.header("Location"));
+			fatalError = RoutePress.REDIRECTS;
 			fatalSinceMs = now;
 			refused = null;
 			return;
@@ -689,7 +659,7 @@ public class RelayClient extends CompanionHttp
 		{
 			return "needs_code".equals(tidy)
 				   ? Words.of("relay.needsInvite")
-				   : null;
+				   : "clan_press".equals(tidy) ? Words.of("refused.clanPress") : null;
 		}
 		if (status == 404)
 		{
@@ -699,7 +669,7 @@ public class RelayClient extends CompanionHttp
 		if (status == 410)
 		{
 			return "closed".equals(tidy) ? "This group was closed." : "removed".equals(tidy) ? Words.of("relay.removed")
-				: Words.of("relay.gone");
+				: "clan_out".equals(tidy) ? Words.of("refused.clanOut") : Words.of("relay.gone");
 		}
 		return null;
 	}
@@ -738,11 +708,13 @@ public class RelayClient extends CompanionHttp
 			case 400:
 				return Refused.BAD_CODE;
 			case 403:
-				return permanentReason(status, reason) != null ? Refused.NEEDS_INVITE : null;
+				return permanentReason(status, reason) == null ? null
+					: "clan_press".equals(tidy) ? Refused.CLAN_PRESS : Refused.NEEDS_INVITE;
 			case 404:
 				return permanentReason(status, reason) != null ? Refused.GONE : null;
 			case 410:
-				return "closed".equals(tidy) ? Refused.CLOSED : "removed".equals(tidy) ? Refused.REMOVED : Refused.GONE;
+				return "closed".equals(tidy) ? Refused.CLOSED : "removed".equals(tidy) ? Refused.REMOVED
+					: "clan_out".equals(tidy) ? Refused.CLAN_OUT : Refused.GONE;
 			case 422:
 				return Refused.OUT_OF_DATE;
 			case 507:
@@ -843,12 +815,9 @@ public class RelayClient extends CompanionHttp
 			return;
 		}
 
-		var payload = new InviteRequest();
-		payload.memberId = memberId;
-
-		var builder = request(url)
+		var builder = request(url.toString())
 		.header(CODE_HEADER, code)
-		.post(json(payload));
+		.post(json(Map.of("memberId", memberId)));
 		if (JoinCode.isWellFormedSecret(memberSecret))
 		{
 			builder.header(MEMBER_SECRET_HEADER, memberSecret);
@@ -889,7 +858,7 @@ public class RelayClient extends CompanionHttp
 
 	/**
 	 * Whether a group the map made no invite for still admits by its bare code, so the plain
-	 * message Copy invite falls back to is one that works.
+	 * message Invite friends falls back to is one that works.
 	 *
 	 * <p>The map's invite door answers 404 for a group nobody owns, whose code still admits anybody,
 	 * and a map with no such door answers 404 too. Only an owned group issues member secrets, so a
@@ -903,22 +872,21 @@ public class RelayClient extends CompanionHttp
 		return status == 404 || (!heldSecret && status != 403 && status != 410);
 	}
 
-	/** What {@code POST /api/companion/invite} sends. One field, and it is not the player's. */
-	private static class InviteRequest
-	{
-		String memberId;
-	}
-
 	/**
 	 * What it answers: a link, and when the link stops working.
 	 *
 	 * <p>{@code expiresAt} is a String so that either shape survives — the map may state an instant
 	 * as milliseconds or as text, and this only ever prints it. Guessing wrong about a number's
 	 * units would put a wrong sentence beside a right link.
+	 *
+	 * <p>And a short code for the same invite, for the game's chat, with how long it works from now: a
+	 * span rather than an instant, because ten minutes is short enough for this clock to be wrong by.
+	 * Absent from a map that makes none, or has no room for one.
 	 */
 	public static class Invite
 	{
-		public String url, expiresAt;
+		public String url, expiresAt, chatCode;
+		public long chatCodeMs;
 	}
 
 	/** The body a refusal carries: one word saying which refusal it is. */

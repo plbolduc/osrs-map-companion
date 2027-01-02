@@ -113,12 +113,6 @@ final class HarnessConfig implements MapCompanionConfig
 		return on("hideInWilderness", MapCompanionConfig.super.hideInWilderness());
 	}
 
-	@Override
-	public boolean showDestination()
-	{
-		return on("showDestination", MapCompanionConfig.super.showDestination());
-	}
-
 	/** A notification setting toggled here is on or off with the rest as it ships, as a stored "true" reads. */
 	@Override
 	public Notification notifyMeetups()
@@ -137,12 +131,6 @@ final class HarnessConfig implements MapCompanionConfig
 	public boolean dropLuckBox()
 	{
 		return on("dropLuckBox", MapCompanionConfig.super.dropLuckBox());
-	}
-
-	@Override
-	public boolean showGroupOnWorldMap()
-	{
-		return on("showGroupOnWorldMap", MapCompanionConfig.super.showGroupOnWorldMap());
 	}
 
 	@Override

@@ -200,7 +200,6 @@ public class CompanionHttpTest
 				assertTrue(closed.get());
 			}
 		}
-		assertEquals("This map address redirects. Check Map address in RuneLite's settings for this plugin.", RoutePress.REDIRECTS);
 
 		/* Not Modified is a 3xx and no redirect: it is the client's to read, as any other status is. */
 		List<String> said = new ArrayList<>();

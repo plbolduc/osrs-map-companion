@@ -105,7 +105,7 @@ public class DestinationCardTest
 		}
 	};
 	/** The world map's points need a running client; the card only asks for them to be synced. */
-	private final DestinationMarker marker = new DestinationMarker(null, null, null, null, null, null)
+	private final DestinationMarker marker = new DestinationMarker(null, null, null, null, null)
 	{
 		@Override
 		void sync()
